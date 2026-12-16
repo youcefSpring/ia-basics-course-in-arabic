@@ -1,0 +1,375 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{3}{Structures conditionnelles}{Apprendre au programme à prendre des décisions}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item écrire des comparaisons et des expressions booléennes ;
+  \item combiner des conditions avec \py{and}, \py{or} et \py{not} ;
+  \item traduire \kw{Si … Alors … Sinon} en \py{if} / \py{else} ;
+  \item traiter plusieurs cas avec \py{elif} et imbriquer des conditions.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi prendre des décisions ?}
+%================================================
+
+Jusqu'ici, nos programmes exécutaient toutes les instructions, l'une après l'autre.
+Mais dans la vie, on décide souvent selon la situation :
+\textit{s'il pleut, je prends un parapluie ; sinon, je prends des lunettes de soleil}.
+
+\begin{taarif}
+Une \textbf{structure conditionnelle} permet d'exécuter un bloc d'instructions
+\textbf{seulement si} une condition est vraie, et éventuellement un autre bloc
+si elle est fausse.
+\end{taarif}
+
+%================================================
+\qism{Comparaisons et booléens}
+%================================================
+
+Une condition est une expression qui vaut \kalima{Vrai} ou \kalima{Faux}.
+En Python, ces deux valeurs s'écrivent \py{True} et \py{False} :
+c'est le type \py{bool} (booléen).
+
+
+
+\begin{python}
+age = 19
+majeur = age >= 18
+print(majeur)
+print(type(majeur))
+\end{python}
+\begin{sortie}
+True
+<class 'bool'>
+\end{sortie}
+
+\Needspace*{10\baselineskip}
+Les opérateurs de comparaison :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{2.2cm} >{\centering\arraybackslash}m{1.6cm} m{4.6cm} m{4.6cm}}
+\ras{Pseudo-code} & \ras{Python} & \ras{Signification} & \ras{Exemple} \\
+$=$     & \py{==} & égal à               & \py{5 == 5} $\to$ \py{True} \\
+$\neq$  & \py{!=} & différent de         & \py{3 != 3} $\to$ \py{False} \\
+$<$     & \py{<}  & strictement inférieur & \py{2 < 7} $\to$ \py{True} \\
+$>$     & \py{>}  & strictement supérieur & \py{2 > 7} $\to$ \py{False} \\
+$\leq$  & \py{<=} & inférieur ou égal    & \py{4 <= 4} $\to$ \py{True} \\
+$\geq$  & \py{>=} & supérieur ou égal    & \py{1 >= 9} $\to$ \py{False} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Ne confondez pas \py{=} (affectation : on range une valeur) et
+\py{==} (comparaison : on pose une question).
+\py{x = 5} range 5 dans \py{x} ; \py{x == 5} demande « \py{x} vaut-il 5 ? ».
+\end{intabih}
+
+%================================================
+\qism{Opérateurs logiques}
+%================================================
+
+On combine plusieurs conditions avec trois opérateurs :
+
+\begin{itemize}
+  \item \kalima{ET} (\py{and}) : vrai si \textbf{les deux} conditions sont vraies ;
+  \item \kalima{OU} (\py{or}) : vrai si \textbf{au moins une} condition est vraie ;
+  \item \kalima{NON} (\py{not}) : inverse la valeur.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{1.6cm} >{\centering\arraybackslash}m{1.6cm}
+  >{\centering\arraybackslash}m{2.2cm} >{\centering\arraybackslash}m{2.2cm}
+  >{\centering\arraybackslash}m{2.2cm}}
+\ras{A} & \ras{B} & \ras{A \py{and} B} & \ras{A \py{or} B} & \ras{\py{not} A} \\
+Vrai & Vrai & Vrai & Vrai & Faux \\
+Vrai & Faux & Faux & Vrai & Faux \\
+Faux & Vrai & Faux & Vrai & Vrai \\
+Faux & Faux & Faux & Faux & Vrai \\
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Une note valide]
+Une note est valide si elle est comprise entre 0 et 20 :
+\begin{python}
+note = 14.5
+valide = note >= 0 and note <= 20
+print(valide)   # True
+\end{python}
+\end{mithal}
+
+%================================================
+\qism{Si … Alors … Sinon}
+%================================================
+
+\noindent
+\begin{minipage}[t]{0.47\linewidth}
+\far{Forme simple}
+\begin{algo}[Si simple]
+\kw{Si} condition \kw{Alors}\\
+\ind instructions\\
+\kw{FinSi}\\
+\phantom{x}\\
+\phantom{x}
+\end{algo}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+\far{Forme complète}
+\begin{algo}[Si … Sinon]
+\kw{Si} condition \kw{Alors}\\
+\ind instructions 1\\
+\kw{Sinon}\\
+\ind instructions 2\\
+\kw{FinSi}
+\end{algo}
+\end{minipage}
+
+
+
+Exemple : afficher si un entier est pair ou impair.
+
+\noindent
+\begin{minipage}[c]{0.44\linewidth}\centering
+\begin{tikzpicture}[node distance=6mm, scale=0.92, transform shape, traitement/.append style={minimum width=2.4cm}]
+  \node[terminal] (d) {Début};
+  \node[entree, below=of d] (l) {Lire n};
+  \node[decision, below=of l] (c) {n $\%$ 2 = 0 ?};
+  \node[traitement, below left=8mm and 4mm of c] (p) {Afficher « pair »};
+  \node[traitement, below right=8mm and 4mm of c] (i) {Afficher « impair »};
+  \node[terminal, below=2.4cm of c] (f) {Fin};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(c);
+  \draw[sahm] (c.west) -| node[pos=0.25, above, font=\small, lawn=menthe] {Oui} (p.north);
+  \draw[sahm] (c.east) -| node[pos=0.25, above, font=\small, lawn=corail] {Non} (i.north);
+  \draw[sahm] (p.south) |- (f.west);
+  \draw[sahm] (i.south) |- (f.east);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.52\linewidth}
+\begin{tcolorbox}[blank]
+\begin{python}
+n = int(input("Entier : "))
+if n % 2 == 0:
+    print(n, "est pair")
+else:
+    print(n, "est impair")
+\end{python}
+\begin{sortie}
+Entier : 7
+7 est impair
+\end{sortie}
+\end{tcolorbox}
+\end{minipage}
+
+\begin{intabih}[L'indentation est obligatoire]
+En Python, il n'y a pas de \kw{FinSi} : c'est le \textbf{décalage}
+(4 espaces) qui indique quelles instructions appartiennent au bloc.
+N'oubliez pas non plus les deux-points \py{:} après la condition et après \py{else}.
+\end{intabih}
+
+\begin{python}
+if n > 0:
+print("positif")      # IndentationError !
+\end{python}
+
+%================================================
+\qism{Plusieurs cas : \texttt{elif}}
+%================================================
+
+Quand il y a plus de deux possibilités, on enchaîne les tests avec
+\py{elif} (contraction de \textit{else if}).
+Le pseudo-code utilise \kw{SinonSi}, ou la structure \kw{Selon}.
+
+\Needspace*{10\baselineskip}
+\begin{algo}[Mention]
+\kw{Lire}(moy)\\
+\kw{Si} moy $\geq$ 16 \kw{Alors} \kw{Écrire}(« Très bien »)\\
+\kw{SinonSi} moy $\geq$ 14 \kw{Alors} \kw{Écrire}(« Bien »)\\
+\kw{SinonSi} moy $\geq$ 12 \kw{Alors} \kw{Écrire}(« Assez bien »)\\
+\kw{SinonSi} moy $\geq$ 10 \kw{Alors} \kw{Écrire}(« Passable »)\\
+\kw{Sinon} \kw{Écrire}(« Ajourné »)\\
+\kw{FinSi}
+\end{algo}
+
+\begin{python}
+moy = float(input("Moyenne : "))
+if moy >= 16:
+    print("Très bien")
+elif moy >= 14:
+    print("Bien")
+elif moy >= 12:
+    print("Assez bien")
+elif moy >= 10:
+    print("Passable")
+else:
+    print("Ajourné")
+\end{python}
+\begin{sortie}
+Moyenne : 13.5
+Assez bien
+\end{sortie}
+
+\begin{nasiha}
+Python teste les conditions \textbf{de haut en bas} et s'arrête à la
+première vraie. Ici, l'ordre des tests (du plus grand au plus petit) est essentiel :
+si on testait \py{moy >= 10} en premier, 17 serait « Passable » !
+\end{nasiha}
+
+\begin{taarif}[La structure Selon]
+\kw{Selon} compare une variable à plusieurs valeurs précises.
+Depuis Python 3.10, on peut l'écrire avec \py{match} / \py{case},
+mais une suite de \py{elif} reste la solution la plus courante.
+\end{taarif}
+
+\begin{python}
+jour = int(input("Numéro du jour (1-3) : "))
+match jour:
+    case 1:
+        print("Samedi")
+    case 2:
+        print("Dimanche")
+    case 3:
+        print("Lundi")
+    case _:
+        print("Numéro inconnu")
+\end{python}
+
+%================================================
+\qism{Conditions imbriquées}
+%================================================
+
+Un bloc \py{if} peut contenir un autre \py{if}.
+Exemple : résoudre l'équation $ax + b = 0$.
+
+\begin{algo}[Équation du premier degré]
+\kw{Lire}(a, b)\\
+\kw{Si} a $\neq$ 0 \kw{Alors}\\
+\ind \kw{Écrire}(« x = », $-b / a$)\\
+\kw{Sinon}\\
+\ind \kw{Si} b = 0 \kw{Alors}\\
+\ind\ind \kw{Écrire}(« Infinité de solutions »)\\
+\ind \kw{Sinon}\\
+\ind\ind \kw{Écrire}(« Pas de solution »)\\
+\ind \kw{FinSi}\\
+\kw{FinSi}
+\end{algo}
+
+\begin{python}
+a = float(input("a = "))
+b = float(input("b = "))
+if a != 0:
+    print("x =", -b / a)
+else:
+    if b == 0:
+        print("Infinité de solutions")
+    else:
+        print("Pas de solution")
+\end{python}
+\begin{sortie}
+a = 2
+b = -6
+x = 3.0
+\end{sortie}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[maximum de deux nombres]
+Écrivez un programme qui lit deux nombres et affiche le plus grand.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+a = float(input("a = "))
+b = float(input("b = "))
+if a > b:
+    print("Le maximum est", a)
+else:
+    print("Le maximum est", b)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[signe d'un nombre]
+Lire un nombre et afficher « positif », « négatif » ou « nul ».
+\end{tamrin}
+\begin{hall}
+\begin{python}
+x = float(input("x = "))
+if x > 0:
+    print("positif")
+elif x < 0:
+    print("négatif")
+else:
+    print("nul")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[année bissextile]
+Une année est bissextile si elle est divisible par 4 mais pas par 100,
+ou si elle est divisible par 400. Écrivez le test en une seule condition.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+an = int(input("Année : "))
+if (an % 4 == 0 and an % 100 != 0) or an % 400 == 0:
+    print(an, "est bissextile")
+else:
+    print(an, "n'est pas bissextile")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[tarif du bus]
+Le ticket coûte 50 DA. Les enfants de moins de 6 ans voyagent gratuitement,
+les étudiants paient moitié prix. Lire l'âge et le statut étudiant (o/n)
+et afficher le prix.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+age = int(input("Âge : "))
+etudiant = input("Étudiant (o/n) : ")
+if age < 6:
+    prix = 0
+elif etudiant == "o":
+    prix = 25
+else:
+    prix = 50
+print("Prix :", prix, "DA")
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item \py{x = 3} compare \py{x} à 3.
+  \item \py{True and False} vaut \py{False}.
+  \item En Python, un bloc \py{if} se termine par \py{endif}.
+  \item Dans une suite de \py{elif}, seul le premier bloc vrai est exécuté.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) vrai \quad 3) faux \quad 4) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{condition} vaut \py{True} ou \py{False} ; on la construit avec
+        \py{==}, \py{!=}, \py{<}, \py{>}, \py{<=}, \py{>=}.
+  \item \py{and}, \py{or}, \py{not} combinent plusieurs conditions.
+  \item \kw{Si … Alors … Sinon} se traduit par \py{if} / \py{else}, avec
+        deux-points et \textbf{indentation}.
+  \item \py{elif} traite plusieurs cas ; l'\textbf{ordre} des tests compte.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

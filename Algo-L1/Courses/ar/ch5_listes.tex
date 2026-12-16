@@ -1,0 +1,395 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{5}{الجداول والقوائم والسلاسل النصية}{تخزين عدة قيم تحت اسم واحد}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح مفهوم الجدول في الخوارزميات؛
+  \item تنشئ قائمة في \LR{Python}، وتقرأ عناصرها وتعدّلها؛
+  \item تمرّ على عناصر قائمة بحلقة \py{for}؛
+  \item تكتب الخوارزميات الكلاسيكية: المجموع، المعدل، الأكبر، العدّ، البحث؛
+  \item تتعامل مع السلسلة النصية كمتتالية من الحروف.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{لماذا الجدول؟}
+%================================================
+
+لتخزين علامات \textenglish{30} طالبًا، لا ننشئ \textenglish{30} متغيرًا،
+بل نضعها كلها في \kalima{بنية واحدة}.
+
+\begin{taarif}
+\textbf{الجدول} متتالية من الخانات تحمل \textbf{الاسم نفسه}،
+وكل خانة تُعرف برقم يسمى \textbf{الدليل}.
+في الخوارزمية نكتب \LR{T[i]} للدلالة على الخانة ذات الدليل \LR{i}.
+\end{taarif}
+
+\Needspace*{11\baselineskip}
+\begin{algo}[التصريح]
+\kw{المتغيرات} \LR{T}: جدول من الأعداد الحقيقية حجمه \textenglish{5}\\
+\kw{البداية}\\
+\ind \textenglish{T[1] $\leftarrow$ 12}\\
+\ind \textenglish{T[2] $\leftarrow$ 15.5}\\
+\ind \kw{اكتب}(\textenglish{T[1] + T[2]})\\
+\kw{النهاية}
+\end{algo}
+
+\Needspace*{14\baselineskip}
+في \LR{Python} يسمى الجدول \kalima{قائمة}، ونكتبها بين معقوفين:
+
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+print(marks)
+print(marks[0])
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+[12, 15.5, 9, 17, 11]
+12
+\end{sortie}
+
+%================================================
+\qism{أدلة القائمة}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[x=1.6cm]
+  \foreach \v [count=\i from 0] in {12, 15.5, 9, 17, 11} {
+    \node[draw=prune, fill=lavande, thick, minimum width=1.6cm,
+      minimum height=0.9cm, font=\ttfamily] at (\i,0) {\textenglish{\v}};
+    \node[lawn=rose, font=\small\bfseries] at (\i,-0.85) {\textenglish{\i}};
+    \pgfmathtruncatemacro{\n}{\i-5}
+    \node[lawn=gris, font=\scriptsize] at (\i,-1.35) {\textenglish{\n}};
+  }
+  \node[lawn=rose, font=\small, anchor=west] at (4.7,-0.85) {الدليل};
+  \node[lawn=gris, font=\scriptsize, anchor=west] at (4.7,-1.35) {الدليل السالب};
+  \node[lawn=prune, font=\small\bfseries, anchor=west] at (4.7,0) {\textenglish{marks}};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+في الخوارزميات نبدأ الترقيم غالبًا من \textbf{\textenglish{1}}.
+أما في \LR{Python} فالعنصر الأول دليله \textbf{\textenglish{0}}، والأخير دليله
+\py{len(L) - 1}. قراءة \py{marks[5]} تُسبّب الخطأ \py{IndexError}.
+\end{intabih}
+
+\begin{itemize}
+  \item \py{len(marks)} يعطي \kalima{عدد العناصر} (هنا \textenglish{5})؛
+  \item \py{marks[2] = 10} \kalima{يعدّل} الخانة الثالثة؛
+  \item \py{marks[-1]} هو العنصر \kalima{الأخير}، و\py{marks[-2]} ما قبله.
+\end{itemize}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+marks[2] = 10
+print(len(marks), marks[-1])
+print(marks)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+5 11
+[12, 15.5, 10, 17, 11]
+\end{sortie}
+
+%================================================
+\qism{تغيير حجم القائمة}
+%================================================
+
+على عكس الجدول التقليدي، يمكن للقائمة في \LR{Python} أن تكبر وأن تصغر.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.2cm} m{10cm}}
+\ras{التعليمة} & \ras{أثرها} \\
+\py{L.append(x)}    & تضيف \LR{x} في النهاية \\
+\py{L.insert(i, x)} & تُدرج \LR{x} عند الدليل \LR{i} \\
+\py{L.remove(x)}    & تحذف أول ظهور لـ\LR{x} \\
+\py{L.pop()}        & تنزع العنصر الأخير وتُرجعه \\
+\py{x in L}         & قيمتها \py{True} إذا كان \LR{x} في القائمة \\
+\end{tabular}
+\end{center}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+fruits = []
+fruits.append("apple")
+fruits.append("date")
+fruits.insert(0, "fig")
+print(fruits)
+fruits.remove("apple")
+print(fruits, "date" in fruits)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+['fig', 'apple', 'date']
+['fig', 'date'] True
+\end{sortie}
+
+%================================================
+\qism{المرور على عناصر القائمة}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{المرور بالعناصر}
+يأخذ متغير الحلقة قيم القائمة واحدة بعد الأخرى.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for m in marks:
+    print(m)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{المرور بالأدلة}
+مفيد عندما نحتاج إلى موضع العنصر.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for i in range(len(marks)):
+    print("Mark", i, ":", marks[i])
+\end{python}
+
+\begin{nasiha}
+إذا كنت تحتاج إلى القيم فقط، فاختر المرور بالعناصر:
+فهو أقصر ويجنّبك أخطاء الأدلة.
+\end{nasiha}
+
+%================================================
+\qism{خوارزميات كلاسيكية}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{المجموع والمعدل}
+
+\Needspace*{13\baselineskip}
+\begin{algo}[المعدل]
+\kw{المتغيرات} \LR{T}: جدول من الحقيقيات حجمه \LR{n}؛ \LR{s}: حقيقي؛ \LR{i}: صحيح\\
+\kw{البداية}\\
+\ind \textenglish{s $\leftarrow$ 0}\\
+\ind \kw{من أجل} \LR{i} \kw{من} \textenglish{1} \kw{إلى} \LR{n} \kw{افعل}\\
+\ind\ind \LR{s $\leftarrow$ s + T[i]}\\
+\ind \kw{نهاية من أجل}\\
+\ind \kw{اكتب}(«المعدل: »، \LR{s / n})\\
+\kw{النهاية}
+\end{algo}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+s = 0
+for m in marks:
+    s = s + m
+print("Average:", s / len(marks))
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Average: 12.9
+\end{sortie}
+
+\Needspace*{10\baselineskip}
+\far{القيمة الكبرى}
+نفترض أن العنصر الأول هو الأكبر، ثم نقارنه بكل العناصر الأخرى.
+
+\Needspace*{8\baselineskip}
+\begin{python}
+best = marks[0]
+for m in marks:
+    if m > best:
+        best = m
+print("Best mark:", best)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{العدّ}
+كم طالبًا تحصّل على المعدل (العلامة $\ge$ \textenglish{10})؟
+
+\Needspace*{8\baselineskip}
+\begin{python}
+c = 0
+for m in marks:
+    if m >= 10:
+        c = c + 1
+print(c, "students passed")
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{البحث التسلسلي}
+نمرّ على القائمة حتى نجد القيمة المطلوبة.
+
+\Needspace*{12\baselineskip}
+\begin{algo}[البحث]
+\kw{البداية}\\
+\ind \LR{found} $\rightarrow$ خطأ؛ \textenglish{i $\leftarrow$ 1}\\
+\ind \kw{ما دام} \LR{i $\le$ n} \kw{و} \kw{ليس} \LR{found} \kw{افعل}\\
+\ind\ind \kw{إذا كان} \LR{T[i] = x} \kw{فإن} \LR{found} $\rightarrow$ صحيح \kw{نهاية إذا}\\
+\ind\ind \textenglish{i $\leftarrow$ i + 1}\\
+\ind \kw{نهاية ما دام}\\
+\kw{النهاية}
+\end{algo}
+
+\Needspace*{11\baselineskip}
+\begin{python}
+x = 17
+found = False
+i = 0
+while i < len(marks) and not found:
+    if marks[i] == x:
+        found = True
+    i = i + 1
+print(found)
+\end{python}
+
+\begin{nasiha}
+تستطيع \LR{Python} القيام بهذا البحث مباشرة: \py{x in marks}.
+لكن من المهم أن تعرف كتابته بنفسك، فهو خوارزمية أساسية.
+\end{nasiha}
+
+%================================================
+\qism{السلاسل النصية}
+%================================================
+
+\begin{taarif}
+\textbf{السلسلة النصية} (النوع \py{str}) متتالية من الحروف.
+لها أدلة وطول مثل القائمة، لكن \textbf{لا يمكن تعديل} حروفها.
+\end{taarif}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+s = "Algorithm"
+print(s[0], s[-1], len(s))
+print(s[0:4])
+print(s.upper(), s.lower())
+print("go" in s)
+\end{python}
+
+\Needspace*{7\baselineskip}
+\begin{sortie}
+A m 9
+Algo
+ALGORITHM algorithm
+True
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} m{10cm}}
+\ras{الكتابة} & \ras{معناها} \\
+\py{s[i]}         & الحرف ذو الدليل \LR{i} \\
+\py{s[a:b]}       & شريحة من \LR{a} إلى \textenglish{b-1} \\
+\py{len(s)}       & عدد الحروف \\
+\py{s.upper()}    & نسخة بالحروف الكبيرة \\
+\py{s.lower()}    & نسخة بالحروف الصغيرة \\
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{المرور على حروف سلسلة}
+\Needspace*{16\baselineskip}
+عدّ حروف العلة في كلمة:
+
+\begin{python}
+word = "programming"
+v = 0
+for c in word:
+    if c in "aeiou":
+        v = v + 1
+print("Vowels:", v)
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Vowels: 3
+\end{sortie}
+
+\begin{intabih}
+التعليمة \py{s[0] = "a"} تُسبّب خطأ: السلسلة النصية \textbf{غير قابلة للتعديل}.
+لتغييرها، ننشئ سلسلة جديدة.
+\end{intabih}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{تمارين}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[القيمة الصغرى]
+اكتب برنامجًا يعرض أصغر قيمة في قائمة ودليلها.
+\end{tamrin}
+\begin{hall}
+\Needspace*{9\baselineskip}
+\begin{python}
+L = [7, 3, 9, 1, 5]
+im = 0
+for i in range(len(L)):
+    if L[i] < L[im]:
+        im = i
+print("Minimum:", L[im], "at index", im)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[قائمة المربعات]
+أنشئ قائمة مربعات الأعداد من \textenglish{1} إلى \textenglish{10} باستعمال \py{append}.
+\end{tamrin}
+\begin{hall}
+\Needspace*{7\baselineskip}
+\begin{python}
+squares = []
+for k in range(1, 11):
+    squares.append(k * k)
+print(squares)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[الكلمة المتناظرة]
+تكون الكلمة متناظرة إذا قُرئت بالطريقة نفسها في الاتجاهين
+(مثل \LR{level}). اكتب برنامجًا يختبر كلمة يُدخلها المستخدم.
+\end{tamrin}
+\begin{hall}
+\Needspace*{8\baselineskip}
+\begin{python}
+word = input("Word: ")
+reverse = ""
+for c in word:
+    reverse = c + reverse
+print(word == reverse)
+\end{python}
+\end{hall}
+
+%================================================
+\Needspace*{16\baselineskip}
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item في \LR{Python}، دليل العنصر الأول في القائمة هو \textenglish{1}.
+  \item \py{L[-1]} هو العنصر الأخير في \py{L}.
+  \item \py{L.append(x)} تضيف \py{x} في بداية القائمة.
+  \item يمكن تعديل حرف في سلسلة نصية بالتعليمة \py{s[0] = "b"}.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ \quad 2) صحيح \quad 3) خطأ \quad 4) خطأ}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الجدول} (\textbf{القائمة} في \LR{Python}) يخزّن عدة قيم تحت اسم واحد.
+  \item تبدأ الأدلة من \textbf{\textenglish{0}}، و\py{len(L)} يعطي الحجم.
+  \item نمرّ على القائمة \textbf{بالعناصر} أو \textbf{بالأدلة}.
+  \item المجموع والأكبر والعدّ والبحث تعتمد كلها على \textbf{المرور} على العناصر.
+  \item \textbf{السلسلة النصية} نمرّ عليها مثل القائمة، لكنها غير قابلة للتعديل.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

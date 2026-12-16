@@ -1,0 +1,342 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+\begin{document}
+
+\unwan{2}{Variables, types and operations}{Storing data and computing with it}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain what a variable is and perform an assignment;
+  \item choose a valid variable name;
+  \item recognise the types \py{int}, \py{float}, \py{str} and \py{bool};
+  \item use arithmetic operators and their precedence;
+  \item read input from the keyboard and convert it to the right type;
+  \item follow how variables change with a trace table.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{What is a variable?}
+%================================================
+
+A program needs to \kalima{remember} data: a student's age,
+a mark, a price\ldots{} To do so, it uses \kalima{variables}.
+
+\begin{taarif}
+A \textbf{variable} is a place in memory, identified by a
+\textbf{name}, that holds a \textbf{value}. This value can change
+while the program runs.
+\end{taarif}
+
+Think of a variable as a \textbf{labelled box}:
+the label is the name, the content is the value.
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \x/\nom/\val/\c in {0/age/19/prune, 3.6/mark/15.5/rose, 7.2/name/"Amina"/menthe} {
+    \fill[\c!10, draw=\c, thick, rounded corners=3pt] (\x,0) rectangle ++(2.8,1.4);
+    \node[font=\ttfamily\large, lawn=encre] at (\x+1.4,0.7) {\val};
+    \node[fill=\c, lawn=white, rounded corners=2pt, font=\ttfamily\small\bfseries,
+      inner sep=3pt] at (\x+1.4,1.45) {\nom};
+  }
+  \node[font=\small, lawn=gris] at (5.0,-0.45) {variable name on top, value inside the box};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Assignment}
+%================================================
+
+\begin{taarif}[Assignment]
+\textbf{Assignment} stores a value in a variable.
+In pseudo-code we write \textbf{x $\leftarrow$ 5}; in Python we write \py{x = 5}.
+Read it as: “x gets 5”.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.8cm} m{4.8cm}}
+\ras{Pseudo-code} & \ras{Python} \\
+age $\leftarrow$ 19            & \py{age = 19} \\
+age $\leftarrow$ age + 1       & \py{age = age + 1} \\
+name $\leftarrow$ “Amina”      & \py{name = "Amina"} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+In Python, \py{=} is not the equality of mathematics.
+\py{age = age + 1} means: compute \py{age + 1}, then store
+the result in \py{age}. The old value is \textbf{overwritten}.
+\end{intabih}
+
+\far{Naming rules}
+\begin{itemize}
+  \item letters, digits and the \py{\_} character only;
+  \item \textbf{never} starts with a digit: \py{2mark} is not allowed;
+  \item no spaces: \py{final\_mark}, not \py{final mark};
+  \item case matters: \py{Age} and \py{age} are two different variables;
+  \item no Python reserved words: \py{if}, \py{for}, \py{while}\ldots
+\end{itemize}
+
+\begin{nasiha}
+Choose names that \textbf{describe} the content:
+\py{total\_price} is much clearer than \py{tp} or \py{x}.
+\end{nasiha}
+
+%================================================
+\qism{Basic types}
+%================================================
+
+Every value has a \kalima{type}, which tells what kind of value it is
+and which operations are allowed.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2.2cm} m{4.6cm} m{4.8cm}}
+\ras{Type} & \ras{Meaning} & \ras{Examples} \\
+\py{int}   & whole number           & \py{19}, \py{-4}, \py{0} \\
+\py{float} & real number (decimal)  & \py{15.5}, \py{3.14}, \py{-0.2} \\
+\py{str}   & character string       & \py{"Amina"}, \py{"ENS"} \\
+\py{bool}  & boolean (true / false) & \py{True}, \py{False} \\
+\end{tabular}
+\end{center}
+
+The \py{type} function gives the type of a value:
+
+\begin{python}
+print(type(19))
+print(type(15.5))
+print(type("Amina"))
+print(type(True))
+\end{python}
+
+\begin{sortie}
+<class 'int'>
+<class 'float'>
+<class 'str'>
+<class 'bool'>
+\end{sortie}
+
+\begin{intabih}
+Python writes decimals with a \textbf{point}: \py{15.5},
+never with a comma like \py{15,5}.
+\end{intabih}
+
+%================================================
+\qism{Arithmetic operations}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2cm} m{5.2cm} m{3.2cm} m{2cm}}
+\ras{Operator} & \ras{Role} & \ras{Example} & \ras{Result} \\
+\py{+}  & addition                    & \py{7 + 2}  & \py{9} \\
+\py{-}  & subtraction                 & \py{7 - 2}  & \py{5} \\
+\py{*}  & multiplication              & \py{7 * 2}  & \py{14} \\
+\py{/}  & real division               & \py{7 / 2}  & \py{3.5} \\
+\py{//} & integer division (quotient) & \py{7 // 2} & \py{3} \\
+\py{\%} & remainder (modulo)          & \py{7 \% 2} & \py{1} \\
+\py{**} & power                       & \py{7 ** 2} & \py{49} \\
+\end{tabular}
+\end{center}
+
+\far{Operator precedence}
+As in mathematics: \textbf{parentheses} first, then \py{**},
+then \py{*}, \py{/}, \py{//}, \py{\%}, and finally \py{+} and \py{-}.
+
+\begin{mithal}[Precedence]
+\py{2 + 3 * 4} gives \py{14}, because multiplication comes before addition.\\
+\py{(2 + 3) * 4} gives \py{20}, because parentheses come first.
+\end{mithal}
+
+\begin{nasiha}
+\py{n \% 2} is \py{0} when \py{n} is even: the classic way
+to test parity (chapter 3).
+\end{nasiha}
+
+%================================================
+\qism{Reading and displaying data}
+%================================================
+
+\py{input} shows a message, then waits for the user to type a value.
+
+\begin{intabih}[Watch out: input always returns text]
+What the user types is a \py{str}, even if it looks like a number.
+\py{"5" + "3"} gives \py{"53"}, not \py{8}! You must \textbf{convert}
+with \py{int()} or \py{float()}.
+\end{intabih}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.8cm}}
+\ras{Conversion} & \ras{Effect} \\
+\py{int("19")}    & text $\rightarrow$ integer: \py{19} \\
+\py{float("2.5")} & text $\rightarrow$ real: \py{2.5} \\
+\py{str(19)}      & number $\rightarrow$ text: \py{"19"} \\
+\end{tabular}
+\end{center}
+
+\far{Concatenation and f-strings}
+The \py{+} operator joins two strings: this is \kalima{concatenation}.
+An \kalima{f-string} (a string prefixed with \py{f}) inserts
+the value of a variable placed between braces.
+
+\begin{python}
+name = input("Your name: ")
+age = int(input("Your age: "))
+print("Hello " + name + "!")
+print(f"In 5 years, you will be {age + 5}.")
+\end{python}
+
+\begin{sortie}
+Your name: Amina
+Your age: 19
+Hello Amina!
+In 5 years, you will be 24.
+\end{sortie}
+
+%================================================
+\qism{Full example: the average of two marks}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[terminal] (d) {Start};
+  \node[entree, below=of d] (l) {Read n1, n2};
+  \node[traitement, below=of l] (t) {m $\leftarrow$ (n1 + n2) / 2};
+  \node[entree, below=of t] (s) {Display m};
+  \node[terminal, below=of s] (f) {End};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(t);
+  \draw[sahm] (t)--(s); \draw[sahm] (s)--(f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[Average]
+\kw{Variables} n1, n2, m: real\\
+\kw{Begin}\\
+\ind \kw{Read}(n1, n2)\\
+\ind m $\leftarrow$ (n1 + n2) / 2\\
+\ind \kw{Write}(“Average: ”, m)\\
+\kw{End}
+\end{algo}
+
+\begin{python}
+n1 = float(input("Mark 1: "))
+n2 = float(input("Mark 2: "))
+m = (n1 + n2) / 2
+print("Average:", m)
+\end{python}
+
+\begin{sortie}
+Mark 1: 12
+Mark 2: 15
+Average: 13.5
+\end{sortie}
+
+%================================================
+\qism{Swapping two variables and trace tables}
+%================================================
+
+We want to swap the values of \py{a} and \py{b}. Writing \py{a = b} then
+\py{b = a} does not work: the value of \py{a} is lost.
+We use a \kalima{temporary} variable.
+
+\begin{algo}[Swap]
+temp $\leftarrow$ a\\
+a $\leftarrow$ b\\
+b $\leftarrow$ temp
+\end{algo}
+
+A \kalima{trace table} shows the value of each variable
+after each instruction (initially \py{a = 3}, \py{b = 8}):
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} >{\centering\arraybackslash}m{1.5cm}
+  >{\centering\arraybackslash}m{1.5cm} >{\centering\arraybackslash}m{1.5cm}}
+\ras{Instruction} & \ras{a} & \ras{b} & \ras{temp} \\
+(start)             & 3 & 8 & -- \\
+temp $\leftarrow$ a & 3 & 8 & 3 \\
+a $\leftarrow$ b    & 8 & 8 & 3 \\
+b $\leftarrow$ temp & 8 & 3 & 3 \\
+\end{tabular}
+\end{center}
+
+Python also offers a very short form:
+
+\begin{python}
+a, b = 3, 8
+a, b = b, a
+print(a, b)
+\end{python}
+
+\begin{sortie}
+8 3
+\end{sortie}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[tracing]
+Give the final values of \py{x} and \py{y}:
+\py{x = 4}, \py{y = x * 2}, \py{x = y - 1}, \py{y = x + y}.
+\end{tamrin}
+\begin{hall}
+\py{x = 4}, \py{y = 8}, then \py{x = 7}, then \py{y = 15}.
+Final values: \py{x = 7} and \py{y = 15}.
+\end{hall}
+
+\begin{tamrin}[converting a duration]
+Write a program that reads a number of seconds and displays
+the number of hours, minutes and remaining seconds.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = int(input("Seconds: "))
+h = s // 3600
+m = (s % 3600) // 60
+r = s % 60
+print(f"{h} h {m} min {r} s")
+\end{python}
+\end{hall}
+
+\begin{tamrin}[price with tax]
+Read a price before tax and display the price including a 19\,\% VAT.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+price = float(input("Price before tax: "))
+total = price * 1.19
+print("Price with tax:", total)
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item \py{3mark} is a valid variable name.
+  \item \py{input} always returns a string.
+  \item \py{17 // 5} is \py{3} and \py{17 \% 5} is \py{2}.
+  \item \py{type(4.0)} is \py{int}.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) false \quad 2) true \quad 3) true \quad 4) false (\py{float})}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A \textbf{variable} has a name and a value; \textbf{assignment}
+        is written $\leftarrow$ in pseudo-code and \py{=} in Python.
+  \item Basic types: \py{int}, \py{float}, \py{str}, \py{bool}.
+  \item Operators: \py{+ - * /}, \py{//} (quotient), \py{\%} (remainder), \py{**} (power).
+  \item \py{input} returns a \py{str}: convert it with \py{int()} or \py{float()}.
+  \item To swap two variables: use a temporary variable, or \py{a, b = b, a}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

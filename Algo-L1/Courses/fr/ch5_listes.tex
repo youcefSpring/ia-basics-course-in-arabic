@@ -1,0 +1,397 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{5}{Tableaux, listes et chaînes}{Ranger plusieurs valeurs sous un seul nom}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer la notion de tableau en algorithmique ;
+  \item créer une liste Python, lire et modifier ses éléments ;
+  \item parcourir une liste avec une boucle \py{for} ;
+  \item écrire les algorithmes classiques : somme, moyenne, maximum, comptage, recherche ;
+  \item manipuler une chaîne de caractères comme une suite de caractères.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi un tableau ?}
+%================================================
+
+Pour stocker les notes de 30 étudiants, on ne crée pas 30 variables : on les range dans \kalima{une seule structure}.
+\begin{taarif}
+Un \textbf{tableau} est une suite de cases de \textbf{même nom},
+chaque case étant repérée par un numéro appelé \textbf{indice}.
+En algorithmique, on note \textbf{T[i]} la case d'indice \textbf{i}.
+\end{taarif}
+
+\Needspace*{11\baselineskip}
+\begin{algo}[Déclaration]
+\kw{Variables} T : tableau[1..5] de réels\\
+\kw{Début}\\
+\ind T[1] $\leftarrow$ 12\\
+\ind T[2] $\leftarrow$ 15.5\\
+\ind \kw{Écrire}(T[1] + T[2])\\
+\kw{Fin}
+\end{algo}
+
+\Needspace*{14\baselineskip}
+En Python, le tableau s'appelle une \kalima{liste}. On l'écrit entre crochets :
+
+\begin{python}
+notes = [12, 15.5, 9, 17, 11]
+print(notes)
+print(notes[0])
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+[12, 15.5, 9, 17, 11]
+12
+\end{sortie}
+
+%================================================
+\qism{Indices d'une liste}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[x=1.6cm]
+  \foreach \v [count=\i from 0] in {12, 15.5, 9, 17, 11} {
+    \node[draw=prune, fill=lavande, thick, minimum width=1.6cm,
+      minimum height=0.9cm, font=\ttfamily] at (\i,0) {\v};
+    \node[lawn=rose, font=\small\bfseries] at (\i,-0.85) {\i};
+    \pgfmathtruncatemacro{\n}{\i-5}
+    \node[lawn=gris, font=\scriptsize] at (\i,-1.35) {\n};
+  }
+  \node[lawn=rose, font=\small, anchor=east] at (-0.7,-0.85) {indice};
+  \node[lawn=gris, font=\scriptsize, anchor=east] at (-0.7,-1.35) {indice négatif};
+  \node[lawn=prune, font=\small\bfseries, anchor=east] at (-0.7,0) {notes};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+En algorithmique, on numérote souvent à partir de \textbf{1}.
+En Python, le premier élément a l'indice \textbf{0} et le dernier
+l'indice \py{len(L) - 1}. Lire \py{notes[5]} provoque l'erreur
+\py{IndexError}.
+\end{intabih}
+
+\begin{itemize}
+  \item \py{len(notes)} donne le \kalima{nombre d'éléments} (ici 5) ;
+  \item \py{notes[2] = 10} \kalima{modifie} la troisième case ;
+  \item \py{notes[-1]} donne le \kalima{dernier} élément, \py{notes[-2]} l'avant-dernier.
+\end{itemize}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+notes = [12, 15.5, 9, 17, 11]
+notes[2] = 10
+print(len(notes), notes[-1])
+print(notes)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+5 11
+[12, 15.5, 10, 17, 11]
+\end{sortie}
+
+%================================================
+\qism{Modifier la taille d'une liste}
+%================================================
+
+Contrairement à un tableau classique, une liste Python peut grandir ou rétrécir.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.2cm} m{10cm}}
+\ras{Instruction} & \ras{Effet} \\
+\py{L.append(x)}    & ajoute \textbf{x} à la fin \\
+\py{L.insert(i, x)} & insère \textbf{x} à l'indice \textbf{i} \\
+\py{L.remove(x)}    & supprime la première occurrence de \textbf{x} \\
+\py{L.pop()}        & retire et renvoie le dernier élément \\
+\py{x in L}         & vaut \py{True} si \textbf{x} est dans la liste \\
+\end{tabular}
+\end{center}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+fruits = []
+fruits.append("pomme")
+fruits.append("datte")
+fruits.insert(0, "figue")
+print(fruits)
+fruits.remove("pomme")
+print(fruits, "datte" in fruits)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+['figue', 'pomme', 'datte']
+['figue', 'datte'] True
+\end{sortie}
+
+%================================================
+\qism{Parcourir une liste}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{Parcours par élément}
+La variable de boucle prend successivement chaque valeur de la liste.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for n in notes:
+    print(n)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{Parcours par indice}
+Utile quand on a besoin de la position de l'élément.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for i in range(len(notes)):
+    print("Note", i, ":", notes[i])
+\end{python}
+
+\begin{nasiha}
+Si vous avez seulement besoin des valeurs, préférez le parcours par élément :
+il est plus court et évite les erreurs d'indice.
+\end{nasiha}
+
+%================================================
+\qism{Algorithmes classiques}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{Somme et moyenne}
+
+\Needspace*{13\baselineskip}
+\begin{algo}[Moyenne]
+\kw{Variables} T : tableau[1..n] de réels ; s : réel ; i : entier\\
+\kw{Début}\\
+\ind s $\leftarrow$ 0\\
+\ind \kw{Pour} i \kw{de} 1 \kw{à} n \kw{faire}\\
+\ind\ind s $\leftarrow$ s + T[i]\\
+\ind \kw{FinPour}\\
+\ind \kw{Écrire}(« Moyenne : », s / n)\\
+\kw{Fin}
+\end{algo}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+notes = [12, 15.5, 9, 17, 11]
+s = 0
+for n in notes:
+    s = s + n
+print("Moyenne :", s / len(notes))
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Moyenne : 12.9
+\end{sortie}
+
+\Needspace*{10\baselineskip}
+\far{Maximum}
+On suppose que le premier élément est le plus grand,
+puis on le compare à tous les autres.
+
+\Needspace*{8\baselineskip}
+\begin{python}
+m = notes[0]
+for n in notes:
+    if n > m:
+        m = n
+print("Meilleure note :", m)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{Comptage}
+Combien d'étudiants ont la moyenne ?
+
+\Needspace*{8\baselineskip}
+\begin{python}
+c = 0
+for n in notes:
+    if n >= 10:
+        c = c + 1
+print(c, "étudiants ont la moyenne")
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{Recherche séquentielle}
+On parcourt la liste jusqu'à trouver la valeur cherchée.
+
+\Needspace*{12\baselineskip}
+\begin{algo}[Recherche]
+\kw{Début}\\
+\ind trouve $\leftarrow$ faux ; i $\leftarrow$ 1\\
+\ind \kw{TantQue} i $\le$ n \kw{et} non trouve \kw{faire}\\
+\ind\ind \kw{Si} T[i] = x \kw{alors} trouve $\leftarrow$ vrai \kw{FinSi}\\
+\ind\ind i $\leftarrow$ i + 1\\
+\ind \kw{FinTantQue}\\
+\kw{Fin}
+\end{algo}
+
+\Needspace*{11\baselineskip}
+\begin{python}
+x = 17
+trouve = False
+i = 0
+while i < len(notes) and not trouve:
+    if notes[i] == x:
+        trouve = True
+    i = i + 1
+print(trouve)
+\end{python}
+
+\begin{nasiha}
+Python fait cette recherche directement : \py{x in notes}.
+Mais il est important de savoir l'écrire soi-même : c'est un algorithme de base.
+\end{nasiha}
+
+%================================================
+\qism{Les chaînes de caractères}
+%================================================
+
+\begin{taarif}
+Une \textbf{chaîne} (type \py{str}) est une suite de caractères.
+Comme une liste, elle a des indices et une longueur,
+mais on \textbf{ne peut pas modifier} ses caractères.
+\end{taarif}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+s = "Algorithme"
+print(s[0], s[-1], len(s))
+print(s[0:4])
+print(s.upper(), s.lower())
+print("go" in s)
+\end{python}
+
+\Needspace*{7\baselineskip}
+\begin{sortie}
+A e 10
+Algo
+ALGORITHME algorithme
+True
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} m{10cm}}
+\ras{Écriture} & \ras{Signification} \\
+\py{s[i]}         & caractère d'indice \textbf{i} \\
+\py{s[a:b]}       & tranche de \textbf{a} à \textbf{b-1} \\
+\py{len(s)}       & nombre de caractères \\
+\py{s.upper()}    & copie en majuscules \\
+\py{s.lower()}    & copie en minuscules \\
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{Parcourir une chaîne}
+\Needspace*{16\baselineskip}
+Compter les voyelles d'un mot :
+
+\begin{python}
+mot = "programmation"
+v = 0
+for c in mot:
+    if c in "aeiouy":
+        v = v + 1
+print("Voyelles :", v)
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Voyelles : 5
+\end{sortie}
+
+\begin{intabih}
+\py{s[0] = "a"} provoque une erreur : une chaîne est \textbf{non modifiable}.
+Pour la changer, on construit une nouvelle chaîne.
+\end{intabih}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{Exercices}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[minimum]
+Écrivez un programme qui affiche la plus petite valeur d'une liste
+et son indice.
+\end{tamrin}
+\begin{hall}
+\Needspace*{9\baselineskip}
+\begin{python}
+L = [7, 3, 9, 1, 5]
+im = 0
+for i in range(len(L)):
+    if L[i] < L[im]:
+        im = i
+print("Minimum :", L[im], "a l'indice", im)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[liste des carrés]
+Construisez la liste des carrés des nombres de 1 à 10 avec \py{append}.
+\end{tamrin}
+\begin{hall}
+\Needspace*{7\baselineskip}
+\begin{python}
+carres = []
+for k in range(1, 11):
+    carres.append(k * k)
+print(carres)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[palindrome]
+Un mot est un palindrome s'il se lit de la même façon dans les deux sens
+(« radar »). Écrivez un programme qui teste un mot saisi.
+\end{tamrin}
+\begin{hall}
+\Needspace*{8\baselineskip}
+\begin{python}
+mot = input("Mot : ")
+inverse = ""
+for c in mot:
+    inverse = c + inverse
+print(mot == inverse)
+\end{python}
+\end{hall}
+
+%================================================
+\Needspace*{16\baselineskip}
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item En Python, le premier élément d'une liste a l'indice 1.
+  \item \py{L[-1]} désigne le dernier élément de \py{L}.
+  \item \py{L.append(x)} ajoute \py{x} au début de la liste.
+  \item On peut modifier un caractère d'une chaîne avec \py{s[0] = "b"}.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) vrai \quad 3) faux \quad 4) faux}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un \textbf{tableau} (une \textbf{liste} en Python) range plusieurs valeurs sous un seul nom.
+  \item Les indices commencent à \textbf{0} ; \py{len(L)} donne la taille.
+  \item On parcourt une liste par \textbf{élément} ou par \textbf{indice}.
+  \item Somme, maximum, comptage et recherche reposent sur un \textbf{parcours}.
+  \item Une \textbf{chaîne} se parcourt comme une liste, mais elle est non modifiable.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

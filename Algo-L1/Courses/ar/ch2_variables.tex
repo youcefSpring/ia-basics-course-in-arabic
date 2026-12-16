@@ -1,0 +1,339 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{2}{المتغيرات والأنواع والعمليات}{كيف نحفظ المعطيات ونحسب بها}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح معنى المتغير وتنجز عملية إسناد؛
+  \item تختار اسمًا صحيحًا للمتغير؛
+  \item تتعرف على الأنواع \py{int} و\py{float} و\py{str} و\py{bool}؛
+  \item تستعمل العمليات الحسابية وأولوياتها؛
+  \item تقرأ معطى من لوحة المفاتيح وتحوّله إلى النوع المناسب؛
+  \item تتابع تغيّر قيم المتغيرات بجدول التتبع.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{ما المتغير؟}
+%================================================
+
+يحتاج البرنامج إلى \kalima{حفظ} معطيات: عمر طالب، أو علامة، أو سعر\ldots{}
+ولهذا يستعمل \kalima{المتغيرات}.
+
+\begin{taarif}
+\textbf{المتغير} مكان في الذاكرة، له \textbf{اسم}، ويحتوي على \textbf{قيمة}.
+يمكن أن تتغير هذه القيمة أثناء تنفيذ البرنامج.
+\end{taarif}
+
+يمكن أن نتخيل المتغير \textbf{علبةً عليها بطاقة}:
+البطاقة هي الاسم، ومحتوى العلبة هو القيمة.
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \x/\nom/\val/\c in {7.2/age/19/prune, 3.6/mark/15.5/rose, 0/name/"Amina"/menthe} {
+    \fill[\c!10, draw=\c, thick, rounded corners=3pt] (\x,0) rectangle ++(2.8,1.4);
+    \node[font=\ttfamily\large, lawn=encre] at (\x+1.4,0.7) {\textenglish{\val}};
+    \node[fill=\c, lawn=white, rounded corners=2pt, font=\ttfamily\small\bfseries,
+      inner sep=3pt] at (\x+1.4,1.45) {\textenglish{\nom}};
+  }
+  \node[font=\small, lawn=gris] at (5.0,-0.45) {اسم المتغير في الأعلى، وقيمته داخل العلبة};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{الإسناد}
+%================================================
+
+\begin{taarif}[الإسناد]
+\textbf{الإسناد} هو وضع قيمة داخل متغير.
+نكتب في شبه الشفرة \textbf{\LR{x $\leftarrow$ 5}}، ونكتب في \LR{Python} \py{x = 5}.
+ونقرأ: «\LR{x} يأخذ القيمة \LR{5}».
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.8cm} m{4.8cm}}
+\ras{شبه الشفرة} & \ras{\LR{Python}} \\
+\LR{age $\leftarrow$ 19}        & \py{age = 19} \\
+\LR{age $\leftarrow$ age + 1}   & \py{age = age + 1} \\
+\LR{name $\leftarrow$ "Amina"}  & \py{name = "Amina"} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+في \LR{Python}، الرمز \py{=} ليس المساواة المعروفة في الرياضيات.
+\py{age = age + 1} معناها: نحسب \py{age + 1}، ثم نضع النتيجة في \py{age}.
+القيمة القديمة \textbf{تُمحى}.
+\end{intabih}
+
+\far{قواعد تسمية المتغيرات}
+\begin{itemize}
+  \item حروف لاتينية وأرقام والرمز \py{\_} فقط؛
+  \item لا يبدأ \textbf{أبدًا} برقم: \py{2mark} ممنوع؛
+  \item لا مسافات: نكتب \py{final\_mark} وليس \py{final mark}؛
+  \item الحروف الكبيرة تُحسب: \py{Age} و\py{age} متغيران مختلفان؛
+  \item لا نستعمل الكلمات المحجوزة في \LR{Python}: \py{if} و\py{for} و\py{while}\ldots
+\end{itemize}
+
+\begin{nasiha}
+اختر أسماءً \textbf{تصف} المحتوى:
+\py{total\_price} أوضح بكثير من \py{tp} أو \py{x}.
+\end{nasiha}
+
+%================================================
+\qism{الأنواع الأساسية}
+%================================================
+
+لكل قيمة \kalima{نوع}، يحدد طبيعتها والعمليات الممكنة عليها.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2.2cm} m{4.6cm} m{4.8cm}}
+\ras{النوع} & \ras{معناه} & \ras{أمثلة} \\
+\py{int}   & عدد صحيح            & \py{19}، \py{-4}، \py{0} \\
+\py{float} & عدد حقيقي (عشري)    & \py{15.5}، \py{3.14}، \py{-0.2} \\
+\py{str}   & سلسلة حروف (نص)     & \py{"Amina"}، \py{"ENS"} \\
+\py{bool}  & منطقي (صحيح / خطأ)  & \py{True}، \py{False} \\
+\end{tabular}
+\end{center}
+
+الدالة \py{type} تعطي نوع قيمة ما:
+
+\begin{python}
+print(type(19))
+print(type(15.5))
+print(type("Amina"))
+print(type(True))
+\end{python}
+
+\begin{sortie}
+<class 'int'>
+<class 'float'>
+<class 'str'>
+<class 'bool'>
+\end{sortie}
+
+\begin{intabih}
+تُكتب الفاصلة العشرية في \LR{Python} \textbf{بنقطة}: \py{15.5}
+وليس \py{15,5}.
+\end{intabih}
+
+%================================================
+\qism{العمليات الحسابية}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2cm} m{5.2cm} m{3.2cm} m{2cm}}
+\ras{العامل} & \ras{دوره} & \ras{مثال} & \ras{النتيجة} \\
+\py{+}  & الجمع                      & \py{7 + 2}  & \py{9} \\
+\py{-}  & الطرح                      & \py{7 - 2}  & \py{5} \\
+\py{*}  & الضرب                      & \py{7 * 2}  & \py{14} \\
+\py{/}  & القسمة الحقيقية            & \py{7 / 2}  & \py{3.5} \\
+\py{//} & حاصل القسمة الصحيحة        & \py{7 // 2} & \py{3} \\
+\py{\%} & باقي القسمة الصحيحة        & \py{7 \% 2} & \py{1} \\
+\py{**} & الأس (القوة)               & \py{7 ** 2} & \py{49} \\
+\end{tabular}
+\end{center}
+
+\far{أولوية العمليات}
+كما في الرياضيات: أولًا \textbf{الأقواس}، ثم \py{**}،
+ثم \py{*} و\py{/} و\py{//} و\py{\%}، وأخيرًا \py{+} و\py{-}.
+
+\begin{mithal}[الأولويات]
+\py{2 + 3 * 4} تساوي \py{14}، لأن الضرب يسبق الجمع.\\
+\py{(2 + 3) * 4} تساوي \py{20}، لأن الأقواس تُحسب أولًا.
+\end{mithal}
+
+\begin{nasiha}
+\py{n \% 2} تساوي \py{0} عندما يكون \py{n} زوجيًا:
+وهي الطريقة المعتادة لاختبار الزوجية (الفصل 3).
+\end{nasiha}
+
+%================================================
+\qism{قراءة المعطيات وعرضها}
+%================================================
+
+الدالة \py{input} تعرض رسالة، ثم تنتظر أن يكتب المستخدم قيمة.
+
+\begin{intabih}[انتبه: \LR{input} تُرجع دائمًا نصًا]
+ما يكتبه المستخدم من نوع \py{str}، حتى لو كان عددًا.
+\py{"5" + "3"} تعطي \py{"53"} وليس \py{8}! يجب \textbf{التحويل}
+بـ\py{int()} أو \py{float()}.
+\end{intabih}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.8cm}}
+\ras{التحويل} & \ras{أثره} \\
+\py{int("19")}    & نص $\leftarrow$ عدد صحيح: \py{19} \\
+\py{float("2.5")} & نص $\leftarrow$ عدد حقيقي: \py{2.5} \\
+\py{str(19)}      & عدد $\leftarrow$ نص: \py{"19"} \\
+\end{tabular}
+\end{center}
+
+\far{الربط والسلاسل المنسّقة}
+العامل \py{+} يلصق سلسلتين: وهذا هو \kalima{الربط} (\LR{concatenation}).
+أما \kalima{السلسلة المنسّقة} (\LR{f-string})، وهي سلسلة يسبقها الحرف \py{f}،
+فتُدرج قيمة المتغير المكتوب بين حاضنتين \py{\{\}}.
+
+\begin{python}
+name = input("Your name: ")
+age = int(input("Your age: "))
+print("Hello " + name + "!")
+print(f"In 5 years, you will be {age + 5}.")
+\end{python}
+
+\begin{sortie}
+Your name: Amina
+Your age: 19
+Hello Amina!
+In 5 years, you will be 24.
+\end{sortie}
+
+%================================================
+\qism{مثال كامل: معدل علامتين}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[terminal] (d) {بداية};
+  \node[entree, below=of d] (l) {اقرأ \textenglish{n1} ، \textenglish{n2}};
+  \node[traitement, below=of l] (t) {\textenglish{m $\leftarrow$ (n1 + n2) / 2}};
+  \node[entree, below=of t] (s) {اكتب \textenglish{m}};
+  \node[terminal, below=of s] (f) {نهاية};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(t);
+  \draw[sahm] (t)--(s); \draw[sahm] (s)--(f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[المعدل]
+\kw{المتغيرات} \LR{n1} ، \LR{n2} ، \LR{m}: أعداد حقيقية\\
+\kw{البداية}\\
+\ind \kw{اقرأ}(\LR{n1} ، \LR{n2})\\
+\ind \LR{m $\leftarrow$ (n1 + n2) / 2}\\
+\ind \kw{اكتب}(«المعدل هو: »، \LR{m})\\
+\kw{النهاية}
+\end{algo}
+
+\begin{python}
+n1 = float(input("Mark 1: "))
+n2 = float(input("Mark 2: "))
+m = (n1 + n2) / 2
+print("Average:", m)
+\end{python}
+
+\begin{sortie}
+Mark 1: 12
+Mark 2: 15
+Average: 13.5
+\end{sortie}
+
+%================================================
+\qism{تبديل قيمتي متغيرين وجدول التتبع}
+%================================================
+
+نريد تبديل قيمتي \py{a} و\py{b}. كتابة \py{a = b} ثم \py{b = a}
+لا تنجح: قيمة \py{a} تضيع.
+لذلك نستعمل متغيرًا \kalima{مؤقتًا}.
+
+\begin{algo}[التبديل]
+\LR{temp $\leftarrow$ a}\\
+\LR{a $\leftarrow$ b}\\
+\LR{b $\leftarrow$ temp}
+\end{algo}
+
+\kalima{جدول التتبع} يبيّن قيمة كل متغير بعد كل تعليمة
+(في البداية \py{a = 3} و\py{b = 8}):
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} >{\centering\arraybackslash}m{1.5cm}
+  >{\centering\arraybackslash}m{1.5cm} >{\centering\arraybackslash}m{1.5cm}}
+\ras{التعليمة} & \ras{\LR{a}} & \ras{\LR{b}} & \ras{\LR{temp}} \\
+(البداية)                   & 3 & 8 & -- \\
+\LR{temp $\leftarrow$ a}    & 3 & 8 & 3 \\
+\LR{a $\leftarrow$ b}       & 8 & 8 & 3 \\
+\LR{b $\leftarrow$ temp}    & 8 & 3 & 3 \\
+\end{tabular}
+\end{center}
+
+وتوفر \LR{Python} أيضًا كتابة مختصرة جدًا:
+
+\begin{python}
+a, b = 3, 8
+a, b = b, a
+print(a, b)
+\end{python}
+
+\begin{sortie}
+8 3
+\end{sortie}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[التتبع]
+أعط القيم النهائية لـ\py{x} و\py{y}:
+\py{x = 4}، \py{y = x * 2}، \py{x = y - 1}، \py{y = x + y}.
+\end{tamrin}
+\begin{hall}
+\py{x = 4}، \py{y = 8}، ثم \py{x = 7}، ثم \py{y = 15}.
+القيم النهائية: \py{x = 7} و\py{y = 15}.
+\end{hall}
+
+\begin{tamrin}[تحويل مدة زمنية]
+اكتب برنامجًا يقرأ عددًا من الثواني، ويعرض عدد الساعات والدقائق والثواني المتبقية.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = int(input("Seconds: "))
+h = s // 3600
+m = (s % 3600) // 60
+r = s % 60
+print(f"{h} h {m} min {r} s")
+\end{python}
+\end{hall}
+
+\begin{tamrin}[السعر مع الرسم]
+اقرأ سعرًا دون رسم، واعرض السعر مع رسم القيمة المضافة \LR{19\,\%}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+price = float(input("Price before tax: "))
+total = price * 1.19
+print("Price with tax:", total)
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item \py{3mark} اسم متغير صحيح.
+  \item الدالة \py{input} تُرجع دائمًا سلسلة حروف.
+  \item \py{17 // 5} تساوي \py{3}، و\py{17 \% 5} تساوي \py{2}.
+  \item نوع \py{4.0} هو \py{int}.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ \quad 2) صحيح \quad 3) صحيح \quad 4) خطأ (\py{float})}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{المتغير} له اسم وقيمة؛ و\textbf{الإسناد} يُكتب
+        \LR{$\leftarrow$} في شبه الشفرة و\py{=} في \LR{Python}.
+  \item الأنواع الأساسية: \py{int} و\py{float} و\py{str} و\py{bool}.
+  \item العمليات: \py{+ - * /}، و\py{//} (الحاصل)، و\py{\%} (الباقي)، و\py{**} (الأس).
+  \item \py{input} تُرجع \py{str}: نحوّلها بـ\py{int()} أو \py{float()}.
+  \item لتبديل متغيرين: متغير مؤقت، أو \py{a, b = b, a}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,418 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{6}{الدوال}{تقسيم المسألة إلى لبنات صغيرة قابلة لإعادة الاستعمال}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح لماذا نقسّم البرنامج إلى دوال؛
+  \item تميّز بين الدالة والإجراء في الخوارزميات؛
+  \item تعرّف دالة بلغة \LR{Python} وتستدعيها باستعمال \py{def} و\py{return}؛
+  \item تستعمل الوسائط، والقيم الافتراضية، وإرجاع أكثر من نتيجة؛
+  \item تميّز بين المتغيرات المحلية والمتغيرات العامة.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{لماذا الدوال؟}
+%================================================
+
+عندما يكبر البرنامج، يصبح طويلًا وصعب القراءة.
+وكثيرًا ما يتكرر الحساب نفسه عدة مرات.
+الحل: أن \kalima{نقسّمه} إلى أجزاء صغيرة، لكل جزء اسم ودور محدد.
+
+\begin{taarif}
+\textbf{الدالة} كتلة من التعليمات \textbf{لها اسم}،
+تستقبل \textbf{معطيات} (الوسائط)، وتقوم بمعالجة،
+ويمكن أن \textbf{تُرجع} نتيجة.
+\end{taarif}
+
+يمكن أن نتخيل الدالة \kalima{آلةً}: نضع فيها مدخلات،
+فتُخرج لنا نتيجة، دون أن نحتاج إلى النظر في داخلها.
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+  \node[khatwa=rose, text width=2.5cm] (e) {المدخلات\\\small(الوسائط)};
+  \node[khatwa=prune, text width=3cm, minimum height=1.6cm, left=of e] (f)
+       {\faCogs\\الدالة};
+  \node[khatwa=menthe, text width=2.5cm, left=of f] (s) {المخرج\\\small(النتيجة)};
+  \draw[sahm] (e)--(f); \draw[sahm] (f)--(s);
+  \node[below=2mm of e, font=\ttfamily\small, lawn=gris] {\textenglish{5, 3}};
+  \node[below=2mm of f, font=\ttfamily\small, lawn=gris] {\LR{area(L, w)}};
+  \node[below=2mm of s, font=\ttfamily\small, lawn=gris] {\LR{15}};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{إعادة الاستعمال}: نكتب الشفرة مرة واحدة، ونستدعيها كلما احتجنا.
+  \item \kalima{الوضوح}: الاسم المختار جيدًا يشرح ما تفعله الشفرة.
+  \item \kalima{تصحيح الأخطاء}: نختبر كل دالة على حدة.
+\end{itemize}
+
+%================================================
+\qism{الدالة والإجراء في الخوارزميات}
+%================================================
+
+نميّز في الخوارزميات بين نوعين من البرامج الفرعية:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3cm} m{11.3cm}}
+\ras{النوع} & \ras{دوره} \\
+الدالة  & تحسب قيمة و\textbf{تُرجعها} (الكلمة المفتاحية \kw{أرجع}). \\
+الإجراء & يقوم بعمل (عرض، تعديل\dots) \textbf{دون} أن يُرجع قيمة. \\
+\end{tabular}
+\end{center}
+
+\begin{algo}[الدالة مربع]
+\kw{دالة} مربع(\LR{x}: عدد حقيقي): عدد حقيقي\\
+\kw{البداية}\\
+\ind \kw{أرجع} \LR{x $\times$ x}\\
+\kw{النهاية}
+\end{algo}
+
+\begin{algo}[الإجراء تحية]
+\kw{إجراء} تحية(الاسم: سلسلة حرفية)\\
+\kw{البداية}\\
+\ind \kw{اكتب}(«مرحبا»، الاسم)\\
+\kw{النهاية}
+\end{algo}
+
+في \LR{Python}، نكتب الاثنين باستعمال \py{def}: الإجراء ببساطة
+دالة لا تحتوي على \py{return}.
+
+%================================================
+\qism{تعريف دالة واستدعاؤها في \LR{Python}}
+%================================================
+
+\begin{python}
+def square(x):
+    """Return the square of x."""
+    return x * x
+
+def greet(name):
+    print("Hello", name)
+
+# Calls
+result = square(4)
+print(result)
+greet("Amina")
+\end{python}
+
+\begin{sortie}
+16
+Hello Amina
+\end{sortie}
+
+\begin{itemize}
+  \item \py{def} تبدأ التعريف، ويتبعها اسم الدالة ثم القوسان؛
+  \item النقطتان \py{:} و\kalima{الإزاحة} تحددان جسم الدالة؛
+  \item \py{return} توقف الدالة وتُرجع القيمة؛
+  \item التعريف لا يفعل شيئًا ما دمنا لم \kalima{نستدعِ} الدالة.
+\end{itemize}
+
+\begin{taarif}[الوسيط والقيمة الممرَّرة]
+\textbf{الوسيط} (\LR{parameter}) هو الاسم المستعمل في التعريف (\py{x}).
+\textbf{القيمة الممرَّرة} (\LR{argument}) هي القيمة الفعلية المعطاة عند الاستدعاء (\py{4}).
+\end{taarif}
+
+%================================================
+\qism{\LR{\texttt{return}} أم \LR{\texttt{print}}؟}
+%================================================
+
+\py{print} \kalima{تعرض} القيمة على الشاشة، أما \py{return} \kalima{فتُرجعها}
+إلى البرنامج، الذي يستطيع بعد ذلك حفظها أو استعمالها.
+
+\begin{python}
+def double_print(x):
+    print(x * 2)
+
+def double_return(x):
+    return x * 2
+
+a = double_print(5)
+b = double_return(5)
+print("a =", a, "| b =", b)
+\end{python}
+
+\begin{sortie}
+10
+a = None | b = 10
+\end{sortie}
+
+\begin{intabih}
+الدالة التي لا تحتوي على \py{return} تُرجع القيمة الخاصة \py{None}.
+إذا أردت \textbf{استعمال} النتيجة في حساب، فأنت تحتاج إلى \py{return} وليس \py{print}.
+\end{intabih}
+
+%================================================
+\qism{عدة وسائط، قيم افتراضية، عدة نتائج}
+%================================================
+
+\far{عدة وسائط}
+\begin{python}
+def rectangle_area(length, width):
+    return length * width
+
+print(rectangle_area(5, 3))
+\end{python}
+\begin{sortie}
+15
+\end{sortie}
+
+\far{القيمة الافتراضية}
+يمكن أن نعطي للوسيط قيمة تُستعمل إذا لم نمرّر له شيئًا:
+\begin{python}
+def power(x, n=2):
+    return x ** n
+
+print(power(3))      # n is 2
+print(power(3, 3))   # n is 3
+\end{python}
+\begin{sortie}
+9
+27
+\end{sortie}
+
+\far{عدة نتائج}
+يمكن للدالة أن تُرجع عدة قيم مفصولة بفواصل (\kalima{صف}، بالإنجليزية \LR{tuple}):
+\begin{python}
+def min_max(values):
+    return min(values), max(values)
+
+low, high = min_max([12, 7, 18, 9])
+print(low, high)
+\end{python}
+\begin{sortie}
+7 18
+\end{sortie}
+
+%================================================
+\qism{المتغيرات المحلية والعامة}
+%================================================
+
+\begin{taarif}[مجال المتغير]
+المتغير الذي نُنشئه \textbf{داخل} دالة متغير \textbf{محلي}:
+لا يوجد إلا أثناء تنفيذ الدالة.
+والمتغير الذي نُنشئه \textbf{خارج} كل الدوال متغير \textbf{عام}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[draw=prune, fill=lavande, rounded corners=6pt, thick,
+        minimum width=10cm, minimum height=3.4cm] (g) {};
+  \node[anchor=north east, font=\khatt\bfseries\small, lawn=prune]
+       at ([xshift=-2mm]g.north east) {البرنامج (المجال العام)};
+  \node[anchor=south east, font=\ttfamily\small, lawn=encre]
+       at ([xshift=-4mm, yshift=3mm]g.south east) {\textenglish{rate = 0.2}};
+  \node[draw=rose, fill=blush, rounded corners=5pt, thick,
+        minimum width=4.8cm, minimum height=1.9cm, align=center,
+        font=\ttfamily\small] (l) at ([xshift=-2.2cm, yshift=-0.2cm]g.center)
+        {\LR{price\_with\_tax(p)}\\[2pt] \LR{t = p * rate}};
+  \node[anchor=north, font=\khatt\small, lawn=rose] at (l.south) {المجال المحلي};
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+rate = 0.2                  # global
+
+def price_with_tax(p):
+    t = p * rate            # t is local
+    return p + t
+
+print(price_with_tax(100))
+print(t)                    # error!
+\end{python}
+\begin{sortie}
+120.0
+NameError: name 't' is not defined
+\end{sortie}
+
+\begin{nasiha}
+تستطيع الدالة أن \textbf{تقرأ} متغيرًا عامًا، لكن الأفضل أن نمرّر لها
+كل ما تحتاجه عن طريق \textbf{الوسائط}:
+فتصبح مستقلة وأسهل في الاختبار.
+\end{nasiha}
+
+%================================================
+\qism{توثيق الدوال وتركيبها}
+%================================================
+
+السلسلة النصية المكتوبة مباشرة بعد سطر \py{def} تسمى \kalima{نص التوثيق}
+(\LR{docstring}). تصف ما تفعله الدالة،
+والتعليمة \py{help(square)} تعرضها على الشاشة.
+
+يمكن لدالة أن تستدعي دالة أخرى: وهكذا نبني لبنات
+أغنى فأغنى.
+
+\begin{python}
+def square(x):
+    """Return x squared."""
+    return x * x
+
+def hypotenuse(a, b):
+    """Length of the hypotenuse of a right triangle."""
+    return (square(a) + square(b)) ** 0.5
+
+print(hypotenuse(3, 4))
+\end{python}
+\begin{sortie}
+5.0
+\end{sortie}
+
+\far{دوال جاهزة صادفناها من قبل}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.4cm} m{5.4cm} m{4cm}}
+\ras{الدالة} & \ras{دورها} & \ras{مثال} \\
+\py{len(x)}      & طول قائمة أو سلسلة حرفية & \LR{\py{len("abc")} $\to$ 3} \\
+\py{max(x)}، \py{min(x)} & الأكبر / الأصغر  & \LR{\py{max([4, 9])} $\to$ 9} \\
+\py{sum(x)}      & مجموع العناصر            & \LR{\py{sum([1, 2])} $\to$ 3} \\
+\py{abs(x)}      & القيمة المطلقة           & \LR{\py{abs(-7)} $\to$ 7} \\
+\py{round(x, n)} & التدوير إلى \LR{$n$} أرقام بعد الفاصلة & \py{round(3.14159, 2)} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{مشروع مصغّر: تسيير العلامات}
+%================================================
+
+نجمع هنا كل ما تعلمناه: القوائم، والحلقات، والشروط، والدوال.
+
+\begin{python}
+def average(grades):
+    """Average of a list of grades."""
+    return sum(grades) / len(grades)
+
+def mention(avg):
+    """Mention matching an average (out of 20)."""
+    if avg >= 16:
+        return "Very good"
+    elif avg >= 14:
+        return "Good"
+    elif avg >= 10:
+        return "Pass"
+    else:
+        return "Fail"
+
+def read_grades(n):
+    """Read n grades from the keyboard and return them in a list."""
+    grades = []
+    for i in range(n):
+        grades.append(float(input("Grade " + str(i + 1) + ": ")))
+    return grades
+
+# Main program
+grades = read_grades(3)
+m = average(grades)
+print("Average:", round(m, 2), "-", mention(m))
+\end{python}
+
+\begin{sortie}
+Grade 1: 14
+Grade 2: 12.5
+Grade 3: 17
+Average: 14.5 - Good
+\end{sortie}
+
+\begin{nasiha}
+البرنامج الرئيسي لا يتجاوز ثلاثة أسطر، ويُقرأ كأنه جملة.
+وهذه هي الفائدة الكبرى من الدوال.
+\end{nasiha}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[أكبر عددين]
+اكتب دالة \py{maximum(a, b)} تُرجع أكبر العددين،
+دون استعمال \py{max}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def maximum(a, b):
+    if a > b:
+        return a
+    return b
+\end{python}
+\end{hall}
+
+\begin{tamrin}[العدد الزوجي]
+اكتب دالة \py{is\_even(n)} تُرجع \py{True} إذا كان \LR{$n$} زوجيًا،
+و\py{False} في الحالة المعاكسة. استعملها لعرض الأعداد الزوجية من 1 إلى 10.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def is_even(n):
+    return n % 2 == 0
+
+for i in range(1, 11):
+    if is_even(i):
+        print(i)
+\end{python}
+\end{hall}
+
+\begin{tamrin}[عدّ حرف]
+اكتب دالة \py{count(word, letter)} تُرجع عدد مرات ظهور
+الحرف \py{letter} في الكلمة \py{word}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def count(word, letter):
+    c = 0
+    for ch in word:
+        if ch == letter:
+            c = c + 1
+    return c
+
+print(count("algorithm", "o"))   # 1
+\end{python}
+\end{hall}
+
+\begin{tamrin}[تحويل درجة الحرارة]
+اكتب دالة \py{celsius\_to\_fahrenheit(c)} حيث \LR{$F = 1.8\,C + 32$}،
+ثم اعرض تحويل القيم 0 و25 و100.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def celsius_to_fahrenheit(c):
+    return 1.8 * c + 32
+
+for c in [0, 25, 100]:
+    print(c, "C =", celsius_to_fahrenheit(c), "F")
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item تُنفَّذ الدالة بمجرد تعريفها بـ\py{def}.
+  \item الدالة التي لا تحتوي على \py{return} تُرجع \py{None}.
+  \item يمكن استعمال المتغير المحلي في أي مكان من البرنامج.
+  \item يمكن للدالة أن تُرجع عدة قيم.
+  \item في الاستدعاء \py{square(4)}، القيمة 4 قيمة ممرَّرة.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ \quad 2) صحيح \quad 3) خطأ \quad 4) صحيح \quad 5) صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الدالة} كتلة لها اسم ويمكن إعادة استعمالها:
+        \py{def name(parameters):} ثم جسم مُزاح.
+  \item \py{return} \textbf{تُرجع} النتيجة، و\py{print} تكتفي بعرضها.
+  \item \textbf{الوسائط} تستقبل \textbf{القيم الممرَّرة} عند الاستدعاء،
+        ويمكن أن تكون لها قيمة افتراضية.
+  \item المتغيرات التي نُنشئها داخل الدالة متغيرات \textbf{محلية}.
+  \item تقسيم المسألة إلى دوال يجعل البرنامج
+        \textbf{واضحًا}، و\textbf{قابلًا لإعادة الاستعمال}، و\textbf{سهل الاختبار}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

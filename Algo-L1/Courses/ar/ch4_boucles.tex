@@ -1,0 +1,377 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{4}{الحلقات (التكرار)}{تكرار التعليمات باستعمال \LR{for} و\LR{while}}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح لماذا نحتاج إلى تكرار التعليمات؛
+  \item تكتب حلقة \kw{لكل} وتترجمها باستعمال \py{for} و\py{range}؛
+  \item تكتب حلقة \kw{ما دام} وتترجمها باستعمال \py{while}؛
+  \item تستعمل العدّاد والمجمِّع، وتتبع الحلقة بجدول التتبع؛
+  \item تختار الحلقة المناسبة وتتجنب الحلقات اللانهائية.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{لماذا نكرر؟}
+%================================================
+
+لنفترض أننا نريد عرض كلمة «مرحبا» خمس مرات.
+يمكن أن نكتب التعليمة نفسها خمس مرات\dots{} لكن ماذا لو أردنا ألف مرة؟
+\kalima{الحلقة} تطلب من الآلة أن \textbf{تكرر} مجموعة من التعليمات.
+
+\begin{taarif}[الحلقة]
+\textbf{الحلقة} (أو \textbf{البنية التكرارية}) تنفذ مجموعة التعليمات نفسها
+عدة مرات. كل مرور داخل الحلقة يسمى \textbf{دورة} (تكرارًا).
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3.2cm} m{6.4cm} m{4.6cm}}
+\ras{الحلقة} & \ras{متى نستعملها؟} & \ras{\LR{Python}} \\
+لكل        & عدد التكرارات \textbf{معروف مسبقًا} & \py{for} \\
+ما دام     & نكرر \textbf{ما دام الشرط صحيحًا} & \py{while} \\
+كرر… حتى  & ننفذ \textbf{مرة واحدة على الأقل} & \py{while True}\,+\,\py{break} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{حلقة «لكل»}
+%================================================
+
+\far{بشبه الشفرة}
+
+\begin{algo}[مرحبا\_5\_مرات]
+\kw{المتغيرات} \LR{i}: عدد صحيح\\
+\kw{البداية}\\
+\ind \kw{لكل} \LR{i} \kw{من} 1 \kw{إلى} 5 \kw{افعل}\\
+\ind\ind \kw{اكتب}(«مرحبا»، \LR{i})\\
+\ind \kw{نهاية\_لكل}\\
+\kw{النهاية}
+\end{algo}
+
+المتغير \LR{\textbf{i}} يسمى \kalima{عدّاد} الحلقة:
+يأخذ على التوالي القيم \textenglish{1, 2, 3, 4, 5}.
+
+\far{الحلقة \LR{for} في لغة \LR{Python}}
+
+\begin{python}
+for i in range(1, 6):
+    print("Hello", i)
+\end{python}
+
+\begin{sortie}
+Hello 1
+Hello 2
+Hello 3
+Hello 4
+Hello 5
+\end{sortie}
+
+\begin{intabih}
+مجموعة التعليمات المكررة تُحدَّد \textbf{بالإزاحة} (أربع مسافات) بعد النقطتين \py{:}.
+السطر غير المُزاح لا ينتمي إلى الحلقة.
+\end{intabih}
+
+\far{الدالة \LR{range}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.2cm} m{4cm}}
+\ras{الكتابة} & \ras{معناها} & \ras{القيم الناتجة} \\
+\py{range(5)}        & من 0 إلى 5، و5 \textbf{غير محسوبة}   & \textenglish{0, 1, 2, 3, 4} \\
+\py{range(2, 6)}     & من 2 إلى 6 (غير محسوبة)             & \textenglish{2, 3, 4, 5} \\
+\py{range(1, 10, 2)} & من 1 إلى 10، \textbf{بخطوة} 2          & \textenglish{1, 3, 5, 7, 9} \\
+\py{range(5, 0, -1)} & تنازليًا، بخطوة \LR{$-1$}            & \textenglish{5, 4, 3, 2, 1} \\
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+تذكّر: الحد الأخير في \py{range} \textbf{لا يُبلَغ أبدًا}.
+للذهاب من 1 إلى \LR{$n$} نكتب \py{range(1, n + 1)}.
+\end{nasiha}
+
+%================================================
+\qism{حلقة «ما دام»}
+%================================================
+
+أحيانًا لا نعرف مسبقًا عدد مرات التكرار.
+عندئذ نكرر \textbf{ما دام الشرط صحيحًا}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[terminal] (d) {بداية};
+  \node[traitement, below=of d] (i) {\textenglish{i $\leftarrow$ 1}};
+  \node[decision, below=of i] (c) {\textenglish{i $\le$ 5} ؟};
+  \node[entree, below=8mm of c] (e) {اكتب \LR{i}};
+  \node[traitement, below=of e] (p) {\textenglish{i $\leftarrow$ i + 1}};
+  \node[terminal, left=2.6cm of c] (f) {نهاية};
+  \draw[sahm] (d)--(i); \draw[sahm] (i)--(c);
+  \draw[sahm] (c)-- node[left, font=\small, lawn=menthe]{صحيح} (e);
+  \draw[sahm] (e)--(p);
+  \draw[sahm] (p.east) -- ++(1.6,0) |- (c.east);
+  \draw[sahm] (c)-- node[above, font=\small, lawn=corail]{خطأ} (f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[العد\_حتى\_5]
+\kw{المتغيرات} \LR{i}: عدد صحيح\\
+\kw{البداية}\\
+\ind \LR{i $\leftarrow$ 1}\\
+\ind \kw{ما دام} \LR{i $\le$ 5} \kw{افعل}\\
+\ind\ind \kw{اكتب}(\LR{i})\\
+\ind\ind \LR{i $\leftarrow$ i + 1}\\
+\ind \kw{نهاية\_ما\_دام}\\
+\kw{النهاية}
+\end{algo}
+
+\begin{python}
+i = 1
+while i <= 5:
+    print(i)
+    i = i + 1
+\end{python}
+
+\begin{intabih}[انتبه: حلقة لانهائية!]
+إذا نسينا \py{i = i + 1}، يبقى الشرط \py{i <= 5} صحيحًا دائمًا،
+فلا يتوقف البرنامج أبدًا. في الطرفية نوقفه بالضغط على \textbf{\LR{Ctrl + C}}.
+\end{intabih}
+
+\far{مثال: مراقبة الإدخال}
+
+\begin{python}
+mark = float(input("Mark (0 to 20): "))
+while mark < 0 or mark > 20:
+    print("Invalid mark!")
+    mark = float(input("Mark (0 to 20): "))
+print("Mark saved:", mark)
+\end{python}
+
+\begin{sortie}
+Mark (0 to 20): 25
+Invalid mark!
+Mark (0 to 20): 14
+Mark saved: 14.0
+\end{sortie}
+
+%================================================
+\qism{حلقة «كرر ... حتى»}
+%================================================
+
+تنفذ هذه الحلقة التعليمات \textbf{مرة واحدة على الأقل}، ثم تختبر الشرط
+\textbf{في النهاية}: تتوقف عندما يصبح الشرط صحيحًا.
+
+\begin{algo}[كلمة\_السر]
+\kw{المتغيرات} \LR{pwd}: سلسلة حرفية\\
+\kw{البداية}\\
+\ind \kw{كرر}\\
+\ind\ind \kw{اكتب}(«أدخل كلمة السر»)\\
+\ind\ind \kw{اقرأ}(\LR{pwd})\\
+\ind \kw{حتى} \LR{pwd = "python"}\\
+\ind \kw{اكتب}(«تم الدخول»)\\
+\kw{النهاية}
+\end{algo}
+
+لا توجد في \LR{Python} حلقة \kw{كرر}. نحاكيها باستعمال \py{while True}
+والتعليمة \py{break} التي \textbf{تُخرجنا فورًا} من الحلقة:
+
+\begin{python}
+while True:
+    pwd = input("Password: ")
+    if pwd == "python":
+        break
+print("Access granted")
+\end{python}
+
+%================================================
+\qism{العدّاد والمجمِّع}
+%================================================
+
+\begin{taarif}[العدّاد والمجمِّع]
+\textbf{العدّاد} متغير يزداد بواحد عند كل حدث: \py{c = c + 1}.
+\textbf{المجمِّع} متغير يجمع قيمًا (أو يضربها) عبر الدورات: \py{s = s + x}.
+نعطيه دائمًا \textbf{قيمة ابتدائية} قبل الحلقة.
+\end{taarif}
+
+\far{مجموع الأعداد من 1 إلى \LR{n}}
+
+\begin{algo}[المجموع]
+\kw{المتغيرات} \LR{n} ، \LR{i} ، \LR{s}: أعداد صحيحة\\
+\kw{البداية}\\
+\ind \kw{اقرأ}(\LR{n})\\
+\ind \LR{s $\leftarrow$ 0}\\
+\ind \kw{لكل} \LR{i} \kw{من} 1 \kw{إلى} \LR{n} \kw{افعل}\\
+\ind\ind \LR{s $\leftarrow$ s + i}\\
+\ind \kw{نهاية\_لكل}\\
+\ind \kw{اكتب}(\LR{s})\\
+\kw{النهاية}
+\end{algo}
+
+\begin{python}
+n = int(input("n = "))
+s = 0                      # accumulator
+for i in range(1, n + 1):
+    s = s + i
+print("Sum =", s)
+\end{python}
+
+\far{جدول التتبع (\LR{n = 4})}
+
+\kalima{جدول التتبع} يتابع قيم المتغيرات في كل دورة.
+وهو أفضل أداة للتحقق من خوارزمية «يدويًا».
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{2.6cm} >{\centering\arraybackslash}m{2cm} >{\centering\arraybackslash}m{3.4cm}}
+\ras{الدورة} & \ras{\LR{i}} & \ras{\LR{s} بعد الدورة} \\
+قبل الحلقة & - & \LR{0} \\
+1 & \LR{1} & \LR{0 + 1 = 1} \\
+2 & \LR{2} & \LR{1 + 2 = 3} \\
+3 & \LR{3} & \LR{3 + 3 = 6} \\
+4 & \LR{4} & \LR{6 + 4 = \textbf{10}} \\
+\end{tabular}
+\end{center}
+
+\far{العاملي (المضروب)}
+
+في حالة الجداء، يبدأ المجمِّع بالقيمة \textbf{1} (وليس 0):
+\LR{$n! = 1 \times 2 \times \dots \times n$}.
+
+\begin{python}
+n = int(input("n = "))
+f = 1
+for i in range(1, n + 1):
+    f = f * i
+print(n, "! =", f)
+\end{python}
+
+\begin{sortie}
+n = 5
+5 ! = 120
+\end{sortie}
+
+\far{جدول الضرب}
+
+\begin{python}
+n = int(input("Table of: "))
+for i in range(1, 11):
+    print(n, "x", i, "=", n * i)
+\end{python}
+
+\begin{sortie}
+Table of: 7
+7 x 1 = 7
+7 x 2 = 14
+...
+7 x 10 = 70
+\end{sortie}
+
+%================================================
+\qism{أي حلقة نختار؟}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[decision] (q) {عدد التكرارات\\معروف؟};
+  \node[khatwa=menthe, left=1.4cm of q] (f) {\LR{\texttt{for}}};
+  \node[decision, below=8mm of q] (q2) {مرة واحدة\\على الأقل؟};
+  \node[khatwa=rose, left=1.4cm of q2] (r) {\LR{\texttt{while True}}\\\LR{+ \texttt{break}}};
+  \node[khatwa=prune, below=8mm of q2] (w) {\LR{\texttt{while}}};
+  \draw[sahm] (q)-- node[above, font=\small, lawn=menthe]{نعم} (f);
+  \draw[sahm] (q)-- node[left, font=\small, lawn=corail]{لا} (q2);
+  \draw[sahm] (q2)-- node[above, font=\small, lawn=menthe]{نعم} (r);
+  \draw[sahm] (q2)-- node[left, font=\small, lawn=corail]{لا} (w);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+كل حلقة \py{for} يمكن كتابتها بـ\py{while}، لكن \py{for} أقصر
+ولا تسبب حلقة لانهائية: فضّلها كلما أمكن.
+\end{nasiha}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{تمارين}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[الأعداد الزوجية]
+اكتب برنامجًا يعرض كل الأعداد الزوجية من 2 إلى 20.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+for i in range(2, 21, 2):
+    print(i)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[معدل العلامات]
+اكتب برنامجًا يقرأ 5 علامات ويعرض معدلها.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = 0
+for i in range(5):
+    mark = float(input("Mark: "))
+    s = s + mark
+print("Average =", s / 5)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[العد التنازلي]
+باستعمال حلقة \kw{ما دام}، اعرض الأعداد من 10 إلى 1 تنازليًا، ثم الرسالة \LR{"Go!"}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+i = 10
+while i >= 1:
+    print(i)
+    i = i - 1
+print("Go!")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[جدول التتبع]
+أنجز جدول التتبع للبرنامج التالي، واذكر ما يعرضه:
+\py{p = 1}، ثم \py{for i in range(3): p = p * 2}، ثم \py{print(p)}.
+\end{tamrin}
+\begin{hall}
+\LR{i = 0 : p = 2} \quad؛ \quad \LR{i = 1 : p = 4} \quad؛ \quad \LR{i = 2 : p = 8}.
+\quad يعرض البرنامج \textbf{8}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item \py{range(1, 5)} تُنتج القيم \textenglish{1, 2, 3, 4, 5}.
+  \item يمكن ألا تُنفَّذ حلقة \py{while} ولا مرة واحدة.
+  \item مجمِّع الجداء يبدأ بالقيمة 0.
+  \item التعليمة \py{break} تُخرجنا فورًا من الحلقة.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ (من 1 إلى 4) \quad 2) صحيح \quad 3) خطأ (يبدأ بـ 1) \quad 4) صحيح}
+
+\Needspace*{12\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الحلقة} تكرر مجموعة من التعليمات؛ وكل مرور هو \textbf{دورة}.
+  \item \py{for i in range(a, b, step)}: عدد التكرارات \textbf{معروف}، و\LR{b} غير محسوبة.
+  \item \py{while condition:} تكرر \textbf{ما دام} الشرط صحيحًا؛
+        احذر \textbf{الحلقة اللانهائية}.
+  \item حلقة \kw{كرر… حتى} نحاكيها بـ\py{while True} و\py{break}.
+  \item نعطي العدّاد والمجمِّع \textbf{قيمة ابتدائية} قبل الحلقة،
+        ونتحقق بواسطة \textbf{جدول التتبع}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,342 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{2}{Variables, types et opérations}{Mémoriser des données et calculer avec elles}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer ce qu'est une variable et réaliser une affectation ;
+  \item choisir un nom de variable correct ;
+  \item reconnaître les types \py{int}, \py{float}, \py{str} et \py{bool} ;
+  \item utiliser les opérateurs arithmétiques et leurs priorités ;
+  \item lire une donnée au clavier et la convertir dans le bon type ;
+  \item suivre l'évolution des variables avec un tableau de trace.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Qu'est-ce qu'une variable ?}
+%================================================
+
+Un programme doit \kalima{mémoriser} des données : l'âge d'un étudiant,
+une note, un prix\ldots{} Pour cela, il utilise des \kalima{variables}.
+
+\begin{taarif}
+Une \textbf{variable} est un emplacement de la mémoire, repéré par un
+\textbf{nom}, qui contient une \textbf{valeur}. Cette valeur peut changer
+pendant l'exécution du programme.
+\end{taarif}
+
+On peut imaginer une variable comme une \textbf{boîte étiquetée} :
+l'étiquette est le nom, le contenu est la valeur.
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \x/\nom/\val/\c in {0/age/19/prune, 3.6/note/15.5/rose, 7.2/nom/"Amina"/menthe} {
+    \fill[\c!10, draw=\c, thick, rounded corners=3pt] (\x,0) rectangle ++(2.8,1.4);
+    \node[font=\ttfamily\large, lawn=encre] at (\x+1.4,0.7) {\val};
+    \node[fill=\c, lawn=white, rounded corners=2pt, font=\ttfamily\small\bfseries,
+      inner sep=3pt] at (\x+1.4,1.45) {\nom};
+  }
+  \node[font=\small, lawn=gris] at (5.0,-0.45) {nom de la variable en haut, valeur dans la boîte};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{L'affectation}
+%================================================
+
+\begin{taarif}[Affectation]
+L'\textbf{affectation} consiste à ranger une valeur dans une variable.
+En pseudo-code, on écrit \textbf{x $\leftarrow$ 5} ; en Python, on écrit \py{x = 5}.
+On lit : « x reçoit 5 ».
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.8cm} m{4.8cm}}
+\ras{Pseudo-code} & \ras{Python} \\
+age $\leftarrow$ 19            & \py{age = 19} \\
+age $\leftarrow$ age + 1       & \py{age = age + 1} \\
+nom $\leftarrow$ « Amina »     & \py{nom = "Amina"} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+En Python, le signe \py{=} n'est pas l'égalité des mathématiques.
+\py{age = age + 1} signifie : on calcule \py{age + 1}, puis on range
+le résultat dans \py{age}. L'ancienne valeur est \textbf{écrasée}.
+\end{intabih}
+
+\far{Règles pour nommer une variable}
+\begin{itemize}
+  \item lettres, chiffres et le caractère \py{\_} uniquement ;
+  \item ne commence \textbf{jamais} par un chiffre : \py{2note} est interdit ;
+  \item pas d'espace ni d'accent : \py{note\_finale} plutôt que \py{note finale} ;
+  \item les majuscules comptent : \py{Age} et \py{age} sont deux variables différentes ;
+  \item pas de mot réservé de Python : \py{if}, \py{for}, \py{print}\ldots
+\end{itemize}
+
+\begin{nasiha}
+Choisissez des noms qui \textbf{décrivent} le contenu :
+\py{prix\_total} est bien plus lisible que \py{pt} ou \py{x}.
+\end{nasiha}
+
+%================================================
+\qism{Les types de base}
+%================================================
+
+Chaque valeur possède un \kalima{type}, qui indique sa nature
+et les opérations possibles.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2.2cm} m{4.6cm} m{4.8cm}}
+\ras{Type} & \ras{Signification} & \ras{Exemples} \\
+\py{int}   & nombre entier        & \py{19}, \py{-4}, \py{0} \\
+\py{float} & nombre réel (à virgule) & \py{15.5}, \py{3.14}, \py{-0.2} \\
+\py{str}   & chaîne de caractères & \py{"Amina"}, \py{"ENS"} \\
+\py{bool}  & booléen (vrai / faux) & \py{True}, \py{False} \\
+\end{tabular}
+\end{center}
+
+La fonction \py{type} donne le type d'une valeur :
+
+\begin{python}
+print(type(19))
+print(type(15.5))
+print(type("Amina"))
+print(type(True))
+\end{python}
+
+\begin{sortie}
+<class 'int'>
+<class 'float'>
+<class 'str'>
+<class 'bool'>
+\end{sortie}
+
+\begin{intabih}
+En Python, la virgule décimale s'écrit avec un \textbf{point} : \py{15.5}
+et non \py{15,5}.
+\end{intabih}
+
+%================================================
+\qism{Les opérations arithmétiques}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{2cm} m{5.2cm} m{3.2cm} m{2cm}}
+\ras{Opérateur} & \ras{Rôle} & \ras{Exemple} & \ras{Résultat} \\
+\py{+}  & addition                 & \py{7 + 2}  & \py{9} \\
+\py{-}  & soustraction             & \py{7 - 2}  & \py{5} \\
+\py{*}  & multiplication           & \py{7 * 2}  & \py{14} \\
+\py{/}  & division réelle          & \py{7 / 2}  & \py{3.5} \\
+\py{//} & quotient de la division entière & \py{7 // 2} & \py{3} \\
+\py{\%} & reste de la division entière    & \py{7 \% 2} & \py{1} \\
+\py{**} & puissance                & \py{7 ** 2} & \py{49} \\
+\end{tabular}
+\end{center}
+
+\far{Priorité des opérations}
+Comme en mathématiques : d'abord les \textbf{parenthèses}, puis \py{**},
+puis \py{*}, \py{/}, \py{//}, \py{\%}, et enfin \py{+} et \py{-}.
+
+\begin{mithal}[Priorités]
+\py{2 + 3 * 4} vaut \py{14}, car la multiplication passe avant l'addition.\\
+\py{(2 + 3) * 4} vaut \py{20}, car les parenthèses passent en premier.
+\end{mithal}
+
+\begin{nasiha}
+\py{n \% 2} vaut \py{0} quand \py{n} est pair : c'est le moyen classique
+de tester la parité (chapitre 3).
+\end{nasiha}
+
+%================================================
+\qism{Lire et afficher des données}
+%================================================
+
+\py{input} affiche un message puis attend que l'utilisateur tape une valeur.
+
+\begin{intabih}[Attention : input renvoie toujours un texte]
+Ce que l'utilisateur tape est de type \py{str}, même si c'est un nombre.
+\py{"5" + "3"} donne \py{"53"} et non \py{8} ! Il faut \textbf{convertir}
+avec \py{int()} ou \py{float()}.
+\end{intabih}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.8cm}}
+\ras{Conversion} & \ras{Effet} \\
+\py{int("19")}    & texte $\rightarrow$ entier : \py{19} \\
+\py{float("2.5")} & texte $\rightarrow$ réel : \py{2.5} \\
+\py{str(19)}      & nombre $\rightarrow$ texte : \py{"19"} \\
+\end{tabular}
+\end{center}
+
+\far{Concaténation et f-strings}
+L'opérateur \py{+} colle deux chaînes : c'est la \kalima{concaténation}.
+Une \kalima{f-string} (chaîne précédée de \py{f}) insère directement
+la valeur d'une variable entre accolades.
+
+\begin{python}
+nom = input("Votre nom : ")
+age = int(input("Votre âge : "))
+print("Bonjour " + nom + " !")
+print(f"Dans 5 ans, vous aurez {age + 5} ans.")
+\end{python}
+
+\begin{sortie}
+Votre nom : Amina
+Votre âge : 19
+Bonjour Amina !
+Dans 5 ans, vous aurez 24 ans.
+\end{sortie}
+
+%================================================
+\qism{Exemple complet : la moyenne de deux notes}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[terminal] (d) {Début};
+  \node[entree, below=of d] (l) {Lire n1, n2};
+  \node[traitement, below=of l] (t) {m $\leftarrow$ (n1 + n2) / 2};
+  \node[entree, below=of t] (s) {Afficher m};
+  \node[terminal, below=of s] (f) {Fin};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(t);
+  \draw[sahm] (t)--(s); \draw[sahm] (s)--(f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[Moyenne]
+\kw{Variables} n1, n2, m : réels\\
+\kw{Début}\\
+\ind \kw{Lire}(n1, n2)\\
+\ind m $\leftarrow$ (n1 + n2) / 2\\
+\ind \kw{Écrire}(« Moyenne : », m)\\
+\kw{Fin}
+\end{algo}
+
+\begin{python}
+n1 = float(input("Note 1 : "))
+n2 = float(input("Note 2 : "))
+m = (n1 + n2) / 2
+print("Moyenne :", m)
+\end{python}
+
+\begin{sortie}
+Note 1 : 12
+Note 2 : 15
+Moyenne : 13.5
+\end{sortie}
+
+%================================================
+\qism{Échanger deux variables et tableau de trace}
+%================================================
+
+On veut échanger les valeurs de \py{a} et \py{b}. Écrire \py{a = b} puis
+\py{b = a} ne marche pas : la valeur de \py{a} est perdue.
+On utilise une variable \kalima{temporaire}.
+
+\begin{algo}[Échange]
+temp $\leftarrow$ a\\
+a $\leftarrow$ b\\
+b $\leftarrow$ temp
+\end{algo}
+
+Un \kalima{tableau de trace} montre la valeur de chaque variable
+après chaque instruction (au départ \py{a = 3}, \py{b = 8}) :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} >{\centering\arraybackslash}m{1.5cm}
+  >{\centering\arraybackslash}m{1.5cm} >{\centering\arraybackslash}m{1.5cm}}
+\ras{Instruction} & \ras{a} & \ras{b} & \ras{temp} \\
+(départ)            & 3 & 8 & -- \\
+temp $\leftarrow$ a & 3 & 8 & 3 \\
+a $\leftarrow$ b    & 8 & 8 & 3 \\
+b $\leftarrow$ temp & 8 & 3 & 3 \\
+\end{tabular}
+\end{center}
+
+Python offre aussi une écriture très courte :
+
+\begin{python}
+a, b = 3, 8
+a, b = b, a
+print(a, b)
+\end{python}
+
+\begin{sortie}
+8 3
+\end{sortie}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[trace]
+Donnez les valeurs finales de \py{x} et \py{y} :
+\py{x = 4}, \py{y = x * 2}, \py{x = y - 1}, \py{y = x + y}.
+\end{tamrin}
+\begin{hall}
+\py{x = 4}, \py{y = 8}, puis \py{x = 7}, puis \py{y = 15}.
+Valeurs finales : \py{x = 7} et \py{y = 15}.
+\end{hall}
+
+\begin{tamrin}[conversion de durée]
+Écrivez un programme qui lit un nombre de secondes et affiche
+le nombre d'heures, de minutes et de secondes restantes.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = int(input("Secondes : "))
+h = s // 3600
+m = (s % 3600) // 60
+r = s % 60
+print(f"{h} h {m} min {r} s")
+\end{python}
+\end{hall}
+
+\begin{tamrin}[prix TTC]
+Lisez un prix hors taxe et affichez le prix TTC avec une TVA de 19\,\%.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+ht = float(input("Prix HT : "))
+ttc = ht * 1.19
+print("Prix TTC :", ttc)
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item \py{3note} est un nom de variable valide.
+  \item \py{input} renvoie toujours une chaîne de caractères.
+  \item \py{17 // 5} vaut \py{3} et \py{17 \% 5} vaut \py{2}.
+  \item \py{type(4.0)} est \py{int}.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) vrai \quad 3) vrai \quad 4) faux (\py{float})}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{variable} a un nom et une valeur ; l'\textbf{affectation}
+        s'écrit $\leftarrow$ en pseudo-code et \py{=} en Python.
+  \item Types de base : \py{int}, \py{float}, \py{str}, \py{bool}.
+  \item Opérateurs : \py{+ - * /}, \py{//} (quotient), \py{\%} (reste), \py{**} (puissance).
+  \item \py{input} renvoie un \py{str} : on convertit avec \py{int()} ou \py{float()}.
+  \item Pour échanger deux variables : une variable temporaire, ou \py{a, b = b, a}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

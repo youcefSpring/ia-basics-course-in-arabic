@@ -1,0 +1,418 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+\begin{document}
+
+\unwan{6}{Functions}{Breaking a problem into small reusable building blocks}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain why we split a program into functions;
+  \item tell a function from a procedure in algorithmics;
+  \item define and call a Python function with \py{def} and \py{return};
+  \item use parameters, default values and several results;
+  \item tell local variables from global variables.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Why functions?}
+%================================================
+
+As a program grows, it becomes long and hard to read.
+Often, the same computation appears several times.
+The solution: \kalima{split} it into small pieces, each with a name and a clear job.
+
+\begin{taarif}
+A \textbf{function} is a \textbf{named} block of instructions
+that receives \textbf{data} (parameters), processes it
+and may \textbf{return} a result.
+\end{taarif}
+
+Think of a function as a \kalima{machine}: you feed it inputs,
+it gives back an output, and you do not need to look inside.
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+  \node[khatwa=rose, text width=2.5cm] (e) {Inputs\\\small(parameters)};
+  \node[khatwa=prune, text width=3cm, minimum height=1.6cm, right=of e] (f)
+       {\faCogs\\function};
+  \node[khatwa=menthe, text width=2.5cm, right=of f] (s) {Output\\\small(result)};
+  \draw[sahm] (e)--(f); \draw[sahm] (f)--(s);
+  \node[below=2mm of e, font=\ttfamily\small, lawn=gris] {5, 3};
+  \node[below=2mm of f, font=\ttfamily\small, lawn=gris] {area(L, w)};
+  \node[below=2mm of s, font=\ttfamily\small, lawn=gris] {15};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{Reuse}: write the code once, call it as many times as you like.
+  \item \kalima{Readability}: a well-chosen name explains what the code does.
+  \item \kalima{Debugging}: each function can be tested on its own.
+\end{itemize}
+
+%================================================
+\qism{Function and procedure in algorithmics}
+%================================================
+
+In algorithmics, we distinguish two kinds of subprograms:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3cm} m{11.3cm}}
+\ras{Kind} & \ras{Role} \\
+Function  & Computes and \textbf{returns} a value (keyword \kw{Return}). \\
+Procedure & Performs an action (display, modify\dots) \textbf{without} returning a value. \\
+\end{tabular}
+\end{center}
+
+\begin{algo}[Function Square]
+\kw{Function} Square(x : real) : real\\
+\kw{Begin}\\
+\ind \kw{Return} x $\times$ x\\
+\kw{End}
+\end{algo}
+
+\begin{algo}[Procedure Greet]
+\kw{Procedure} Greet(name : string)\\
+\kw{Begin}\\
+\ind \kw{Write}(``Hello'', name)\\
+\kw{End}
+\end{algo}
+
+In Python, both are written with \py{def}: a procedure is simply
+a function that has no \py{return}.
+
+%================================================
+\qism{Defining and calling a function in Python}
+%================================================
+
+\begin{python}
+def square(x):
+    """Return the square of x."""
+    return x * x
+
+def greet(name):
+    print("Hello", name)
+
+# Calls
+result = square(4)
+print(result)
+greet("Amina")
+\end{python}
+
+\begin{sortie}
+16
+Hello Amina
+\end{sortie}
+
+\begin{itemize}
+  \item \py{def} starts the definition, followed by the name and parentheses;
+  \item the colon \py{:} and the \kalima{indentation} mark the body;
+  \item \py{return} stops the function and sends back the value;
+  \item the definition does nothing until the function is \kalima{called}.
+\end{itemize}
+
+\begin{taarif}[Parameter and argument]
+The \textbf{parameter} is the name used in the definition (\py{x}).
+The \textbf{argument} is the actual value given in the call (\py{4}).
+\end{taarif}
+
+%================================================
+\qism{\texttt{return} or \texttt{print}?}
+%================================================
+
+\py{print} \kalima{displays} a value on the screen; \py{return} \kalima{sends it back}
+to the program, which can then store it or reuse it.
+
+\begin{python}
+def double_print(x):
+    print(x * 2)
+
+def double_return(x):
+    return x * 2
+
+a = double_print(5)
+b = double_return(5)
+print("a =", a, "| b =", b)
+\end{python}
+
+\begin{sortie}
+10
+a = None | b = 10
+\end{sortie}
+
+\begin{intabih}
+A function without \py{return} gives back the special value \py{None}.
+If you want to \textbf{use} the result in a computation, you need \py{return}, not \py{print}.
+\end{intabih}
+
+%================================================
+\qism{Several parameters, default values, several results}
+%================================================
+
+\far{Several parameters}
+\begin{python}
+def rectangle_area(length, width):
+    return length * width
+
+print(rectangle_area(5, 3))
+\end{python}
+\begin{sortie}
+15
+\end{sortie}
+
+\far{Default value}
+A parameter can have a value that is used when the argument is missing:
+\begin{python}
+def power(x, n=2):
+    return x ** n
+
+print(power(3))      # n is 2
+print(power(3, 3))   # n is 3
+\end{python}
+\begin{sortie}
+9
+27
+\end{sortie}
+
+\far{Several results}
+A function can return several values separated by commas (a \kalima{tuple}):
+\begin{python}
+def min_max(values):
+    return min(values), max(values)
+
+low, high = min_max([12, 7, 18, 9])
+print(low, high)
+\end{python}
+\begin{sortie}
+7 18
+\end{sortie}
+
+%================================================
+\qism{Local and global variables}
+%================================================
+
+\begin{taarif}[Scope of a variable]
+A variable created \textbf{inside} a function is \textbf{local}:
+it exists only while the function runs.
+A variable created \textbf{outside} any function is \textbf{global}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[draw=prune, fill=lavande, rounded corners=6pt, thick,
+        minimum width=10cm, minimum height=3.4cm] (g) {};
+  \node[anchor=north west, font=\khatt\bfseries\small, lawn=prune]
+       at (g.north west) {Program (global scope)};
+  \node[anchor=south west, font=\ttfamily\small, lawn=encre]
+       at ([xshift=4mm, yshift=3mm]g.south west) {rate = 0.2};
+  \node[draw=rose, fill=blush, rounded corners=5pt, thick,
+        minimum width=4.8cm, minimum height=1.9cm, align=center,
+        font=\ttfamily\small] (l) at ([xshift=2.2cm, yshift=-0.2cm]g.center)
+        {price\_with\_tax(p)\\[2pt] t = p * rate};
+  \node[anchor=north, font=\khatt\small, lawn=rose] at (l.south) {local scope};
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+rate = 0.2                  # global
+
+def price_with_tax(p):
+    t = p * rate            # t is local
+    return p + t
+
+print(price_with_tax(100))
+print(t)                    # error!
+\end{python}
+\begin{sortie}
+120.0
+NameError: name 't' is not defined
+\end{sortie}
+
+\begin{nasiha}
+A function can \textbf{read} a global variable, but it is better
+to pass everything it needs as \textbf{parameters}:
+it becomes independent and easier to test.
+\end{nasiha}
+
+%================================================
+\qism{Documenting and combining functions}
+%================================================
+
+The string written right after \py{def} is called a \kalima{docstring}.
+It describes what the function does;
+the instruction \py{help(square)} displays it.
+
+A function can call another one: this is how we build
+richer and richer building blocks.
+
+\begin{python}
+def square(x):
+    """Return x squared."""
+    return x * x
+
+def hypotenuse(a, b):
+    """Length of the hypotenuse of a right triangle."""
+    return (square(a) + square(b)) ** 0.5
+
+print(hypotenuse(3, 4))
+\end{python}
+\begin{sortie}
+5.0
+\end{sortie}
+
+\far{Built-in functions we have already met}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.4cm} m{5.4cm} m{4cm}}
+\ras{Function} & \ras{Role} & \ras{Example} \\
+\py{len(x)}      & length of a list or string & \py{len("abc")} $\to$ 3 \\
+\py{max(x)}, \py{min(x)} & largest / smallest  & \py{max([4, 9])} $\to$ 9 \\
+\py{sum(x)}      & sum of the elements        & \py{sum([1, 2])} $\to$ 3 \\
+\py{abs(x)}      & absolute value             & \py{abs(-7)} $\to$ 7 \\
+\py{round(x, n)} & rounding to $n$ decimals   & \py{round(3.14159, 2)} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Mini-project: a grade manager}
+%================================================
+
+We bring the whole course together: lists, loops, conditions and functions.
+
+\begin{python}
+def average(grades):
+    """Average of a list of grades."""
+    return sum(grades) / len(grades)
+
+def mention(avg):
+    """Mention matching an average (out of 20)."""
+    if avg >= 16:
+        return "Very good"
+    elif avg >= 14:
+        return "Good"
+    elif avg >= 10:
+        return "Pass"
+    else:
+        return "Fail"
+
+def read_grades(n):
+    """Read n grades from the keyboard and return them in a list."""
+    grades = []
+    for i in range(n):
+        grades.append(float(input("Grade " + str(i + 1) + ": ")))
+    return grades
+
+# Main program
+grades = read_grades(3)
+m = average(grades)
+print("Average:", round(m, 2), "-", mention(m))
+\end{python}
+
+\begin{sortie}
+Grade 1: 14
+Grade 2: 12.5
+Grade 3: 17
+Average: 14.5 - Good
+\end{sortie}
+
+\begin{nasiha}
+The main program fits in three lines and reads like a sentence.
+That is the whole point of functions.
+\end{nasiha}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[maximum of two numbers]
+Write a function \py{maximum(a, b)} that returns the larger of two numbers,
+without using \py{max}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def maximum(a, b):
+    if a > b:
+        return a
+    return b
+\end{python}
+\end{hall}
+
+\begin{tamrin}[even number]
+Write a function \py{is\_even(n)} that returns \py{True} if $n$ is even,
+\py{False} otherwise. Use it to print the even numbers from 1 to 10.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def is_even(n):
+    return n % 2 == 0
+
+for i in range(1, 11):
+    if is_even(i):
+        print(i)
+\end{python}
+\end{hall}
+
+\begin{tamrin}[counting a letter]
+Write a function \py{count(word, letter)} that returns how many times
+\py{letter} appears in \py{word}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def count(word, letter):
+    c = 0
+    for ch in word:
+        if ch == letter:
+            c = c + 1
+    return c
+
+print(count("algorithm", "o"))   # 1
+\end{python}
+\end{hall}
+
+\begin{tamrin}[temperature conversion]
+Write a function \py{celsius\_to\_fahrenheit(c)} ($F = 1.8\,C + 32$),
+then print the conversion of 0, 25 and 100.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def celsius_to_fahrenheit(c):
+    return 1.8 * c + 32
+
+for c in [0, 25, 100]:
+    print(c, "C =", celsius_to_fahrenheit(c), "F")
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A function runs as soon as it is defined with \py{def}.
+  \item A function without \py{return} returns \py{None}.
+  \item A local variable can be used anywhere in the program.
+  \item A function can return several values.
+  \item In \py{square(4)}, the value 4 is an argument.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) false \quad 2) true \quad 3) false \quad 4) true \quad 5) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A \textbf{function} is a named, reusable block:
+        \py{def name(parameters):} followed by an indented body.
+  \item \py{return} \textbf{sends back} a result; \py{print} only displays it.
+  \item \textbf{Parameters} receive the \textbf{arguments} of the call;
+        they can have a default value.
+  \item Variables created inside a function are \textbf{local}.
+  \item Splitting a problem into functions makes the program
+        \textbf{readable}, \textbf{reusable} and \textbf{easy to test}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

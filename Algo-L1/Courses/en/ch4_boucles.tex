@@ -1,0 +1,378 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+\begin{document}
+
+\unwan{4}{Loops}{Repeating instructions with \texttt{for} and \texttt{while}}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain why we need to repeat instructions;
+  \item write a \kw{For} loop and translate it with \py{for} and \py{range};
+  \item write a \kw{While} loop and translate it with \py{while};
+  \item use a counter and an accumulator, and follow a loop with a trace table;
+  \item choose the right loop and avoid infinite loops.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Why repeat?}
+%================================================
+
+Suppose we want to display “Hello” five times.
+We could write the same instruction five times\dots{} but what about a thousand times?
+A \kalima{loop} tells the machine to \textbf{repeat} a block of instructions.
+
+\begin{taarif}[Loop]
+A \textbf{loop} (or \textbf{repetitive structure}) runs the same block of
+instructions several times. Each pass through the loop is called an
+\textbf{iteration}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3.6cm} m{6.2cm} m{4.6cm}}
+\ras{Loop} & \ras{When to use it?} & \ras{Python} \\
+For             & the number of repetitions is \textbf{known} & \py{for} \\
+While           & repeat \textbf{as long as a condition is true} & \py{while} \\
+Repeat… Until   & run \textbf{at least once} & \py{while True}\,+\,\py{break} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{The For loop}
+%================================================
+
+\far{In pseudo-code}
+
+\begin{algo}[Hello\_5\_times]
+\kw{Variables} i : integer\\
+\kw{Begin}\\
+\ind \kw{For} i \kw{from} 1 \kw{to} 5 \kw{do}\\
+\ind\ind \kw{Write}(“Hello”, i)\\
+\ind \kw{EndFor}\\
+\kw{End}
+\end{algo}
+
+The variable \textbf{i} is the loop \kalima{counter}:
+it takes the values 1, 2, 3, 4, 5 one after the other.
+
+\far{In Python: \texttt{for} and \texttt{range}}
+
+\begin{python}
+for i in range(1, 6):
+    print("Hello", i)
+\end{python}
+
+\begin{sortie}
+Hello 1
+Hello 2
+Hello 3
+Hello 4
+Hello 5
+\end{sortie}
+
+\begin{intabih}
+The repeated block is defined by \textbf{indentation} (4 spaces) after the colon \py{:}.
+A line that is not indented is no longer part of the loop.
+\end{intabih}
+
+\far{The \texttt{range} function}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.2cm} m{4cm}}
+\ras{Code} & \ras{Meaning} & \ras{Values produced} \\
+\py{range(5)}        & from 0 up to 5 \textbf{excluded}         & 0, 1, 2, 3, 4 \\
+\py{range(2, 6)}     & from 2 up to 6 excluded                  & 2, 3, 4, 5 \\
+\py{range(1, 10, 2)} & from 1 to 10 excluded, \textbf{step} 2   & 1, 3, 5, 7, 9 \\
+\py{range(5, 0, -1)} & counting down, step $-1$                 & 5, 4, 3, 2, 1 \\
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Remember: the end value of \py{range} is \textbf{never} reached.
+To go from 1 to $n$, write \py{range(1, n + 1)}.
+\end{nasiha}
+
+%================================================
+\qism{The While loop}
+%================================================
+
+Sometimes we do not know in advance how many times to repeat.
+We then repeat \textbf{as long as a condition is true}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[terminal] (d) {Start};
+  \node[traitement, below=of d] (i) {i $\leftarrow$ 1};
+  \node[decision, below=of i] (c) {i $\le$ 5 ?};
+  \node[entree, below=8mm of c] (e) {Display i};
+  \node[traitement, below=of e] (p) {i $\leftarrow$ i + 1};
+  \node[terminal, right=2.6cm of c] (f) {End};
+  \draw[sahm] (d)--(i); \draw[sahm] (i)--(c);
+  \draw[sahm] (c)-- node[right, font=\small, lawn=menthe]{True} (e);
+  \draw[sahm] (e)--(p);
+  \draw[sahm] (p.west) -- ++(-1.6,0) |- (c.west);
+  \draw[sahm] (c)-- node[above, font=\small, lawn=corail]{False} (f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[Count\_to\_5]
+\kw{Variables} i : integer\\
+\kw{Begin}\\
+\ind i $\leftarrow$ 1\\
+\ind \kw{While} i $\le$ 5 \kw{do}\\
+\ind\ind \kw{Write}(i)\\
+\ind\ind i $\leftarrow$ i + 1\\
+\ind \kw{EndWhile}\\
+\kw{End}
+\end{algo}
+
+\begin{python}
+i = 1
+while i <= 5:
+    print(i)
+    i = i + 1
+\end{python}
+
+\begin{intabih}[Watch out: infinite loop!]
+If we forget \py{i = i + 1}, the condition \py{i <= 5} stays true forever:
+the program never stops. In a terminal, interrupt it with \textbf{Ctrl + C}.
+\end{intabih}
+
+\far{Example: input validation}
+
+\begin{python}
+mark = float(input("Mark (0 to 20): "))
+while mark < 0 or mark > 20:
+    print("Invalid mark!")
+    mark = float(input("Mark (0 to 20): "))
+print("Mark saved:", mark)
+\end{python}
+
+\begin{sortie}
+Mark (0 to 20): 25
+Invalid mark!
+Mark (0 to 20): 14
+Mark saved: 14.0
+\end{sortie}
+
+%================================================
+\qism{The Repeat… Until loop}
+%================================================
+
+This loop runs its block \textbf{at least once}, then tests the condition
+\textbf{at the end}: it stops when the condition becomes true.
+
+\begin{algo}[Password]
+\kw{Variables} pwd : string\\
+\kw{Begin}\\
+\ind \kw{Repeat}\\
+\ind\ind \kw{Write}(“Password:”)\\
+\ind\ind \kw{Read}(pwd)\\
+\ind \kw{Until} pwd = “python”\\
+\ind \kw{Write}(“Access granted”)\\
+\kw{End}
+\end{algo}
+
+Python has no \kw{Repeat} loop. We imitate it with \py{while True}
+and the \py{break} statement, which \textbf{immediately leaves} the loop:
+
+\begin{python}
+while True:
+    pwd = input("Password: ")
+    if pwd == "python":
+        break
+print("Access granted")
+\end{python}
+
+%================================================
+\qism{Counter and accumulator}
+%================================================
+
+\begin{taarif}[Counter and accumulator]
+A \textbf{counter} is a variable that increases by 1 at each event:
+\py{c = c + 1}.
+An \textbf{accumulator} is a variable that collects a sum (or a product)
+over the iterations: \py{s = s + x}. It is always \textbf{initialised} before the loop.
+\end{taarif}
+
+\far{Sum of the integers from 1 to n}
+
+\begin{algo}[Sum]
+\kw{Variables} n, i, s : integers\\
+\kw{Begin}\\
+\ind \kw{Read}(n)\\
+\ind s $\leftarrow$ 0\\
+\ind \kw{For} i \kw{from} 1 \kw{to} n \kw{do}\\
+\ind\ind s $\leftarrow$ s + i\\
+\ind \kw{EndFor}\\
+\ind \kw{Write}(s)\\
+\kw{End}
+\end{algo}
+
+\begin{python}
+n = int(input("n = "))
+s = 0                      # accumulator
+for i in range(1, n + 1):
+    s = s + i
+print("Sum =", s)
+\end{python}
+
+\far{Trace table (n = 4)}
+
+A \kalima{trace table} follows the value of the variables at each iteration.
+It is the best tool to check an algorithm “by hand”.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{2.6cm} >{\centering\arraybackslash}m{2cm} >{\centering\arraybackslash}m{3.4cm}}
+\ras{Iteration} & \ras{i} & \ras{s after the iteration} \\
+before & — & 0 \\
+1 & 1 & 0 + 1 = 1 \\
+2 & 2 & 1 + 2 = 3 \\
+3 & 3 & 3 + 3 = 6 \\
+4 & 4 & 6 + 4 = \textbf{10} \\
+\end{tabular}
+\end{center}
+
+\far{Factorial}
+
+For a product, the accumulator starts at \textbf{1} (not 0):
+$n! = 1 \times 2 \times \dots \times n$.
+
+\begin{python}
+n = int(input("n = "))
+f = 1
+for i in range(1, n + 1):
+    f = f * i
+print(n, "! =", f)
+\end{python}
+
+\begin{sortie}
+n = 5
+5 ! = 120
+\end{sortie}
+
+\far{Multiplication table}
+
+\begin{python}
+n = int(input("Table of: "))
+for i in range(1, 11):
+    print(n, "x", i, "=", n * i)
+\end{python}
+
+\begin{sortie}
+Table of: 7
+7 x 1 = 7
+7 x 2 = 14
+...
+7 x 10 = 70
+\end{sortie}
+
+%================================================
+\qism{Which loop should I choose?}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[decision] (q) {Number of\\repetitions\\known?};
+  \node[khatwa=menthe, right=1.4cm of q] (f) {\texttt{for}};
+  \node[decision, below=8mm of q] (q2) {At least\\one\\run?};
+  \node[khatwa=rose, right=1.4cm of q2] (r) {\texttt{while True}\\+ \texttt{break}};
+  \node[khatwa=prune, below=8mm of q2] (w) {\texttt{while}};
+  \draw[sahm] (q)-- node[above, font=\small, lawn=menthe]{yes} (f);
+  \draw[sahm] (q)-- node[right, font=\small, lawn=corail]{no} (q2);
+  \draw[sahm] (q2)-- node[above, font=\small, lawn=menthe]{yes} (r);
+  \draw[sahm] (q2)-- node[right, font=\small, lawn=corail]{no} (w);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+Any \py{for} loop can be written with \py{while}, but \py{for} is shorter
+and cannot loop forever: prefer it whenever you can.
+\end{nasiha}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{Exercises}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[even numbers]
+Write a program that displays all even numbers from 2 to 20.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+for i in range(2, 21, 2):
+    print(i)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[average mark]
+Write a program that reads 5 marks and displays their average.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = 0
+for i in range(5):
+    mark = float(input("Mark: "))
+    s = s + mark
+print("Average =", s / 5)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[countdown]
+Using a \kw{While} loop, display 10, 9, \dots, 1 and then “Go!”.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+i = 10
+while i >= 1:
+    print(i)
+    i = i - 1
+print("Go!")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[trace table]
+Build the trace table of the following program and give what it displays:
+\py{p = 1}, then \py{for i in range(3): p = p * 2}, then \py{print(p)}.
+\end{tamrin}
+\begin{hall}
+i = 0 : p = 2; \quad i = 1 : p = 4; \quad i = 2 : p = 8. \quad The program displays \textbf{8}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item \py{range(1, 5)} produces the values 1, 2, 3, 4, 5.
+  \item A \py{while} loop may never run at all.
+  \item A product accumulator starts at 0.
+  \item \py{break} immediately leaves the loop.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) false (1 to 4) \quad 2) true \quad 3) false (at 1) \quad 4) true}
+
+\Needspace*{12\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item A \textbf{loop} repeats a block of instructions; each pass is an \textbf{iteration}.
+  \item \py{for i in range(a, b, step)}: \textbf{known} number of repetitions; \textbf{b} is excluded.
+  \item \py{while condition:} repeats \textbf{as long as} the condition is true;
+        beware of the \textbf{infinite loop}.
+  \item \kw{Repeat… Until} is imitated with \py{while True} and \py{break}.
+  \item \textbf{Initialise} counters and accumulators before the loop,
+        and check your work with a \textbf{trace table}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

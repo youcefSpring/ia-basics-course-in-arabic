@@ -1,0 +1,371 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{3}{البنى الشرطية}{كيف نجعل البرنامج يتخذ قرارًا}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تكتب مقارنات وعبارات منطقية؛
+  \item تربط بين عدة شروط باستعمال \py{and} و\py{or} و\py{not}؛
+  \item تترجم البنية \kw{إذا ... فإن ... وإلا} إلى \py{if} / \py{else}؛
+  \item تعالج عدة حالات باستعمال \py{elif}، وتكتب شروطًا متداخلة.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{لماذا نحتاج إلى اتخاذ القرار؟}
+%================================================
+
+إلى حد الآن، كانت برامجنا تنفذ كل التعليمات، واحدة بعد الأخرى.
+لكننا في الحياة نختار حسب الموقف:
+\textit{إذا كان الجو ممطرًا، آخذ المظلة؛ وإلا، آخذ النظارات الشمسية}.
+
+\begin{taarif}
+\textbf{البنية الشرطية} تسمح بتنفيذ مجموعة من التعليمات
+\textbf{فقط إذا} كان شرط ما صحيحًا، وتنفيذ مجموعة أخرى عند الاقتضاء
+إذا كان الشرط خاطئًا.
+\end{taarif}
+
+%================================================
+\qism{المقارنات والقيم المنطقية}
+%================================================
+
+الشرط عبارة تكون قيمتها \kalima{صحيح} أو \kalima{خطأ}.
+في \LR{Python} تُكتب هاتان القيمتان \py{True} و\py{False}،
+وهما من النوع \py{bool} (النوع المنطقي).
+
+\begin{python}
+age = 19
+adult = age >= 18
+print(adult)
+print(type(adult))
+\end{python}
+\begin{sortie}
+True
+<class 'bool'>
+\end{sortie}
+
+\Needspace*{10\baselineskip}
+عوامل المقارنة:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{2.2cm} >{\centering\arraybackslash}m{1.6cm} m{4.6cm} >{\centering\arraybackslash}m{4.6cm}}
+\ras{شبه الشفرة} & \ras{\LR{Python}} & \ras{المعنى} & \ras{مثال} \\
+\LR{$=$}     & \py{==} & يساوي                 & \LR{\py{5 == 5} $\to$ \py{True}} \\
+\LR{$\neq$}  & \py{!=} & لا يساوي              & \LR{\py{3 != 3} $\to$ \py{False}} \\
+\LR{$<$}     & \py{<}  & أصغر تمامًا من         & \LR{\py{2 < 7} $\to$ \py{True}} \\
+\LR{$>$}     & \py{>}  & أكبر تمامًا من         & \LR{\py{2 > 7} $\to$ \py{False}} \\
+\LR{$\leq$}  & \py{<=} & أصغر من أو يساوي      & \LR{\py{4 <= 4} $\to$ \py{True}} \\
+\LR{$\geq$}  & \py{>=} & أكبر من أو يساوي      & \LR{\py{1 >= 9} $\to$ \py{False}} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+لا تخلط بين \py{=} (الإسناد: نضع قيمة في متغير)
+و\py{==} (المقارنة: نطرح سؤالًا).
+\py{x = 5} تضع 5 في \py{x}؛ أما \py{x == 5} فتسأل: «هل \py{x} يساوي 5؟».
+\end{intabih}
+
+%================================================
+\qism{العوامل المنطقية}
+%================================================
+
+نربط بين عدة شروط بثلاثة عوامل:
+
+\begin{itemize}
+  \item \kalima{و} (\py{and}): صحيح إذا كان \textbf{الشرطان معًا} صحيحين؛
+  \item \kalima{أو} (\py{or}): صحيح إذا كان \textbf{أحد الشرطين على الأقل} صحيحًا؛
+  \item \kalima{ليس} (\py{not}): يعكس القيمة.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{1.6cm} >{\centering\arraybackslash}m{1.6cm}
+  >{\centering\arraybackslash}m{2.2cm} >{\centering\arraybackslash}m{2.2cm}
+  >{\centering\arraybackslash}m{2.2cm}}
+\ras{\LR{A}} & \ras{\LR{B}} & \ras{\LR{A \py{and} B}} & \ras{\LR{A \py{or} B}} & \ras{\LR{\py{not} A}} \\
+صحيح & صحيح & صحيح & صحيح & خطأ \\
+صحيح & خطأ  & خطأ  & صحيح & خطأ \\
+خطأ  & صحيح & خطأ  & صحيح & صحيح \\
+خطأ  & خطأ  & خطأ  & خطأ  & صحيح \\
+\end{tabular}
+\end{center}
+
+\begin{mithal}[علامة مقبولة]
+تكون العلامة مقبولة إذا كانت محصورة بين 0 و20:
+\begin{python}
+mark = 14.5
+valid = mark >= 0 and mark <= 20
+print(valid)   # True
+\end{python}
+\end{mithal}
+
+%================================================
+\qism{إذا ... فإن ... وإلا}
+%================================================
+
+\noindent
+\begin{minipage}[t]{0.47\linewidth}
+\far{الصيغة البسيطة}
+\begin{algo}[إذا البسيطة]
+\kw{إذا} الشرط \kw{فإن}\\
+\ind التعليمات\\
+\kw{نهاية\_إذا}\\
+\phantom{x}\\
+\phantom{x}
+\end{algo}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+\far{الصيغة الكاملة}
+\begin{algo}[إذا ... وإلا]
+\kw{إذا} الشرط \kw{فإن}\\
+\ind التعليمات 1\\
+\kw{وإلا}\\
+\ind التعليمات 2\\
+\kw{نهاية\_إذا}
+\end{algo}
+\end{minipage}
+
+مثال: نعرض هل العدد الصحيح زوجي أم فردي.
+
+\noindent
+\begin{minipage}[c]{0.44\linewidth}\centering
+\begin{tikzpicture}[node distance=6mm, scale=0.92, transform shape, traitement/.append style={minimum width=2.4cm}]
+  \node[terminal] (d) {بداية};
+  \node[entree, below=of d] (l) {اقرأ \textenglish{n}};
+  \node[decision, below=of l] (c) {\textenglish{n $\%$ 2 = 0} ؟};
+  \node[traitement, below right=8mm and 4mm of c] (p) {اكتب «زوجي»};
+  \node[traitement, below left=8mm and 4mm of c] (i) {اكتب «فردي»};
+  \node[terminal, below=2.4cm of c] (f) {نهاية};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(c);
+  \draw[sahm] (c.east) -| node[pos=0.25, above, font=\small, lawn=menthe] {نعم} (p.north);
+  \draw[sahm] (c.west) -| node[pos=0.25, above, font=\small, lawn=corail] {لا} (i.north);
+  \draw[sahm] (p.south) |- (f.east);
+  \draw[sahm] (i.south) |- (f.west);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.52\linewidth}
+\begin{tcolorbox}[blank]
+\begin{python}
+n = int(input("Integer: "))
+if n % 2 == 0:
+    print(n, "is even")
+else:
+    print(n, "is odd")
+\end{python}
+\begin{sortie}
+Integer: 7
+7 is odd
+\end{sortie}
+\end{tcolorbox}
+\end{minipage}
+
+\begin{intabih}[الإزاحة إجبارية]
+لا توجد في \LR{Python} كلمة \kw{نهاية\_إذا}: \textbf{الإزاحة}
+(أربع مسافات) هي التي تحدد التعليمات التابعة للكتلة.
+ولا تنس النقطتين \py{:} بعد الشرط وبعد \py{else}.
+\end{intabih}
+
+\begin{python}
+if n > 0:
+print("positive")     # IndentationError!
+\end{python}
+
+%================================================
+\qism{عدة حالات: \LR{\texttt{elif}}}
+%================================================
+
+عندما توجد أكثر من حالتين، نتابع الاختبارات باستعمال
+\py{elif} (اختصار لـ \LR{\textit{else if}}).
+وفي شبه الشفرة نستعمل \kw{وإلا\_إذا}، أو البنية \kw{حسب\_الحالة}.
+
+\Needspace*{10\baselineskip}
+\begin{algo}[التقدير]
+\kw{اقرأ}(المعدل)\\
+\kw{إذا} المعدل \LR{$\geq$ 16} \kw{فإن} \kw{اكتب}(«ممتاز»)\\
+\kw{وإلا\_إذا} المعدل \LR{$\geq$ 14} \kw{فإن} \kw{اكتب}(«جيد جدًا»)\\
+\kw{وإلا\_إذا} المعدل \LR{$\geq$ 12} \kw{فإن} \kw{اكتب}(«جيد»)\\
+\kw{وإلا\_إذا} المعدل \LR{$\geq$ 10} \kw{فإن} \kw{اكتب}(«مقبول»)\\
+\kw{وإلا} \kw{اكتب}(«راسب»)\\
+\kw{نهاية\_إذا}
+\end{algo}
+
+\begin{python}
+avg = float(input("Average: "))
+if avg >= 16:
+    print("Excellent")
+elif avg >= 14:
+    print("Very good")
+elif avg >= 12:
+    print("Good")
+elif avg >= 10:
+    print("Pass")
+else:
+    print("Fail")
+\end{python}
+\begin{sortie}
+Average: 13.5
+Good
+\end{sortie}
+
+\begin{nasiha}
+تختبر \LR{Python} الشروط \textbf{من الأعلى إلى الأسفل}، وتتوقف عند أول شرط صحيح.
+لذلك ترتيب الاختبارات (من الأكبر إلى الأصغر) مهم هنا:
+لو اختبرنا \py{avg >= 10} أولًا، لكان تقدير المعدل 17 «مقبول»!
+\end{nasiha}
+
+\begin{taarif}[بنية حسب الحالة]
+\kw{حسب\_الحالة} تقارن متغيرًا بعدة قيم محددة.
+منذ الإصدار \LR{Python 3.10} يمكن كتابتها بـ \py{match} / \py{case}،
+لكن سلسلة \py{elif} تبقى الحل الأكثر استعمالًا.
+\end{taarif}
+
+\begin{python}
+day = int(input("Day number (1-3): "))
+match day:
+    case 1:
+        print("Saturday")
+    case 2:
+        print("Sunday")
+    case 3:
+        print("Monday")
+    case _:
+        print("Unknown number")
+\end{python}
+
+%================================================
+\qism{الشروط المتداخلة}
+%================================================
+
+يمكن أن تحتوي كتلة \py{if} على \py{if} أخرى.
+مثال: حل المعادلة \LR{$ax + b = 0$}.
+
+\begin{algo}[معادلة من الدرجة الأولى]
+\kw{اقرأ}(\LR{a} ، \LR{b})\\
+\kw{إذا} \LR{a $\neq$ 0} \kw{فإن}\\
+\ind \kw{اكتب}(«\LR{x =}»، \LR{$-b / a$})\\
+\kw{وإلا}\\
+\ind \kw{إذا} \LR{b = 0} \kw{فإن}\\
+\ind\ind \kw{اكتب}(«عدد لانهائي من الحلول»)\\
+\ind \kw{وإلا}\\
+\ind\ind \kw{اكتب}(«لا يوجد حل»)\\
+\ind \kw{نهاية\_إذا}\\
+\kw{نهاية\_إذا}
+\end{algo}
+
+\begin{python}
+a = float(input("a = "))
+b = float(input("b = "))
+if a != 0:
+    print("x =", -b / a)
+else:
+    if b == 0:
+        print("Infinitely many solutions")
+    else:
+        print("No solution")
+\end{python}
+\begin{sortie}
+a = 2
+b = -6
+x = 3.0
+\end{sortie}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[أكبر عددين]
+اكتب برنامجًا يقرأ عددين ويعرض أكبرهما.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+a = float(input("a = "))
+b = float(input("b = "))
+if a > b:
+    print("The maximum is", a)
+else:
+    print("The maximum is", b)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[إشارة عدد]
+اقرأ عددًا، ثم اعرض «موجب» أو «سالب» أو «معدوم».
+\end{tamrin}
+\begin{hall}
+\begin{python}
+x = float(input("x = "))
+if x > 0:
+    print("positive")
+elif x < 0:
+    print("negative")
+else:
+    print("zero")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[السنة الكبيسة]
+تكون السنة كبيسة إذا قبلت القسمة على 4 ولم تقبل القسمة على 100،
+أو إذا قبلت القسمة على 400. اكتب الاختبار في شرط واحد.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+year = int(input("Year: "))
+if (year % 4 == 0 and year % 100 != 0) or year % 400 == 0:
+    print(year, "is a leap year")
+else:
+    print(year, "is not a leap year")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[ثمن تذكرة الحافلة]
+ثمن التذكرة 50 دج. الأطفال دون 6 سنوات يركبون مجانًا،
+والطلبة يدفعون نصف الثمن. اقرأ العمر وصفة الطالب (\LR{y/n})
+ثم اعرض الثمن.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+age = int(input("Age: "))
+student = input("Student (y/n): ")
+if age < 6:
+    price = 0
+elif student == "y":
+    price = 25
+else:
+    price = 50
+print("Fare:", price, "DA")
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item التعليمة \py{x = 3} تقارن \py{x} بالعدد 3.
+  \item قيمة \py{True and False} هي \py{False}.
+  \item في \LR{Python} تنتهي كتلة \py{if} بالكلمة \py{endif}.
+  \item في سلسلة \py{elif}، تُنفَّذ فقط أول كتلة شرطها صحيح.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ \quad 2) صحيح \quad 3) خطأ \quad 4) صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الشرط} قيمته \py{True} أو \py{False}، ونبنيه بالعوامل
+        \py{==} و\py{!=} و\py{<} و\py{>} و\py{<=} و\py{>=}.
+  \item \py{and} و\py{or} و\py{not} تربط بين عدة شروط.
+  \item البنية \kw{إذا ... فإن ... وإلا} تُترجم إلى \py{if} / \py{else}،
+        مع النقطتين \textbf{والإزاحة}.
+  \item \py{elif} تعالج عدة حالات، و\textbf{ترتيب} الاختبارات مهم.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

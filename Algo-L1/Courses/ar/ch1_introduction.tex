@@ -1,0 +1,259 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{1}{مدخل إلى الخوارزميات}{من المسألة إلى أول برنامج بلغة \LR{Python}}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تعرّف الخوارزمية وتذكر خصائصها؛
+  \item تكتب خوارزمية باللغة الطبيعية، وبالمخطط الانسيابي، وبالخوارزمية المكتوبة (شبه الشفرة)؛
+  \item تشرح مراحل الانتقال من المسألة إلى البرنامج؛
+  \item تكتب أول برنامج لك بلغة \LR{Python} وتنفذه.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{ما الخوارزمية؟}
+%================================================
+
+نتبع كل يوم سلاسل من التعليمات دون أن ننتبه:
+وصفة طبخ، أو طريق للوصول إلى مكان، أو طريقة استعمال جهاز.
+كل هذه \kalima{خوارزميات}.
+
+\begin{taarif}
+\textbf{الخوارزمية} سلسلة \textbf{منتهية} و\textbf{مرتبة} من التعليمات
+\textbf{الدقيقة}، تسمح بحل مسألة أو بإنجاز مهمة.
+\end{taarif}
+
+الكلمة مشتقة من اسم العالم المسلم \textbf{محمد بن موسى الخوارزمي}
+(القرن التاسع الميلادي)، الذي عرّفت كتبه أوروبا بالحساب بالأرقام الهندية العربية.
+
+\begin{mithal}[تحضير الشاي]
+\begin{enumerate}
+  \item اغلِ الماء.
+  \item ضع الشاي في الإبريق.
+  \item اسكب الماء الساخن واتركه ثلاث دقائق.
+  \item أضف السكر، ثم قدّم الشاي.
+\end{enumerate}
+إذا بدّلنا الخطوة 3 بالخطوة 1، تغيّرت النتيجة:
+\textbf{الترتيب مهم}.
+\end{mithal}
+
+%================================================
+\qism{خصائص الخوارزمية الجيدة}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3.2cm} m{11cm}}
+\ras{الخاصية} & \ras{معناها} \\
+الانتهاء & تتوقف بعد عدد منتهٍ من الخطوات. \\
+الدقة    & كل تعليمة واضحة، لا تحتمل أكثر من معنى. \\
+المدخلات & تستقبل معطى واحدًا أو أكثر، أو لا تستقبل شيئًا. \\
+المخرجات & تُنتج نتيجة واحدة على الأقل. \\
+الفعالية & كل خطوة يمكن إنجازها في وقت معقول. \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+عبارة «أضف قليلًا من الملح» ليست تعليمة دقيقة بالنسبة للحاسوب.
+الآلة لا تخمّن شيئًا: يجب أن نقول لها \textbf{بالضبط} ماذا تفعل.
+\end{intabih}
+
+%================================================
+\qism{من المسألة إلى البرنامج}
+%================================================
+
+لحل مسألة بالحاسوب، نمرّ بعدة مراحل:
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[khatwa=rose]   (a) {المسألة};
+  \node[khatwa=prune, left=of a]  (b) {التحليل};
+  \node[khatwa=prune, left=of b]  (c) {الخوارزمية};
+  \node[khatwa=menthe, left=of c] (d) {برنامج\\\LR{Python}};
+  \node[khatwa=menthe, left=of d] (e) {النتيجة};
+  \draw[sahm] (a)--(b); \draw[sahm] (b)--(c);
+  \draw[sahm] (c)--(d); \draw[sahm] (d)--(e);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{التحليل}: نحدد \textbf{المدخلات} (ما نعرفه)،
+        و\textbf{المخرجات} (ما نبحث عنه)، و\textbf{المعالجة}.
+  \item \kalima{الخوارزمية}: نكتب الحل، دون التقيد بلغة برمجة معينة.
+  \item \kalima{البرنامج}: نترجم الخوارزمية إلى لغة تفهمها الآلة، وهنا \textbf{\LR{Python}}.
+\end{itemize}
+
+%================================================
+\qism{تمثيل الخوارزمية}
+%================================================
+
+لنأخذ مسألة بسيطة: \textit{حساب مساحة مستطيل}.
+
+\far{1. باللغة الطبيعية}
+نطلب الطول والعرض، نضرب أحدهما في الآخر، ثم نعرض النتيجة.
+
+\far{2. بالمخطط الانسيابي}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[terminal] (d) {بداية};
+  \node[entree, below=of d] (l) {اقرأ \LR{L} ، \LR{l}};
+  \node[traitement, below=of l] (t) {\LR{A $\leftarrow$ L $\times$ l}};
+  \node[entree, below=of t] (s) {اكتب \LR{A}};
+  \node[terminal, below=of s] (f) {نهاية};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(t);
+  \draw[sahm] (t)--(s); \draw[sahm] (s)--(f);
+  % المفتاح
+  \node[terminal, minimum width=1.6cm, left=2.8cm of d] (g1) {};
+  \node[left=2mm of g1, font=\small, lawn=gris] {بداية / نهاية};
+  \node[entree, minimum width=1.6cm, below=4mm of g1] (g2) {};
+  \node[left=2mm of g2, font=\small, lawn=gris] {إدخال / إخراج};
+  \node[traitement, minimum width=1.6cm, below=4mm of g2] (g3) {};
+  \node[left=2mm of g3, font=\small, lawn=gris] {معالجة};
+  \node[decision, minimum width=1.6cm, below=4mm of g3] (g4) {\phantom{x}};
+  \node[left=2mm of g4, font=\small, lawn=gris] {اختبار (الفصل 3)};
+\end{tikzpicture}
+\end{center}
+
+\far{3. بالخوارزمية المكتوبة (شبه الشفرة)}
+
+\begin{algo}[مساحة\_مستطيل]
+\kw{المتغيرات} \LR{L} ، \LR{l} ، \LR{A}: أعداد حقيقية\\
+\kw{البداية}\\
+\ind \kw{اكتب}(«أدخل الطول والعرض»)\\
+\ind \kw{اقرأ}(\LR{L} ، \LR{l})\\
+\ind \LR{A $\leftarrow$ L $\times$ l}\\
+\ind \kw{اكتب}(«المساحة هي: »، \LR{A})\\
+\kw{النهاية}
+\end{algo}
+
+\begin{nasiha}
+شبه الشفرة مسودة منظمة لا ترتبط بأي لغة برمجة.
+عندما تكون الخوارزمية صحيحة، تصبح ترجمتها إلى \LR{Python} سهلة جدًا.
+\end{nasiha}
+
+%================================================
+\qism{لماذا لغة \LR{Python}؟}
+%================================================
+
+\LR{Python} لغة برمجة أنشأها \LR{Guido van Rossum} سنة 1991.
+تُستعمل كثيرًا في التعليم، وعلم البيانات، والذكاء الاصطناعي.
+
+\begin{itemize}
+  \item كتابتها \kalima{بسيطة وسهلة القراءة}، قريبة من شبه الشفرة؛
+  \item \kalima{مجانية}، وتعمل على \LR{Windows} و\LR{Linux} و\LR{macOS}؛
+  \item لغة \kalima{مفسَّرة}: نكتب سطرًا فنرى نتيجته مباشرة.
+\end{itemize}
+
+\begin{taarif}[المفسِّر]
+\textbf{المفسِّر} برنامج يقرأ الشفرة سطرًا بسطر وينفذها فورًا.
+يمكن استعمال مفسّر \LR{Python} في الطرفية، أو في محرر مثل
+\textbf{\LR{Thonny}} أو \textbf{\LR{VS Code}}، أو عبر الإنترنت.
+\end{taarif}
+
+%================================================
+\qism{أول برنامج لك}
+%================================================
+
+الدالة \py{print} تعرض رسالة على الشاشة:
+
+\begin{python}
+print("Hello!")
+print("Welcome to the algorithms course.")
+\end{python}
+
+\begin{sortie}
+Hello!
+Welcome to the algorithms course.
+\end{sortie}
+
+\begin{nasiha}
+نكتب الرسائل داخل الشفرة بالإنجليزية أو الفرنسية، لأن بعض المحررات
+لا تعرض الحروف العربية في الطرفية بشكل صحيح.
+\end{nasiha}
+
+نترجم الآن خوارزمية مساحة المستطيل:
+
+\begin{python}
+# Area of a rectangle
+L = float(input("Length: "))
+l = float(input("Width: "))
+A = L * l
+print("Area =", A)
+\end{python}
+
+\begin{sortie}
+Length: 5
+Width: 3
+Area = 15.0
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.5cm} m{5cm}}
+\ras{شبه الشفرة} & \ras{\LR{Python}} \\
+\kw{اقرأ}(\LR{x})       & \py{x = input()} \\
+\kw{اكتب}(\LR{x})       & \py{print(x)} \\
+\LR{x $\leftarrow$ 5}   & \py{x = 5} \\
+\kw{// تعليق}           & \py{\# comment} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+\LR{Python} تفرّق بين الحروف الكبيرة والصغيرة: \py{Print} ليست \py{print}.
+وكل علامة تنصيص تُفتح يجب أن تُغلق.
+\end{intabih}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[خوارزمية من الحياة اليومية]
+اكتب باللغة الطبيعية خوارزمية لعبور الطريق من ممر الراجلين ذي الإشارة الضوئية.
+\end{tamrin}
+\begin{hall}
+1) قف على حافة الرصيف. 2) انظر إلى إشارة الراجلين.
+3) ما دامت حمراء، انتظر. 4) انظر يمينًا ثم يسارًا. 5) اعبر.
+\end{hall}
+
+\begin{tamrin}[المحيط]
+اكتب شبه الشفرة، ثم برنامج \LR{Python} الذي يحسب محيط مستطيل.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+L = float(input("Length: "))
+l = float(input("Width: "))
+P = 2 * (L + l)
+print("Perimeter =", P)
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item يمكن لخوارزمية ألا تتوقف أبدًا.
+  \item شبه الشفرة مرتبطة بلغة البرمجة.
+  \item في \LR{Python}، الدالة \py{print} تعرض النتيجة على الشاشة.
+  \item ترتيب تعليمات الخوارزمية مهم.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) خطأ \quad 2) خطأ \quad 3) صحيح \quad 4) صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الخوارزمية} سلسلة منتهية ومرتبة ودقيقة من التعليمات.
+  \item نمثلها \textbf{باللغة الطبيعية}، أو \textbf{بالمخطط الانسيابي}، أو \textbf{بشبه الشفرة}.
+  \item \textbf{البرنامج} ترجمة للخوارزمية إلى لغة برمجة مثل \LR{Python}.
+  \item \py{print} للعرض، و\py{input} لقراءة معطى من لوحة المفاتيح.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,418 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{6}{Les fonctions}{Découper un problème en petites briques réutilisables}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer pourquoi on découpe un programme en fonctions ;
+  \item distinguer une fonction d'une procédure en algorithmique ;
+  \item définir et appeler une fonction Python avec \py{def} et \py{return} ;
+  \item utiliser des paramètres, des valeurs par défaut et plusieurs résultats ;
+  \item distinguer variables locales et variables globales.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi des fonctions ?}
+%================================================
+
+Quand un programme grandit, il devient long et difficile à lire.
+Souvent, le même calcul revient plusieurs fois.
+La solution : le \kalima{découper} en petits morceaux, chacun avec un nom et un rôle précis.
+
+\begin{taarif}
+Une \textbf{fonction} est un bloc d'instructions \textbf{nommé},
+qui reçoit des \textbf{données} (paramètres), effectue un traitement
+et peut \textbf{renvoyer} un résultat.
+\end{taarif}
+
+On peut voir une fonction comme une \kalima{machine} : on y met des entrées,
+elle renvoie une sortie, sans qu'on ait besoin de regarder à l'intérieur.
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+  \node[khatwa=rose, text width=2.5cm] (e) {Entrées\\\small(paramètres)};
+  \node[khatwa=prune, text width=3cm, minimum height=1.6cm, right=of e] (f)
+       {\faCogs\\fonction};
+  \node[khatwa=menthe, text width=2.5cm, right=of f] (s) {Sortie\\\small(résultat)};
+  \draw[sahm] (e)--(f); \draw[sahm] (f)--(s);
+  \node[below=2mm of e, font=\ttfamily\small, lawn=gris] {5, 3};
+  \node[below=2mm of f, font=\ttfamily\small, lawn=gris] {aire(L, l)};
+  \node[below=2mm of s, font=\ttfamily\small, lawn=gris] {15};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{Réutilisation} : on écrit le code une fois, on l'appelle autant de fois qu'on veut.
+  \item \kalima{Lisibilité} : un nom bien choisi explique ce que fait le code.
+  \item \kalima{Mise au point} : on teste chaque fonction séparément.
+\end{itemize}
+
+%================================================
+\qism{Fonction et procédure en algorithmique}
+%================================================
+
+En algorithmique, on distingue deux sortes de sous-programmes :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3cm} m{11.3cm}}
+\ras{Type} & \ras{Rôle} \\
+Fonction  & Calcule et \textbf{retourne} une valeur (mot-clé \kw{Retourner}). \\
+Procédure & Effectue une action (afficher, modifier\dots) \textbf{sans} retourner de valeur. \\
+\end{tabular}
+\end{center}
+
+\begin{algo}[Fonction Carré]
+\kw{Fonction} Carré(x : réel) : réel\\
+\kw{Début}\\
+\ind \kw{Retourner} x $\times$ x\\
+\kw{Fin}
+\end{algo}
+
+\begin{algo}[Procédure Saluer]
+\kw{Procédure} Saluer(nom : chaîne)\\
+\kw{Début}\\
+\ind \kw{Écrire}(« Bonjour », nom)\\
+\kw{Fin}
+\end{algo}
+
+En Python, les deux s'écrivent avec \py{def} : une procédure est simplement
+une fonction qui ne contient pas de \py{return}.
+
+%================================================
+\qism{Définir et appeler une fonction en Python}
+%================================================
+
+\begin{python}
+def carre(x):
+    """Renvoie le carré de x."""
+    return x * x
+
+def saluer(nom):
+    print("Bonjour", nom)
+
+# Appels
+resultat = carre(4)
+print(resultat)
+saluer("Amina")
+\end{python}
+
+\begin{sortie}
+16
+Bonjour Amina
+\end{sortie}
+
+\begin{itemize}
+  \item \py{def} introduit la définition, suivie du nom et des parenthèses ;
+  \item les deux-points \py{:} et l'\kalima{indentation} délimitent le corps ;
+  \item \py{return} arrête la fonction et renvoie la valeur ;
+  \item la définition ne fait rien tant qu'on n'\kalima{appelle} pas la fonction.
+\end{itemize}
+
+\begin{taarif}[Paramètre et argument]
+Le \textbf{paramètre} est le nom utilisé dans la définition (\py{x}).
+L'\textbf{argument} est la valeur réelle donnée lors de l'appel (\py{4}).
+\end{taarif}
+
+%================================================
+\qism{\texttt{return} ou \texttt{print} ?}
+%================================================
+
+\py{print} \kalima{affiche} une valeur à l'écran ; \py{return} la \kalima{renvoie}
+au programme, qui peut ensuite la stocker ou la réutiliser.
+
+\begin{python}
+def double_affiche(x):
+    print(x * 2)
+
+def double_renvoie(x):
+    return x * 2
+
+a = double_affiche(5)
+b = double_renvoie(5)
+print("a =", a, "| b =", b)
+\end{python}
+
+\begin{sortie}
+10
+a = None | b = 10
+\end{sortie}
+
+\begin{intabih}
+Une fonction sans \py{return} renvoie la valeur spéciale \py{None}.
+Si vous voulez \textbf{utiliser} le résultat dans un calcul, il faut \py{return}, pas \py{print}.
+\end{intabih}
+
+%================================================
+\qism{Plusieurs paramètres, valeurs par défaut, plusieurs résultats}
+%================================================
+
+\far{Plusieurs paramètres}
+\begin{python}
+def aire_rectangle(longueur, largeur):
+    return longueur * largeur
+
+print(aire_rectangle(5, 3))
+\end{python}
+\begin{sortie}
+15
+\end{sortie}
+
+\far{Valeur par défaut}
+Un paramètre peut avoir une valeur utilisée si l'argument est absent :
+\begin{python}
+def puissance(x, n=2):
+    return x ** n
+
+print(puissance(3))      # n vaut 2
+print(puissance(3, 3))   # n vaut 3
+\end{python}
+\begin{sortie}
+9
+27
+\end{sortie}
+
+\far{Plusieurs résultats}
+Une fonction peut renvoyer plusieurs valeurs séparées par des virgules (un \kalima{tuple}) :
+\begin{python}
+def min_max(liste):
+    return min(liste), max(liste)
+
+petit, grand = min_max([12, 7, 18, 9])
+print(petit, grand)
+\end{python}
+\begin{sortie}
+7 18
+\end{sortie}
+
+%================================================
+\qism{Variables locales et globales}
+%================================================
+
+\begin{taarif}[Portée d'une variable]
+Une variable créée \textbf{dans} une fonction est \textbf{locale} :
+elle n'existe que pendant l'exécution de la fonction.
+Une variable créée \textbf{hors} de toute fonction est \textbf{globale}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[draw=prune, fill=lavande, rounded corners=6pt, thick,
+        minimum width=10cm, minimum height=3.4cm] (g) {};
+  \node[anchor=north west, font=\khatt\bfseries\small, lawn=prune]
+       at (g.north west) {Programme (portée globale)};
+  \node[anchor=south west, font=\ttfamily\small, lawn=encre]
+       at ([xshift=4mm, yshift=3mm]g.south west) {taux = 0.2};
+  \node[draw=rose, fill=blush, rounded corners=5pt, thick,
+        minimum width=4.8cm, minimum height=1.9cm, align=center,
+        font=\ttfamily\small] (l) at ([xshift=2.2cm, yshift=-0.2cm]g.center)
+        {prix\_ttc(p)\\[2pt] t = p * taux};
+  \node[anchor=north, font=\khatt\small, lawn=rose] at (l.south) {portée locale};
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+taux = 0.2                  # globale
+
+def prix_ttc(p):
+    t = p * taux            # t est locale
+    return p + t
+
+print(prix_ttc(100))
+print(t)                    # erreur !
+\end{python}
+\begin{sortie}
+120.0
+NameError: name 't' is not defined
+\end{sortie}
+
+\begin{nasiha}
+Une fonction peut \textbf{lire} une variable globale, mais il vaut mieux
+lui passer tout ce dont elle a besoin en \textbf{paramètres} :
+elle devient indépendante et plus facile à tester.
+\end{nasiha}
+
+%================================================
+\qism{Documenter et composer des fonctions}
+%================================================
+
+La chaîne écrite juste après \py{def} s'appelle une \kalima{docstring}.
+Elle décrit ce que fait la fonction ;
+l'instruction \py{help(carre)} l'affiche à l'écran.
+
+Une fonction peut en appeler une autre : on construit ainsi
+des briques de plus en plus riches.
+
+\begin{python}
+def carre(x):
+    """Renvoie x au carré."""
+    return x * x
+
+def hypotenuse(a, b):
+    """Longueur de l'hypoténuse d'un triangle rectangle."""
+    return (carre(a) + carre(b)) ** 0.5
+
+print(hypotenuse(3, 4))
+\end{python}
+\begin{sortie}
+5.0
+\end{sortie}
+
+\far{Fonctions prédéfinies déjà rencontrées}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.4cm} m{5.4cm} m{4cm}}
+\ras{Fonction} & \ras{Rôle} & \ras{Exemple} \\
+\py{len(x)}      & longueur d'une liste ou chaîne & \py{len("abc")} $\to$ 3 \\
+\py{max(x)}, \py{min(x)} & plus grand / plus petit & \py{max([4, 9])} $\to$ 9 \\
+\py{sum(x)}      & somme des éléments            & \py{sum([1, 2])} $\to$ 3 \\
+\py{abs(x)}      & valeur absolue                & \py{abs(-7)} $\to$ 7 \\
+\py{round(x, n)} & arrondi à $n$ décimales       & \py{round(3.14159, 2)} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Mini-projet : gestionnaire de notes}
+%================================================
+
+On réunit tout le cours : listes, boucles, conditions et fonctions.
+
+\begin{python}
+def moyenne(notes):
+    """Moyenne d'une liste de notes."""
+    return sum(notes) / len(notes)
+
+def mention(moy):
+    """Mention correspondant à une moyenne."""
+    if moy >= 16:
+        return "Très bien"
+    elif moy >= 14:
+        return "Bien"
+    elif moy >= 10:
+        return "Passable"
+    else:
+        return "Ajourné"
+
+def saisir_notes(n):
+    """Lit n notes au clavier et les renvoie dans une liste."""
+    notes = []
+    for i in range(n):
+        notes.append(float(input("Note " + str(i + 1) + " : ")))
+    return notes
+
+# Programme principal
+notes = saisir_notes(3)
+m = moyenne(notes)
+print("Moyenne :", round(m, 2), "-", mention(m))
+\end{python}
+
+\begin{sortie}
+Note 1 : 14
+Note 2 : 12.5
+Note 3 : 17
+Moyenne : 14.5 - Bien
+\end{sortie}
+
+\begin{nasiha}
+Le programme principal tient en trois lignes et se lit comme une phrase.
+C'est tout l'intérêt des fonctions.
+\end{nasiha}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[maximum de deux nombres]
+Écrivez une fonction \py{maximum(a, b)} qui renvoie le plus grand des deux nombres,
+sans utiliser \py{max}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def maximum(a, b):
+    if a > b:
+        return a
+    return b
+\end{python}
+\end{hall}
+
+\begin{tamrin}[nombre pair]
+Écrivez une fonction \py{est\_pair(n)} qui renvoie \py{True} si $n$ est pair,
+\py{False} sinon. Utilisez-la pour afficher les nombres pairs de 1 à 10.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def est_pair(n):
+    return n % 2 == 0
+
+for i in range(1, 11):
+    if est_pair(i):
+        print(i)
+\end{python}
+\end{hall}
+
+\begin{tamrin}[compter une lettre]
+Écrivez une fonction \py{compter(mot, lettre)} qui renvoie le nombre
+d'apparitions de \py{lettre} dans \py{mot}.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def compter(mot, lettre):
+    c = 0
+    for car in mot:
+        if car == lettre:
+            c = c + 1
+    return c
+
+print(compter("algorithme", "o"))   # 1
+\end{python}
+\end{hall}
+
+\begin{tamrin}[conversion de température]
+Écrivez une fonction \py{celsius\_vers\_fahrenheit(c)} ($F = 1{,}8\,C + 32$),
+puis affichez la conversion de 0, 25 et 100.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+def celsius_vers_fahrenheit(c):
+    return 1.8 * c + 32
+
+for c in [0, 25, 100]:
+    print(c, "C =", celsius_vers_fahrenheit(c), "F")
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Une fonction s'exécute dès qu'elle est définie avec \py{def}.
+  \item Une fonction sans \py{return} renvoie \py{None}.
+  \item Une variable locale est utilisable partout dans le programme.
+  \item Une fonction peut renvoyer plusieurs valeurs.
+  \item Dans \py{carre(4)}, la valeur 4 est un argument.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) vrai \quad 3) faux \quad 4) vrai \quad 5) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{fonction} est un bloc nommé et réutilisable :
+        \py{def nom(paramètres):} puis un corps indenté.
+  \item \py{return} \textbf{renvoie} un résultat ; \py{print} ne fait que l'afficher.
+  \item Les \textbf{paramètres} reçoivent les \textbf{arguments} de l'appel ;
+        ils peuvent avoir une valeur par défaut.
+  \item Les variables créées dans une fonction sont \textbf{locales}.
+  \item Découper un problème en fonctions rend le programme
+        \textbf{lisible}, \textbf{réutilisable} et \textbf{facile à tester}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,261 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{1}{Introduction à l'algorithmique}{Du problème au premier programme Python}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item définir ce qu'est un algorithme et citer ses propriétés ;
+  \item décrire un algorithme en langage naturel, en organigramme et en pseudo-code ;
+  \item expliquer le passage du problème au programme ;
+  \item écrire et exécuter votre premier programme en Python.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Qu'est-ce qu'un algorithme ?}
+%================================================
+
+Chaque jour, nous suivons des suites d'instructions sans y penser :
+une recette de cuisine, un itinéraire, le mode d'emploi d'un appareil.
+Ce sont déjà des \kalima{algorithmes}.
+
+\begin{taarif}
+Un \textbf{algorithme} est une suite \textbf{finie} et \textbf{ordonnée}
+d'instructions \textbf{précises} qui permet de résoudre un problème
+ou d'accomplir une tâche.
+\end{taarif}
+
+Le mot vient du nom du mathématicien \textbf{al-Khwârizmî} (IX\textsuperscript{e} siècle),
+dont les traités ont fait connaître en Europe le calcul avec les chiffres indo-arabes.
+
+\begin{mithal}[Préparer un thé]
+\begin{enumerate}
+  \item Faire bouillir de l'eau.
+  \item Mettre le thé dans la théière.
+  \item Verser l'eau chaude et laisser infuser 3 minutes.
+  \item Ajouter le sucre, puis servir.
+\end{enumerate}
+Si on inverse les étapes 3 et 1, le résultat n'est plus le même :
+\textbf{l'ordre compte}.
+\end{mithal}
+
+%================================================
+\qism{Les propriétés d'un bon algorithme}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3.2cm} m{11cm}}
+\ras{Propriété} & \ras{Signification} \\
+Finitude   & Il s'arrête après un nombre fini d'étapes. \\
+Précision  & Chaque instruction est claire, sans ambiguïté. \\
+Entrées    & Il reçoit zéro, une ou plusieurs données de départ. \\
+Sorties    & Il produit au moins un résultat. \\
+Efficacité & Chaque étape est réalisable en un temps raisonnable. \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+« Ajouter un peu de sel » n'est pas une instruction précise pour un ordinateur.
+La machine ne devine rien : il faut lui dire \textbf{exactement} quoi faire.
+\end{intabih}
+
+%================================================
+\qism{Du problème au programme}
+%================================================
+
+Pour résoudre un problème avec un ordinateur, on passe par plusieurs étapes :
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[khatwa=rose]   (a) {Problème};
+  \node[khatwa=prune, right=of a]  (b) {Analyse};
+  \node[khatwa=prune, right=of b]  (c) {Algorithme};
+  \node[khatwa=menthe, right=of c] (d) {Programme\\Python};
+  \node[khatwa=menthe, right=of d] (e) {Résultat};
+  \draw[sahm] (a)--(b); \draw[sahm] (b)--(c);
+  \draw[sahm] (c)--(d); \draw[sahm] (d)--(e);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{Analyse} : on identifie les \textbf{entrées} (ce qu'on connaît),
+        les \textbf{sorties} (ce qu'on cherche) et le \textbf{traitement}.
+  \item \kalima{Algorithme} : on écrit la solution, indépendamment de tout langage.
+  \item \kalima{Programme} : on traduit l'algorithme dans un langage compris
+        par la machine, ici \textbf{Python}.
+\end{itemize}
+
+%================================================
+\qism{Représenter un algorithme}
+%================================================
+
+Prenons un problème simple : \textit{calculer l'aire d'un rectangle}.
+
+\far{1. En langage naturel}
+Demander la longueur et la largeur, multiplier les deux, afficher le résultat.
+
+\far{2. En organigramme}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[terminal] (d) {Début};
+  \node[entree, below=of d] (l) {Lire L, l};
+  \node[traitement, below=of l] (t) {A $\leftarrow$ L $\times$ l};
+  \node[entree, below=of t] (s) {Afficher A};
+  \node[terminal, below=of s] (f) {Fin};
+  \draw[sahm] (d)--(l); \draw[sahm] (l)--(t);
+  \draw[sahm] (t)--(s); \draw[sahm] (s)--(f);
+  % légende
+  \node[terminal, minimum width=1.6cm, right=2.8cm of d] (g1) {};
+  \node[right=2mm of g1, font=\small, lawn=gris] {début / fin};
+  \node[entree, minimum width=1.6cm, below=4mm of g1] (g2) {};
+  \node[right=2mm of g2, font=\small, lawn=gris] {entrée / sortie};
+  \node[traitement, minimum width=1.6cm, below=4mm of g2] (g3) {};
+  \node[right=2mm of g3, font=\small, lawn=gris] {traitement};
+  \node[decision, minimum width=1.6cm, below=4mm of g3] (g4) {\phantom{x}};
+  \node[right=2mm of g4, font=\small, lawn=gris] {test (chapitre 3)};
+\end{tikzpicture}
+\end{center}
+
+\far{3. En pseudo-code}
+
+\begin{algo}[Aire\_Rectangle]
+\kw{Variables} L, l, A : réels\\
+\kw{Début}\\
+\ind \kw{Écrire}(« Donner la longueur et la largeur »)\\
+\ind \kw{Lire}(L, l)\\
+\ind A $\leftarrow$ L $\times$ l\\
+\ind \kw{Écrire}(« L'aire est : », A)\\
+\kw{Fin}
+\end{algo}
+
+\begin{nasiha}
+Le pseudo-code est un brouillon structuré : il ne dépend d'aucun langage.
+Une fois l'algorithme juste, la traduction en Python devient presque mécanique.
+\end{nasiha}
+
+%================================================
+\qism{Pourquoi Python ?}
+%================================================
+
+Python est un langage de programmation créé par Guido van Rossum en 1991.
+Il est très utilisé dans l'enseignement, la science des données et
+l'intelligence artificielle.
+
+\begin{itemize}
+  \item sa syntaxe est \kalima{simple et lisible}, proche du pseudo-code ;
+  \item il est \kalima{gratuit} et fonctionne sur Windows, Linux et macOS ;
+  \item c'est un langage \kalima{interprété} : on écrit une ligne, on voit tout de suite le résultat.
+\end{itemize}
+
+\begin{taarif}[Interpréteur]
+Un \textbf{interpréteur} lit le programme ligne par ligne et l'exécute
+immédiatement. Pour Python, on peut l'utiliser dans un terminal,
+dans un éditeur comme \textbf{Thonny} ou \textbf{VS Code}, ou en ligne.
+\end{taarif}
+
+%================================================
+\qism{Votre premier programme}
+%================================================
+
+La fonction \py{print} affiche un message à l'écran :
+
+\begin{python}
+print("Bonjour !")
+print("Bienvenue dans le cours d'algorithmique.")
+\end{python}
+
+\begin{sortie}
+Bonjour !
+Bienvenue dans le cours d'algorithmique.
+\end{sortie}
+
+Traduisons maintenant l'algorithme de l'aire du rectangle :
+
+\begin{python}
+# Aire d'un rectangle
+L = float(input("Longueur : "))
+l = float(input("Largeur : "))
+A = L * l
+print("L'aire est :", A)
+\end{python}
+
+\begin{sortie}
+Longueur : 5
+Largeur : 3
+L'aire est : 15.0
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.5cm} m{5cm}}
+\ras{Pseudo-code} & \ras{Python} \\
+\kw{Lire}(x)       & \py{x = input()} \\
+\kw{Écrire}(x)     & \py{print(x)} \\
+x $\leftarrow$ 5   & \py{x = 5} \\
+\kw{// commentaire} & \py{\# commentaire} \\
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Python respecte les majuscules : \py{Print} n'est pas \py{print}.
+Et chaque guillemet ouvert doit être fermé.
+\end{intabih}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[algorithme de la vie courante]
+Écrivez en langage naturel un algorithme pour traverser la rue
+à un passage piéton avec feu.
+\end{tamrin}
+\begin{hall}
+1) S'arrêter au bord du trottoir. 2) Regarder le feu piéton.
+3) Tant qu'il est rouge, attendre. 4) Regarder à gauche puis à droite.
+5) Traverser.
+\end{hall}
+
+\begin{tamrin}[périmètre]
+Écrivez l'algorithme (pseudo-code) puis le programme Python
+qui calcule le périmètre d'un rectangle.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+L = float(input("Longueur : "))
+l = float(input("Largeur : "))
+P = 2 * (L + l)
+print("Le périmètre est :", P)
+\end{python}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Un algorithme peut ne jamais s'arrêter.
+  \item Le pseudo-code dépend du langage de programmation.
+  \item En Python, \py{print} affiche un résultat à l'écran.
+  \item L'ordre des instructions d'un algorithme est important.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) faux \quad 3) vrai \quad 4) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un \textbf{algorithme} est une suite finie, ordonnée et précise d'instructions.
+  \item On peut le représenter en \textbf{langage naturel}, en \textbf{organigramme}
+        ou en \textbf{pseudo-code}.
+  \item Un \textbf{programme} est la traduction d'un algorithme dans un langage, comme Python.
+  \item \py{print} affiche, \py{input} lit une donnée saisie au clavier.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

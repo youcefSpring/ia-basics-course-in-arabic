@@ -1,0 +1,378 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{4}{Les boucles}{Répéter des instructions avec \texttt{for} et \texttt{while}}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer pourquoi on a besoin de répéter des instructions ;
+  \item écrire une boucle \kw{Pour} et la traduire avec \py{for} et \py{range} ;
+  \item écrire une boucle \kw{Tant que} et la traduire avec \py{while} ;
+  \item utiliser un compteur et un accumulateur, et suivre une boucle avec un tableau de trace ;
+  \item choisir la bonne boucle et éviter les boucles infinies.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi répéter ?}
+%================================================
+
+Imaginons qu'on veuille afficher « Bonjour » cinq fois.
+On peut écrire cinq fois la même instruction\dots{} mais pour mille fois ?
+Une \kalima{boucle} demande à la machine de \textbf{répéter} un bloc d'instructions.
+
+\begin{taarif}[Boucle]
+Une \textbf{boucle} (ou \textbf{structure répétitive}) exécute plusieurs fois
+le même bloc d'instructions. Chaque passage dans la boucle s'appelle une
+\textbf{itération}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\bfseries\color{prune}}m{3.6cm} m{6.2cm} m{4.6cm}}
+\ras{Boucle} & \ras{Quand l'utiliser ?} & \ras{Python} \\
+Pour            & le nombre de répétitions est \textbf{connu} & \py{for} \\
+Tant que        & on répète \textbf{tant qu'une condition est vraie} & \py{while} \\
+Répéter… Jusqu'à & on exécute \textbf{au moins une fois} & \py{while True}\,+\,\py{break} \\
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{La boucle Pour}
+%================================================
+
+\far{En pseudo-code}
+
+\begin{algo}[Bonjour\_5\_fois]
+\kw{Variables} i : entier\\
+\kw{Début}\\
+\ind \kw{Pour} i \kw{de} 1 \kw{à} 5 \kw{faire}\\
+\ind\ind \kw{Écrire}(« Bonjour », i)\\
+\ind \kw{FinPour}\\
+\kw{Fin}
+\end{algo}
+
+La variable \textbf{i} s'appelle le \kalima{compteur} de la boucle :
+elle prend successivement les valeurs 1, 2, 3, 4, 5.
+
+\far{En Python : \texttt{for} et \texttt{range}}
+
+\begin{python}
+for i in range(1, 6):
+    print("Bonjour", i)
+\end{python}
+
+\begin{sortie}
+Bonjour 1
+Bonjour 2
+Bonjour 3
+Bonjour 4
+Bonjour 5
+\end{sortie}
+
+\begin{intabih}
+Le bloc répété est défini par l'\textbf{indentation} (4 espaces) après les deux-points \py{:}.
+Une ligne non indentée ne fait plus partie de la boucle.
+\end{intabih}
+
+\far{La fonction \texttt{range}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{3.6cm} m{6.2cm} m{4cm}}
+\ras{Écriture} & \ras{Signification} & \ras{Valeurs produites} \\
+\py{range(5)}        & de 0 jusqu'à 5 \textbf{exclu}            & 0, 1, 2, 3, 4 \\
+\py{range(2, 6)}     & de 2 jusqu'à 6 exclu                    & 2, 3, 4, 5 \\
+\py{range(1, 10, 2)} & de 1 à 10 exclu, avec un \textbf{pas} de 2 & 1, 3, 5, 7, 9 \\
+\py{range(5, 0, -1)} & en descendant, pas de $-1$                & 5, 4, 3, 2, 1 \\
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Retenez : la borne de fin de \py{range} n'est \textbf{jamais} atteinte.
+Pour aller de 1 à $n$, on écrit \py{range(1, n + 1)}.
+\end{nasiha}
+
+%================================================
+\qism{La boucle Tant que}
+%================================================
+
+Parfois, on ne sait pas à l'avance combien de fois il faut répéter.
+On répète alors \textbf{tant qu'une condition est vraie}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[terminal] (d) {Début};
+  \node[traitement, below=of d] (i) {i $\leftarrow$ 1};
+  \node[decision, below=of i] (c) {i $\le$ 5 ?};
+  \node[entree, below=8mm of c] (e) {Afficher i};
+  \node[traitement, below=of e] (p) {i $\leftarrow$ i + 1};
+  \node[terminal, right=2.6cm of c] (f) {Fin};
+  \draw[sahm] (d)--(i); \draw[sahm] (i)--(c);
+  \draw[sahm] (c)-- node[right, font=\small, lawn=menthe]{Vrai} (e);
+  \draw[sahm] (e)--(p);
+  \draw[sahm] (p.west) -- ++(-1.6,0) |- (c.west);
+  \draw[sahm] (c)-- node[above, font=\small, lawn=corail]{Faux} (f);
+\end{tikzpicture}
+\end{center}
+
+\begin{algo}[Compter\_jusqu\_a\_5]
+\kw{Variables} i : entier\\
+\kw{Début}\\
+\ind i $\leftarrow$ 1\\
+\ind \kw{Tant que} i $\le$ 5 \kw{faire}\\
+\ind\ind \kw{Écrire}(i)\\
+\ind\ind i $\leftarrow$ i + 1\\
+\ind \kw{FinTantQue}\\
+\kw{Fin}
+\end{algo}
+
+\begin{python}
+i = 1
+while i <= 5:
+    print(i)
+    i = i + 1
+\end{python}
+
+\begin{intabih}[Attention : boucle infinie !]
+Si on oublie \py{i = i + 1}, la condition \py{i <= 5} reste toujours vraie :
+le programme ne s'arrête jamais. Dans un terminal, on l'interrompt avec \textbf{Ctrl + C}.
+\end{intabih}
+
+\far{Exemple : saisie contrôlée}
+
+\begin{python}
+note = float(input("Note (0 à 20) : "))
+while note < 0 or note > 20:
+    print("Note invalide !")
+    note = float(input("Note (0 à 20) : "))
+print("Note enregistrée :", note)
+\end{python}
+
+\begin{sortie}
+Note (0 à 20) : 25
+Note invalide !
+Note (0 à 20) : 14
+Note enregistrée : 14.0
+\end{sortie}
+
+%================================================
+\qism{La boucle Répéter… Jusqu'à}
+%================================================
+
+Cette boucle exécute le bloc \textbf{au moins une fois}, puis teste la condition
+\textbf{à la fin} : elle s'arrête quand la condition devient vraie.
+
+\begin{algo}[Mot\_de\_passe]
+\kw{Variables} mdp : chaîne\\
+\kw{Début}\\
+\ind \kw{Répéter}\\
+\ind\ind \kw{Écrire}(« Mot de passe : »)\\
+\ind\ind \kw{Lire}(mdp)\\
+\ind \kw{Jusqu'à} mdp = « python »\\
+\ind \kw{Écrire}(« Accès autorisé »)\\
+\kw{Fin}
+\end{algo}
+
+Python n'a pas de boucle \kw{Répéter}. On l'imite avec \py{while True}
+et l'instruction \py{break}, qui \textbf{sort immédiatement} de la boucle :
+
+\begin{python}
+while True:
+    mdp = input("Mot de passe : ")
+    if mdp == "python":
+        break
+print("Accès autorisé")
+\end{python}
+
+%================================================
+\qism{Compteur et accumulateur}
+%================================================
+
+\begin{taarif}[Compteur et accumulateur]
+Un \textbf{compteur} est une variable qui augmente de 1 à chaque événement :
+\py{c = c + 1}.
+Un \textbf{accumulateur} est une variable qui reçoit une somme (ou un produit)
+au fil des itérations : \py{s = s + x}. On l'\textbf{initialise} toujours avant la boucle.
+\end{taarif}
+
+\far{Somme des entiers de 1 à n}
+
+\begin{algo}[Somme]
+\kw{Variables} n, i, s : entiers\\
+\kw{Début}\\
+\ind \kw{Lire}(n)\\
+\ind s $\leftarrow$ 0\\
+\ind \kw{Pour} i \kw{de} 1 \kw{à} n \kw{faire}\\
+\ind\ind s $\leftarrow$ s + i\\
+\ind \kw{FinPour}\\
+\ind \kw{Écrire}(s)\\
+\kw{Fin}
+\end{algo}
+
+\begin{python}
+n = int(input("n = "))
+s = 0                      # accumulateur
+for i in range(1, n + 1):
+    s = s + i
+print("Somme =", s)
+\end{python}
+
+\far{Tableau de trace (n = 4)}
+
+Un \kalima{tableau de trace} suit la valeur des variables à chaque itération.
+C'est le meilleur outil pour vérifier un algorithme « à la main ».
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{>{\centering\arraybackslash}m{2.6cm} >{\centering\arraybackslash}m{2cm} >{\centering\arraybackslash}m{3.2cm}}
+\ras{Itération} & \ras{i} & \ras{s après l'itération} \\
+avant & — & 0 \\
+1 & 1 & 0 + 1 = 1 \\
+2 & 2 & 1 + 2 = 3 \\
+3 & 3 & 3 + 3 = 6 \\
+4 & 4 & 6 + 4 = \textbf{10} \\
+\end{tabular}
+\end{center}
+
+\far{Factorielle}
+
+Pour un produit, l'accumulateur commence à \textbf{1} (et non à 0) :
+$n! = 1 \times 2 \times \dots \times n$.
+
+\begin{python}
+n = int(input("n = "))
+f = 1
+for i in range(1, n + 1):
+    f = f * i
+print(n, "! =", f)
+\end{python}
+
+\begin{sortie}
+n = 5
+5 ! = 120
+\end{sortie}
+
+\far{Table de multiplication}
+
+\begin{python}
+n = int(input("Table de : "))
+for i in range(1, 11):
+    print(n, "x", i, "=", n * i)
+\end{python}
+
+\begin{sortie}
+Table de : 7
+7 x 1 = 7
+7 x 2 = 14
+...
+7 x 10 = 70
+\end{sortie}
+
+%================================================
+\qism{Quelle boucle choisir ?}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[decision] (q) {Nombre de\\répétitions\\connu ?};
+  \node[khatwa=menthe, right=1.4cm of q] (f) {\texttt{for}};
+  \node[decision, below=8mm of q] (q2) {Au moins\\une\\exécution ?};
+  \node[khatwa=rose, right=1.4cm of q2] (r) {\texttt{while True}\\+ \texttt{break}};
+  \node[khatwa=prune, below=8mm of q2] (w) {\texttt{while}};
+  \draw[sahm] (q)-- node[above, font=\small, lawn=menthe]{oui} (f);
+  \draw[sahm] (q)-- node[right, font=\small, lawn=corail]{non} (q2);
+  \draw[sahm] (q2)-- node[above, font=\small, lawn=menthe]{oui} (r);
+  \draw[sahm] (q2)-- node[right, font=\small, lawn=corail]{non} (w);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+Toute boucle \py{for} peut s'écrire avec \py{while}, mais \py{for} est plus courte
+et ne risque pas de boucle infinie : préférez-la quand c'est possible.
+\end{nasiha}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{Exercices}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[nombres pairs]
+Écrivez un programme qui affiche tous les nombres pairs entre 2 et 20.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+for i in range(2, 21, 2):
+    print(i)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[moyenne de notes]
+Écrivez un programme qui lit 5 notes et affiche leur moyenne.
+\end{tamrin}
+\begin{hall}
+\begin{python}
+s = 0
+for i in range(5):
+    note = float(input("Note : "))
+    s = s + note
+print("Moyenne =", s / 5)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[compte à rebours]
+Avec une boucle \kw{Tant que}, affichez 10, 9, \dots, 1 puis « Partez ! ».
+\end{tamrin}
+\begin{hall}
+\begin{python}
+i = 10
+while i >= 1:
+    print(i)
+    i = i - 1
+print("Partez !")
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[tableau de trace]
+Faites le tableau de trace du programme suivant et donnez ce qu'il affiche :
+\py{p = 1}, puis \py{for i in range(3): p = p * 2}, puis \py{print(p)}.
+\end{tamrin}
+\begin{hall}
+i = 0 : p = 2 ; \quad i = 1 : p = 4 ; \quad i = 2 : p = 8. \quad Le programme affiche \textbf{8}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item \py{range(1, 5)} produit les valeurs 1, 2, 3, 4, 5.
+  \item Une boucle \py{while} peut ne jamais s'exécuter.
+  \item Un accumulateur de produit s'initialise à 0.
+  \item \py{break} fait sortir immédiatement de la boucle.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux (1 à 4) \quad 2) vrai \quad 3) faux (à 1) \quad 4) vrai}
+
+\Needspace*{12\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{boucle} répète un bloc d'instructions ; chaque passage est une \textbf{itération}.
+  \item \py{for i in range(a, b, pas)} : nombre de répétitions \textbf{connu} ; \textbf{b} est exclu.
+  \item \py{while condition:} répète \textbf{tant que} la condition est vraie ;
+        attention à la \textbf{boucle infinie}.
+  \item \kw{Répéter… Jusqu'à} s'imite avec \py{while True} et \py{break}.
+  \item On \textbf{initialise} compteurs et accumulateurs avant la boucle,
+        et on vérifie avec un \textbf{tableau de trace}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

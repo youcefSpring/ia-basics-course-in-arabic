@@ -1,0 +1,399 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+\begin{document}
+
+\unwan{5}{Arrays, lists and strings}{Storing many values under a single name}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain what an array is in algorithmics;
+  \item create a Python list, read and change its elements;
+  \item traverse a list with a \py{for} loop;
+  \item write the classic algorithms: sum, average, maximum, counting, search;
+  \item handle a string as a sequence of characters.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Why an array?}
+%================================================
+
+To store the marks of 30 students, we do not create 30 variables:
+we keep them all in \kalima{a single structure}.
+
+\begin{taarif}
+An \textbf{array} is a sequence of cells sharing the \textbf{same name};
+each cell is identified by a number called its \textbf{index}.
+In pseudo-code, \textbf{T[i]} is the cell at index \textbf{i}.
+\end{taarif}
+
+\Needspace*{11\baselineskip}
+\begin{algo}[Declaration]
+\kw{Variables} T : array[1..5] of reals\\
+\kw{Begin}\\
+\ind T[1] $\leftarrow$ 12\\
+\ind T[2] $\leftarrow$ 15.5\\
+\ind \kw{Write}(T[1] + T[2])\\
+\kw{End}
+\end{algo}
+
+\Needspace*{14\baselineskip}
+In Python, an array is called a \kalima{list}. It is written between square brackets:
+
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+print(marks)
+print(marks[0])
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+[12, 15.5, 9, 17, 11]
+12
+\end{sortie}
+
+%================================================
+\qism{List indices}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[x=1.6cm]
+  \foreach \v [count=\i from 0] in {12, 15.5, 9, 17, 11} {
+    \node[draw=prune, fill=lavande, thick, minimum width=1.6cm,
+      minimum height=0.9cm, font=\ttfamily] at (\i,0) {\v};
+    \node[lawn=rose, font=\small\bfseries] at (\i,-0.85) {\i};
+    \pgfmathtruncatemacro{\n}{\i-5}
+    \node[lawn=gris, font=\scriptsize] at (\i,-1.35) {\n};
+  }
+  \node[lawn=rose, font=\small, anchor=east] at (-0.7,-0.85) {index};
+  \node[lawn=gris, font=\scriptsize, anchor=east] at (-0.7,-1.35) {negative index};
+  \node[lawn=prune, font=\small\bfseries, anchor=east] at (-0.7,0) {marks};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+In pseudo-code we often count from \textbf{1}.
+In Python, the first element has index \textbf{0} and the last one
+has index \py{len(L) - 1}. Reading \py{marks[5]} raises an
+\py{IndexError}.
+\end{intabih}
+
+\begin{itemize}
+  \item \py{len(marks)} gives the \kalima{number of elements} (here 5);
+  \item \py{marks[2] = 10} \kalima{changes} the third cell;
+  \item \py{marks[-1]} is the \kalima{last} element, \py{marks[-2]} the one before it.
+\end{itemize}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+marks[2] = 10
+print(len(marks), marks[-1])
+print(marks)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+5 11
+[12, 15.5, 10, 17, 11]
+\end{sortie}
+
+%================================================
+\qism{Changing the size of a list}
+%================================================
+
+Unlike a classic array, a Python list can grow and shrink.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4.2cm} m{10cm}}
+\ras{Instruction} & \ras{Effect} \\
+\py{L.append(x)}    & adds \textbf{x} at the end \\
+\py{L.insert(i, x)} & inserts \textbf{x} at index \textbf{i} \\
+\py{L.remove(x)}    & removes the first occurrence of \textbf{x} \\
+\py{L.pop()}        & removes and returns the last element \\
+\py{x in L}         & is \py{True} if \textbf{x} is in the list \\
+\end{tabular}
+\end{center}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+fruits = []
+fruits.append("apple")
+fruits.append("date")
+fruits.insert(0, "fig")
+print(fruits)
+fruits.remove("apple")
+print(fruits, "date" in fruits)
+\end{python}
+
+\Needspace*{5\baselineskip}
+\begin{sortie}
+['fig', 'apple', 'date']
+['fig', 'date'] True
+\end{sortie}
+
+%================================================
+\qism{Traversing a list}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{By element}
+The loop variable takes each value of the list in turn.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for m in marks:
+    print(m)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{By index}
+Useful when you need the position of the element.
+
+\Needspace*{5\baselineskip}
+\begin{python}
+for i in range(len(marks)):
+    print("Mark", i, ":", marks[i])
+\end{python}
+
+\begin{nasiha}
+If you only need the values, prefer traversal by element:
+it is shorter and avoids index mistakes.
+\end{nasiha}
+
+%================================================
+\qism{Classic algorithms}
+%================================================
+
+\Needspace*{10\baselineskip}
+\far{Sum and average}
+
+\Needspace*{13\baselineskip}
+\begin{algo}[Average]
+\kw{Variables} T : array[1..n] of reals; s : real; i : integer\\
+\kw{Begin}\\
+\ind s $\leftarrow$ 0\\
+\ind \kw{For} i \kw{from} 1 \kw{to} n \kw{do}\\
+\ind\ind s $\leftarrow$ s + T[i]\\
+\ind \kw{EndFor}\\
+\ind \kw{Write}("Average: ", s / n)\\
+\kw{End}
+\end{algo}
+
+\Needspace*{12\baselineskip}
+\begin{python}
+marks = [12, 15.5, 9, 17, 11]
+s = 0
+for m in marks:
+    s = s + m
+print("Average:", s / len(marks))
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Average: 12.9
+\end{sortie}
+
+\Needspace*{10\baselineskip}
+\far{Maximum}
+We assume the first element is the largest,
+then compare it with all the others.
+
+\Needspace*{8\baselineskip}
+\begin{python}
+best = marks[0]
+for m in marks:
+    if m > best:
+        best = m
+print("Best mark:", best)
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{Counting}
+How many students passed (mark $\ge$ 10)?
+
+\Needspace*{8\baselineskip}
+\begin{python}
+c = 0
+for m in marks:
+    if m >= 10:
+        c = c + 1
+print(c, "students passed")
+\end{python}
+
+\Needspace*{10\baselineskip}
+\far{Linear search}
+We go through the list until we find the value we are looking for.
+
+\Needspace*{12\baselineskip}
+\begin{algo}[Search]
+\kw{Begin}\\
+\ind found $\leftarrow$ false; i $\leftarrow$ 1\\
+\ind \kw{While} i $\le$ n \kw{and} not found \kw{do}\\
+\ind\ind \kw{If} T[i] = x \kw{then} found $\leftarrow$ true \kw{EndIf}\\
+\ind\ind i $\leftarrow$ i + 1\\
+\ind \kw{EndWhile}\\
+\kw{End}
+\end{algo}
+
+\Needspace*{11\baselineskip}
+\begin{python}
+x = 17
+found = False
+i = 0
+while i < len(marks) and not found:
+    if marks[i] == x:
+        found = True
+    i = i + 1
+print(found)
+\end{python}
+
+\begin{nasiha}
+Python can do this search directly: \py{x in marks}.
+But you should be able to write it yourself: it is a basic algorithm.
+\end{nasiha}
+
+%================================================
+\qism{Strings}
+%================================================
+
+\begin{taarif}
+A \textbf{string} (type \py{str}) is a sequence of characters.
+Like a list, it has indices and a length,
+but its characters \textbf{cannot be changed}.
+\end{taarif}
+
+\Needspace*{15\baselineskip}
+\begin{python}
+s = "Algorithm"
+print(s[0], s[-1], len(s))
+print(s[0:4])
+print(s.upper(), s.lower())
+print("go" in s)
+\end{python}
+
+\Needspace*{7\baselineskip}
+\begin{sortie}
+A m 9
+Algo
+ALGORITHM algorithm
+True
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{m{4cm} m{10cm}}
+\ras{Syntax} & \ras{Meaning} \\
+\py{s[i]}         & character at index \textbf{i} \\
+\py{s[a:b]}       & slice from \textbf{a} to \textbf{b-1} \\
+\py{len(s)}       & number of characters \\
+\py{s.upper()}    & upper-case copy \\
+\py{s.lower()}    & lower-case copy \\
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{Looping over a string}
+\Needspace*{16\baselineskip}
+Count the vowels of a word:
+
+\begin{python}
+word = "programming"
+v = 0
+for c in word:
+    if c in "aeiou":
+        v = v + 1
+print("Vowels:", v)
+\end{python}
+
+\Needspace*{4\baselineskip}
+\begin{sortie}
+Vowels: 3
+\end{sortie}
+
+\begin{intabih}
+\py{s[0] = "a"} raises an error: a string is \textbf{immutable}.
+To change it, we build a new string.
+\end{intabih}
+
+%================================================
+\Needspace*{20\baselineskip}
+\qism{Exercises}
+%================================================
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[minimum]
+Write a program that prints the smallest value of a list
+and its index.
+\end{tamrin}
+\begin{hall}
+\Needspace*{9\baselineskip}
+\begin{python}
+L = [7, 3, 9, 1, 5]
+im = 0
+for i in range(len(L)):
+    if L[i] < L[im]:
+        im = i
+print("Minimum:", L[im], "at index", im)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[list of squares]
+Build the list of the squares of the numbers 1 to 10 using \py{append}.
+\end{tamrin}
+\begin{hall}
+\Needspace*{7\baselineskip}
+\begin{python}
+squares = []
+for k in range(1, 11):
+    squares.append(k * k)
+print(squares)
+\end{python}
+\end{hall}
+
+\Needspace*{14\baselineskip}
+\begin{tamrin}[palindrome]
+A word is a palindrome if it reads the same in both directions
+(``level''). Write a program that tests a word typed by the user.
+\end{tamrin}
+\begin{hall}
+\Needspace*{8\baselineskip}
+\begin{python}
+word = input("Word: ")
+reverse = ""
+for c in word:
+    reverse = c + reverse
+print(word == reverse)
+\end{python}
+\end{hall}
+
+%================================================
+\Needspace*{16\baselineskip}
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item In Python, the first element of a list has index 1.
+  \item \py{L[-1]} is the last element of \py{L}.
+  \item \py{L.append(x)} adds \py{x} at the beginning of the list.
+  \item You can change a character of a string with \py{s[0] = "b"}.
+\end{enumerate}
+{\small\color{gris} \Treponses: 1) false \quad 2) true \quad 3) false \quad 4) false}
+
+\begin{khulasa}
+\begin{itemize}
+  \item An \textbf{array} (a \textbf{list} in Python) stores many values under one name.
+  \item Indices start at \textbf{0}; \py{len(L)} gives the size.
+  \item A list is traversed \textbf{by element} or \textbf{by index}.
+  \item Sum, maximum, counting and search all rely on a \textbf{traversal}.
+  \item A \textbf{string} is traversed like a list, but it is immutable.
+\end{itemize}
+\end{khulasa}
+
+\end{document}
