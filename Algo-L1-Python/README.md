@@ -62,3 +62,30 @@ Il faut recompiler seulement si vous modifiez un fichier `.tex`.
 
 Toutes les couleurs sont au début de `Courses/style.tex`
 (section « Palette ») : modifiez `prune`, `rose`, `lavande`… et recompilez.
+
+## Diapositives (Slides/)
+
+Un seul PDF par langue, avec les 6 chapitres : `Slides/slides_ar.pdf`,
+`Slides/slides_fr.pdf`, `Slides/slides_en.pdf`. Chaque diapo a 3 lignes au
+maximum, avec des explications simples, et l'exécution du code est montrée
+pas à pas (ligne en cours, mémoire, écran).
+
+Pour modifier le texte :
+
+1. Ouvrez le fichier du chapitre, par exemple `Slides/content_ch3.py`.
+   Chaque phrase y est écrite en trois langues : `T("français", "english", "عربي")`.
+2. Dans un terminal :
+   ```
+   cd ~/Desktop/Courses/ENSB/Algo-L1-Python/Slides
+   ./build.sh          # les 3 langues
+   ./build.sh fr       # une seule langue
+   ```
+3. Le script signale toute ligne trop longue (« ATTENTION ») : raccourcissez-la.
+
+À la fin de chaque chapitre : 3 exercices corrigés (énoncé → analyse →
+solution pas à pas → exécution animée) et 3 devoirs, sur le thème de la
+boutique en ligne **Ni9ab Store**. Ils sont dans `Slides/exos_ch1.py` …
+`Slides/exos_ch6.py`. Pour vérifier un chapitre sans compiler :
+`python3 gen.py --check --only 3`.
+
+Les couleurs et la mise en page sont dans `Slides/slides_style.tex`.

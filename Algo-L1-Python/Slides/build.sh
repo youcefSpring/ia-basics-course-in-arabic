@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Génère puis compile les diapositives (une seule PDF par langue).
+# Usage : ./build.sh          -> ar, fr et en
+#         ./build.sh fr       -> une langue
+set -e
+cd "$(dirname "$0")"
+langs=${*:-"ar fr en"}
+PYTHONDONTWRITEBYTECODE=1 python3 gen.py $langs
+for l in $langs; do
+  echo ">> slides_$l.tex"
+  tectonic "slides_$l.tex" 2>&1 | grep -E "^error|Writing" || true
+done
