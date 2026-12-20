@@ -1,0 +1,667 @@
+%================================================
+% Chapter 3: Case study: the Intel 8086 processor
+%================================================
+\unwan{3}{The Intel 8086 processor}{Registers, segmentation, instruction set, machine code, stack, subroutines and interrupts}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item place the 8086 within the 80x86 family;
+  \item use its registers and compute a segmented \textbf{physical address};
+  \item write small 8086 assembly programs (calculations, tests, loops);
+  \item translate an instruction into \textbf{machine code};
+  \item explain the stack, subroutines and interrupts.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[How the examples were checked]
+Every machine code in this chapter was produced by the GNU assembler (\cc{as}, 16-bit mode) and read back with \cc{objdump}.
+
+DOS programs do not run on a modern PC: their results are traced by hand, register by register.
+\end{intabih}
+
+%================================================
+\qism{The 80x86 family}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{1.4cm}|m{1.6cm}|m{2.2cm}|m{6.2cm}|}
+\hline
+\ras{Processor} & \ras{Year} & \ras{Bits} & \ras{Memory} & \ras{What was new} \\ \hline
+8086 & 1978 & 16 & 1 MiB & first x86, segmentation \\ \hline
+8088 & 1979 & 16 & 1 MiB & 8-bit data bus (IBM PC, 1981) \\ \hline
+80286 & 1982 & 16 & 16 MiB & protected mode \\ \hline
+80386 & 1985 & 32 & 4 GiB & IA-32, paging \\ \hline
+80486 & 1989 & 32 & 4 GiB & on-chip cache, on-chip FPU \\ \hline
+Pentium & 1993 & 32 & 4 GiB & two pipelines (superscalar) \\ \hline
+Athlon 64 & 2003 & 64 & 256 TiB & AMD64 (x86-64) \\ \hline
+Core i7… & 2008 – & 64 & 256 TiB & multi-core, AVX \\ \hline
+\end{tabular}
+\end{center}
+
+The whole family is \kalima{backward compatible}: an 8086 program from 1978 still runs on a current processor.
+
+\far{Features of the 8086}
+\begin{itemize}
+  \item \textbf{16-bit} processor: 16-bit registers and data bus;
+  \item \textbf{20-bit} address bus: $2^{20}$ bytes $=$ 1 MiB of memory;
+  \item about 29,000 transistors, clock from 5 to 10 MHz;
+  \item CISC instruction set, about 100 basic instructions.
+\end{itemize}
+
+%================================================
+\qism{Architecture of the 8086}
+%================================================
+
+The 8086 is split into two units that work \textbf{at the same time}:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[menthe, thick, rounded corners=5pt, fill=brume] (0,0) rectangle (6,-4.6);
+  \node[anchor=north west, font=\khatt\bfseries, text=menthe] at (0.1,-0.05) {EU: execution unit};
+  \node[bloc=prune, minimum width=2.6cm, text width=2.4cm, font=\small\ttfamily] at (1.6,-1.7) {AH AL\\BH BL\\CH CL\\DH DL};
+  \node[bloc=prune, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (4.4,-1.7) {SP BP\\SI DI};
+  \node[bloc=menthe, minimum width=2.4cm] (ual) at (1.8,-3.7) {ALU};
+  \node[bloc=corail, minimum width=2cm] at (4.4,-3.7) {FLAGS};
+  \draw[rose, thick, rounded corners=5pt, fill=blush] (6.8,0) rectangle (12.4,-4.6);
+  \node[anchor=north west, font=\khatt\bfseries, text=rose] at (6.9,-0.05) {BIU: bus interface unit};
+  \node[bloc=rose, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (8.2,-1.7) {CS DS\\SS ES\\IP};
+  \node[bloc=gris, minimum width=1.8cm] (add) at (11,-1.7) {$\Sigma$\\\normalfont address};
+  \node[draw=rose, fill=white, thick, minimum width=4.8cm, minimum height=7mm] (q) at (9.6,-3.7) {};
+  \foreach \i in {1,...,6} \draw[rose] (7.2+\i*0.8,-3.35) -- (7.2+\i*0.8,-4.05);
+  \node[below=0.5mm of q, font=\footnotesize, text=gris] {instruction queue: 6 bytes};
+  \draw[busd] (6,-2.6) -- (6.8,-2.6);
+  \draw[busd=rose] (12.4,-1.7) -- (13.4,-1.7) node[above, align=center]{external\\bus};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item the \kalima{BIU} fetches instructions in advance and stores them in a 6-byte \kalima{instruction queue};
+  \item the \kalima{EU} takes the instructions from the queue and executes them.
+\end{itemize}
+
+While the EU executes an instruction, the BIU is already loading the next ones: this is an early \textbf{pipeline}.
+
+\far{The 8086 registers}
+The 8086 has fourteen 16-bit registers.
+
+AX, BX, CX and DX split into two 8-bit halves: AX $=$ AH (high) and AL (low).
+
+\begin{mithal}
+If AX $=$ 1234h, then AH $=$ 12h and AL $=$ 34h.
+
+After \cc{MOV AL, 0FFh}, AX holds 12FFh: only the low half changes.
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.1cm}|m{3.6cm}|m{7.7cm}|}
+\hline
+\ras{Register} & \ras{Name} & \ras{Main use} \\ \hline
+\reg{AX} (AH, AL) & accumulator & calculations, \cc{MUL}/\cc{DIV}, input/output \\ \hline
+\reg{BX} (BH, BL) & base & base address in memory \\ \hline
+\reg{CX} (CH, CL) & counter & number of \cc{LOOP} iterations, shifts \\ \hline
+\reg{DX} (DH, DL) & data & extension of AX, port number \\ \hline
+\reg{SI}, \reg{DI} & source / destination index & walking through arrays and strings \\ \hline
+\reg{SP} & stack pointer & top of the stack \\ \hline
+\reg{BP} & base pointer & access to parameters on the stack \\ \hline
+\reg{CS}, \reg{DS}, \reg{SS}, \reg{ES} & segments & start of the code, data, stack, extra segments \\ \hline
+\reg{IP} & instruction pointer & the program counter of the 8086 \\ \hline
+\reg{FLAGS} & flags & state of the last calculation and control \\ \hline
+\end{tabular}
+\end{center}
+
+
+\far{The FLAGS register}
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \b/\n in {15/,14/,13/,12/,11/OF,10/DF,9/IF,8/TF,7/SF,6/ZF,5/,4/AF,3/,2/PF,1/,0/CF} {
+    \node[draw=prune, minimum width=8.5mm, minimum height=6mm, font=\scriptsize\ttfamily\bfseries,
+      fill=\ifx\n\empty gris!15\else lavande\fi] at ({(15-\b)*0.85},0) {\n};
+    \node[font=\tiny, text=gris] at ({(15-\b)*0.85},0.5) {\b};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.4cm}|m{5.4cm}||m{1.4cm}|m{5.4cm}|}
+\hline
+\ras{Bit} & \ras{Meaning} & \ras{Bit} & \ras{Meaning} \\ \hline
+CF & carry (unsigned) & OF & overflow (signed) \\ \hline
+ZF & zero result & SF & negative result \\ \hline
+PF & even parity & AF & auxiliary carry (bit 3) \\ \hline
+IF & interrupts enabled & DF & string direction \\ \hline
+TF & single step (debugging) & & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Segmented addressing}
+The registers are 16 bits wide, but the address bus has 20 bits.
+
+So the 8086 builds an address from \textbf{two} registers: a \kalima{segment} and an \kalima{offset}.
+
+\begin{taarif}[Physical address]
+An address is written \textbf{segment:offset}. The physical address (20 bits) is:
+\[ \text{physical address} = \text{segment} \times 16 + \text{offset} \]
+Multiplying by 16 means appending a 0 on the right in hexadecimal.
+\end{taarif}
+
+\begin{mithal}[Computing a physical address]
+\begin{center}
+\begin{tabular}{|r|l|}
+\hline
+segment DS $=$ 1234h & \texttt{\ 1\,2\,3\,4\,0} \quad (shifted by 4 bits) \\ \hline
+offset $=$ 0010h & \texttt{+\ \,0\,0\,1\,0} \\ \hline
+physical address & \texttt{\ 1\,2\,3\,5\,0h} \\ \hline
+\end{tabular}
+\end{center}
+A segment covers 64 KiB (offset from 0000h to FFFFh).
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{3.6cm}|m{7.2cm}|}
+\hline
+\ras{Access} & \ras{Pair used} & \ras{Remark} \\ \hline
+next instruction & CS:IP & always \\ \hline
+data & DS:offset & default data segment \\ \hline
+stack & SS:SP or SS:BP & \cc{PUSH}, \cc{POP}, \cc{CALL}, and any access through BP \\ \hline
+string destination & ES:DI & instructions \cc{MOVSB}, \cc{STOSB} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Addressing modes of the 8086}
+A memory operand is written \cc{[base + index + displacement]}, each part being optional:
+\[ \text{effective offset} = \{\text{BX or BP}\} + \{\text{SI or DI}\} + \{\text{8- or 16-bit constant}\} \]
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{4.2cm}|m{6.8cm}|}
+\hline
+\ras{Mode} & \ras{Example} & \ras{Physical address} \\ \hline
+immediate & \cc{MOV AX, 1234h} & none \\ \hline
+register & \cc{MOV AX, BX} & none \\ \hline
+direct & \cc{MOV AX, [0200h]} & DS $\times$ 16 $+$ 0200h \\ \hline
+indirect & \cc{MOV AX, [BX]} & DS $\times$ 16 $+$ BX \\ \hline
+based & \cc{MOV AX, [BP+4]} & SS $\times$ 16 $+$ BP $+$ 4 \\ \hline
+indexed & \cc{MOV AX, [SI+4]} & DS $\times$ 16 $+$ SI $+$ 4 \\ \hline
+based indexed & \cc{MOV AX, [BX+SI+4]} & DS $\times$ 16 $+$ BX $+$ SI $+$ 4 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Forbidden combinations]
+\cc{[AX]}, \cc{[CX]}, \cc{[DX]}, \cc{[BX+BP]} and \cc{[SI+DI]} do not exist on the 8086.
+
+And an instruction cannot have \textbf{two} memory operands: \cc{MOV [BX], [SI]} is rejected.
+\end{intabih}
+
+%================================================
+\qism{Executing an instruction in the 8086}
+%================================================
+
+Let us follow \cc{MOV AX, [BX+SI+4]}, stored at CS:IP $=$ 1000h:0100h.
+
+Assume DS $=$ 2000h, BX $=$ 0300h, SI $=$ 0010h, and the location 20314h holds 5678h.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{12.2cm}|}
+\hline
+\ras{} & \ras{Unit} & \ras{Action} \\ \hline
+1 & BIU & physical address of the instruction: 1000h $\times$ 16 $+$ 0100h $=$ 10100h \\ \hline
+2 & BIU & reads the bytes \hexa{8B 40 04} and puts them in the queue; IP $\leftarrow$ 0103h \\ \hline
+3 & EU & decodes \hexa{8B}: ``MOV 16-bit register $\leftarrow$ memory''; \hexa{40}: AX, \cc{[BX+SI]} $+$ 1 byte \\ \hline
+4 & EU & effective offset: 0300h $+$ 0010h $+$ 0004h $=$ 0314h \\ \hline
+5 & BIU & physical address: 2000h $\times$ 16 $+$ 0314h $=$ 20314h; reads the word 5678h \\ \hline
+6 & EU & writes 5678h into AX; the flags do not change (\cc{MOV}) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{The instruction set in detail}
+%================================================
+
+An instruction is written \cc{MNEMONIC destination, source}. The result goes into the \textbf{destination}.
+
+\far{Data transfer instructions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\cc{MOV dest, src} & dest $\leftarrow$ src (copy, src does not change) \\ \hline
+\cc{XCHG a, b} & swaps a and b \\ \hline
+\cc{LEA reg, [mem]} & reg $\leftarrow$ \textbf{address} of mem (not its content) \\ \hline
+\cc{PUSH src} / \cc{POP dest} & push / pop a 16-bit word (section 6) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+mov ax, 1234h     ; AX ← 1234h
+mov bx, ax        ; BX ← 1234h
+xchg al, ah       ; AX = 3412h
+lea si, [bx+2]    ; SI ← 1236h (an address, no memory read)
+\end{asm}
+
+\far{Arithmetic instructions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\cc{ADD d, s} / \cc{SUB d, s} & d $\leftarrow$ d $+$ s / d $\leftarrow$ d $-$ s (flags updated) \\ \hline
+\cc{ADC d, s} / \cc{SBB d, s} & with the carry CF (32-bit calculations) \\ \hline
+\cc{INC d} / \cc{DEC d} & d $\leftarrow$ d $+$ 1 / d $\leftarrow$ d $-$ 1 \\ \hline
+\cc{NEG d} & d $\leftarrow$ $-$d (two's complement) \\ \hline
+\cc{MUL s} (8 bits) & AX $\leftarrow$ AL $\times$ s \\ \hline
+\cc{MUL s} (16 bits) & DX:AX $\leftarrow$ AX $\times$ s \\ \hline
+\cc{DIV s} (8 bits) & AL $\leftarrow$ AX $\div$ s, AH $\leftarrow$ remainder \\ \hline
+\cc{CMP a, b} & computes a $-$ b, keeps only the flags \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Tracing a calculation: $(7 + 5) \times 3$]
+\begin{asm}
+mov al, 7         ; AL = 07h
+add al, 5         ; AL = 0Ch (12), ZF = 0, CF = 0
+mov bl, 3
+mul bl            ; AX = AL * BL = 0024h (36)
+mov cl, 5
+div cl            ; AL = 07h (36 / 5), AH = 01h (remainder)
+\end{asm}
+\end{mithal}
+
+\far{Logical and shift instructions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} & \ras{Typical use} \\ \hline
+\cc{AND d, s} & bitwise AND & clear bits (mask) \\ \hline
+\cc{OR d, s} & bitwise OR & set bits to 1 \\ \hline
+\cc{XOR d, s} & exclusive OR & flip bits; \cc{XOR AX, AX} sets AX to 0 \\ \hline
+\cc{NOT d} & inverts every bit & one's complement \\ \hline
+\cc{TEST a, b} & AND without keeping the result & test a bit \\ \hline
+\cc{SHL d, 1} / \cc{SHR d, 1} & shift left / right & $\times 2$ / $\div 2$ (unsigned) \\ \hline
+\cc{ROL}, \cc{ROR} & rotation & the bit shifted out comes back on the other side \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Converting a digit to a character and back]
+\begin{asm}
+mov al, 37h       ; the character '7' (ASCII code 37h)
+and al, 0Fh       ; AL = 07h: keep the 4 low bits -> the value 7
+or  al, 30h       ; AL = 37h: the character '7' again
+shl al, 1         ; AL = 6Eh: 37h * 2
+\end{asm}
+\end{mithal}
+
+\far{Control flow}
+\cc{JMP label} always jumps. \kalima{Conditional} jumps test the flags set by a \cc{CMP}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.8cm}|m{3.2cm}|m{3.4cm}|}
+\hline
+\ras{Jump} & \ras{Condition after \cc{CMP a, b}} & \ras{Flags} & \ras{Numbers} \\ \hline
+\cc{JE} / \cc{JZ} & a $=$ b & ZF $=$ 1 & all \\ \hline
+\cc{JNE} / \cc{JNZ} & a $\neq$ b & ZF $=$ 0 & all \\ \hline
+\cc{JG} / \cc{JGE} & a $>$ b / a $\geq$ b & ZF, SF, OF & signed \\ \hline
+\cc{JL} / \cc{JLE} & a $<$ b / a $\leq$ b & SF, OF & signed \\ \hline
+\cc{JA} / \cc{JB} & a $>$ b / a $<$ b & CF, ZF & unsigned \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[An ``if … else'': AX $\leftarrow$ maximum(AX, BX)]
+\begin{asm}
+; AX <- maximum(AX, BX)
+    cmp ax, bx        ; compare AX and BX
+    jge done          ; if AX >= BX, AX is already the maximum
+    mov ax, bx        ; otherwise AX <- BX
+done:
+\end{asm}
+\end{mithal}
+
+\far{Loops and repetition}
+\cc{LOOP label} does: CX $\leftarrow$ CX $-$ 1, then jumps if CX $\neq$ 0.
+
+\begin{mithal}[Sum $1 + 2 + \dots + 10$]
+\begin{asm}
+; sum from 1 to 10 in AX
+    mov cx, 10        ; number of iterations
+    xor ax, ax        ; sum <- 0
+loop_start:
+    add ax, cx        ; sum <- sum + CX
+    loop loop_start   ; CX <- CX - 1 ; repeat if CX != 0
+                      ; at the end: AX = 37h = 55, CX = 0
+\end{asm}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{iteration} & 1 & 2 & 3 & \dots & 9 & 10 \\ \hline
+CX before \cc{ADD} & 10 & 9 & 8 & \dots & 2 & 1 \\ \hline
+AX after \cc{ADD} & 10 & 19 & 27 & \dots & 54 & 55 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\kalima{String instructions} repeat an operation with the \cc{REP} prefix (CX times):
+
+\begin{asm}
+; copy 8 bytes from source to destination
+    cld                     ; DF = 0: SI and DI move forward
+    lea si, source          ; DS:SI = start of the source string
+    lea di, destination     ; ES:DI = start of the destination
+    mov cx, 8               ; 8 bytes to copy
+    rep movsb               ; copy byte by byte, CX times
+\end{asm}
+
+\far{Generating the machine code}
+The assembler translates each instruction into bytes. Here are real translations:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.2cm}|m{2.6cm}||m{4.2cm}|m{2.6cm}|}
+\hline
+\ras{Instruction} & \ras{Code} & \ras{Instruction} & \ras{Code} \\ \hline
+\cc{mov ax, 1234h} & \hexa{B8 34 12} & \cc{inc si} & \hexa{46} \\ \hline
+\cc{mov al, 5} & \hexa{B0 05} & \cc{dec cx} & \hexa{49} \\ \hline
+\cc{mov bx, ax} & \hexa{89 C3} & \cc{xor ax, ax} & \hexa{31 C0} \\ \hline
+\cc{add ax, bx} & \hexa{01 D8} & \cc{push ax} & \hexa{50} \\ \hline
+\cc{mov ax, [0200h]} & \hexa{A1 00 02} & \cc{pop bx} & \hexa{5B} \\ \hline
+\cc{mov ax, [bx]} & \hexa{8B 07} & \cc{ret} & \hexa{C3} \\ \hline
+\cc{mov ax, [bx+si+4]} & \hexa{8B 40 04} & \cc{int 21h} & \hexa{CD 21} \\ \hline
+\cc{in al, 60h} & \hexa{E4 60} & \cc{nop} & \hexa{90} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Little endian]
+The 8086 stores a 16-bit word \textbf{low-order byte first}.
+
+That is why 1234h becomes \hexa{34 12} in \cc{mov ax, 1234h}.
+\end{taarif}
+
+For two-operand instructions, a \kalima{ModR/M} byte describes the operands:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=2cm] (m) {mod (2 bits)};
+  \node[case, fill=lavande, minimum width=2.8cm, right=of m] (r) {reg (3 bits)};
+  \node[case, fill=brume, minimum width=2.8cm, right=of r] (rm) {r/m (3 bits)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{reg code} & 000 & 001 & 010 & 011 & 100 & 101 & 110 & 111 \\ \hline
+16 bits & AX & CX & DX & BX & SP & BP & SI & DI \\ \hline
+8 bits & AL & CL & DL & BL & AH & CH & DH & BH \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Decoding \hexa{89 C3} and \hexa{8B 40 04}]
+\hexa{89}: ``MOV r/m16 $\leftarrow$ reg16''. \hexa{C3} $=$ \texttt{11 000 011}: mod $=$ 11 (register), reg $=$ 000 (AX), r/m $=$ 011 (BX). So \cc{mov bx, ax}.
+
+\hexa{8B}: ``MOV reg16 $\leftarrow$ r/m16''. \hexa{40} $=$ \texttt{01 000 000}: mod $=$ 01 (8-bit displacement), reg $=$ AX, r/m $=$ 000 (\cc{[BX+SI]}). The byte \hexa{04} is the displacement.
+
+Short instructions encode the register inside the byte itself: \cc{push ax} $=$ \hexa{50} $+$ 0, \cc{pop bx} $=$ \hexa{58} $+$ 3 $=$ \hexa{5B}.
+\end{mithal}
+
+%================================================
+\qism{Input/output management}
+%================================================
+
+Peripherals are connected to numbered \kalima{ports}, from 0 to FFFFh.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\cc{IN AL, port} & reads a byte from the port (number $\leq$ FFh) \\ \hline
+\cc{IN AL, DX} & reads a byte from the port whose number is in DX \\ \hline
+\cc{OUT port, AL} & sends the byte AL to the port \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}
+\cc{IN AL, 60h} reads the code of the last key pressed (port 60h of the PC).
+\end{mithal}
+
+Under DOS, we rather use the interrupt \cc{INT 21h}. The service number goes into AH:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.8cm}|m{12.6cm}|}
+\hline
+\ras{AH} & \ras{Service of \cc{INT 21h}} \\ \hline
+01h & read a key from the keyboard; the character arrives in AL \\ \hline
+02h & display the character held in DL \\ \hline
+09h & display the string at address DS:DX, terminated by \cc{\$} \\ \hline
+4Ch & end the program and return control to DOS \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+.model small
+.stack 100h
+.data
+    message db 'Hello !$'        ; string terminated by $
+.code
+main proc
+    mov ax, @data
+    mov ds, ax                   ; DS points to the data segment
+    mov ah, 09h
+    lea dx, message
+    int 21h                      ; displays: Hello !
+    mov ah, 4Ch
+    int 21h                      ; end of the program
+main endp
+end main
+\end{asm}
+
+%================================================
+\qism{Stack management}
+%================================================
+
+\begin{taarif}
+The \kalima{stack} is a memory area managed as \textbf{last in, first out} (LIFO).
+
+It lives in the SS segment; SP points to the last word pushed.
+
+It grows towards \textbf{lower addresses}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{11.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\cc{PUSH src} & SP $\leftarrow$ SP $-$ 2, then [SS:SP] $\leftarrow$ src \\ \hline
+\cc{POP dest} & dest $\leftarrow$ [SS:SP], then SP $\leftarrow$ SP $+$ 2 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[\cc{PUSH AX} then \cc{PUSH BX}, with AX $=$ 1111h, BX $=$ 2222h, SP $=$ 0100h]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \col/\titre/\a/\b/\sp in {0/start/{}/{}/0100h, 1/after PUSH AX/1111h/{}/00FEh, 2/after PUSH BX/1111h/2222h/00FCh} {
+    \node[font=\small\bfseries, text=prune] at (\col*4.4,0.7) {\titre};
+    \node[case] (h\col) at (\col*4.4,0) {\dots};
+    \node[case, below=of h\col] (x\col) {\a};
+    \node[case, below=of x\col] (y\col) {\b};
+    \node[left=1mm of h\col, font=\tiny\ttfamily, text=gris] {0100h};
+    \node[left=1mm of x\col, font=\tiny\ttfamily, text=gris] {00FEh};
+    \node[left=1mm of y\col, font=\tiny\ttfamily, text=gris] {00FCh};
+    \node[below=1mm of y\col, font=\small] {SP $=$ \sp};
+  }
+\end{tikzpicture}
+\end{center}
+A \cc{POP CX} returns 2222h (the last one pushed) and sets SP back to 00FEh.
+\end{mithal}
+
+\begin{nasiha}
+Always pop in reverse order: \cc{PUSH AX}, \cc{PUSH BX} … \cc{POP BX}, \cc{POP AX}.
+\end{nasiha}
+
+%================================================
+\qism{Functions and subroutines}
+%================================================
+
+A \kalima{subroutine} (procedure) is a piece of code called from several places.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{11.4cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\cc{CALL proc} & pushes IP (return address), then IP $\leftarrow$ address of proc \\ \hline
+\cc{RET} & pops IP: returns just after the \cc{CALL} \\ \hline
+\cc{RET n} & pops IP then SP $\leftarrow$ SP $+$ n (removes the parameters) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Parameters in registers}
+\begin{asm}
+; square: input AX, output AX = AX * AX
+square proc
+    push dx              ; MUL changes DX: save it
+    mul ax               ; DX:AX = AX * AX
+    pop dx
+    ret
+square endp
+
+    mov ax, 9
+    call square          ; AX = 0051h (81)
+\end{asm}
+
+\far{Parameters on the stack}
+The caller pushes the parameters; the procedure reads them through \cc{BP}.
+
+\begin{asm}
+; sum2: returns in AX the sum of two pushed parameters
+sum2 proc
+    push bp
+    mov  bp, sp          ; [bp+2] = return address
+    mov  ax, [bp+4]      ; second pushed parameter (b)
+    add  ax, [bp+6]      ; first pushed parameter (a)
+    pop  bp
+    ret  4               ; return and remove the 2 parameters (4 bytes)
+sum2 endp
+
+    mov  ax, 30
+    push ax              ; a
+    mov  ax, 12
+    push ax              ; b
+    call sum2            ; AX = 42
+\end{asm}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, minimum width=3.4cm] (p1) {a $=$ 30};
+  \node[case, minimum width=3.4cm, below=of p1] (p2) {b $=$ 12};
+  \node[case, minimum width=3.4cm, below=of p2] (ret) {return address};
+  \node[case, minimum width=3.4cm, below=of ret, fill=blush] (bp) {old BP};
+  \node[right=2mm of p1, font=\small\ttfamily] {[bp+6]};
+  \node[right=2mm of p2, font=\small\ttfamily] {[bp+4]};
+  \node[right=2mm of ret, font=\small\ttfamily] {[bp+2]};
+  \node[right=2mm of bp, font=\small\ttfamily] {← BP = SP};
+  \node[left=2mm of p1, font=\small, text=gris] {high addresses};
+  \node[left=2mm of bp, font=\small, text=gris] {low addresses};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Interrupts}
+%================================================
+
+\begin{taarif}
+An \kalima{interrupt} suspends the running program to execute a special routine (the \kalima{handler}).
+
+At the end, the program resumes exactly where it stopped.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{5.8cm}|m{5.6cm}|}
+\hline
+\ras{Type} & \ras{Origin} & \ras{Examples} \\ \hline
+hardware & a peripheral (INTR, NMI pins) & keyboard, timer, disk \\ \hline
+software & the instruction \cc{INT n} & \cc{INT 21h} (DOS), \cc{INT 10h} (screen) \\ \hline
+exception & the processor itself & division by zero (type 0) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{The interrupt vector table}
+The first 1,024 bytes of memory (0000:0000 to 0000:03FF) hold \textbf{256 vectors}.
+
+Each vector takes 4 bytes: the offset (IP) then the segment (CS) of the handler.
+
+Vector number $n$ is at address $n \times 4$.
+
+\begin{mithal}
+The vector of \cc{INT 21h} is at address $21\text{h} \times 4 = 84\text{h}$.
+\end{mithal}
+
+\far{How an interrupt is handled}
+\begin{enumerate}
+  \item the processor finishes the current instruction;
+  \item it pushes FLAGS, then CS, then IP;
+  \item it clears IF and TF (no other maskable interrupt meanwhile);
+  \item it loads IP and CS from the vector at $n \times 4$ and runs the handler;
+  \item the handler ends with \cc{IRET}, which pops IP, CS and FLAGS.
+\end{enumerate}
+
+\begin{intabih}
+\cc{CLI} clears IF: maskable hardware interrupts are ignored. \cc{STI} enables them again.
+
+The NMI (non-maskable interrupt) cannot be blocked.
+\end{intabih}
+
+\begin{tamrin}
+CS $=$ 2000h and IP $=$ 0150h. What is the physical address of the next instruction?
+\end{tamrin}
+\begin{hall}
+2000h $\times$ 16 $+$ 0150h $=$ 20000h $+$ 0150h $=$ \textbf{20150h}.
+\end{hall}
+
+\begin{tamrin}
+Write a program that counts in CX the number of zeros in a 6-byte array \cc{grades}.
+\end{tamrin}
+\begin{hall}
+\begin{asm}
+; count the zeros of the array grades
+    lea si, grades        ; SI points to the first element
+    mov bx, 6             ; number of elements left to read
+    xor cx, cx            ; counter <- 0
+next_item:
+    cmp byte ptr [si], 0
+    jne not_zero
+    inc cx                ; one more zero
+not_zero:
+    inc si                ; next element
+    dec bx
+    jnz next_item
+\end{asm}
+\end{hall}
+
+\begin{tamrin}
+Give the machine code of \cc{push cx} and of \cc{mov cx, 0005h}.
+\end{tamrin}
+\begin{hall}
+\cc{push cx} $=$ \hexa{50} $+$ 1 $=$ \hexa{51}. \cc{mov cx, 0005h} $=$ \hexa{B8} $+$ 1, then 0005h in little endian: \hexa{B9 05 00}.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item 8086: 16 bits, 20 address lines (1 MiB), BIU $+$ EU, 6-byte instruction queue.
+  \item Physical address $=$ segment $\times$ 16 $+$ offset; CS:IP, DS:data, SS:SP stack.
+  \item \cc{MOV}, \cc{ADD}, \cc{AND}, \cc{CMP} $+$ \cc{Jcc}, \cc{LOOP} (CX) cover the essentials.
+  \item Machine code: little endian, ModR/M byte, registers coded from 000 to 111.
+  \item LIFO stack growing downwards; \cc{CALL}/\cc{RET}; interrupts via the vector table and \cc{IRET}.
+\end{itemize}
+\end{khulasa}

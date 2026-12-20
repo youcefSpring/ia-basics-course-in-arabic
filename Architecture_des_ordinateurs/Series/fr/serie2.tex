@@ -1,0 +1,420 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../serie_style}
+\begin{document}
+\serie{2}{Architecture interne des processeurs}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+
+\begin{center}
+\begin{tabular}{|m{3.9cm}|m{12.3cm}|}
+\hline
+\ras{Notion} & \ras{À retenir} \\ \hline
+Registres de contrôle & CO : adresse de la prochaine instruction ; RI : instruction en cours ; RA / RD : adresse / donnée échangées avec la mémoire \\ \hline
+Indicateurs & Z (résultat nul), S (bit de poids fort à 1), C (dépassement non signé), O (dépassement signé), P (nombre pair de bits à 1) \\ \hline
+Additionneur complet & $s = a \oplus b \oplus r_e$ ; $r_s = a\,b + r_e\,(a \oplus b)$ \\ \hline
+Soustraction & $A - B = A + (\overline{B} + 1)$ (complément à deux) \\ \hline
+Séquenceur & câblé (rapide, RISC) ou microprogrammé (souple, CISC, 8086) \\ \hline
+Modes d'adressage & immédiat, registre, direct \cc{[200h]}, indirect \cc{[BX]}, indexé \cc{[SI+4]}, basé indexé \cc{[BX+SI+4]}, relatif (CO $+$ déplacement) \\ \hline
+Cycle d'instruction & recherche (RA $\leftarrow$ CO, RI $\leftarrow$ instruction, CO $\leftarrow$ CO $+$ taille), décodage, exécution, écriture \\ \hline
+\end{tabular}
+\end{center}
+
+Sur 8 bits : non signé de 0 à 255, signé de $-128$ à $+127$.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[Les registres]
+1) Pour chaque registre, donnez sa famille (données, adresses, contrôle, interface) et son rôle :
+
+accumulateur, pointeur de pile, registre d'index, CO, RI, registre d'état, RA, RD.
+
+2) Quel registre est modifié à \textbf{chaque} recherche d'instruction ?
+
+3) Pourquoi un programme rapide garde-t-il ses variables dans les registres ?
+\end{tamrin}
+
+\begin{tamrin}[Indicateurs sur 8 bits]
+Pour chaque opération sur 8 bits, donnez le résultat (en hexadécimal) et les indicateurs Z, S, C, O, P.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{Opération} & \ras{Résultat} & \ras{Z} & \ras{S} & \ras{C} & \ras{O} & \ras{P} \\ \hline
+a & 45h $+$ 3Ah & & & & & & \\ \hline
+b & 7Fh $+$ 01h & & & & & & \\ \hline
+c & FFh $+$ 01h & & & & & & \\ \hline
+d & 80h $+$ 80h & & & & & & \\ \hline
+e & C8h $+$ 64h & & & & & & \\ \hline
+f & 30h $-$ 50h & & & & & & \\ \hline
+g & 3Ah $-$ 3Ah & & & & & & \\ \hline
+\end{tabular}
+\end{center}
+\end{tamrin}
+
+\begin{tamrin}[L'additionneur complet]
+1) Construisez la table de vérité de l'additionneur complet (entrées $a$, $b$, $r_e$ ; sorties $s$, $r_s$).
+
+2) Vérifiez avec les formules du rappel la ligne $a = 1$, $b = 0$, $r_e = 1$.
+
+3) Avec 4 additionneurs complets en cascade, additionnez $A = 1011$ et $B = 0110$.
+
+Donnez, pour chaque additionneur AC\textsubscript{0} à AC\textsubscript{3}, les entrées, la somme et la retenue sortante.
+
+4) Le résultat sur 4 bits est-il correct ? Que vaut C ?
+\end{tamrin}
+
+\begin{tamrin}[Soustraction et comparaison]
+1) Calculez sur 8 bits $A - B$ par la méthode du complément à deux, avec $A = 0110\,1001$ et $B = 0010\,1100$.
+
+2) Même question avec $A = 0001\,0100$ et $B = 0011\,0010$. Interprétez le résultat en signé.
+
+3) L'UAL compare 3Ah et 3Ah, puis 14h et 32h. Donnez Z et C dans chaque cas.
+\end{tamrin}
+
+\begin{tamrin}[L'unité de commande]
+1) Citez les trois éléments de l'unité de commande et le rôle de chacun.
+
+2) Séquenceur câblé ou microprogrammé ?
+
+a) chaque instruction est une suite de micro-instructions en ROM ; b) circuit logique fixe, le plus rapide ;
+
+c) facile à modifier ou à corriger ; d) utilisé par le 8086 ; e) préféré en RISC.
+
+3) L'horloge d'un processeur bat à 2 GHz. Quelle est la durée d'un cycle ?
+
+Combien de temps dure une instruction de 4 cycles ?
+\end{tamrin}
+
+\begin{tamrin}[Jeu d'instructions, CISC et RISC]
+1) Classez chaque instruction dans sa catégorie (transfert, arithmétique, logique, comparaison, contrôle de flux, entrées/sorties, système) :
+
+\cc{MOV}, \cc{ADD}, \cc{JE}, \cc{CMP}, \cc{IN}, \cc{AND}, \cc{CALL}, \cc{PUSH}, \cc{SHL}, \cc{HLT}, \cc{OUT}, \cc{INC}, \cc{TEST}, \cc{INT}, \cc{RET}, \cc{XOR}.
+
+2) Donnez le code d'opération et les opérandes de : \cc{ADD AX, BX}, \cc{MOV CX, 5}, \cc{INC SI}, \cc{RET}.
+
+3) Vrai ou faux ? Justifiez.
+\begin{enumerate}[label=\alph*)]
+  \item En RISC, l'instruction \cc{ADD} peut lire un opérande directement en mémoire.
+  \item Toutes les instructions x86 font 4 octets.
+  \item Un programme compilé pour x86 s'exécute tel quel sur un processeur ARM.
+  \item Le 8086 est un processeur CISC.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Modes d'adressage]
+On donne BX $=$ 1000h, SI $=$ 0004h, DI $=$ 0002h et le contenu de la mémoire (mots de 16 bits) :
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{adresse} & \ras{1000h} & \ras{1002h} & \ras{1004h} & \ras{1006h} & \ras{1008h} & \ras{100Ah} \\ \hline
+contenu & 1111h & 2222h & 3333h & 4444h & 5555h & 6666h \\ \hline
+\end{tabular}
+\end{center}
+
+1) Pour chaque instruction, donnez le mode d'adressage, l'adresse effective (AE) et la valeur reçue par AX :
+
+\cc{MOV AX, 1004h} ; \cc{MOV AX, SI} ; \cc{MOV AX, [1002h]} ; \cc{MOV AX, [BX]} ;
+
+\cc{MOV AX, [BX+DI]} ; \cc{MOV AX, [BX+SI+2]} ; \cc{MOV AX, [SI+1004h]} ; \cc{MOV AX, [BX+SI+6]}.
+
+2) Pour parcourir les six mots du tableau, quel mode choisir ? De combien augmenter le registre d'index à chaque pas ?
+
+3) Après la recherche d'un \cc{JMP}, CO vaut 0120h. Où saute-t-on si le déplacement vaut $+$10h ? Et s'il vaut $-$20h ?
+\end{tamrin}
+
+\begin{tamrin}[Cycle d'instruction pas à pas]
+Le programme suivant est rangé à partir de l'adresse 0100h. Au départ : CO $=$ 0100h, AX $=$ 0000h.
+
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{Adresse} & \ras{Code machine} & \ras{Instruction} \\ \hline
+0100h & \hexa{A1 00 03} & \cc{MOV AX, [0300h]} \\ \hline
+0103h & \hexa{03 06 02 03} & \cc{ADD AX, [0302h]} \\ \hline
+0107h & \hexa{A3 04 03} & \cc{MOV [0304h], AX} \\ \hline
+\end{tabular}
+\end{center}
+
+La mémoire contient : [0300h] $=$ 0015h et [0302h] $=$ 0027h.
+
+1) Pour chaque instruction, détaillez les phases (recherche, décodage, exécution, écriture) avec les valeurs de CO, RA, RD, RI et AX.
+
+2) Quels indicateurs pose l'instruction \cc{ADD} ? Que contient la case 0304h à la fin ?
+
+3) Combien d'accès mémoire au total (en comptant une lecture par instruction recherchée) ?
+
+4) Pourquoi CO vaut-il 0107h, et non 0104h, après la recherche de \cc{ADD} ?
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+1) Tableau complété :
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{2.4cm}|m{8.4cm}|}
+\hline
+\ras{Registre} & \ras{Famille} & \ras{Rôle} \\ \hline
+accumulateur & données & reçoit les opérandes et les résultats des calculs \\ \hline
+pointeur de pile & adresses & adresse du sommet de la pile \\ \hline
+registre d'index & adresses & adresse (ou rang) d'un élément de tableau \\ \hline
+CO & contrôle & adresse de la \textbf{prochaine} instruction \\ \hline
+RI & contrôle & instruction en cours de décodage \\ \hline
+registre d'état & contrôle & indicateurs Z, S, C, O, P posés par l'UAL \\ \hline
+RA & interface & adresse envoyée sur le bus d'adresses \\ \hline
+RD & interface & donnée lue ou écrite sur le bus de données \\ \hline
+\end{tabular}
+\end{center}
+
+2) Le \textbf{CO} : à chaque recherche, CO $\leftarrow$ CO $+$ taille de l'instruction.
+
+3) Un registre est lu en moins d'un cycle ; la mémoire centrale en demande des dizaines.
+
+Garder les variables dans les registres évite donc des accès mémoire lents.
+\end{corrige}
+
+\begin{corrige}{2}
+Méthode : on calcule en décimal, on garde le résultat modulo 256, puis on teste chaque indicateur.
+
+C regarde le calcul \textbf{non signé} (0 à 255) ; O regarde le calcul \textbf{signé} ($-128$ à $+127$).
+
+En soustraction, C $=$ 1 signifie un emprunt : $A < B$ en non signé.
+
+\begin{center}
+{\small\begin{tabular}{|c|m{2.1cm}|m{7.6cm}|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{Opération} & \ras{Calcul (non signé / signé)} & \ras{Rés.} & \ras{Z} & \ras{S} & \ras{C} & \ras{O} & \ras{P} \\ \hline
+a & 45h $+$ 3Ah & $69 + 58 = 127$ / $69 + 58 = 127$ & \textbf{7Fh} & 0 & 0 & 0 & 0 & 0 \\ \hline
+b & 7Fh $+$ 01h & $127 + 1 = 128$ / $127 + 1 = 128 > 127$ & \textbf{80h} & 0 & 1 & 0 & 1 & 0 \\ \hline
+c & FFh $+$ 01h & $255 + 1 = 256 > 255$ / $-1 + 1 = 0$ & \textbf{00h} & 1 & 0 & 1 & 0 & 1 \\ \hline
+d & 80h $+$ 80h & $128 + 128 = 256$ / $-128 + (-128) = -256$ & \textbf{00h} & 1 & 0 & 1 & 1 & 1 \\ \hline
+e & C8h $+$ 64h & $200 + 100 = 300$ / $-56 + 100 = 44$ & \textbf{2Ch} & 0 & 0 & 1 & 0 & 0 \\ \hline
+f & 30h $-$ 50h & $48 - 80 < 0$ (emprunt) / $48 - 80 = -32$ & \textbf{E0h} & 0 & 1 & 1 & 0 & 0 \\ \hline
+g & 3Ah $-$ 3Ah & $58 - 58 = 0$ / $0$ & \textbf{00h} & 1 & 0 & 0 & 0 & 1 \\ \hline
+\end{tabular}}
+\end{center}
+
+Détail de P : 7Fh $=$ 0111\,1111 (7 bits à 1, impair) ; 80h $=$ 1000\,0000 (1 bit) ; 2Ch $=$ 0010\,1100 (3 bits) ; E0h $=$ 1110\,0000 (3 bits) ; 00h (0 bit, pair).
+
+Cas b : deux positifs donnent un « négatif » (80h $=$ $-128$) : débordement signé, O $=$ 1.
+
+Cas d : deux négatifs donnent 0 : O $=$ 1, et C $=$ 1 car $256 > 255$.
+
+Cas e : c'est l'exemple du cours, le registre garde $300 - 256 = 44 =$ 2Ch.
+
+Tous ces résultats ont été vérifiés sur un vrai processeur (instructions \cc{add} / \cc{sub} 8 bits).
+\end{corrige}
+
+\begin{corrige}{3}
+1) $s$ vaut 1 quand le nombre de 1 en entrée est impair ; $r_s$ vaut 1 quand il y a au moins deux 1.
+
+\begin{center}
+\begin{minipage}[t]{0.46\linewidth}\centering
+{\small 1) table de vérité}\par\smallskip
+\begin{tabular}{|c|c|c||c|c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$r_e$} & \ras{$s$} & \ras{$r_s$} & \ras{$a+b+r_e$} \\ \hline
+0 & 0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 & 1 \\ \hline
+0 & 1 & 0 & 1 & 0 & 1 \\ \hline
+0 & 1 & 1 & 0 & 1 & 2 \\ \hline
+1 & 0 & 0 & 1 & 0 & 1 \\ \hline
+1 & 0 & 1 & 0 & 1 & 2 \\ \hline
+1 & 1 & 0 & 0 & 1 & 2 \\ \hline
+1 & 1 & 1 & 1 & 1 & 3 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\centering
+{\small 3) addition $1011 + 0110$}\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{Additionneur} & \ras{$a_i$} & \ras{$b_i$} & \ras{$r_e$} & \ras{$s_i$} & \ras{$r_s$} \\ \hline
+AC\textsubscript{0} & 1 & 0 & 0 & 1 & 0 \\ \hline
+AC\textsubscript{1} & 1 & 1 & 0 & 0 & 1 \\ \hline
+AC\textsubscript{2} & 0 & 1 & 1 & 0 & 1 \\ \hline
+AC\textsubscript{3} & 1 & 0 & 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+2) $s = 1 \oplus 0 \oplus 1 = 1 \oplus 1 = \mathbf{0}$.
+
+$r_s = 1 \cdot 0 + 1 \cdot (1 \oplus 0) = 0 + 1 = \mathbf{1}$. On retrouve bien la ligne « 1 0 1 $\to$ 0 1 » ($1 + 0 + 1 = 2 = 10_2$).
+
+3) On additionne $A = 1011$ et $B = 0110$ en commençant par le bit de poids faible (AC\textsubscript{0}), avec une retenue initiale 0 (tableau de droite).
+
+Résultat sur 4 bits : $s_3 s_2 s_1 s_0 = \mathbf{0001}$, et la dernière retenue donne $\mathbf{C = 1}$.
+
+4) $11 + 6 = 17$ ne tient pas sur 4 bits (maximum 15). Le registre garde $17 - 16 = 1$ et C $=$ 1 signale le dépassement.
+\end{corrige}
+
+\begin{corrige}{4}
+1) $B = 0010\,1100$, donc $\overline{B} = 1101\,0011$ et $\overline{B} + 1 = 1101\,0100$ (D4h).
+
+\begin{center}
+\begin{tabular}{|r|c|}
+\hline
+$A$ & 0110\,1001 \\ \hline
+$+\ (\overline{B} + 1)$ & 1101\,0100 \\ \hline
+somme sur 9 bits & 1\,0011\,1101 \\ \hline
+\end{tabular}
+\end{center}
+
+On garde 8 bits : $\mathbf{0011\,1101 = 3Dh = 61}$. Vérification : $105 - 44 = 61$.
+
+La retenue sortante de l'additionneur vaut 1 : en soustraction, cela veut dire « pas d'emprunt », donc C $=$ 0.
+
+2) $B = 0011\,0010$, donc $\overline{B} = 1100\,1101$ et $\overline{B} + 1 = 1100\,1110$ (CEh).
+
+$0001\,0100 + 1100\,1110 = \mathbf{1110\,0010}$ (E2h), sans retenue sortante : il y a emprunt, C $=$ 1.
+
+En signé, E2h a son bit de poids fort à 1 (S $=$ 1) : il vaut $226 - 256 = \mathbf{-30}$. Vérification : $20 - 50 = -30$.
+
+3) Comparer, c'est soustraire sans garder le résultat :
+
+3Ah $-$ 3Ah $=$ 00h : \textbf{Z $=$ 1}, \textbf{C $=$ 0} (les deux nombres sont égaux).
+
+14h $-$ 32h $=$ E2h : \textbf{Z $=$ 0}, \textbf{C $=$ 1} (14h $<$ 32h en non signé).
+\end{corrige}
+
+\begin{corrige}{5}
+1) Le \textbf{décodeur} reconnaît le code d'opération de l'instruction.
+
+Le \textbf{séquenceur} produit, cycle après cycle, la suite des signaux de commande.
+
+L'\textbf{horloge} donne le rythme de toutes les opérations.
+
+2) a) \textbf{microprogrammé} ; b) \textbf{câblé} ; c) \textbf{microprogrammé} (on change la ROM, pas le circuit) ;
+
+d) \textbf{microprogrammé} (8086, CISC) ; e) \textbf{câblé} (instructions simples, exécution rapide).
+
+3) Durée d'un cycle : $T = 1 / f = 1 / (2 \times 10^9) = 0{,}5 \times 10^{-9}$ s $= \mathbf{0{,}5}$ \textbf{ns}.
+
+Instruction de 4 cycles : $4 \times 0{,}5 = \mathbf{2}$ \textbf{ns}.
+\end{corrige}
+
+\begin{corrige}{6}
+\begin{center}
+\begin{minipage}[t]{0.40\linewidth}\centering
+{\small 1) classement}\par\smallskip\small
+\begin{tabular}{|m{2.9cm}|m{2.8cm}|}
+\hline
+\ras{Catégorie} & \ras{Instructions} \\ \hline
+transfert & \cc{MOV}, \cc{PUSH} \\ \hline
+arithmétique & \cc{ADD}, \cc{INC} \\ \hline
+logique & \cc{AND}, \cc{SHL}, \cc{XOR} \\ \hline
+comparaison & \cc{CMP}, \cc{TEST} \\ \hline
+contrôle de flux & \cc{JE}, \cc{CALL}, \cc{RET} \\ \hline
+entrées/sorties & \cc{IN}, \cc{OUT} \\ \hline
+système & \cc{HLT}, \cc{INT} \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.58\linewidth}\centering
+{\small 2) code d'opération et opérandes}\par\smallskip\small
+\begin{tabular}{|m{2.4cm}|m{1.5cm}|m{4.4cm}|}
+\hline
+\ras{Instruction} & \ras{Code op.} & \ras{Opérandes} \\ \hline
+\cc{ADD AX, BX} & \cc{ADD} & AX et BX \\ \hline
+\cc{MOV CX, 5} & \cc{MOV} & CX et 5 (immédiat) \\ \hline
+\cc{INC SI} & \cc{INC} & SI (un seul opérande) \\ \hline
+\cc{RET} & \cc{RET} & aucun opérande \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+Le premier opérande est la destination (il reçoit le résultat), le second est la source.
+
+3) a) \textbf{Faux} : en RISC, seules \cc{LOAD} et \cc{STORE} accèdent à la mémoire.
+
+b) \textbf{Faux} : en x86 (CISC), la taille varie de 1 à 15 octets. C'est en RISC qu'elle est fixe (4 octets).
+
+c) \textbf{Faux} : x86 et ARM ont des jeux d'instructions différents.
+
+d) \textbf{Vrai} : le 8086 a de nombreuses instructions complexes et un séquenceur microprogrammé.
+\end{corrige}
+
+\begin{corrige}{7}
+1) On calcule l'AE, puis on lit le mot rangé à cette adresse :
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{3.8cm}|m{4.2cm}|m{2.2cm}|}
+\hline
+\ras{Instruction} & \ras{Mode} & \ras{Adresse effective} & \ras{AX reçoit} \\ \hline
+\cc{MOV AX, 1004h} & immédiat & aucune & \textbf{1004h} \\ \hline
+\cc{MOV AX, SI} & registre & aucune & \textbf{0004h} \\ \hline
+\cc{MOV AX, [1002h]} & direct & 1002h & \textbf{2222h} \\ \hline
+\cc{MOV AX, [BX]} & indirect & 1000h & \textbf{1111h} \\ \hline
+\cc{MOV AX, [BX+DI]} & basé indexé & 1000h $+$ 0002h $=$ 1002h & \textbf{2222h} \\ \hline
+\cc{MOV AX, [BX+SI+2]} & basé indexé $+$ dépl. & 1000h $+$ 4 $+$ 2 $=$ 1006h & \textbf{4444h} \\ \hline
+\cc{MOV AX, [SI+1004h]} & indexé & 0004h $+$ 1004h $=$ 1008h & \textbf{5555h} \\ \hline
+\cc{MOV AX, [BX+SI+6]} & basé indexé $+$ dépl. & 1000h $+$ 4 $+$ 6 $=$ 100Ah & \textbf{6666h} \\ \hline
+\end{tabular}
+\end{center}
+
+Attention : \cc{MOV AX, 1004h} charge la \textbf{valeur} 1004h, pas le contenu de la case 1004h (ce serait \cc{[1004h]}).
+
+2) Mode \textbf{indexé} (ou basé indexé) : BX $=$ 1000h reste fixe et SI vaut 0, 2, 4, \ldots, 10.
+
+Chaque élément occupe 16 bits $=$ 2 octets : on augmente SI de \textbf{2} à chaque pas.
+
+3) Adressage relatif : nouvelle adresse $=$ CO $+$ déplacement.
+
+0120h $+$ 10h $=$ \textbf{0130h} ; 0120h $-$ 20h $=$ \textbf{0100h} (saut en arrière, comme dans une boucle).
+\end{corrige}
+
+\begin{corrige}{8}
+1) Déroulement complet, une ligne par phase. Au décodage, l'UC calcule l'adresse effective et la place dans RA :
+
+\begin{center}
+{\small\begin{tabular}{|m{3.3cm}|c|c|c|c|c|}
+\hline
+\ras{Phase} & \ras{CO} & \ras{RA} & \ras{RD} & \ras{RI} & \ras{AX} \\ \hline
+départ & 0100h & -- & -- & -- & 0000h \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 1 :} \cc{MOV AX, [0300h]}} \\ \hline
+recherche & 0103h & 0100h & \hexa{A1 00 03} & \cc{MOV AX, [0300h]} & 0000h \\ \hline
+décodage & 0103h & 0300h & 0015h & idem & 0000h \\ \hline
+exécution, écriture & 0103h & 0300h & 0015h & idem & \textbf{0015h} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 2 :} \cc{ADD AX, [0302h]}} \\ \hline
+recherche & 0107h & 0103h & \hexa{03 06 02 03} & \cc{ADD AX, [0302h]} & 0015h \\ \hline
+décodage & 0107h & 0302h & 0027h & idem & 0015h \\ \hline
+exécution (UAL) & 0107h & 0302h & 0027h & idem & 0015h $+$ 0027h \\ \hline
+écriture & 0107h & 0302h & 0027h & idem & \textbf{003Ch} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 3 :} \cc{MOV [0304h], AX}} \\ \hline
+recherche & 010Ah & 0107h & \hexa{A3 04 03} & \cc{MOV [0304h], AX} & 003Ch \\ \hline
+décodage & 010Ah & 0304h & -- & idem & 003Ch \\ \hline
+écriture en mémoire & 010Ah & 0304h & 003Ch & idem & 003Ch \\ \hline
+\end{tabular}}
+\end{center}
+
+Pour un \cc{MOV}, l'UAL ne calcule rien : la donnée est seulement copiée.
+
+2) 15h $+$ 27h $= 21 + 39 = 60 =$ \textbf{3Ch} $=$ 0000\,0000\,0011\,1100.
+
+Z $=$ 0 (non nul), S $=$ 0 (bit de poids fort à 0), C $=$ 0 (pas de dépassement), O $=$ 0.
+
+P $=$ 1 : l'octet bas 3Ch contient quatre bits à 1 (nombre pair).
+
+À la fin, la case 0304h contient \textbf{003Ch}.
+
+3) Trois lectures d'instructions, deux lectures de données (0300h, 0302h) et une écriture (0304h) : \textbf{6 accès}.
+
+4) \cc{ADD AX, [0302h]} occupe \textbf{4 octets} (03 06 02 03), rangés de 0103h à 0106h.
+
+Pendant la recherche, CO $\leftarrow$ 0103h $+$ 4 $=$ 0107h : c'est l'adresse de l'instruction suivante.
+\end{corrige}
+
+\begin{devoir}
+1) Donnez le résultat et les indicateurs Z, S, C, O, P de 9Ch $+$ 64h, puis de 50h $-$ 70h (8 bits).
+
+2) Reprenez l'exercice 8 avec [0302h] $=$ FFEBh : que valent AX et les indicateurs après \cc{ADD} ?
+\end{devoir}
+
+\end{document}

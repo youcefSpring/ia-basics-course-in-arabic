@@ -1,0 +1,417 @@
+%================================================
+% Chapitre 2 : Architecture interne des processeurs
+%================================================
+\unwan{2}{Architecture interne des processeurs}{Registres, UAL, unité de commande, jeu d'instructions, modes d'adressage et cycle d'instruction}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item décrire les blocs internes d'un processeur et leur rôle ;
+  \item classer les registres (données, adresses, contrôle) ;
+  \item expliquer comment l'UAL additionne et compare ;
+  \item reconnaître les catégories d'instructions et les modes d'adressage ;
+  \item dérouler le cycle \textbf{recherche – décodage – exécution – écriture}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Introduction : l'intérieur d'un processeur}
+%================================================
+
+Le processeur est relié à la mémoire par les bus (chapitre 1).
+
+À l'intérieur, plusieurs blocs collaborent :
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=6pt, fill=lavande!50] (-0.4,-4.3) rectangle (10.4,1.2);
+  \node[anchor=north west, font=\khatt\bfseries\small, text=prune] at (-0.3,1.15) {Processeur};
+  \node[bloc=rose, minimum width=3.2cm, text width=3cm] (uc) at (1.6,-0.3) {Unité de commande\\\normalfont (séquenceur)};
+  \node[bloc=prune, minimum width=2.4cm] (ri) at (1.6,-2) {RI\\\normalfont registre d'instruction};
+  \node[bloc=prune, minimum width=2.4cm] (co) at (1.6,-3.5) {CO\\\normalfont compteur ordinal};
+  \node[bloc=menthe, minimum width=2.6cm, minimum height=1.4cm, text width=2.4cm] (ual) at (5.4,-0.6) {UAL};
+  \node[bloc=prune, minimum width=2.4cm] (ac) at (5.4,-2.4) {registres de travail};
+  \node[bloc=corail, minimum width=2.4cm] (ind) at (5.4,-3.7) {indicateurs (flags)};
+  \node[bloc=gris, minimum width=1.8cm] (rad) at (8.9,-0.6) {RA\\\normalfont adresse};
+  \node[bloc=gris, minimum width=1.8cm] (rdo) at (8.9,-2.4) {RD\\\normalfont donnée};
+  \draw[sahm] (ri) -- (uc);
+  \draw[sahm] (uc) -- (ual);
+  \draw[sahm, <->] (ual) -- (ac);
+  \draw[sahm] (ual.south east) to[bend left=20] (ind.north east);
+  \draw[sahm] (co.east) -- (7.2,-3.5) |- (rad.west);
+  \draw[sahm, <->] (ac) -- (rdo);
+  \draw[bus=rose] (rad.east) -- ++(1.6,0) node[right]{bus d'adresses};
+  \draw[busd=prune] (rdo.east) -- ++(1.6,0) node[right]{bus de données};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{Bloc} & \ras{Rôle} \\ \hline
+Unité de commande (UC) & lit, décode les instructions et envoie les signaux de commande \\ \hline
+UAL & effectue les calculs arithmétiques et logiques \\ \hline
+Registres & gardent les données et adresses en cours d'utilisation \\ \hline
+Horloge & cadence toutes les opérations \\ \hline
+Bus internes & relient les blocs entre eux \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Les registres}
+%================================================
+
+\begin{taarif}
+Un \kalima{registre} est une petite mémoire placée \textbf{dans} le processeur.
+
+Il contient un seul mot (8, 16, 32 ou 64 bits).
+
+On y accède en moins d'un cycle : c'est la mémoire la plus rapide de l'ordinateur.
+\end{taarif}
+
+\far{Types de registres}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.4cm}|m{7.4cm}|}
+\hline
+\ras{Famille} & \ras{Registre} & \ras{Rôle} \\ \hline
+données & accumulateur, registres généraux & gardent les opérandes et les résultats des calculs \\ \hline
+adresses & pointeur de pile, registres d'index, de base & contiennent des adresses mémoire \\ \hline
+contrôle & CO (compteur ordinal) & adresse de la \textbf{prochaine} instruction \\ \hline
+contrôle & RI (registre d'instruction) & instruction en cours de décodage \\ \hline
+contrôle & registre d'état (flags) & indicateurs posés par l'UAL : zéro, signe, retenue… \\ \hline
+interface & RA, RD & adresse et donnée échangées avec la mémoire \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Le registre d'état}
+Après chaque calcul, l'UAL met à jour des bits appelés \kalima{indicateurs} :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Bit} & \ras{Nom} & \ras{Vaut 1 quand…} \\ \hline
+Z & zéro & le résultat est nul \\ \hline
+S & signe & le résultat est négatif (bit de poids fort à 1) \\ \hline
+C & retenue (carry) & le calcul non signé dépasse la taille du registre \\ \hline
+O & débordement (overflow) & le calcul signé donne un résultat faux (dépassement) \\ \hline
+P & parité & le résultat contient un nombre pair de bits à 1 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Indicateurs sur 8 bits]
+$200 + 100 = 300$ ne tient pas sur 8 bits (maximum 255).
+
+Le registre garde $300 - 256 = 44$ et l'indicateur \textbf{C} passe à 1.
+
+Les sauts conditionnels (« si égal », « si plus grand ») testent ces indicateurs.
+\end{mithal}
+
+\begin{nasiha}[Pourquoi tant de registres ?]
+Lire la mémoire centrale coûte des dizaines de cycles ; lire un registre, moins d'un cycle.
+
+Un bon programme garde ses variables les plus utilisées dans les registres.
+\end{nasiha}
+
+%================================================
+\qism{L'unité arithmétique et logique (UAL)}
+%================================================
+
+\begin{taarif}
+L'\kalima{UAL} (en anglais ALU) reçoit deux opérandes A et B et un \textbf{code d'opération}.
+
+Elle produit un résultat R et met à jour les indicateurs.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[menthe, thick, fill=brume] (0,0) -- (1.4,0) -- (2,-0.7) -- (2.6,0) -- (4,0) -- (3,-2) -- (1,-2) -- cycle;
+  \node[font=\khatt\bfseries] at (2,-1.3) {UAL};
+  \draw[sahm] (0.7,0.8) node[above]{A} -- (0.7,0);
+  \draw[sahm] (3.3,0.8) node[above]{B} -- (3.3,0);
+  \draw[sahm] (2,-2) -- (2,-2.8) node[below]{R};
+  \draw[sahm] (-1.4,-1) node[left, align=right, font=\small]{code\\d'opération} -- (0.5,-1);
+  \draw[sahm] (3.5,-1) -- (5,-1) node[right, font=\small]{indicateurs Z, S, C, O};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Famille} & \ras{Opérations} \\ \hline
+arithmétiques & addition, soustraction, incrémentation, multiplication, division \\ \hline
+logiques & ET, OU, OU exclusif, NON (bit à bit) \\ \hline
+décalages & décalage à gauche ($\times 2$), à droite ($\div 2$), rotations \\ \hline
+comparaisons & comparer A et B (soustraction sans garder le résultat) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{L'additionneur}
+L'addition se fait bit par bit, de droite à gauche, avec une \textbf{retenue}.
+
+Un \kalima{additionneur complet} additionne trois bits : $a$, $b$ et la retenue entrante $r_e$.
+
+\begin{center}
+\begin{tabular}{|c|c|c||c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$r_e$} & \ras{somme $s$} & \ras{retenue $r_s$} \\ \hline
+0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 \\ \hline
+0 & 1 & 0 & 1 & 0 \\ \hline
+0 & 1 & 1 & 0 & 1 \\ \hline
+1 & 0 & 0 & 1 & 0 \\ \hline
+1 & 0 & 1 & 0 & 1 \\ \hline
+1 & 1 & 0 & 0 & 1 \\ \hline
+1 & 1 & 1 & 1 & 1 \\ \hline
+\end{tabular}
+\end{center}
+
+On en déduit : $s = a \oplus b \oplus r_e$ et $r_s = a\,b + r_e\,(a \oplus b)$.
+
+En plaçant $n$ additionneurs complets à la suite, on additionne deux nombres de $n$ bits :
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \foreach \i/\x in {3/0,2/2.6,1/5.2,0/7.8} {
+    \node[bloc=menthe, minimum width=1.6cm] (a\i) at (\x,0) {AC\textsubscript{\i}};
+    \draw[sahm] (\x-0.3,1.1) node[above]{$a_\i$} -- (\x-0.3,0.5);
+    \draw[sahm] (\x+0.3,1.1) node[above]{$b_\i$} -- (\x+0.3,0.5);
+    \draw[sahm] (\x,-0.5) -- (\x,-1.1) node[below]{$s_\i$};
+  }
+  \draw[sahm] (a0.west) -- (a1.east); \draw[sahm] (a1.west) -- (a2.east); \draw[sahm] (a2.west) -- (a3.east);
+  \draw[sahm] (9.6,0) node[right]{$0$} -- (a0.east);
+  \draw[sahm] (a3.west) -- (-1.6,0) node[left]{C};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Addition sur 4 bits]
+\begin{center}
+\begin{tabular}{|r|c|c|c|c|}
+\hline
+retenues & 1 & 1 & 1 & \\ \hline
+$A = 6$ & 0 & 1 & 1 & 0 \\ \hline
+$B = 7$ & 0 & 1 & 1 & 1 \\ \hline
+$A + B = 13$ & 1 & 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Le comparateur}
+Pour comparer A et B, l'UAL calcule $A - B$ sans garder le résultat.
+
+Seuls les indicateurs comptent : $Z = 1$ si $A = B$ ; en non signé, $C = 1$ si $A < B$.
+
+\begin{nasiha}[La soustraction est une addition]
+L'UAL calcule $A - B$ comme $A + (\overline{B} + 1)$ : c'est le \kalima{complément à deux}.
+
+Un seul circuit additionneur sert donc à l'addition et à la soustraction.
+\end{nasiha}
+
+%================================================
+\qism{L'unité de commande (UC)}
+%================================================
+
+\begin{taarif}
+L'\kalima{unité de commande} est le chef d'orchestre du processeur.
+
+Elle lit l'instruction pointée par le CO, la décode, puis envoie dans l'ordre les \kalima{signaux de commande} à l'UAL, aux registres et aux bus.
+\end{taarif}
+
+Elle comprend :
+\begin{itemize}
+  \item le \kalima{décodeur} : il reconnaît le code d'opération de l'instruction ;
+  \item le \kalima{séquenceur} : il produit, cycle après cycle, la suite des signaux de commande ;
+  \item l'\kalima{horloge} : elle donne le rythme.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{5.6cm}|m{5.6cm}|}
+\hline
+\ras{Séquenceur} & \ras{Principe} & \ras{Avantage / inconvénient} \\ \hline
+câblé & circuit logique fixe & très rapide ; difficile à modifier (RISC) \\ \hline
+microprogrammé & chaque instruction est une petite suite de micro-instructions en ROM & facile à faire évoluer ; plus lent (CISC, 8086) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Le jeu d'instructions}
+%================================================
+
+\begin{taarif}
+Le \kalima{jeu d'instructions} (ISA, \emph{Instruction Set Architecture}) est la liste de toutes les instructions qu'un processeur sait exécuter.
+
+C'est le « vocabulaire » du processeur : un programme compilé pour x86 ne marche pas sur ARM.
+\end{taarif}
+
+Une instruction machine est formée d'un \kalima{code d'opération} et d'\kalima{opérandes} :
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=3cm] (op) {code d'opération};
+  \node[case, fill=lavande, minimum width=3cm, right=of op] (o1) {opérande 1};
+  \node[case, fill=lavande, minimum width=3cm, right=of o1] (o2) {opérande 2};
+  \node[below=1mm of op, font=\small, text=gris] {que faire ?};
+  \node[below=1mm of o1, font=\small, text=gris] {sur quoi ?};
+  \node[below=1mm of o2, font=\small, text=gris] {avec quoi ?};
+\end{tikzpicture}
+\end{center}
+
+\far{Catégories d'instructions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.4cm}|m{4.4cm}|}
+\hline
+\ras{Catégorie} & \ras{Rôle} & \ras{Exemples (8086)} \\ \hline
+transfert & copier une donnée & \cc{MOV}, \cc{PUSH}, \cc{POP} \\ \hline
+arithmétique & calculer & \cc{ADD}, \cc{SUB}, \cc{MUL}, \cc{INC} \\ \hline
+logique & opérations bit à bit, décalages & \cc{AND}, \cc{OR}, \cc{XOR}, \cc{SHL} \\ \hline
+comparaison & poser les indicateurs & \cc{CMP}, \cc{TEST} \\ \hline
+contrôle de flux & changer l'instruction suivante & \cc{JMP}, \cc{JE}, \cc{CALL}, \cc{RET} \\ \hline
+entrées/sorties & dialoguer avec les périphériques & \cc{IN}, \cc{OUT} \\ \hline
+système & interruptions, arrêt & \cc{INT}, \cc{HLT}, \cc{NOP} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{CISC et RISC}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.4cm}|}
+\hline
+\ras{} & \ras{CISC} & \ras{RISC} \\ \hline
+Instructions & nombreuses, complexes & peu nombreuses, simples \\ \hline
+Taille & variable (1 à 15 octets en x86) & fixe (4 octets) \\ \hline
+Accès mémoire & dans presque toute instruction & seulement \cc{LOAD} et \cc{STORE} \\ \hline
+Exemples & Intel 8086, x86-64 & ARM, RISC-V, MIPS \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Les modes d'adressage}
+%================================================
+
+\begin{taarif}
+Le \kalima{mode d'adressage} indique \textbf{où trouver l'opérande} d'une instruction.
+
+L'adresse finalement calculée s'appelle l'\kalima{adresse effective} (AE).
+\end{taarif}
+
+Dans les exemples, \cc{[x]} signifie « le contenu de la case mémoire d'adresse x ».
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{3.8cm}|m{4.6cm}|m{3.2cm}|}
+\hline
+\ras{Mode} & \ras{Exemple} & \ras{Opérande} & \ras{Usage} \\ \hline
+immédiat & \cc{MOV AX, 5} & la valeur 5, écrite dans l'instruction & constantes \\ \hline
+registre & \cc{MOV AX, BX} & le contenu du registre BX & variables rapides \\ \hline
+direct & \cc{MOV AX, [200h]} & la case d'adresse 200h & variables globales \\ \hline
+indirect & \cc{MOV AX, [BX]} & la case dont l'adresse est dans BX & pointeurs \\ \hline
+indexé & \cc{MOV AX, [SI+4]} & case d'adresse SI $+$ 4 & tableaux \\ \hline
+basé indexé & \cc{MOV AX, [BX+SI+4]} & case d'adresse BX $+$ SI $+$ 4 & tableau dans une structure \\ \hline
+relatif & \cc{JMP etiquette} & CO $+$ déplacement & sauts, boucles \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Même instruction, modes différents]
+On suppose : BX $=$ 0200h, SI $=$ 0002h, et la mémoire contient :
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{adresse} & \ras{0200h} & \ras{0202h} & \ras{0204h} & \ras{0206h} \\ \hline
+contenu & 0011h & 0022h & 0033h & 0044h \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4cm}|m{4.4cm}|m{3cm}|}
+\hline
+\ras{Instruction} & \ras{Adresse effective} & \ras{AX reçoit} \\ \hline
+\cc{MOV AX, 0200h} & aucune (immédiat) & 0200h \\ \hline
+\cc{MOV AX, BX} & aucune (registre) & 0200h \\ \hline
+\cc{MOV AX, [0202h]} & 0202h & 0022h \\ \hline
+\cc{MOV AX, [BX]} & 0200h & 0011h \\ \hline
+\cc{MOV AX, [BX+SI]} & 0202h & 0022h \\ \hline
+\cc{MOV AX, [BX+SI+4]} & 0206h & 0044h \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{Étapes d'exécution d'une instruction}
+%================================================
+
+Le processeur répète sans fin le \kalima{cycle d'instruction} :
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 12mm]
+  \node[khatwa=prune] (f) {1. Recherche\\\normalfont\footnotesize (fetch)};
+  \node[khatwa=rose, right=of f] (d) {2. Décodage\\\normalfont\footnotesize (decode)};
+  \node[khatwa=menthe, right=of d] (e) {3. Exécution\\\normalfont\footnotesize (execute)};
+  \node[khatwa=corail, below=of e] (w) {4. Écriture\\\normalfont\footnotesize (write back)};
+  \draw[sahm] (f) -- (d); \draw[sahm] (d) -- (e); \draw[sahm] (e) -- (w);
+  \draw[sahm] (w.west) -| node[below, pos=0.25, font=\small]{instruction suivante} (f.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{11.6cm}|}
+\hline
+\ras{Phase} & \ras{Ce qui se passe} \\ \hline
+Recherche & RA $\leftarrow$ CO ; lecture mémoire ; RI $\leftarrow$ instruction ; CO $\leftarrow$ CO $+$ taille \\ \hline
+Décodage & l'UC lit le code d'opération dans RI, calcule l'adresse effective, lit les opérandes \\ \hline
+Exécution & l'UAL fait l'opération et met à jour les indicateurs \\ \hline
+Écriture & le résultat est rangé dans un registre ou en mémoire \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Déroulement de \cc{ADD AX, [0202h]}]
+Au départ : CO $=$ 0100h, AX $=$ 0005h, la case 0202h contient 0022h.
+\begin{enumerate}
+  \item \textbf{recherche} : on lit l'instruction à l'adresse 0100h, RI la reçoit, CO passe à 0104h ;
+  \item \textbf{décodage} : l'UC reconnaît « ADD, registre AX, mémoire directe 0202h » ;
+  \item \textbf{lecture de l'opérande} : RA $\leftarrow$ 0202h, RD $\leftarrow$ 0022h ;
+  \item \textbf{exécution} : l'UAL calcule 0005h $+$ 0022h $=$ 0027h ; Z $=$ 0, C $=$ 0 ;
+  \item \textbf{écriture} : AX $\leftarrow$ 0027h. On recommence à l'adresse 0104h.
+\end{enumerate}
+\end{mithal}
+
+\begin{intabih}
+Le CO est augmenté \textbf{pendant la recherche}, avant l'exécution.
+
+Un saut (\cc{JMP}) remplace simplement ce CO par une autre adresse.
+\end{intabih}
+
+\begin{tamrin}
+BX $=$ 0300h, SI $=$ 0004h. Donnez l'adresse effective et le mode d'adressage de : \cc{MOV AL, [BX]}, \cc{MOV AL, [BX+SI]}, \cc{MOV AL, [BX+SI+2]}, \cc{MOV AL, 7}.
+\end{tamrin}
+\begin{hall}
+\cc{[BX]} : indirect, AE $=$ 0300h. \cc{[BX+SI]} : basé indexé, AE $=$ 0304h.
+
+\cc{[BX+SI+2]} : basé indexé avec déplacement, AE $=$ 0306h. \cc{MOV AL, 7} : immédiat, pas d'AE.
+\end{hall}
+
+\begin{tamrin}
+Additionnez sur 8 bits $A = 1111\,0000$ et $B = 0010\,0000$. Donnez le résultat et les indicateurs Z et C.
+\end{tamrin}
+\begin{hall}
+$240 + 32 = 272 > 255$ : le registre garde $272 - 256 = 16 = 0001\,0000$.
+
+Z $=$ 0 (résultat non nul), C $=$ 1 (dépassement non signé).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Processeur $=$ UC (décodeur $+$ séquenceur) $+$ UAL $+$ registres.
+  \item CO : adresse de la prochaine instruction ; RI : instruction en cours ; flags : Z, S, C, O, P.
+  \item L'UAL est construite à partir d'additionneurs complets ; elle compare par soustraction.
+  \item Instruction $=$ code d'opération $+$ opérandes ; modes : immédiat, registre, direct, indirect, indexé, relatif.
+  \item Cycle : recherche, décodage, exécution, écriture, puis on recommence.
+\end{itemize}
+\end{khulasa}

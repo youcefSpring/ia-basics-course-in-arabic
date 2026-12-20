@@ -1,0 +1,406 @@
+%================================================
+% الفصل 4: دراسة حالة: المعالجات ذات 32 و64 بت
+%================================================
+\unwan{4}{المعالجات ذات \LR{32} و\LR{64} بت}{من \LR{IA-32} إلى \LR{AMD64}: السجلات، العنونة المسطحة، \LR{SSE/AVX} وخط الأنابيب}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تقارن بين البنيات ذات \LR{16} و\LR{32} و\LR{64} بت؛
+  \item تستعمل السجلات الموسَّعة (\LR{EAX}، \LR{RAX}، \LR{R8} إلى \LR{R15})؛
+  \item تكتب عنوانًا من الشكل \cc{[base + index*scale + disp]} وعنونة نسبية إلى \LR{RIP}؛
+  \item تشرح تعليمات \LR{SIMD} (\LR{SSE}، \LR{AVX})؛
+  \item تتابع تعليمة داخل \textbf{خط الأنابيب} \textenglish{(pipeline)}.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[برامج حقيقية]
+برامج هذا الفصل مكتوبة بلغة التجميع \textenglish{x86-64} (صيغة \LR{Intel}، المجمِّع \LR{GNU}).
+
+جُمِّعت باستعمال \cc{gcc} ونُفِّذت على حاسوب بنظام \LR{Linux}: المخرجات المعروضة حقيقية.
+\end{intabih}
+
+%================================================
+\qism{من البنيات ذات \LR{16} بت إلى \LR{32} و\LR{64} بت}
+%================================================
+
+\begin{taarif}
+نقول عن معالج إنه \kalima{ذو \LR{n} بت} عندما تعالج سجلاته العامة ووحدة الحساب والمنطق كلمات من $n$ بت في عملية واحدة.
+\end{taarif}
+
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{3.2cm}|m{3.4cm}|m{3.6cm}|}
+\hline
+\ras{المعيار} & \ras{\LR{16} بت \LR{(8086)}} & \ras{\LR{32} بت \LR{(IA-32)}} & \ras{\LR{64} بت \LR{(x86-64)}} \\ \hline
+السجلات العامة & \LR{8} سجلات من \LR{16} بت & \LR{8} سجلات من \LR{32} بت & \LR{16} سجلًا من \LR{64} بت \\ \hline
+الذاكرة القابلة للعنونة & \textenglish{1 MiB} ($2^{20}$) & \textenglish{4 GiB} ($2^{32}$) & \textenglish{256 TiB} ($2^{48}$ عمليًا) \\ \hline
+أكبر عدد صحيح & \LR{65535} & حوالي $4{,}3 \times 10^9$ & حوالي $1{,}8 \times 10^{19}$ \\ \hline
+العنونة & مقطَّعة & مسطحة (+ ترقيم الصفحات) & مسطحة (+ ترقيم الصفحات) \\ \hline
+تعليمات \LR{SIMD} & لا شيء & \LR{MMX}، \LR{SSE} & \LR{SSE}، \LR{AVX}، \textenglish{AVX-512} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{سعة الذاكرة}: مع \LR{32} بت، يكون البرنامج محدودًا بـ\textenglish{4 GiB}؛ وتزيل \LR{64} بت هذا الحد؛
+  \item \textbf{الأداء}: حسابات على \LR{64} بت في تعليمة واحدة، وضعف عدد السجلات؛
+  \item \textbf{التوافق}: المعالج ذو \LR{64} بت ما زال ينفذ برامج \LR{32} و\LR{16} بت.
+\end{itemize}
+
+\far{التطور: من \LR{IA-32} إلى \LR{AMD64}}
+\begin{center}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{السنة} & \ras{البنية} & \ras{الحدث} \\ \hline
+\LR{1985} & \LR{IA-32} & المعالج \LR{80386} يوسّع السجلات إلى \LR{32} بت؛ النمط المحمي، ترقيم الصفحات \\ \hline
+\LR{1999} & \LR{SSE} & سجلات \LR{XMM} ذات \LR{128} بت \textenglish{(Pentium III)} \\ \hline
+\LR{2001} & \LR{IA-64} & \LR{Itanium} (\LR{Intel}): \LR{64} بت \textbf{غير متوافقة} مع \LR{x86}؛ تُخلِّي عنها \\ \hline
+\LR{2003} & \LR{AMD64} & \LR{AMD} توسّع \LR{x86} إلى \LR{64} بت مع الحفاظ على التوافق \textenglish{(Opteron, Athlon 64)} \\ \hline
+\LR{2004} & \textenglish{Intel 64} & \LR{Intel} تتبنى التوسعة نفسها (الاسم العام هو \textbf{\textenglish{x86-64}}) \\ \hline
+\LR{2011} & \LR{AVX} & سجلات \LR{YMM} ذات \LR{256} بت \textenglish{(Sandy Bridge)} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|m{3.8cm}|m{10.6cm}|}
+\hline
+\ras{أنماط معالج \textenglish{x86-64}} & \ras{ما ينفذه} \\ \hline
+النمط الحقيقي & مثل \LR{8086} (عند تشغيل الحاسوب) \\ \hline
+النمط المحمي & برامج \LR{32} بت، مع حماية الذاكرة بين البرامج \\ \hline
+النمط الطويل \LR{64} بت & برامج \LR{64} بت (أنظمة \LR{Linux} و\LR{Windows} الحالية) \\ \hline
+نمط التوافق & برامج \LR{32} بت تحت نظام \LR{64} بت \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{السجلات في \LR{32} و\LR{64} بت}
+%================================================
+
+كل سجل من سجلات \LR{8086} \textbf{مُدِّد}: يصبح \LR{AX} هو \LR{EAX} (\LR{32} بت) ثم \LR{RAX} (\LR{64} بت).
+
+يُقرأ المخطط التالي من اليسار إلى اليمين، لأنه يمثل ترتيب البتات (البت \LR{0} في أقصى اليمين).
+
+\begin{center}
+\begin{tikzpicture}[font=\small\ttfamily]
+  \draw[prune, thick, fill=lavande] (0,0) rectangle (12,0.7);
+  \node at (3,0.35) {\textenglish{bits 63 … 32}};
+  \draw[rose, thick, fill=blush] (6,0) rectangle (12,0.7);
+  \node at (7.5,0.35) {\textenglish{bits 31 … 16}};
+  \draw[menthe, thick, fill=brume] (9,0) rectangle (12,0.7);
+  \node at (9.75,0.35) {\textenglish{AH}}; \node at (11.25,0.35) {\textenglish{AL}};
+  \draw[menthe] (10.5,0) -- (10.5,0.7);
+  \draw[|<->|, prune, thick] (0,-0.3) -- (12,-0.3); \node[lawn=prune] at (6,-0.65) {\textenglish{RAX (64 bits)}};
+  \draw[|<->|, rose, thick] (6,-1) -- (12,-1); \node[lawn=rose] at (9,-1.35) {\textenglish{EAX (32 bits)}};
+  \draw[|<->|, menthe, thick] (9,1) -- (12,1); \node[lawn=menthe] at (10.5,1.35) {\textenglish{AX (16 bits)}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|m{3cm}|m{3.4cm}|m{3.4cm}|m{4.6cm}|}
+\hline
+\ras{\LR{16} بت} & \ras{\LR{32} بت} & \ras{\LR{64} بت} & \ras{الدور} \\ \hline
+\textenglish{AX, BX, CX, DX} & \textenglish{EAX, EBX, ECX, EDX} & \textenglish{RAX, RBX, RCX, RDX} & سجلات عامة \\ \hline
+\textenglish{SI, DI} & \textenglish{ESI, EDI} & \textenglish{RSI, RDI} & فهرسة؛ وسائط الدوال في \LR{64} بت \\ \hline
+\textenglish{SP, BP} & \textenglish{ESP, EBP} & \textenglish{RSP, RBP} & مؤشرا المكدس والقاعدة \\ \hline
+لا يوجد & لا يوجد & \LR{R8} إلى \LR{R15} & \LR{8} سجلات جديدة \\ \hline
+\LR{IP} & \LR{EIP} & \LR{RIP} & مؤشر التعليمة \\ \hline
+\LR{FLAGS} & \LR{EFLAGS} & \LR{RFLAGS} & أعلام الحالة \\ \hline
+\textenglish{CS, DS, SS, ES} & \textenglish{+ FS, GS} & نفسها & المقاطع (قاعدتها \LR{0} عمليًا) \\ \hline
+\end{tabular}
+\end{center}
+
+للسجلات الجديدة أيضًا أجزاؤها: \LR{R8} (\LR{64})، \LR{R8D} (\LR{32})، \LR{R8W} (\LR{16})، \LR{R8B} (\LR{8} بت).
+
+وتُضاف إليها السجلات الشعاعية: \textenglish{XMM0–XMM15} (\LR{128} بت، \LR{SSE}) و\textenglish{YMM0–YMM15} (\LR{256} بت، \LR{AVX}).
+
+\begin{intabih}[الكتابة في سجل \LR{32} بت تمحو الجزء العلوي]
+في نمط \LR{64} بت، التعليمة \cc{mov eax, 5} تضع أيضًا البتات من \LR{63} إلى \LR{32} من \LR{RAX} على \LR{0}.
+
+ليس الأمر كذلك مع \LR{16} و\LR{8} بت: \cc{mov ax, 5} أو \cc{mov al, 5} تتركان بقية \LR{RAX} دون تغيير.
+\end{intabih}
+
+%================================================
+\qism{أنماط العنونة المتقدمة}
+%================================================
+
+\far{من العنونة المقطَّعة إلى العنونة المسطحة}
+في \LR{32} و\LR{64} بت، تضع أنظمة التشغيل قاعدة كل المقاطع على \LR{0}.
+
+تصبح الذاكرة جدولًا واحدًا كبيرًا من البايتات: هذا هو \kalima{النموذج المسطح} \textenglish{(flat model)}.
+
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{} & \ras{المقطَّعة \LR{(8086)}} & \ras{المسطحة \textenglish{(IA-32, x86-64)}} \\ \hline
+العنوان & المقطع $\times$ \LR{16} $+$ الإزاحة & عدد واحد من \LR{32} أو \LR{64} بت \\ \hline
+حجم الكتلة & \textenglish{64 KiB} لكل مقطع & كل الفضاء دفعة واحدة \\ \hline
+الحماية & لا توجد & ترقيم الصفحات: لكل برنامج صفحاته \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الشكل العام للعنوان}
+\[ \text{\LR{address}} = \text{\LR{base}} + \text{\LR{index}} \times \text{\LR{scale}} + \text{\LR{disp}} \qquad \text{\LR{scale}} \in \{1, 2, 4, 8\} \]
+
+أي: العنوان $=$ القاعدة $+$ الفهرس $\times$ السلّم $+$ الإزاحة.
+
+على عكس \LR{8086}، يمكن لكل السجلات تقريبًا أن تؤدي دور القاعدة أو الفهرس.
+
+\begin{center}
+\begin{tabular}{|m{3.8cm}|m{4.8cm}|m{5.8cm}|}
+\hline
+\ras{النمط} & \ras{مثال} & \ras{الاستعمال} \\ \hline
+قاعدة $+$ إزاحة & \cc{mov eax, [rbp-8]} & متغير محلي في المكدس \\ \hline
+قاعدة $+$ فهرس$\times$سلّم & \cc{mov rax, [rdi+rcx*8]} & الخانة \cc{rcx} من جدول كلمات ذات \LR{8} بايتات \\ \hline
+كامل & \cc{mov eax, [rbx+rsi*4+16]} & حقل في جدول من البنى \\ \hline
+نسبي إلى \LR{RIP} & \cc{mov rax, [rip+counter]} & متغير عام (في \LR{64} بت فقط) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[العنونة النسبية إلى \LR{RIP}]
+في \LR{64} بت، يُكتب العنوان العام كمسافة بالنسبة إلى \LR{RIP} (التعليمة الموالية).
+
+يمكن عندئذ تحميل البرنامج في أي عنوان دون تعديله (شفرة \textbf{مستقلة عن الموضع}).
+\end{nasiha}
+
+\begin{mithal}[مجموع جدول: الدالة \cc{total} مستدعاة من \LR{C}]
+\begin{asm}[x86-64]
+# long total(long *array, long size)
+.intel_syntax noprefix
+.globl total
+total:
+    xor  rax, rax                    # total <- 0
+    xor  rcx, rcx                    # index <- 0
+loop_start:
+    cmp  rcx, rsi                    # index < size ?
+    jge  done
+    add  rax, [rdi + rcx*8]          # addressing base + index*8
+    inc  rcx
+    jmp  loop_start
+done:
+    ret
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long total(long *array, long size);
+int main(void) {
+    long grades[5] = {12, 15, 9, 18, 6};
+    printf("total = %ld\n", total(grades, 5));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_array.c array.s -o array && ./array
+total = 60
+\end{sortie}
+\end{mithal}
+
+%================================================
+\qism{مجموعة التعليمات}
+%================================================
+
+\far{التعليمات نفسها بشفرات مختلفة}
+إليك شفرات آلة حقيقية، أنتجها \cc{as --32} و\cc{as --64}:
+
+\begin{center}
+\begin{tabular}{|m{4.6cm}|m{3.8cm}|m{5.6cm}|}
+\hline
+\ras{التعليمة} & \ras{شفرة الآلة} & \ras{ملاحظة} \\ \hline
+\cc{mov eax, 5} (\LR{32} بت) & \hexa{\LR{B8 05 00 00 00}} & ثابت على \LR{4} بايتات \\ \hline
+\cc{mov rax, 5} (\LR{64} بت) & \hexa{\LR{48 C7 C0 05 00 00 00}} & البادئة \hexa{\LR{48}}: معامل \LR{64} بت \\ \hline
+\cc{add eax, ebx} (\LR{32} بت) & \hexa{\LR{01 D8}} & مثل \cc{add ax, bx} في \LR{16} بت \\ \hline
+\cc{add rax, rbx} (\LR{64} بت) & \hexa{\LR{48 01 D8}} & الشفرة نفسها $+$ البادئة \LR{REX} \\ \hline
+\cc{add r8, r9} (\LR{64} بت) & \hexa{\LR{4D 01 C8}} & \LR{REX} تشير إلى \LR{R8} إلى \LR{R15} \\ \hline
+\cc{inc eax} (\LR{32} بت) & \hexa{\LR{40}} & شفرة قصيرة على بايت واحد \\ \hline
+\cc{inc rax} (\LR{64} بت) & \hexa{\LR{48 FF C0}} & صارت \hexa{\LR{40}} إلى \hexa{\LR{4F}} بادئات \LR{REX} \\ \hline
+\cc{mov rax, 1122…7788h} & \hexa{\LR{48 B8 88 77 … 11}} & ثابت من \LR{8} بايتات (\LR{10} بايتات في المجموع) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[البادئة \LR{REX}]
+في \LR{64} بت، يمكن أن يسبق التعليمةَ بايتٌ يسمى \kalima{\LR{REX}} (من \hexa{\LR{40}} إلى \hexa{\LR{4F}}).
+
+يشير إلى معامل ذي \LR{64} بت (البت \LR{W}) ويتيح الوصول إلى السجلات من \LR{R8} إلى \LR{R15}.
+\end{taarif}
+
+\far{استدعاء دالة: \LR{32} بت مقابل \LR{64} بت}
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.8cm}|}
+\hline
+\ras{} & \ras{\LR{32} بت \LR{(cdecl)}} & \ras{\LR{64} بت \textenglish{(System V, Linux)}} \\ \hline
+الوسائط & كلها في المكدس & \textenglish{RDI, RSI, RDX, RCX, R8, R9} ثم المكدس \\ \hline
+النتيجة & \LR{EAX} & \LR{RAX} \\ \hline
+السرعة & وصول إلى الذاكرة لكل وسيط & الوسائط موجودة مسبقًا في سجلات \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[جمع على \LR{64} بت]
+\begin{asm}[x86-64]
+# long sum(long a, long b) : a in rdi, b in rsi
+.intel_syntax noprefix
+.globl sum
+sum:
+    mov  rax, rdi        # rax <- a
+    add  rax, rsi        # rax <- a + b
+    ret                  # the result is returned in rax
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long sum(long a, long b);
+int main(void) {
+    long result = sum(5000000000, 7);
+    printf("sum = %ld\n", result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_sum.c sum.s -o sum && ./sum
+sum = 5000000007
+\end{sortie}
+العدد \LR{5000000000} أكبر من $2^{32}$: في \LR{32} بت، نحتاج إلى سجلين وإلى \cc{ADC}.
+\end{mithal}
+
+\far{التوسعات الحديثة: \LR{SSE} و\LR{AVX}}
+\begin{taarif}[\LR{SIMD}]
+\kalima{\LR{SIMD}} \textenglish{(Single Instruction, Multiple Data)}: تعليمة واحدة تعالج عدة معطيات في آن واحد.
+
+يحتوي سجل \LR{XMM} ذو \LR{128} بت على \LR{4} أعداد \cc{float}؛ ويحتوي سجل \LR{YMM} ذو \LR{256} بت على \LR{8} منها.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \i/\v in {0/1.5,1/2.0,2/3.0,3/4.0} \node[case, fill=lavande] (a\i) at (-\i*1.6,0) {\textenglish{\v}};
+  \foreach \i/\v in {0/10,1/20,2/30,3/40} \node[case, fill=blush] (b\i) at (-\i*1.6,-1.1) {\textenglish{\v}};
+  \foreach \i/\v in {0/11.5,1/22.0,2/33.0,3/44.0} \node[case, fill=brume] (r\i) at (-\i*1.6,-2.4) {\textenglish{\v}};
+  \foreach \i in {0,...,3} \draw[sahm] (b\i) -- (r\i);
+  \node[right=3mm of a0, font=\small] {\textenglish{xmm0}};
+  \node[right=3mm of b0, font=\small] {\textenglish{xmm1}};
+  \node[right=3mm of r0, font=\small] {\textenglish{xmm0}};
+  \node[left=4mm of b3, font=\small\ttfamily, lawn=prune] {\textenglish{addps xmm0, xmm1}};
+  \node[left=4mm of r3, font=\small, lawn=gris] {\LR{4} عمليات جمع، تعليمة واحدة};
+\end{tikzpicture}
+\end{center}
+
+\begin{asm}[x86-64 SSE]
+# void add4(float *a, float *b, float *r) : r[i] = a[i] + b[i]
+.intel_syntax noprefix
+.globl add4
+add4:
+    movups xmm0, [rdi]       # load 4 floats of a
+    movups xmm1, [rsi]       # load 4 floats of b
+    addps  xmm0, xmm1        # 4 additions in a single instruction
+    movups [rdx], xmm0       # store the 4 results
+    ret
+\end{asm}
+\begin{sortie}
+$ gcc -Wall main_sse.c sse.s -o sse && ./sse
+11.5 22.0 33.0 44.0
+\end{sortie}
+
+مع \LR{AVX}، الفكرة نفسها تعالج \LR{8} أعداد \cc{float} (سجلات \LR{YMM}، وتعليمات تبدأ بالحرف \cc{v}):
+
+\begin{asm}[x86-64 AVX]
+add8:
+    vmovups ymm0, [rdi]          # 8 floats of a
+    vaddps  ymm0, ymm0, [rsi]    # + 8 floats of b (3 operands)
+    vmovups [rdx], ymm0          # 8 results
+    vzeroupper
+    ret
+\end{asm}
+\begin{sortie}
+$ ./avx        # a = 1..8, b = 10 everywhere
+11 12 13 14 15 16 17 18
+\end{sortie}
+
+%================================================
+\qism{دورة التنفيذ وخط الأنابيب}
+%================================================
+
+\begin{taarif}
+\kalima{خط الأنابيب} \textenglish{(pipeline)} يقسّم التنفيذ إلى طوابق.
+
+كما في سلسلة التركيب، يعمل كل طابق على تعليمة مختلفة في اللحظة نفسها.
+\end{taarif}
+
+\begin{center}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{الطابق} & \ras{الاسم} & \ras{العمل} \\ \hline
+\LR{IF} & الجلب & قراءة التعليمة الموجودة في العنوان \LR{RIP} \\ \hline
+\LR{ID} & فك الترميز & فك ترميز التعليمة، قراءة السجلات المصدر \\ \hline
+\LR{EX} & التنفيذ & الحساب في وحدة الحساب والمنطق (أو حساب العنوان) \\ \hline
+\LR{MEM} & الذاكرة & القراءة من الذاكرة أو الكتابة فيها عند الحاجة \\ \hline
+\LR{WB} & الكتابة & كتابة النتيجة في سجل الوجهة \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.25cm, y=0.62cm, font=\small]
+  \foreach \t in {1,...,8} \node[lawn=gris] at (-\t,0.9) {\textenglish{c\t}};
+  \foreach \row/\ins in {1/{mov rax, [rdi]},2/{add rax, rbx},3/{add rcx, 1},4/{jmp loop\_start}} {
+    \node[anchor=west, font=\small\ttfamily] at (-0.4,-\row) {\textenglish{\ins}};
+    \foreach \e/\c [count=\k from 0] in {IF/prune,ID/rose,EX/menthe,MEM/corail,WB/gris}
+      \node[draw=\c, fill=\c!15, minimum width=1.15cm, minimum height=5mm, inner sep=0pt]
+        at (-\row-\k,-\row) {\textenglish{\e}};
+  }
+\end{tikzpicture}
+\end{center}
+
+بدون خط أنابيب، تحتاج \LR{4} تعليمات إلى $4 \times 5 = 20$ دورة؛ هنا تكفي \LR{8} دورات.
+
+عندما يمتلئ خط الأنابيب، \textbf{تنتهي تعليمة واحدة في كل دورة}.
+
+\begin{mithal}[التعليمات الثلاث داخل خط الأنابيب]
+\begin{center}
+\begin{tabular}{|m{2.2cm}|m{3.8cm}|m{3.8cm}|m{3.8cm}|}
+\hline
+\ras{الطابق} & \ras{\cc{mov rax, [rdi]}} & \ras{\cc{add rax, rbx}} & \ras{\cc{jmp loop\_start}} \\ \hline
+\LR{IF} & قراءة \LR{3} بايتات & قراءة \LR{3} بايتات & قراءة بايتين \\ \hline
+\LR{ID} & قراءة \LR{RDI} & قراءة \LR{RAX} و\LR{RBX} & قراءة الإزاحة \\ \hline
+\LR{EX} & العنوان $=$ \LR{RDI} & \LR{RAX} $+$ \LR{RBX}، الأعلام & \LR{RIP} $\leftarrow$ \LR{RIP} $+$ الإزاحة \\ \hline
+\LR{MEM} & قراءة \LR{8} بايتات & لا شيء & لا شيء \\ \hline
+\LR{WB} & كتابة \LR{RAX} & كتابة \LR{RAX} & لا شيء \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{مخاطر خط الأنابيب}
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{6.2cm}|m{5.6cm}|}
+\hline
+\ras{الخطر} & \ras{السبب} & \ras{الحل} \\ \hline
+خطر المعطيات & \cc{add rax, rbx} تنتظر قيمة \LR{RAX} التي تنتجها التعليمة السابقة & الانتظار أو \textbf{التمرير المباشر} للنتيجة \textenglish{(forwarding)} \\ \hline
+خطر التحكم & بعد \cc{jmp} أو \cc{jne}، تكون التعليمات المجلوبة مسبقًا خاطئة & \textbf{التنبؤ بالتفرع} \\ \hline
+الخطر البنيوي & طابقان يحتاجان إلى المورد نفسه & مضاعفة الموارد (الذاكرتان المخبئيتان \LR{L1i} و\LR{L1d}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+للمعالجات الحالية من \LR{14} إلى \LR{20} طابقًا، وتنفذ عدة تعليمات في كل دورة (\kalima{فائقة السلمية} \textenglish{superscalar}).
+
+عندئذ يكلّف التنبؤ الخاطئ بالتفرع حوالي خمس عشرة دورة.
+\end{nasiha}
+
+\begin{tamrin}
+\LR{RAX} $=$ \LR{FFFFFFFFFFFFFFFFh}. ما قيمة \LR{RAX} بعد \cc{mov eax, 1}؟ وبعد \cc{mov ax, 1} (انطلاقًا من القيمة نفسها)؟
+\end{tamrin}
+\begin{hall}
+\cc{mov eax, 1}: \LR{RAX} $=$ \LR{0000000000000001h} (يُمحى الجزء العلوي).
+
+\cc{mov ax, 1}: \LR{RAX} $=$ \LR{FFFFFFFFFFFF0001h} (لا تتغير إلا البتات \LR{16} السفلى).
+\end{hall}
+
+\begin{tamrin}
+في خط أنابيب من \LR{5} طوابق دون أي خطر، كم دورة نحتاج لتنفيذ \LR{100} تعليمة؟
+\end{tamrin}
+\begin{hall}
+\LR{5} دورات للتعليمة الأولى، ثم دورة واحدة لكل تعليمة: $5 + 99 = 104$ دورة (مقابل \LR{500} بدون خط أنابيب).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \LR{32} بت: \textenglish{4 GiB}، سجلات \LR{E..}؛ \LR{64} بت: \LR{16} سجلًا \LR{R..}، من \LR{RAX} إلى \LR{R15}، وذاكرة \textenglish{256 TiB}.
+  \item النموذج المسطح؛ العنوان $=$ القاعدة $+$ الفهرس $\times$ السلّم $+$ الإزاحة؛ العنونة النسبية إلى \LR{RIP} في \LR{64} بت.
+  \item البادئة \LR{REX} في \LR{64} بت؛ الوسائط في \textenglish{RDI, RSI, RDX}، إلخ؛ النتيجة في \LR{RAX}.
+  \item \LR{SSE} (\LR{128} بت) و\LR{AVX} (\LR{256} بت): تعليمة واحدة لـ\LR{4} أو \LR{8} أعداد.
+  \item خط الأنابيب \textenglish{IF, ID, EX, MEM, WB}: تنتهي تعليمة واحدة في كل دورة، ما عدا عند المخاطر.
+\end{itemize}
+\end{khulasa}

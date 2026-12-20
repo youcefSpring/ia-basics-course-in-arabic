@@ -1,0 +1,411 @@
+%================================================
+% Chapitre 4 : Étude de cas : processeurs 32 et 64 bits
+%================================================
+\unwan{4}{Processeurs 32 et 64 bits}{De l'IA-32 à l'AMD64 : registres, adressage plat, SSE/AVX et pipeline}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item comparer les architectures 16, 32 et 64 bits ;
+  \item utiliser les registres étendus (EAX, RAX, R8 à R15) ;
+  \item écrire une adresse \cc{[base + index*échelle + déplacement]} et un adressage relatif à RIP ;
+  \item expliquer les instructions SIMD (SSE, AVX) ;
+  \item suivre une instruction dans un \textbf{pipeline}.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[Programmes réels]
+Les programmes de ce chapitre sont en assembleur x86-64 (syntaxe Intel, assembleur GNU).
+
+Ils ont été assemblés avec \cc{gcc} et exécutés sur un PC Linux : les sorties affichées sont réelles.
+\end{intabih}
+
+%================================================
+\qism{Des architectures 16 bits aux 32 et 64 bits}
+%================================================
+
+\begin{taarif}
+Un processeur est dit \kalima{n bits} quand ses registres généraux et son UAL traitent des mots de $n$ bits en une seule opération.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{3.2cm}|m{3.4cm}|m{3.6cm}|}
+\hline
+\ras{Critère} & \ras{16 bits (8086)} & \ras{32 bits (IA-32)} & \ras{64 bits (x86-64)} \\ \hline
+Registres généraux & 8 de 16 bits & 8 de 32 bits & 16 de 64 bits \\ \hline
+Mémoire adressable & 1 Mio ($2^{20}$) & 4 Gio ($2^{32}$) & 256 Tio ($2^{48}$ en pratique) \\ \hline
+Plus grand entier & 65\,535 & environ $4{,}3 \times 10^9$ & environ $1{,}8 \times 10^{19}$ \\ \hline
+Adressage & segmenté & plat (+ pagination) & plat (+ pagination) \\ \hline
+Instructions SIMD & aucune & MMX, SSE & SSE, AVX, AVX-512 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{capacité mémoire} : avec 32 bits, un programme est limité à 4 Gio ; 64 bits lève cette limite ;
+  \item \textbf{performances} : des calculs sur 64 bits en une instruction et deux fois plus de registres ;
+  \item \textbf{compatibilité} : un processeur 64 bits exécute encore les programmes 32 et 16 bits.
+\end{itemize}
+
+\far{Évolution : de l'IA-32 à l'AMD64}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Année} & \ras{Architecture} & \ras{Événement} \\ \hline
+1985 & IA-32 & le 80386 étend les registres à 32 bits ; mode protégé, pagination \\ \hline
+1999 & SSE & registres XMM de 128 bits (Pentium III) \\ \hline
+2001 & IA-64 & Itanium (Intel) : 64 bits \textbf{incompatible} avec x86 ; abandonné \\ \hline
+2003 & AMD64 & AMD étend x86 à 64 bits en restant compatible (Opteron, Athlon 64) \\ \hline
+2004 & Intel 64 & Intel adopte la même extension (le nom générique est \textbf{x86-64}) \\ \hline
+2011 & AVX & registres YMM de 256 bits (Sandy Bridge) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{10.6cm}|}
+\hline
+\ras{Mode d'un x86-64} & \ras{Ce qu'il exécute} \\ \hline
+mode réel & comme un 8086 (au démarrage de l'ordinateur) \\ \hline
+mode protégé & programmes 32 bits, mémoire protégée entre programmes \\ \hline
+mode long 64 bits & programmes 64 bits (Linux, Windows actuels) \\ \hline
+mode compatibilité & programmes 32 bits sous un système 64 bits \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Les registres en 32 et 64 bits}
+%================================================
+
+Chaque registre du 8086 a été \textbf{prolongé} : AX devient EAX (32 bits) puis RAX (64 bits).
+
+\begin{center}
+\begin{tikzpicture}[font=\small\ttfamily]
+  \draw[prune, thick, fill=lavande] (0,0) rectangle (12,0.7);
+  \node at (3,0.35) {bits 63 … 32};
+  \draw[rose, thick, fill=blush] (6,0) rectangle (12,0.7);
+  \node at (7.5,0.35) {bits 31 … 16};
+  \draw[menthe, thick, fill=brume] (9,0) rectangle (12,0.7);
+  \node at (9.75,0.35) {AH}; \node at (11.25,0.35) {AL};
+  \draw[menthe] (10.5,0) -- (10.5,0.7);
+  \draw[|<->|, prune, thick] (0,-0.3) -- node[below]{RAX (64 bits)} (12,-0.3);
+  \draw[|<->|, rose, thick] (6,-1) -- node[below]{EAX (32 bits)} (12,-1);
+  \draw[|<->|, menthe, thick] (9,1) -- node[above]{AX (16 bits)} (12,1);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{3.4cm}|m{3.4cm}|m{4.6cm}|}
+\hline
+\ras{16 bits} & \ras{32 bits} & \ras{64 bits} & \ras{Rôle} \\ \hline
+AX, BX, CX, DX & EAX, EBX, ECX, EDX & RAX, RBX, RCX, RDX & généraux \\ \hline
+SI, DI & ESI, EDI & RSI, RDI & index ; paramètres en 64 bits \\ \hline
+SP, BP & ESP, EBP & RSP, RBP & pointeurs de pile et de base \\ \hline
+— & — & R8 à R15 & 8 registres nouveaux \\ \hline
+IP & EIP & RIP & pointeur d'instruction \\ \hline
+FLAGS & EFLAGS & RFLAGS & indicateurs \\ \hline
+CS, DS, SS, ES & + FS, GS & idem & segments (base 0 en pratique) \\ \hline
+\end{tabular}
+\end{center}
+
+Les nouveaux registres ont aussi leurs parties : R8 (64), R8D (32), R8W (16), R8B (8 bits).
+
+S'y ajoutent les registres vectoriels : XMM0–XMM15 (128 bits, SSE) et YMM0–YMM15 (256 bits, AVX).
+
+\begin{intabih}[Écrire dans un registre 32 bits efface le haut]
+En 64 bits, \cc{mov eax, 5} met aussi à 0 les bits 63 à 32 de RAX.
+
+Ce n'est pas le cas en 16 et 8 bits : \cc{mov ax, 5} ou \cc{mov al, 5} laissent le reste de RAX intact.
+\end{intabih}
+
+%================================================
+\qism{Modes d'adressage avancés}
+%================================================
+
+\far{De l'adressage segmenté à l'adressage plat}
+En 32 et 64 bits, les systèmes placent la base de tous les segments à 0.
+
+La mémoire devient un seul grand tableau d'octets : c'est le \kalima{modèle plat}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{} & \ras{Segmenté (8086)} & \ras{Plat (IA-32, x86-64)} \\ \hline
+Adresse & segment $\times$ 16 $+$ déplacement & un seul nombre de 32 ou 64 bits \\ \hline
+Taille d'un bloc & 64 Kio par segment & tout l'espace d'un coup \\ \hline
+Protection & aucune & pagination : chaque programme a ses pages \\ \hline
+\end{tabular}
+\end{center}
+
+\far{La forme générale d'une adresse}
+\[ \text{adresse} = \text{base} + \text{index} \times \text{échelle} + \text{déplacement} \qquad \text{échelle} \in \{1, 2, 4, 8\} \]
+
+Contrairement au 8086, presque tous les registres peuvent servir de base ou d'index.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{4.8cm}|m{5.8cm}|}
+\hline
+\ras{Mode} & \ras{Exemple} & \ras{Usage} \\ \hline
+base $+$ déplacement & \cc{mov eax, [rbp-8]} & variable locale dans la pile \\ \hline
+base $+$ index$\times$échelle & \cc{mov rax, [rdi+rcx*8]} & case \cc{rcx} d'un tableau de mots de 8 octets \\ \hline
+complet & \cc{mov eax, [rbx+rsi*4+16]} & champ d'un tableau de structures \\ \hline
+relatif à RIP & \cc{mov rax, [rip+compteur]} & variable globale (64 bits seulement) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[L'adressage relatif à RIP]
+En 64 bits, une adresse globale s'écrit comme une distance à RIP (l'instruction suivante).
+
+Le programme peut alors être chargé à n'importe quelle adresse sans être modifié (code \emph{position-indépendant}).
+\end{nasiha}
+
+\begin{mithal}[Somme d'un tableau : la fonction \cc{total} appelée depuis le C]
+\begin{asm}[x86-64]
+# long total(long *tableau, long taille)
+.intel_syntax noprefix
+.globl total
+total:
+    xor  rax, rax                    # total <- 0
+    xor  rcx, rcx                    # indice <- 0
+boucle:
+    cmp  rcx, rsi                    # indice < taille ?
+    jge  fin
+    add  rax, [rdi + rcx*8]          # adressage base + indice*8
+    inc  rcx
+    jmp  boucle
+fin:
+    ret
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long total(long *tableau, long taille);
+int main(void) {
+    long notes[5] = {12, 15, 9, 18, 6};
+    printf("total = %ld\n", total(notes, 5));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_tableau.c tableau.s -o tableau && ./tableau
+total = 60
+\end{sortie}
+\end{mithal}
+
+%================================================
+\qism{Jeu d'instructions}
+%================================================
+
+\far{Mêmes instructions, codes différents}
+Voici des codes machine réels, produits par \cc{as --32} et \cc{as --64} :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.6cm}|m{3.8cm}|m{5.6cm}|}
+\hline
+\ras{Instruction} & \ras{Code machine} & \ras{Remarque} \\ \hline
+\cc{mov eax, 5} (32 bits) & \hexa{B8 05 00 00 00} & constante sur 4 octets \\ \hline
+\cc{mov rax, 5} (64 bits) & \hexa{48 C7 C0 05 00 00 00} & préfixe \hexa{48} : opérande 64 bits \\ \hline
+\cc{add eax, ebx} (32 bits) & \hexa{01 D8} & comme \cc{add ax, bx} en 16 bits \\ \hline
+\cc{add rax, rbx} (64 bits) & \hexa{48 01 D8} & même code $+$ préfixe REX \\ \hline
+\cc{add r8, r9} (64 bits) & \hexa{4D 01 C8} & REX indique R8 à R15 \\ \hline
+\cc{inc eax} (32 bits) & \hexa{40} & code court sur 1 octet \\ \hline
+\cc{inc rax} (64 bits) & \hexa{48 FF C0} & \hexa{40}–\hexa{4F} sont devenus des préfixes REX \\ \hline
+\cc{mov rax, 1122…7788h} & \hexa{48 B8 88 77 … 11} & constante de 8 octets (10 octets au total) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Préfixe REX]
+En 64 bits, un octet \kalima{REX} (\hexa{40} à \hexa{4F}) peut précéder l'instruction.
+
+Il indique une opérande de 64 bits (bit W) et donne accès aux registres R8 à R15.
+\end{taarif}
+
+\far{Appeler une fonction : 32 bits contre 64 bits}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.8cm}|}
+\hline
+\ras{} & \ras{32 bits (cdecl)} & \ras{64 bits (System V, Linux)} \\ \hline
+Paramètres & tous dans la pile & RDI, RSI, RDX, RCX, R8, R9, puis la pile \\ \hline
+Résultat & EAX & RAX \\ \hline
+Vitesse & accès mémoire pour chaque paramètre & paramètres déjà dans des registres \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Une addition sur 64 bits]
+\begin{asm}[x86-64]
+# long somme(long a, long b) : a dans rdi, b dans rsi
+.intel_syntax noprefix
+.globl somme
+somme:
+    mov  rax, rdi        # rax <- a
+    add  rax, rsi        # rax <- a + b
+    ret                  # le résultat est renvoyé dans rax
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long somme(long a, long b);
+int main(void) {
+    long resultat = somme(5000000000, 7);
+    printf("somme = %ld\n", resultat);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_somme.c somme.s -o somme && ./somme
+somme = 5000000007
+\end{sortie}
+5\,000\,000\,000 dépasse $2^{32}$ : en 32 bits, il faudrait deux registres et \cc{ADC}.
+\end{mithal}
+
+\far{Extensions modernes : SSE et AVX}
+\begin{taarif}[SIMD]
+\kalima{SIMD} (\emph{Single Instruction, Multiple Data}) : une seule instruction traite plusieurs données à la fois.
+
+Un registre XMM de 128 bits contient 4 \cc{float} ; un registre YMM de 256 bits en contient 8.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \i/\v in {0/1.5,1/2.0,2/3.0,3/4.0} \node[case, fill=lavande] (a\i) at (\i*1.6,0) {\v};
+  \foreach \i/\v in {0/10,1/20,2/30,3/40} \node[case, fill=blush] (b\i) at (\i*1.6,-1.1) {\v};
+  \foreach \i/\v in {0/11.5,1/22.0,2/33.0,3/44.0} \node[case, fill=brume] (r\i) at (\i*1.6,-2.4) {\v};
+  \foreach \i in {0,...,3} \draw[sahm] (b\i) -- (r\i);
+  \node[left=3mm of a0, font=\small] {xmm0};
+  \node[left=3mm of b0, font=\small] {xmm1};
+  \node[left=3mm of r0, font=\small] {xmm0};
+  \node[right=4mm of b3, font=\small\ttfamily, text=prune] {addps xmm0, xmm1};
+  \node[right=4mm of r3, font=\small, text=gris] {4 additions, 1 instruction};
+\end{tikzpicture}
+\end{center}
+
+\begin{asm}[x86-64 SSE]
+# void addition4(float *a, float *b, float *r) : r[i] = a[i] + b[i]
+.intel_syntax noprefix
+.globl addition4
+addition4:
+    movups xmm0, [rdi]       # charge 4 floats de a
+    movups xmm1, [rsi]       # charge 4 floats de b
+    addps  xmm0, xmm1        # 4 additions en une seule instruction
+    movups [rdx], xmm0       # range les 4 résultats
+    ret
+\end{asm}
+\begin{sortie}
+$ gcc -Wall main_sse.c sse.s -o sse && ./sse
+11.5 22.0 33.0 44.0
+\end{sortie}
+
+Avec AVX, la même idée traite 8 \cc{float} (registres YMM, instructions préfixées par \cc{v}) :
+
+\begin{asm}[x86-64 AVX]
+addition8:
+    vmovups ymm0, [rdi]          # 8 floats de a
+    vaddps  ymm0, ymm0, [rsi]    # + 8 floats de b (3 opérandes)
+    vmovups [rdx], ymm0          # 8 résultats
+    vzeroupper
+    ret
+\end{asm}
+\begin{sortie}
+$ ./avx        # a = 1..8, b = 10 partout
+11 12 13 14 15 16 17 18
+\end{sortie}
+
+%================================================
+\qism{Cycle d'exécution et pipeline}
+%================================================
+
+\begin{taarif}
+Un \kalima{pipeline} découpe l'exécution en étages. Comme sur une chaîne de montage, chaque étage travaille sur une instruction différente au même moment.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Étage} & \ras{Nom} & \ras{Travail} \\ \hline
+IF & recherche & lire l'instruction à l'adresse RIP \\ \hline
+ID & décodage & décoder, lire les registres sources \\ \hline
+EX & exécution & calcul dans l'UAL (ou calcul d'adresse) \\ \hline
+MEM & mémoire & lire ou écrire la mémoire si besoin \\ \hline
+WB & écriture & écrire le résultat dans le registre destination \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.25cm, y=0.62cm, font=\small]
+  \foreach \t in {1,...,8} \node[text=gris] at (\t,0.9) {c\t};
+  \foreach \row/\ins in {1/{mov rax, [rdi]},2/{add rax, rbx},3/{add rcx, 1},4/{jmp boucle}} {
+    \node[anchor=east, font=\small\ttfamily] at (0.4,-\row) {\ins};
+    \foreach \e/\c [count=\k from 0] in {IF/prune,ID/rose,EX/menthe,MEM/corail,WB/gris}
+      \node[draw=\c, fill=\c!15, minimum width=1.15cm, minimum height=5mm, inner sep=0pt]
+        at (\row+\k,-\row) {\e};
+  }
+\end{tikzpicture}
+\end{center}
+
+Sans pipeline, 4 instructions demanderaient $4 \times 5 = 20$ cycles ; ici, 8 cycles suffisent.
+
+Une fois le pipeline rempli, \textbf{une instruction se termine à chaque cycle}.
+
+\begin{mithal}[Les trois instructions dans le pipeline]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{3.8cm}|m{3.8cm}|m{3.8cm}|}
+\hline
+\ras{Étage} & \ras{\cc{mov rax, [rdi]}} & \ras{\cc{add rax, rbx}} & \ras{\cc{jmp boucle}} \\ \hline
+IF & lire 3 octets & lire 3 octets & lire 2 octets \\ \hline
+ID & lire RDI & lire RAX, RBX & lire le déplacement \\ \hline
+EX & adresse $=$ RDI & RAX $+$ RBX, flags & RIP $\leftarrow$ RIP $+$ dépl. \\ \hline
+MEM & lire 8 octets & rien & rien \\ \hline
+WB & écrire RAX & écrire RAX & rien \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Les aléas du pipeline}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{6.2cm}|m{5.6cm}|}
+\hline
+\ras{Aléa} & \ras{Cause} & \ras{Solution} \\ \hline
+de données & \cc{add rax, rbx} attend le RAX produit par l'instruction d'avant & attente ou \textbf{transfert direct} du résultat \\ \hline
+de contrôle & après un \cc{jmp} ou \cc{jne}, les instructions déjà chargées sont fausses & \textbf{prédiction de branchement} \\ \hline
+structurel & deux étages veulent la même ressource & ressources doublées (cache L1i et L1d) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Les processeurs actuels ont 14 à 20 étages et exécutent plusieurs instructions par cycle (\kalima{superscalaire}).
+
+Une mauvaise prédiction de branchement coûte alors une quinzaine de cycles.
+\end{nasiha}
+
+\begin{tamrin}
+RAX $=$ FFFFFFFFFFFFFFFFh. Que vaut RAX après \cc{mov eax, 1} ? Et après \cc{mov ax, 1} (en partant de la même valeur) ?
+\end{tamrin}
+\begin{hall}
+\cc{mov eax, 1} : RAX $=$ 0000000000000001h (le haut est effacé).
+
+\cc{mov ax, 1} : RAX $=$ FFFFFFFFFFFF0001h (seuls les 16 bits bas changent).
+\end{hall}
+
+\begin{tamrin}
+Avec un pipeline de 5 étages sans aléa, combien de cycles faut-il pour 100 instructions ?
+\end{tamrin}
+\begin{hall}
+5 cycles pour la première, puis 1 par instruction : $5 + 99 = 104$ cycles (contre 500 sans pipeline).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item 32 bits : 4 Gio, registres E… ; 64 bits : 16 registres R…, RAX à R15, mémoire de 256 Tio.
+  \item Modèle plat ; adresse $=$ base $+$ index $\times$ échelle $+$ déplacement ; relatif à RIP en 64 bits.
+  \item Préfixe REX en 64 bits ; paramètres dans RDI, RSI, RDX… ; résultat dans RAX.
+  \item SSE (128 bits) et AVX (256 bits) : une instruction pour 4 ou 8 nombres.
+  \item Pipeline IF, ID, EX, MEM, WB : une instruction terminée par cycle, sauf aléas.
+\end{itemize}
+\end{khulasa}

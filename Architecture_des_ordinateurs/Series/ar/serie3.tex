@@ -1,0 +1,573 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../serie_style}
+\begin{document}
+\serie{3}{المعالج \LR{Intel 8086}}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{12cm}|}
+\hline
+\ras{المفهوم} & \ras{ما يجب تذكره} \\ \hline
+العنوان الفيزيائي & المقطع $\times$ \textenglish{16} $+$ الإزاحة (نضيف \textenglish{0} في النظام السداسي عشر) \\ \hline
+الأزواج الافتراضية & \textenglish{CS:IP} (الشفرة)، \textenglish{DS:offset} (المعطيات)، \textenglish{SS:SP} و\textenglish{SS:BP} (المكدس)، \textenglish{ES:DI} (السلسلة) \\ \hline
+أنصاف السجلات & \textenglish{AX $=$ AH:AL, BX $=$ BH:BL, CX $=$ CH:CL, DX $=$ DH:DL} \\ \hline
+المعامل الذاكري & \cc{[BX or BP]} $+$ \cc{[SI or DI]} $+$ ثابت؛ لا يوجد أبدًا معاملان في الذاكرة \\ \hline
+\cc{MUL} / \cc{DIV} (\textenglish{8} بت) & \textenglish{AX $\leftarrow$ AL $\times$ s}؛ \textenglish{AL $\leftarrow$ AX $\div$ s} و\textenglish{AH} $\leftarrow$ الباقي \\ \hline
+القفزات بعد \cc{CMP a, b} & \cc{JE} (\textenglish{ZF $=$ 1})، \cc{JA}/\cc{JB} بدون إشارة (\textenglish{CF})، \cc{JG}/\cc{JL} بإشارة (\textenglish{SF, OF}) \\ \hline
+\cc{LOOP label} & \textenglish{CX $\leftarrow$ CX $-$ 1}، ثم قفز إذا كان \textenglish{CX $\neq$ 0} \\ \hline
+المكدس & \cc{PUSH}: \textenglish{SP $\leftarrow$ SP $-$ 2} ثم كتابة؛ \cc{POP}: قراءة ثم \textenglish{SP $\leftarrow$ SP $+$ 2} \\ \hline
+\cc{CALL} / \cc{RET n} & تدفع عنوان الرجوع / تسحبه ثم \textenglish{SP $\leftarrow$ SP $+$ n} \\ \hline
+المقاطعة \textenglish{$n$} & الشعاع في العنوان \textenglish{$n \times 4$} (\textenglish{IP} ثم \textenglish{CS})؛ دفع \textenglish{FLAGS, CS, IP}؛ \cc{IRET} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[العناوين الفيزيائية]
+\begin{enumerate}
+  \item احسب العنوان الفيزيائي لـ: أ) \textenglish{1A00h:0234h}؛ ب) \textenglish{2345h:1234h}؛ ج) \textenglish{FF00h:0100h}؛ د) \textenglish{0000h:0084h}.
+  \item نصل إلى العنوان الفيزيائي \textenglish{3A2C5h} بالمقطع \textenglish{3A00h}: ما الإزاحة؟
+
+        السؤال نفسه بالإزاحة \textenglish{0005h}: ما المقطع؟
+  \item بيّن أن \textenglish{1234h:0056h} و\textenglish{1239h:0006h} و\textenglish{1000h:2396h} تشير إلى الخانة نفسها.
+
+        كم عدد الأزواج \textenglish{segment:offset} المختلفة التي تشير إلى هذه الخانة؟
+  \item \textenglish{DS $=$ 4000h}. أعط مجال العناوين الفيزيائية لمقطع المعطيات.
+
+        \textenglish{ES $=$ 4800h}: هل يتداخل المقطعان؟ على كم بايت؟
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[السجلات وأنصافها]
+\begin{enumerate}
+  \item في البداية \textenglish{AX $=$ ABCDh} و\textenglish{BX $=$ 0000h}. أعط \textenglish{AX} و\textenglish{BX} بعد كل تعليمة:
+
+        \cc{mov ah, 12h}؛ \cc{mov bl, al}؛ \cc{mov bh, ah}؛ \cc{xchg al, ah}؛ \cc{inc bh}.
+  \item هل هذه التعليمات صحيحة؟ صحّح الخاطئة منها.
+
+        \cc{mov ax, bl}؛ \cc{mov ds, 2000h}؛ \cc{mov cs, ax}؛ \cc{mov al, 300}؛ \cc{mov es, ax}؛ \cc{mov ds, es}؛ \cc{mov ah, [bx+si+2]}.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[\Tdevine]
+\TdevineConsigne{} يبدأ كل مقطع والسجلات كلها معدومة.
+\end{tamrin}
+\begin{grille}[3]
+\begin{devine}
+mov al, 0FFh
+add al, 1
+; AL ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov ax, 5
+sub ax, 7
+; AX ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov al, 12
+mov bl, 10
+mul bl
+; AX ? CF ?
+\end{devine}
+\begin{devine}
+mov ax, 100
+mov bl, 7
+div bl
+; AL ? AH ?
+\end{devine}
+\begin{devine}
+mov al, 0B5h
+and al, 0F0h
+or  al, 0Ch
+xor al, 0FFh
+; AL ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov al, 81h
+shl al, 1
+inc al
+; AL ? CF ?
+\end{devine}
+\end{grille}
+
+\begin{tamrin}[أنماط العنونة]
+\textenglish{DS $=$ 1000h, SS $=$ 2000h, BX $=$ 0100h, BP $=$ 0200h, SI $=$ 0010h, DI $=$ 0020h}.
+
+لكل تعليمة، أعط نمط العنونة والمقطع المستعمل والإزاحة الفعلية والعنوان الفيزيائي:
+
+\cc{mov ax, [0050h]}؛ \cc{mov ax, [bx]}؛ \cc{mov ax, [bp+6]}؛ \cc{mov al, [si+5]}؛ \cc{mov ax, [bx+di+3]}؛ \cc{mov ax, [bp+si]}؛ \cc{mov ax, 0050h}.
+
+لماذا تُرفض \cc{mov ax, [cx]} و\cc{mov ax, [bx+bp]} و\cc{mov ax, [si+di]} و\cc{mov [bx], [si]}؟
+\end{tamrin}
+
+\begin{tamrin}[القفزات الشرطية]
+\begin{enumerate}
+  \item في كل حالة ننفذ \cc{cmp ax, bx}. أعط \textenglish{ZF, CF, SF, OF}، ثم قل هل تقفز \cc{JE} و\cc{JA} و\cc{JB} و\cc{JG} و\cc{JL}.
+
+        أ) \textenglish{AX $=$ 0005h, BX $=$ 0005h}؛ ب) \textenglish{AX $=$ FFFFh, BX $=$ 0001h}؛ ج) \textenglish{AX $=$ 8000h, BX $=$ 7FFFh}؛ د) \textenglish{AX $=$ 0003h, BX $=$ 0009h}.
+  \item ترجم إلى لغة التجميع (أعداد بإشارة): إذا كان \textenglish{AX $>$ BX} فإن \textenglish{CX $\leftarrow$ AX $-$ BX} وإلا \textenglish{CX $\leftarrow$ BX $-$ AX}.
+
+        ما قيمة \textenglish{CX} من أجل \textenglish{AX $=$ 3} و\textenglish{BX $=$ 10}؟
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[برامج بالحلقات]
+اكتب كل برنامج ثم تتبّعه.
+\begin{enumerate}
+  \item مجموع جدول الكلمات \cc{array dw 120, 45, 300, 7, 28} في \textenglish{AX} (استعمل \cc{LOOP}).
+  \item عدد العلامات $\geq$ \textenglish{10} (في \textenglish{DL}) في جدول البايتات \cc{grades db 12, 7, 15, 10, 9, 18}.
+  \item القيمة العظمى (في \textenglish{AL}، بدون إشارة) للجدول \cc{values db 23, 67, 12, 89, 45, 3}.
+  \item نسخ السلسلة \cc{source db 'ARCHI\$'} إلى \cc{destination}، أولًا بحلقة، ثم بـ\cc{REP MOVSB}.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[لغة الآلة]
+رموز العمليات: \textenglish{\hexa{89}} \cc{MOV r/m, reg}؛ \textenglish{\hexa{8B}} \cc{MOV reg, r/m}؛ \textenglish{\hexa{01}} \cc{ADD r/m, reg}؛ \textenglish{\hexa{CD}} \cc{INT}.
+
+السجل داخل رمز العملية: \textenglish{\hexa{B0}$+$r} و\textenglish{\hexa{B8}$+$r} \cc{MOV reg, imm}؛ \textenglish{\hexa{40}$+$r} \cc{INC}؛ \textenglish{\hexa{48}$+$r} \cc{DEC}؛ \textenglish{\hexa{50}$+$r} \cc{PUSH}؛ \textenglish{\hexa{58}$+$r} \cc{POP}.
+
+الحقل \textenglish{r/m} (إذا كان \textenglish{mod $\neq$ 11}): \textenglish{000} \cc{[BX+SI]}، \textenglish{001} \cc{[BX+DI]}، \textenglish{010} \cc{[BP+SI]}، \textenglish{011} \cc{[BP+DI]}، \textenglish{100} \cc{[SI]}، \textenglish{101} \cc{[DI]}، \textenglish{111} \cc{[BX]}.
+\begin{enumerate}
+  \item رمّز: \cc{mov cx, 1234h}؛ \cc{mov dl, 41h}؛ \cc{add cx, dx}؛ \cc{mov dx, [bx+si]}؛ \cc{mov [bx+di+8], ax}؛ \cc{push si}؛ \cc{pop di}؛ \cc{inc dx}.
+  \item فكّ الترميز: \textenglish{\hexa{89 D8}}؛ \textenglish{\hexa{8B 4F 02}}؛ \textenglish{\hexa{01 C3}}؛ \textenglish{\hexa{B8 00 10}}؛ \textenglish{\hexa{4B}}؛ \textenglish{\hexa{53}}؛ \textenglish{\hexa{CD 10}}.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[المكدس والبرامج الفرعية والوسائط]
+\textenglish{SS $=$ 3000h, SP $=$ 0200h, AX $=$ 1111h, BX $=$ 2222h, CX $=$ 3333h}. يبدأ البرنامج في \textenglish{IP $=$ 0100h}.
+\begin{grille}[2]
+\begin{asm}
+0100h:  push ax
+0101h:  push bx
+0102h:  call proc1   ; E8 0B 00
+0105h:  pop  cx
+0106h:  pop  bx
+\end{asm}
+\begin{asm}
+0110h: proc1: push cx
+0111h:        mov  cx, 0
+0114h:        pop  cx
+0115h:        ret
+\end{asm}
+\end{grille}
+\begin{enumerate}
+  \item تتبّع \textenglish{SP} و\textenglish{IP} ومحتوى المكدس بعد كل تعليمة. ما القيم النهائية لـ\textenglish{AX} و\textenglish{BX} و\textenglish{CX}؟
+  \item ما العنوان الفيزيائي لقمة المكدس بعد \cc{push bx}؟ اشرح البايتين \textenglish{\hexa{0B 00}} في \cc{CALL}.
+\end{enumerate}
+نعتبر الآن إجراءً يستقبل وسائطه عبر المكدس:
+\begin{grille}[2]
+\begin{asm}
+rect proc             ; area
+    push bp
+    mov  bp, sp
+    mov  ax, [bp+6]   ; length
+    mul  word ptr [bp+4] ; L*w
+    pop  bp
+    ret  4
+rect endp
+\end{asm}
+\begin{asm}
+; calling program
+mov  ax, 12
+push ax           ; length
+mov  ax, 5
+push ax           ; width
+call rect
+\end{asm}
+\end{grille}
+\begin{enumerate}[resume]
+  \item مع \textenglish{SP $=$ 0100h} في البداية، ارسم المكدس مباشرة بعد \cc{mov bp, sp} (العناوين والمحتويات).
+  \item ما قيم \textenglish{AX} و\textenglish{DX} و\textenglish{SP} بعد الرجوع؟ ماذا يحدث لو استعملنا \cc{ret} بدل \cc{ret 4}؟
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[المقاطعات وبرنامج \LR{DOS}]
+\begin{enumerate}
+  \item ما عناوين أشعة \cc{INT 10h} و\cc{INT 09h} و\cc{INT 21h}؟ أي شعاع يوجد في العنوان \textenglish{0070h}؟
+  \item ابتداءً من \textenglish{0000:0084h} تحتوي الذاكرة البايتات \textenglish{\hexa{3C 12 00 F0}}. أين يوجد برنامج خدمة \cc{INT 21h}؟
+  \item التعليمة \cc{INT 21h} مخزنة في \textenglish{1000h:0023h}، و\textenglish{SS:SP $=$ 2000h:0100h} و\textenglish{FLAGS $=$ 0202h}.
+
+        صف المكدس و\textenglish{SP} و\textenglish{FLAGS} و\textenglish{CS} و\textenglish{IP} عند بداية برنامج الخدمة، ثم بعد \cc{IRET}.
+  \item اكتب برنامج \textenglish{DOS} يقرأ مفتاحًا، ويحوله إلى حرف كبير إذا كان حرفًا صغيرًا، ويظهره، ثم يظهر \cc{'Goodbye !'}.
+\end{enumerate}
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+\textbf{1.} نضيف \textenglish{0} إلى المقطع، ثم نجمع الإزاحة:
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{الزوج} & \ras{المقطع $\times$ \textenglish{16}} & \ras{$+$ الإزاحة} & \ras{العنوان الفيزيائي} \\ \hline
+1A00h:0234h & 1A000h & 0234h & \textbf{1A234h} \\ \hline
+2345h:1234h & 23450h & 1234h & \textbf{24684h} \\ \hline
+FF00h:0100h & FF000h & 0100h & \textbf{FF100h} \\ \hline
+0000h:0084h & 00000h & 0084h & \textbf{00084h} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2.} الإزاحة: \textenglish{offset $=$ 3A2C5h $-$ 3A000h $=$ \textbf{02C5h}}.
+
+المقطع: \textenglish{segment $\times$ 16 $=$ 3A2C5h $-$ 0005h $=$ 3A2C0h}، إذن \textenglish{segment $=$ \textbf{3A2Ch}} (نحذف الصفر الأخير).
+
+\textbf{3.} \textenglish{12340h $+$ 0056h $=$ 12396h}؛ \textenglish{12390h $+$ 0006h $=$ 12396h}؛ \textenglish{10000h $+$ 2396h $=$ 12396h}: الخانة نفسها.
+
+يجب أن يكون: \textenglish{$0 \leq$ 12396h $-$ segment $\times$ 16 $\leq$ FFFFh}.
+
+إذن \textenglish{segment $\leq$ 1239h} و\textenglish{segment $\times$ 16 $\geq$ 02397h}، أي \textenglish{segment $\geq$ 023Ah}.
+
+عدد الأزواج: \textenglish{1239h $-$ 023Ah $+$ 1 $=$ 1000h $=$ \textbf{4096}}.
+
+\textbf{4.} \textenglish{DS $=$ 4000h}: من \textenglish{40000h} إلى \textenglish{40000h $+$ FFFFh $=$ \textbf{4FFFFh}} (\textenglish{64 KiB}).
+
+\textenglish{ES $=$ 4800h}: من \textenglish{48000h} إلى \textenglish{57FFFh}. الجزء المشترك: من \textenglish{48000h} إلى \textenglish{4FFFFh}، أي \textenglish{8000h $=$ \textbf{32768}} \textbf{بايت} (\textenglish{32 KiB}).
+\end{corrige}
+
+\begin{corrige}{2}
+\textbf{1.} النصف المذكور وحده يتغير:
+\begin{center}
+\begin{tabular}{|l|c|c|l|}
+\hline
+\ras{التعليمة} & \ras{\textenglish{AX}} & \ras{\textenglish{BX}} & \ras{الشرح} \\ \hline
+البداية & ABCDh & 0000h & \\ \hline
+\cc{mov ah, 12h} & 12CDh & 0000h & \textenglish{AH $\leftarrow$ 12h}، ويبقى \textenglish{AL $=$ CDh} \\ \hline
+\cc{mov bl, al} & 12CDh & 00CDh & \textenglish{BL $\leftarrow$ CDh} \\ \hline
+\cc{mov bh, ah} & 12CDh & 12CDh & \textenglish{BH $\leftarrow$ 12h} \\ \hline
+\cc{xchg al, ah} & \textbf{CD12h} & 12CDh & تبادل \textenglish{AH} و\textenglish{AL} \\ \hline
+\cc{inc bh} & CD12h & \textbf{13CDh} & \textenglish{BH $\leftarrow$ 12h $+$ 1} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2.}
+\begin{center}
+\begin{tabular}{|l|c|m{5.6cm}|m{4.3cm}|}
+\hline
+\ras{التعليمة} & \ras{صحيحة؟} & \ras{السبب} & \ras{التصحيح} \\ \hline
+\cc{mov ax, bl} & لا & حجمان مختلفان (\textenglish{16} و\textenglish{8} بت) & \cc{mov al, bl} ثم \cc{mov ah, 0} \\ \hline
+\cc{mov ds, 2000h} & لا & لا قيمة فورية نحو سجل مقطع & \cc{mov ax, 2000h} ثم \cc{mov ds, ax} \\ \hline
+\cc{mov cs, ax} & لا & لا يتغير \textenglish{CS} إلا بقفزة بعيدة أو \cc{CALL} أو \cc{RET} أو \cc{INT} & \cc{jmp} بعيدة \\ \hline
+\cc{mov al, 300} & لا & \textenglish{300 $>$ 255}: لا تتسع في \textenglish{8} بت & \cc{mov ax, 300} \\ \hline
+\cc{mov es, ax} & نعم & من سجل عام نحو سجل مقطع & \\ \hline
+\cc{mov ds, es} & لا & لا نقل من مقطع إلى مقطع & \cc{mov ax, es} ثم \cc{mov ds, ax} \\ \hline
+\cc{mov ah, [bx+si+2]} & نعم & نمط قاعدي مفهرس، قراءة بايت واحد & \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{3}
+\begin{center}
+\begin{tabular}{|c|m{9cm}|m{5.2cm}|}
+\hline
+\ras{} & \ras{التعليل} & \ras{الجواب} \\ \hline
+1 & \textenglish{FFh $+$ 1 $=$ 100h}: يخرج الواحد من البتات الثمانية & \textbf{\textenglish{AL $=$ 00h, ZF $=$ 1, CF $=$ 1}} \\ \hline
+2 & \textenglish{5 $-$ 7 $=$ $-$2 $=$ FFFEh}؛ استلاف لأن \textenglish{5 $<$ 7} & \textbf{\textenglish{AX $=$ FFFEh, ZF $=$ 0, CF $=$ 1}} \\ \hline
+3 & \textenglish{AX $\leftarrow$ AL $\times$ BL $=$ 12 $\times$ 10 $=$ 120 $=$ 78h}؛ \textenglish{AH $=$ 0} إذن \textenglish{CF $=$ 0} & \textbf{\textenglish{AX $=$ 0078h, CF $=$ 0}} \\ \hline
+4 & \textenglish{100 $=$ 7 $\times$ 14 $+$ 2}؛ حاصل القسمة في \textenglish{AL} والباقي في \textenglish{AH} & \textbf{\textenglish{AL $=$ 0Eh (14), AH $=$ 02h}} \\ \hline
+5 & \textenglish{B5h AND F0h $=$ B0h}؛ \textenglish{B0h OR 0Ch $=$ BCh}؛ \textenglish{BCh XOR FFh $=$ 43h}؛ العمليات المنطقية تضع \textenglish{CF} على \textenglish{0} & \textbf{\textenglish{AL $=$ 43h, ZF $=$ 0, CF $=$ 0}} \\ \hline
+6 & \textenglish{81h $=$ \texttt{1000~0001}}؛ \cc{shl}: \textenglish{AL $=$ \texttt{0000~0010} $=$ 02h} والبت الخارج يذهب إلى \textenglish{CF}؛ \cc{inc} تعطي \textenglish{03h} و\textbf{لا تمس} \textenglish{CF} & \textbf{\textenglish{AL $=$ 03h, CF $=$ 1}} \\ \hline
+\end{tabular}
+\end{center}
+النتائج مؤكدة بتنفيذ حقيقي (الملف \cc{asm\_examples\_en/serie3/check\_registers.c}).
+\end{corrige}
+
+\begin{corrige}{4}
+مع \textenglish{BP} يكون المقطع الافتراضي \textenglish{SS}؛ وإلا فهو \textenglish{DS}.
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\ras{التعليمة} & \ras{النمط} & \ras{المقطع} & \ras{الإزاحة الفعلية} & \ras{العنوان الفيزيائي} \\ \hline
+\cc{mov ax, [0050h]} & مباشر & DS & 0050h & \textbf{10050h} \\ \hline
+\cc{mov ax, [bx]} & غير مباشر & DS & 0100h & \textbf{10100h} \\ \hline
+\cc{mov ax, [bp+6]} & قاعدي & SS & \textenglish{0200h $+$ 6 $=$ 0206h} & \textbf{20206h} \\ \hline
+\cc{mov al, [si+5]} & مفهرس & DS & \textenglish{0010h $+$ 5 $=$ 0015h} & \textbf{10015h} \\ \hline
+\cc{mov ax, [bx+di+3]} & قاعدي مفهرس & DS & \textenglish{0100h $+$ 0020h $+$ 3 $=$ 0123h} & \textbf{10123h} \\ \hline
+\cc{mov ax, [bp+si]} & قاعدي مفهرس & SS & \textenglish{0200h $+$ 0010h $=$ 0210h} & \textbf{20210h} \\ \hline
+\cc{mov ax, 0050h} & فوري & -- & -- & لا يوجد \\ \hline
+\end{tabular}
+\end{center}
+
+التعليمات المرفوضة:
+\begin{itemize}
+  \item \cc{[cx]}: وحدها السجلات \textenglish{BX, BP, SI, DI} تصلح للعنونة؛
+  \item \cc{[bx+bp]}: قاعدتان؛ \cc{[si+di]}: فهرسان (قاعدة واحدة $+$ فهرس واحد على الأكثر)؛
+  \item \cc{mov [bx], [si]}: معاملان في الذاكرة. نمر عبر سجل: \cc{mov al, [si]} ثم \cc{mov [bx], al}.
+\end{itemize}
+\end{corrige}
+
+\begin{corrige}{5}
+\textbf{1.} تحسب \cc{CMP} الفرق \textenglish{AX $-$ BX} دون الاحتفاظ به.
+
+القواعد: \cc{JA} إذا \textenglish{CF $=$ 0} و\textenglish{ZF $=$ 0}؛ \cc{JB} إذا \textenglish{CF $=$ 1}؛ \cc{JG} إذا \textenglish{ZF $=$ 0} و\textenglish{SF $=$ OF}؛ \cc{JL} إذا \textenglish{SF $\neq$ OF}.
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{الحالة} & \ras{\textenglish{AX $-$ BX}} & \ras{\textenglish{ZF}} & \ras{\textenglish{CF}} & \ras{\textenglish{SF}} & \ras{\textenglish{OF}} & \ras{\texttt{JE}} & \ras{\texttt{JA}} & \ras{\texttt{JB}} & \ras{\texttt{JG}} & \ras{\texttt{JL}} \\ \hline
+أ & 0000h & 1 & 0 & 0 & 0 & \textbf{نعم} & لا & لا & لا & لا \\ \hline
+ب & FFFEh & 0 & 0 & 1 & 0 & لا & \textbf{نعم} & لا & لا & \textbf{نعم} \\ \hline
+ج & 0001h & 0 & 0 & 0 & 1 & لا & \textbf{نعم} & لا & لا & \textbf{نعم} \\ \hline
+د & FFFAh & 0 & 1 & 1 & 0 & لا & لا & \textbf{نعم} & لا & \textbf{نعم} \\ \hline
+\end{tabular}
+\end{center}
+
+الحالة ب: بدون إشارة \textenglish{FFFFh $=$ 65535 $>$ 1}، لكن بإشارة \textenglish{FFFFh $=$ $-$1 $<$ 1}.
+
+الحالة ج: \textenglish{8000h $=$ $-$32768} (بإشارة). النتيجة \textenglish{$+$1} خاطئة كعدد بإشارة: فيضان، \textenglish{OF $=$ 1}.
+
+\textbf{2.} مع \textenglish{AX $=$ 3} و\textenglish{BX $=$ 10} نذهب إلى \cc{else\_part}: \textenglish{CX $=$ 10 $-$ 3 $=$ \textbf{7}}.
+\begin{asm}
+; CX <- |AX - BX|
+    cmp ax, bx
+    jle else_part       ; AX <= BX (signed): else part
+    mov cx, ax
+    sub cx, bx          ; CX <- AX - BX
+    jmp done
+else_part:
+    mov cx, bx
+    sub cx, ax          ; CX <- BX - AX
+done:
+\end{asm}
+\end{corrige}
+
+\begin{corrige}{6}
+\textbf{1. المجموع} (الكلمة تشغل بايتين: يتقدم \textenglish{SI} بـ\textenglish{2}) و\textbf{2. العدّ}:
+\begin{grille}[2]
+\begin{asm}
+; sum of the array
+    lea si, array    ; SI -> 1st word
+    mov cx, 5        ; 5 elements
+    xor ax, ax       ; sum <- 0
+loop_start:
+    add ax, [si]     ; sum + element
+    add si, 2        ; next word
+    loop loop_start  ; AX = 01F4h
+\end{asm}
+\begin{asm}
+; grades >= 10
+    lea si, grades
+    mov cx, 6
+    xor dl, dl       ; counter <- 0
+loop_start:
+    cmp byte ptr [si], 10
+    jb  next_item    ; grade < 10
+    inc dl
+next_item:
+    inc si
+    loop loop_start  ; DL = 4
+\end{asm}
+\end{grille}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{الدورة} & 1 & 2 & 3 & 4 & 5 \\ \hline
+\cc{[si]} & 120 & 45 & 300 & 7 & 28 \\ \hline
+\textenglish{AX} بعد \cc{ADD} & \textenglish{120 (0078h)} & \textenglish{165 (00A5h)} & \textenglish{465 (01D1h)} & \textenglish{472 (01D8h)} & \textbf{\textenglish{500 (01F4h)}} \\ \hline
+\textenglish{CX} بعد \cc{LOOP} & 4 & 3 & 2 & 1 & 0 \\ \hline
+\end{tabular}
+\end{center}
+العدّ: تُحسب \textenglish{12} و\textenglish{15} و\textenglish{10} و\textenglish{18} (القيمتان \textenglish{7} و\textenglish{9} تقفزان فوق \cc{inc dl})، إذن \textbf{\textenglish{DL $=$ 4}}.
+
+\textbf{3. القيمة العظمى} (نبدأ من العنصر الأول ثم نقارن العناصر الخمسة الأخرى) و\textbf{4. النسخ} (\cc{mov [di], [si]} ممنوعة: نمر عبر \textenglish{AL}):
+\begin{grille}[2]
+\begin{asm}
+; maximum
+    lea si, values
+    mov al, [si]     ; max <- 23
+    mov cx, 5        ; 5 left
+loop_start:
+    inc si
+    cmp [si], al
+    jbe next_item    ; element <= max
+    mov al, [si]     ; new max
+next_item:
+    loop loop_start  ; AL = 59h
+\end{asm}
+\begin{asm}
+; string copy
+    lea si, source
+    lea di, destination
+copy_char:
+    mov al, [si]     ; read
+    mov [di], al     ; write
+    inc si
+    inc di
+    cmp al, '$'      ; end copied?
+    jne copy_char
+\end{asm}
+\end{grille}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{العنصر المقروء} & \textenglish{23} (البداية) & 67 & 12 & 89 & 45 & 3 \\ \hline
+\textenglish{AL} & 23 & 67 & 67 & 89 & 89 & \textbf{\textenglish{89 (59h)}} \\ \hline
+\end{tabular}
+\end{center}
+تدور حلقة النسخ \textbf{\textenglish{6} مرات} (\textenglish{5} حروف $+$ \cc{'\$'}).
+
+مع \cc{REP MOVSB} تكون الوجهة \textenglish{ES:DI}، لذا يجب أن يكون \textenglish{ES $=$ DS}:
+
+\cc{mov ax, ds}؛ \cc{mov es, ax}؛ \cc{cld}؛ \cc{lea si, source}؛ \cc{lea di, destination}؛ \cc{mov cx, 6}؛ \cc{rep movsb}.
+
+المنطق متحقَّق منه بالتنفيذ (\cc{asm\_examples\_en/serie3/check\_loops.c}).
+\end{corrige}
+
+\begin{corrige}{7}
+\textbf{1. الترميز} (متحقَّق منه بـ\cc{as} و\cc{objdump}):
+\begin{center}
+\begin{tabular}{|l|m{8.6cm}|l|}
+\hline
+\ras{التعليمة} & \ras{التعليل} & \ras{الرمز} \\ \hline
+\cc{mov cx, 1234h} & \textenglish{\hexa{B8} $+$ 1} (\textenglish{CX})، ثم \textenglish{1234h} بترتيب الأصغر أولًا & \textbf{\textenglish{\hexa{B9 34 12}}} \\ \hline
+\cc{mov dl, 41h} & \textenglish{\hexa{B0} $+$ 2} (\textenglish{DL})، ثم \textenglish{41h} & \textbf{\textenglish{\hexa{B2 41}}} \\ \hline
+\cc{add cx, dx} & \textenglish{\hexa{01}}؛ \textenglish{mod $=$ 11}، \textenglish{reg $=$ DX (010)}، \textenglish{r/m $=$ CX (001)}: \textenglish{\texttt{11~010~001}} & \textbf{\textenglish{\hexa{01 D1}}} \\ \hline
+\cc{mov dx, [bx+si]} & \textenglish{\hexa{8B}}؛ \textenglish{mod $=$ 00}، \textenglish{reg $=$ DX (010)}، \textenglish{r/m $=$ 000}: \textenglish{\texttt{00~010~000}} & \textbf{\textenglish{\hexa{8B 10}}} \\ \hline
+\cc{mov [bx+di+8], ax} & \textenglish{\hexa{89}}؛ \textenglish{mod $=$ 01} (إزاحة \textenglish{8} بت)، \textenglish{reg $=$ AX (000)}، \textenglish{r/m $=$ 001}: \textenglish{\texttt{01~000~001}}، ثم \textenglish{08} & \textbf{\textenglish{\hexa{89 41 08}}} \\ \hline
+\cc{push si} & \textenglish{\hexa{50} $+$ 6} & \textbf{\textenglish{\hexa{56}}} \\ \hline
+\cc{pop di} & \textenglish{\hexa{58} $+$ 7} & \textbf{\textenglish{\hexa{5F}}} \\ \hline
+\cc{inc dx} & \textenglish{\hexa{40} $+$ 2} & \textbf{\textenglish{\hexa{42}}} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2. فك الترميز:}
+\begin{center}
+\begin{tabular}{|l|m{9.2cm}|l|}
+\hline
+\ras{البايتات} & \ras{التعليل} & \ras{التعليمة} \\ \hline
+\textenglish{\hexa{89 D8}} & \textenglish{D8h $=$ \texttt{11~011~000}}: \textenglish{reg $=$ BX} (المصدر)، \textenglish{r/m $=$ AX} (الوجهة) & \textbf{\cc{mov ax, bx}} \\ \hline
+\textenglish{\hexa{8B 4F 02}} & \textenglish{4Fh $=$ \texttt{01~001~111}}: \textenglish{reg $=$ CX}، \textenglish{r/m $=$} \cc{[BX]} $+$ إزاحة \textenglish{8} بت (\textenglish{02}) & \textbf{\cc{mov cx, [bx+2]}} \\ \hline
+\textenglish{\hexa{01 C3}} & \textenglish{C3h $=$ \texttt{11~000~011}}: \textenglish{reg $=$ AX} (المصدر)، \textenglish{r/m $=$ BX} & \textbf{\cc{add bx, ax}} \\ \hline
+\textenglish{\hexa{B8 00 10}} & \textenglish{\hexa{B8} $+$ 0}: \textenglish{AX}؛ القيمة \textenglish{\hexa{00 10}} تُقرأ بالمقلوب & \textbf{\cc{mov ax, 1000h}} \\ \hline
+\textenglish{\hexa{4B}} & \textenglish{\hexa{48} $+$ 3}: \textenglish{BX} & \textbf{\cc{dec bx}} \\ \hline
+\textenglish{\hexa{53}} & \textenglish{\hexa{50} $+$ 3}: \textenglish{BX} & \textbf{\cc{push bx}} \\ \hline
+\textenglish{\hexa{CD 10}} & \textenglish{\hexa{CD}} متبوع برقم المقاطعة & \textbf{\cc{int 10h}} \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{8}
+\textbf{1.} عناوين المكدس في المقطع \textenglish{SS}؛ الرمز «\textenglish{[x]}» يعني الكلمة المخزنة في \textenglish{SS:x}.
+\begin{center}
+\begin{tabular}{|l|c|c|m{6.4cm}|}
+\hline
+\ras{التعليمة المنفذة} & \ras{\textenglish{SP} بعدها} & \ras{\textenglish{IP} بعدها} & \ras{الأثر} \\ \hline
+\cc{push ax} & 01FEh & 0101h & \textenglish{[01FEh] $\leftarrow$ 1111h} \\ \hline
+\cc{push bx} & 01FCh & 0102h & \textenglish{[01FCh] $\leftarrow$ 2222h} \\ \hline
+\cc{call proc1} & 01FAh & 0110h & \textenglish{[01FAh] $\leftarrow$ 0105h} (عنوان الرجوع) \\ \hline
+\cc{push cx} & 01F8h & 0111h & \textenglish{[01F8h] $\leftarrow$ 3333h} \\ \hline
+\cc{mov cx, 0} & 01F8h & 0114h & \textenglish{CX $=$ 0000h} \\ \hline
+\cc{pop cx} & 01FAh & 0115h & \textenglish{CX $\leftarrow$ 3333h} \\ \hline
+\cc{ret} & 01FCh & 0105h & \textenglish{IP $\leftarrow$ 0105h} \\ \hline
+\cc{pop cx} & 01FEh & 0106h & \textenglish{CX $\leftarrow$ 2222h} (آخر كلمة متبقية) \\ \hline
+\cc{pop bx} & 0200h & 0107h & \textenglish{BX $\leftarrow$ 1111h} \\ \hline
+\end{tabular}
+\end{center}
+القيم النهائية: \textbf{\textenglish{AX $=$ 1111h, BX $=$ 1111h, CX $=$ 2222h}}، و\textenglish{SP $=$ 0200h} (المكدس متوازن).
+
+تعليمات \cc{POP} ليست بالترتيب العكسي لتعليمات \cc{PUSH}: القيم «مُزاحة».
+
+\textbf{2.} بعد \cc{push bx}: \textenglish{3000h $\times$ 16 $+$ 01FCh $=$ \textbf{301FCh}}.
+
+\textenglish{\hexa{0B 00} $=$ 000Bh}: مسافة القفز، محسوبة من التعليمة التالية: \textenglish{0110h $-$ 0105h $=$ 000Bh}.
+
+\textbf{3.} دفعتان، ثم \cc{CALL}، ثم \cc{push bp}: ينتقل \textenglish{SP} من \textenglish{0100h} إلى \textenglish{00F8h}، و\textenglish{BP $=$ 00F8h}.
+\begin{center}
+\begin{tabular}{|c|c|c|l|}
+\hline
+\ras{العنوان} & \ras{الوصول} & \ras{المحتوى} & \ras{الدور} \\ \hline
+00FEh & \cc{[bp+6]} & \textenglish{000Ch (12)} & الطول، دُفع أولًا \\ \hline
+00FCh & \cc{[bp+4]} & \textenglish{0005h (5)} & العرض \\ \hline
+00FAh & \cc{[bp+2]} & عنوان الرجوع & دفعته \cc{CALL} \\ \hline
+00F8h & \cc{[bp]} & \textenglish{BP} القديم & \textenglish{BP $=$ SP $=$ 00F8h} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{4.} \cc{mul word ptr [bp+4]}: \textenglish{DX:AX $=$ 12 $\times$ 5 $=$ 60}، إذن \textbf{\textenglish{AX $=$ 003Ch}} و\textbf{\textenglish{DX $=$ 0000h}}.
+
+\cc{pop bp}: \textenglish{SP $=$ 00FAh}. ثم \cc{ret 4} تسحب \textenglish{IP} (\textenglish{SP $=$ 00FCh})، ثم \textenglish{SP $=$ 00FCh $+$ 4 $=$ \textbf{0100h}}.
+
+مع \cc{ret} وحدها يبقى \textenglish{SP $=$ 00FCh}: يبقى الوسيطان في المكدس. وبعد عدة استدعاءات يمتلئ المكدس ببايتات عديمة الفائدة.
+
+ملاحظة: \cc{MUL} تغيّر \textenglish{DX}. يجب أن يعرف المستدعي ذلك، أو أن يحفظه الإجراء.
+\end{corrige}
+
+\begin{corrige}{9}
+\textbf{1.} الشعاع \textenglish{$n$} في العنوان \textenglish{$n \times 4$}:
+\textenglish{INT 10h $\rightarrow$ 10h $\times$ 4 $=$ \textbf{0040h}}؛ \textenglish{INT 09h $\rightarrow$ \textbf{0024h}}؛ \textenglish{INT 21h $\rightarrow$ \textbf{0084h}}.
+
+في العنوان \textenglish{0070h}: \textenglish{$n$ $=$ 70h $\div$ 4 $=$ \textbf{1Ch}} (\textenglish{$112 \div 4 = 28$}).
+
+\textbf{2.} البايتان الأولان يعطيان \textenglish{IP $=$ 123Ch}، والتاليان \textenglish{CS $=$ F000h} (الأصغر أولًا).
+
+برنامج الخدمة في \textenglish{F000h:123Ch}، عنوانه الفيزيائي \textenglish{F0000h $+$ 123Ch $=$ \textbf{F123Ch}}.
+
+\textbf{3.} طول \cc{INT 21h} بايتان: عنوان الرجوع هو \textenglish{1000h:0025h}.
+\begin{center}
+\begin{tabular}{|c|l|c|}
+\hline
+\ras{المرحلة} & \ras{العملية} & \ras{\textenglish{SP}} \\ \hline
+1 & دفع \textenglish{FLAGS}: \textenglish{[00FEh] $\leftarrow$ 0202h} & 00FEh \\ \hline
+2 & دفع \textenglish{CS}: \textenglish{[00FCh] $\leftarrow$ 1000h} & 00FCh \\ \hline
+3 & دفع \textenglish{IP}: \textenglish{[00FAh] $\leftarrow$ 0025h} & 00FAh \\ \hline
+4 & \textenglish{IF $\leftarrow$ 0, TF $\leftarrow$ 0}: \textenglish{FLAGS $=$ 0002h} (البت \textenglish{9}، أي \textenglish{IF}، يصبح \textenglish{0}) & 00FAh \\ \hline
+5 & \textenglish{IP $\leftarrow$ 123Ch, CS $\leftarrow$ F000h} (الشعاع في \textenglish{0084h}): بداية برنامج الخدمة & 00FAh \\ \hline
+6 & \cc{IRET}: \textenglish{IP $\leftarrow$ 0025h, CS $\leftarrow$ 1000h, FLAGS $\leftarrow$ 0202h} & \textbf{0100h} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{4.} الخدمة \textenglish{01h} تُظهر المفتاح المضغوط تلقائيًا (صدى).
+\begin{grille}[2]
+\begin{asm}
+.model small
+.stack 100h
+.data
+ message db 13,10,'Goodbye !$'
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ah, 01h
+    int 21h       ; AL = key
+    cmp al, 'a'
+    jb  show_char ; before 'a'
+    cmp al, 'z'
+    ja  show_char ; after 'z'
+    sub al, 20h   ; 'a' -> 'A'
+\end{asm}
+\begin{asm}
+show_char:
+    mov dl, al
+    mov ah, 02h
+    int 21h       ; displays DL
+    lea dx, message
+    mov ah, 09h
+    int 21h       ; displays message
+    mov ah, 4Ch
+    int 21h       ; back to DOS
+main endp
+end main
+\end{asm}
+\end{grille}
+البايتان \textenglish{13} و\textenglish{10} في \cc{message} ينقلان الكتابة إلى السطر التالي.
+
+التتبع: المفتاح \cc{g} $\leftarrow$ \textenglish{AL $=$ 67h}؛ \textenglish{67h $\geq$ 61h} و\textenglish{67h $\leq$ 7Ah}؛ \textenglish{AL $=$ 67h $-$ 20h $=$ 47h $=$} \cc{'G'}.
+
+تُظهر الشاشة \cc{gG}، ثم \cc{Goodbye !} في السطر التالي.
+
+المفتاح \cc{5} (\textenglish{35h}): \textenglish{35h $<$ 61h}، قفز مباشر إلى \cc{show\_char}. تُظهر الشاشة \cc{55}.
+\end{corrige}
+
+\begin{devoir}
+\begin{enumerate}
+  \item اكتب إجراءً يُظهر سلسلة منتهية بـ\cc{'\$'} بالمقلوب، باستعمال المكدس (\cc{PUSH}/\cc{POP}).
+  \item أعط رمز الآلة للتعليمة \cc{mov bx, [bp+si+4]} وعنوان شعاع \cc{INT 1Ch}. تحقّق بـ\cc{as}.
+\end{enumerate}
+\end{devoir}
+
+\end{document}

@@ -1,0 +1,158 @@
+%================================================
+% Architecture des ordinateurs — séries d'exercices corrigées (ar / fr / en)
+% Compiler depuis Series/<langue>/ avec : tectonic serieN.tex (ou ./build.sh à la racine)
+% Avant \input{../serie_style}, définir : \newcommand{\coursLang}{ar|fr|en}
+%================================================
+\input{../../Courses/style}
+\geometry{margin=1.8cm, top=2.1cm, bottom=2cm}
+% police arabe un peu plus petite que dans le cours (séries de 2 pages)
+\ifarabe
+  \setfontfamily\arabicfont[Script=Arabic, Scale=1.04, Path=../../fonts/,
+      Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+      ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]{Amiri}
+\fi
+% étiquette des codes « devinez la sortie » : A, B, C… (1, 2, 3… en arabe)
+\ifarabe\newcommand{\devlabel}{\arabic{devine}}\else\newcommand{\devlabel}{\Alph{devine}}\fi
+\setlength{\parskip}{3pt}
+
+%------------------------------------------------
+% Textes propres aux séries
+%------------------------------------------------
+\ifdefstring{\coursLang}{ar}{%
+  \def\Tserie{السلسلة}
+  \def\Trappel{تذكير بالدرس}
+  \def\Tdevine{ماذا تحتوي السجلات؟}
+  \def\TdevineConsigne{أعط محتوى السجلات المطلوبة بعد تنفيذ كل مقطع، دون استعمال الحاسوب.}
+  \def\Texos{تمارين}
+  \def\Tcorrige{الحل المفصّل}
+  \def\Tdevoir{واجب منزلي}
+  \def\TdevoirConsigne{يُنجَز في المنزل ويُسلَّم في الحصة القادمة.}
+}{}
+\ifdefstring{\coursLang}{fr}{%
+  \def\Tserie{Série}
+  \def\Trappel{Rappel de cours}
+  \def\Tdevine{Que contiennent les registres ?}
+  \def\TdevineConsigne{Donnez le contenu des registres demandés après chaque fragment, sans ordinateur.}
+  \def\Texos{Exercices}
+  \def\Tcorrige{Corrigé détaillé}
+  \def\Tdevoir{Devoir à la maison}
+  \def\TdevoirConsigne{À rendre à la prochaine séance.}
+}{}
+\ifdefstring{\coursLang}{en}{%
+  \def\Tserie{Worksheet}
+  \def\Trappel{Course reminder}
+  \def\Tdevine{What do the registers hold?}
+  \def\TdevineConsigne{Give the requested register values after each fragment, without a computer.}
+  \def\Texos{Exercises}
+  \def\Tcorrige{Detailed solutions}
+  \def\Tdevoir{Homework}
+  \def\TdevoirConsigne{Hand in at the next session.}
+}{}
+
+%------------------------------------------------
+% Bandeau de la série : \serie{numéro}{titre}
+%------------------------------------------------
+\newcommand{\serie}[2]{%
+  \thispagestyle{empty}%
+  \noindent
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[left color=prune, right color=rose]
+      (current page.north west) rectangle ([yshift=-3.3cm]current page.north east);
+    \fill[white, opacity=0.08] ([xshift=-2.5cm,yshift=0.8cm]current page.north east) circle (3cm);
+    \node[anchor=north, text=white, font=\khatt\bfseries\small,
+      fill=white, fill opacity=0.18, text opacity=1, rounded corners=2.5mm,
+      inner xsep=10pt, inner ysep=3pt]
+      at ([yshift=-1.15cm]current page.north) {\Tserie\ \ltr{#1}\Tsep\Tchapitre\ \ltr{#1}};
+    \node[anchor=north, text=white, font=\khatt\bfseries\LARGE, align=center,
+      text width=16cm]
+      at ([yshift=-1.75cm]current page.north) {#2};
+    \node[anchor=north, text=white, font=\khatt\footnotesize, opacity=0.85]
+      at ([yshift=-2.65cm]current page.north) {\Tmodule\Tsep\Tprof};
+  \end{tikzpicture}%
+  \par\vspace*{1.05cm}}
+
+%------------------------------------------------
+% Titre de partie compact : \partie{icône}{titre}
+%------------------------------------------------
+\newcommand{\partie}[2]{%
+  \par\Needspace*{8\baselineskip}\medskip\noindent
+  \numpuce{6.5mm}{\small}{#1}\ \ \ %
+  {\large\khatt\bfseries\color{encre}#2}\par
+  \vspace{1pt}{\color{rose!35}\rule{\linewidth}{0.8pt}}\par\nopagebreak[4]}
+
+% code dans le texte : surlignage plus fin (n'élargit pas l'interligne)
+\newcommand{\pyfin}[1]{{\setlength{\fboxsep}{1pt}%
+  \colorbox{lavande}{\ttfamily\color{prune}\vphantom{Ap}#1}}}
+\ifarabe
+  \renewcommand{\py}[1]{\textenglish{\pyfin{#1}}}
+\else
+  \renewcommand{\py}[1]{\pyfin{#1}}
+\fi
+
+% boîtes un peu plus serrées
+\tcbset{doux/.append style={before skip=5pt, after skip=5pt, top=4pt, bottom=4pt}}
+
+%------------------------------------------------
+% Code « devinez la sortie » (dans une grille tcbraster)
+%------------------------------------------------
+\newcounter{devine}
+\newtcblisting{devine}{enhanced, arc=2mm, boxrule=0pt, frame hidden,
+  colback=lavande, borderline \cote={2.5pt}{0pt}{rose!70},
+  listing only, before upper={\codeLTR},
+  listing options={style=asmstyle, basicstyle=\ttfamily\footnotesize\color{encre},
+    numbers=none},
+  code={\stepcounter{devine}},
+  left=8pt, right=6pt, top=3pt, bottom=3pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=rose, text=white, rounded corners=1.5mm, inner sep=2.5pt]
+      at ([xshift=-4pt,yshift=-4pt]frame.north east)
+      {\ltr{\devlabel}};}}
+
+\newenvironment{grille}[1][2]{\begin{tcbraster}[raster columns=#1,
+  raster equal height=rows, raster column skip=4mm, raster row skip=3mm,
+  raster before skip=4pt, raster after skip=6pt]}{\end{tcbraster}}
+
+%------------------------------------------------
+% Devoir à la maison
+%------------------------------------------------
+\newtcolorbox{devoir}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  interior style={left color=lavande, right color=blush},
+  left=12pt, right=12pt, top=6pt, bottom=6pt,
+  before upper={{\large\khatt\bfseries\color{prune}\ico{\faHome}\Tdevoir}\par
+    {\small\color{gris}\TdevoirConsigne}\par\smallskip},
+  before skip=8pt}
+
+%------------------------------------------------
+% Exercice : version plus compacte que dans le cours
+%------------------------------------------------
+\renewtcolorbox{tamrin}[1][]{enhanced, before={\par\Needspace*{4\baselineskip}\noindent},
+  arc=3mm, boxrule=0.8pt,
+  colframe=prune!35, colback=white, left=10pt, right=10pt, top=3pt, bottom=4pt,
+  before upper={\stepcounter{tamrin}%
+    {\khatt\bfseries\color{prune}\ico{\faPencil*}\Texercice\ \thetamrin}%
+    \ifstrempty{#1}{}{\ {\color{gris}— #1}}\par\smallskip},
+  before skip=6pt, after skip=4pt}
+
+\let\cc\py
+
+%------------------------------------------------
+% Corrigé d'un exercice : \begin{corrige}{numéro} ... \end{corrige}
+%------------------------------------------------
+\newtcolorbox{corrige}[1]{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, borderline \cote={3pt}{0pt}{menthe},
+  left=10pt, right=10pt, top=5pt, bottom=5pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution\Tsep\Texercice\ \ltr{#1}}\par\smallskip},
+  before skip=6pt, after skip=8pt}
+
+% Styles TikZ du cours (repris du fichier principal)
+\tikzset{
+  bloc/.style={draw=#1, fill=#1!10, thick, rounded corners=4pt, align=center,
+    font=\khatt\bfseries\small, minimum height=1cm},
+  bloc/.default=prune,
+  bus/.style={line width=5pt, draw=#1!45, -{Triangle[length=3.2mm,width=6.5mm]}},
+  bus/.default=prune,
+  busd/.style={line width=5pt, draw=#1!45, {Triangle[length=3.2mm,width=6.5mm]}-{Triangle[length=3.2mm,width=6.5mm]}},
+  busd/.default=prune,
+  case/.style={draw=prune, fill=white, minimum width=1.5cm, minimum height=6mm,
+    font=\small\ttfamily, inner sep=1pt},
+}

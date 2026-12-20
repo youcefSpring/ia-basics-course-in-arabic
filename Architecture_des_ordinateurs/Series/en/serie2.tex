@@ -1,0 +1,420 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../serie_style}
+\begin{document}
+\serie{2}{Internal architecture of processors}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+
+\begin{center}
+\begin{tabular}{|m{3.9cm}|m{12.3cm}|}
+\hline
+\ras{Notion} & \ras{Key points} \\ \hline
+Control registers & PC: address of the next instruction; IR: current instruction; MAR / MDR: address / data exchanged with memory \\ \hline
+Flags & Z (zero result), S (most significant bit is 1), C (unsigned overflow), O (signed overflow), P (even number of 1 bits) \\ \hline
+Full adder & $s = a \oplus b \oplus c_{in}$; $c_{out} = a\,b + c_{in}\,(a \oplus b)$ \\ \hline
+Subtraction & $A - B = A + (\overline{B} + 1)$ (two's complement) \\ \hline
+Sequencer & hardwired (fast, RISC) or microprogrammed (flexible, CISC, 8086) \\ \hline
+Addressing modes & immediate, register, direct \cc{[200h]}, indirect \cc{[BX]}, indexed \cc{[SI+4]}, based indexed \cc{[BX+SI+4]}, relative (PC $+$ displacement) \\ \hline
+Instruction cycle & fetch (MAR $\leftarrow$ PC, IR $\leftarrow$ instruction, PC $\leftarrow$ PC $+$ size), decode, execute, write back \\ \hline
+\end{tabular}
+\end{center}
+
+On 8 bits: unsigned from 0 to 255, signed from $-128$ to $+127$.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[Registers]
+1) For each register, give its family (data, address, control, interface) and its role:
+
+accumulator, stack pointer, index register, PC, IR, status register, MAR, MDR.
+
+2) Which register is modified at \textbf{every} instruction fetch?
+
+3) Why does a fast program keep its variables in registers?
+\end{tamrin}
+
+\begin{tamrin}[Flags on 8 bits]
+For each 8-bit operation, give the result (in hexadecimal) and the flags Z, S, C, O, P.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{Operation} & \ras{Result} & \ras{Z} & \ras{S} & \ras{C} & \ras{O} & \ras{P} \\ \hline
+a & 45h $+$ 3Ah & & & & & & \\ \hline
+b & 7Fh $+$ 01h & & & & & & \\ \hline
+c & FFh $+$ 01h & & & & & & \\ \hline
+d & 80h $+$ 80h & & & & & & \\ \hline
+e & C8h $+$ 64h & & & & & & \\ \hline
+f & 30h $-$ 50h & & & & & & \\ \hline
+g & 3Ah $-$ 3Ah & & & & & & \\ \hline
+\end{tabular}
+\end{center}
+\end{tamrin}
+
+\begin{tamrin}[The full adder]
+1) Build the truth table of the full adder (inputs $a$, $b$, $c_{in}$; outputs $s$, $c_{out}$).
+
+2) Using the formulas of the reminder, check the row $a = 1$, $b = 0$, $c_{in} = 1$.
+
+3) With 4 chained full adders, add $A = 1011$ and $B = 0110$.
+
+For each adder FA\textsubscript{0} to FA\textsubscript{3}, give the inputs, the sum and the carry out.
+
+4) Is the 4-bit result correct? What is C?
+\end{tamrin}
+
+\begin{tamrin}[Subtraction and comparison]
+1) Compute on 8 bits $A - B$ with the two's complement method, with $A = 0110\,1001$ and $B = 0010\,1100$.
+
+2) Same question with $A = 0001\,0100$ and $B = 0011\,0010$. Interpret the result as a signed number.
+
+3) The ALU compares 3Ah with 3Ah, then 14h with 32h. Give Z and C in each case.
+\end{tamrin}
+
+\begin{tamrin}[The control unit]
+1) Name the three elements of the control unit and the role of each one.
+
+2) Hardwired or microprogrammed sequencer?
+
+a) each instruction is a sequence of micro-instructions in ROM; b) fixed logic circuit, the fastest;
+
+c) easy to modify or fix; d) used by the 8086; e) preferred in RISC.
+
+3) The clock of a processor runs at 2 GHz. What is the duration of one cycle?
+
+How long does a 4-cycle instruction take?
+\end{tamrin}
+
+\begin{tamrin}[Instruction set, CISC and RISC]
+1) Put each instruction in its category (data transfer, arithmetic, logic, comparison, control flow, input/output, system):
+
+\cc{MOV}, \cc{ADD}, \cc{JE}, \cc{CMP}, \cc{IN}, \cc{AND}, \cc{CALL}, \cc{PUSH}, \cc{SHL}, \cc{HLT}, \cc{OUT}, \cc{INC}, \cc{TEST}, \cc{INT}, \cc{RET}, \cc{XOR}.
+
+2) Give the opcode and the operands of: \cc{ADD AX, BX}, \cc{MOV CX, 5}, \cc{INC SI}, \cc{RET}.
+
+3) True or false? Justify.
+\begin{enumerate}[label=\alph*)]
+  \item In RISC, the \cc{ADD} instruction can read an operand directly from memory.
+  \item All x86 instructions are 4 bytes long.
+  \item A program compiled for x86 runs unchanged on an ARM processor.
+  \item The 8086 is a CISC processor.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Addressing modes]
+We have BX $=$ 1000h, SI $=$ 0004h, DI $=$ 0002h and the memory content (16-bit words):
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{address} & \ras{1000h} & \ras{1002h} & \ras{1004h} & \ras{1006h} & \ras{1008h} & \ras{100Ah} \\ \hline
+content & 1111h & 2222h & 3333h & 4444h & 5555h & 6666h \\ \hline
+\end{tabular}
+\end{center}
+
+1) For each instruction, give the addressing mode, the effective address (EA) and the value received by AX:
+
+\cc{MOV AX, 1004h}; \cc{MOV AX, SI}; \cc{MOV AX, [1002h]}; \cc{MOV AX, [BX]};
+
+\cc{MOV AX, [BX+DI]}; \cc{MOV AX, [BX+SI+2]}; \cc{MOV AX, [SI+1004h]}; \cc{MOV AX, [BX+SI+6]}.
+
+2) To walk through the six words of the array, which mode should be used? By how much must the index register grow at each step?
+
+3) After fetching a \cc{JMP}, PC $=$ 0120h. Where does the jump go if the displacement is $+$10h? And if it is $-$20h?
+\end{tamrin}
+
+\begin{tamrin}[Instruction cycle step by step]
+The following program is stored from address 0100h. At the start: PC $=$ 0100h, AX $=$ 0000h.
+
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{Address} & \ras{Machine code} & \ras{Instruction} \\ \hline
+0100h & \hexa{A1 00 03} & \cc{MOV AX, [0300h]} \\ \hline
+0103h & \hexa{03 06 02 03} & \cc{ADD AX, [0302h]} \\ \hline
+0107h & \hexa{A3 04 03} & \cc{MOV [0304h], AX} \\ \hline
+\end{tabular}
+\end{center}
+
+Memory contains: [0300h] $=$ 0015h and [0302h] $=$ 0027h.
+
+1) For each instruction, detail the phases (fetch, decode, execute, write back) with the values of PC, MAR, MDR, IR and AX.
+
+2) Which flags does the \cc{ADD} instruction set? What does cell 0304h contain at the end?
+
+3) How many memory accesses in total (counting one read per fetched instruction)?
+
+4) Why is PC equal to 0107h, and not 0104h, after fetching \cc{ADD}?
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+1) Completed table:
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{2.4cm}|m{8.4cm}|}
+\hline
+\ras{Register} & \ras{Family} & \ras{Role} \\ \hline
+accumulator & data & receives the operands and results of computations \\ \hline
+stack pointer & address & address of the top of the stack \\ \hline
+index register & address & address (or rank) of an array element \\ \hline
+PC & control & address of the \textbf{next} instruction \\ \hline
+IR & control & instruction being decoded \\ \hline
+status register & control & flags Z, S, C, O, P set by the ALU \\ \hline
+MAR & interface & address sent on the address bus \\ \hline
+MDR & interface & data read or written on the data bus \\ \hline
+\end{tabular}
+\end{center}
+
+2) The \textbf{PC}: at every fetch, PC $\leftarrow$ PC $+$ instruction size.
+
+3) A register is read in less than one cycle; main memory needs tens of cycles.
+
+Keeping variables in registers therefore avoids slow memory accesses.
+\end{corrige}
+
+\begin{corrige}{2}
+Method: compute in decimal, keep the result modulo 256, then test each flag.
+
+C looks at the \textbf{unsigned} computation (0 to 255); O looks at the \textbf{signed} computation ($-128$ to $+127$).
+
+In a subtraction, C $=$ 1 means a borrow: $A < B$ as unsigned numbers.
+
+\begin{center}
+{\small\begin{tabular}{|c|m{2.1cm}|m{7.6cm}|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{Operation} & \ras{Computation (unsigned / signed)} & \ras{Res.} & \ras{Z} & \ras{S} & \ras{C} & \ras{O} & \ras{P} \\ \hline
+a & 45h $+$ 3Ah & $69 + 58 = 127$ / $69 + 58 = 127$ & \textbf{7Fh} & 0 & 0 & 0 & 0 & 0 \\ \hline
+b & 7Fh $+$ 01h & $127 + 1 = 128$ / $127 + 1 = 128 > 127$ & \textbf{80h} & 0 & 1 & 0 & 1 & 0 \\ \hline
+c & FFh $+$ 01h & $255 + 1 = 256 > 255$ / $-1 + 1 = 0$ & \textbf{00h} & 1 & 0 & 1 & 0 & 1 \\ \hline
+d & 80h $+$ 80h & $128 + 128 = 256$ / $-128 + (-128) = -256$ & \textbf{00h} & 1 & 0 & 1 & 1 & 1 \\ \hline
+e & C8h $+$ 64h & $200 + 100 = 300$ / $-56 + 100 = 44$ & \textbf{2Ch} & 0 & 0 & 1 & 0 & 0 \\ \hline
+f & 30h $-$ 50h & $48 - 80 < 0$ (borrow) / $48 - 80 = -32$ & \textbf{E0h} & 0 & 1 & 1 & 0 & 0 \\ \hline
+g & 3Ah $-$ 3Ah & $58 - 58 = 0$ / $0$ & \textbf{00h} & 1 & 0 & 0 & 0 & 1 \\ \hline
+\end{tabular}}
+\end{center}
+
+Detail of P: 7Fh $=$ 0111\,1111 (seven 1 bits, odd); 80h $=$ 1000\,0000 (one bit); 2Ch $=$ 0010\,1100 (3 bits); E0h $=$ 1110\,0000 (3 bits); 00h (0 bits, even).
+
+Case b: two positive numbers give a “negative” one (80h $=$ $-128$): signed overflow, O $=$ 1.
+
+Case d: two negative numbers give 0: O $=$ 1, and C $=$ 1 because $256 > 255$.
+
+Case e: this is the course example, the register keeps $300 - 256 = 44 =$ 2Ch.
+
+All these results were checked on a real processor (8-bit \cc{add} / \cc{sub} instructions).
+\end{corrige}
+
+\begin{corrige}{3}
+1) $s$ is 1 when the number of 1 inputs is odd; $c_{out}$ is 1 when there are at least two 1 inputs.
+
+\begin{center}
+\begin{minipage}[t]{0.46\linewidth}\centering
+{\small 1) truth table}\par\smallskip
+\begin{tabular}{|c|c|c||c|c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$c_{in}$} & \ras{$s$} & \ras{$c_{out}$} & \ras{$a+b+c_{in}$} \\ \hline
+0 & 0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 & 1 \\ \hline
+0 & 1 & 0 & 1 & 0 & 1 \\ \hline
+0 & 1 & 1 & 0 & 1 & 2 \\ \hline
+1 & 0 & 0 & 1 & 0 & 1 \\ \hline
+1 & 0 & 1 & 0 & 1 & 2 \\ \hline
+1 & 1 & 0 & 0 & 1 & 2 \\ \hline
+1 & 1 & 1 & 1 & 1 & 3 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\centering
+{\small 3) addition $1011 + 0110$}\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{Adder} & \ras{$a_i$} & \ras{$b_i$} & \ras{$c_{in}$} & \ras{$s_i$} & \ras{$c_{out}$} \\ \hline
+FA\textsubscript{0} & 1 & 0 & 0 & 1 & 0 \\ \hline
+FA\textsubscript{1} & 1 & 1 & 0 & 0 & 1 \\ \hline
+FA\textsubscript{2} & 0 & 1 & 1 & 0 & 1 \\ \hline
+FA\textsubscript{3} & 1 & 0 & 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+2) $s = 1 \oplus 0 \oplus 1 = 1 \oplus 1 = \mathbf{0}$.
+
+$c_{out} = 1 \cdot 0 + 1 \cdot (1 \oplus 0) = 0 + 1 = \mathbf{1}$. We indeed find the row “1 0 1 $\to$ 0 1” ($1 + 0 + 1 = 2 = 10_2$).
+
+3) We add $A = 1011$ and $B = 0110$ starting from the least significant bit (FA\textsubscript{0}), with an initial carry of 0 (right-hand table).
+
+4-bit result: $s_3 s_2 s_1 s_0 = \mathbf{0001}$, and the last carry gives $\mathbf{C = 1}$.
+
+4) $11 + 6 = 17$ does not fit in 4 bits (maximum 15). The register keeps $17 - 16 = 1$ and C $=$ 1 signals the overflow.
+\end{corrige}
+
+\begin{corrige}{4}
+1) $B = 0010\,1100$, so $\overline{B} = 1101\,0011$ and $\overline{B} + 1 = 1101\,0100$ (D4h).
+
+\begin{center}
+\begin{tabular}{|r|c|}
+\hline
+$A$ & 0110\,1001 \\ \hline
+$+\ (\overline{B} + 1)$ & 1101\,0100 \\ \hline
+9-bit sum & 1\,0011\,1101 \\ \hline
+\end{tabular}
+\end{center}
+
+We keep 8 bits: $\mathbf{0011\,1101 = 3Dh = 61}$. Check: $105 - 44 = 61$.
+
+The carry out of the adder is 1: in a subtraction, this means “no borrow”, so C $=$ 0.
+
+2) $B = 0011\,0010$, so $\overline{B} = 1100\,1101$ and $\overline{B} + 1 = 1100\,1110$ (CEh).
+
+$0001\,0100 + 1100\,1110 = \mathbf{1110\,0010}$ (E2h), with no carry out: there is a borrow, C $=$ 1.
+
+As a signed number, E2h has its most significant bit at 1 (S $=$ 1): it equals $226 - 256 = \mathbf{-30}$. Check: $20 - 50 = -30$.
+
+3) Comparing means subtracting without keeping the result:
+
+3Ah $-$ 3Ah $=$ 00h: \textbf{Z $=$ 1}, \textbf{C $=$ 0} (the two numbers are equal).
+
+14h $-$ 32h $=$ E2h: \textbf{Z $=$ 0}, \textbf{C $=$ 1} (14h $<$ 32h as unsigned numbers).
+\end{corrige}
+
+\begin{corrige}{5}
+1) The \textbf{decoder} recognises the opcode of the instruction.
+
+The \textbf{sequencer} produces, cycle after cycle, the sequence of control signals.
+
+The \textbf{clock} gives the rhythm of all operations.
+
+2) a) \textbf{microprogrammed}; b) \textbf{hardwired}; c) \textbf{microprogrammed} (we change the ROM, not the circuit);
+
+d) \textbf{microprogrammed} (8086, CISC); e) \textbf{hardwired} (simple instructions, fast execution).
+
+3) Duration of one cycle: $T = 1 / f = 1 / (2 \times 10^9) = 0.5 \times 10^{-9}$ s $= \mathbf{0.5}$ \textbf{ns}.
+
+4-cycle instruction: $4 \times 0.5 = \mathbf{2}$ \textbf{ns}.
+\end{corrige}
+
+\begin{corrige}{6}
+\begin{center}
+\begin{minipage}[t]{0.40\linewidth}\centering
+{\small 1) classification}\par\smallskip\small
+\begin{tabular}{|m{2.9cm}|m{2.8cm}|}
+\hline
+\ras{Category} & \ras{Instructions} \\ \hline
+data transfer & \cc{MOV}, \cc{PUSH} \\ \hline
+arithmetic & \cc{ADD}, \cc{INC} \\ \hline
+logic & \cc{AND}, \cc{SHL}, \cc{XOR} \\ \hline
+comparison & \cc{CMP}, \cc{TEST} \\ \hline
+control flow & \cc{JE}, \cc{CALL}, \cc{RET} \\ \hline
+input/output & \cc{IN}, \cc{OUT} \\ \hline
+system & \cc{HLT}, \cc{INT} \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.58\linewidth}\centering
+{\small 2) opcode and operands}\par\smallskip\small
+\begin{tabular}{|m{2.4cm}|m{1.5cm}|m{4.4cm}|}
+\hline
+\ras{Instruction} & \ras{Opcode} & \ras{Operands} \\ \hline
+\cc{ADD AX, BX} & \cc{ADD} & AX and BX \\ \hline
+\cc{MOV CX, 5} & \cc{MOV} & CX and 5 (immediate) \\ \hline
+\cc{INC SI} & \cc{INC} & SI (a single operand) \\ \hline
+\cc{RET} & \cc{RET} & no operand \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+The first operand is the destination (it receives the result), the second one is the source.
+
+3) a) \textbf{False}: in RISC, only \cc{LOAD} and \cc{STORE} access memory.
+
+b) \textbf{False}: in x86 (CISC), the size varies from 1 to 15 bytes. It is in RISC that it is fixed (4 bytes).
+
+c) \textbf{False}: x86 and ARM have different instruction sets.
+
+d) \textbf{True}: the 8086 has many complex instructions and a microprogrammed sequencer.
+\end{corrige}
+
+\begin{corrige}{7}
+1) We compute the EA, then read the word stored at that address:
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{3.8cm}|m{4.2cm}|m{2.2cm}|}
+\hline
+\ras{Instruction} & \ras{Mode} & \ras{Effective address} & \ras{AX receives} \\ \hline
+\cc{MOV AX, 1004h} & immediate & none & \textbf{1004h} \\ \hline
+\cc{MOV AX, SI} & register & none & \textbf{0004h} \\ \hline
+\cc{MOV AX, [1002h]} & direct & 1002h & \textbf{2222h} \\ \hline
+\cc{MOV AX, [BX]} & indirect & 1000h & \textbf{1111h} \\ \hline
+\cc{MOV AX, [BX+DI]} & based indexed & 1000h $+$ 0002h $=$ 1002h & \textbf{2222h} \\ \hline
+\cc{MOV AX, [BX+SI+2]} & based indexed $+$ disp. & 1000h $+$ 4 $+$ 2 $=$ 1006h & \textbf{4444h} \\ \hline
+\cc{MOV AX, [SI+1004h]} & indexed & 0004h $+$ 1004h $=$ 1008h & \textbf{5555h} \\ \hline
+\cc{MOV AX, [BX+SI+6]} & based indexed $+$ disp. & 1000h $+$ 4 $+$ 6 $=$ 100Ah & \textbf{6666h} \\ \hline
+\end{tabular}
+\end{center}
+
+Watch out: \cc{MOV AX, 1004h} loads the \textbf{value} 1004h, not the content of cell 1004h (that would be \cc{[1004h]}).
+
+2) \textbf{Indexed} (or based indexed) mode: BX $=$ 1000h stays fixed and SI takes 0, 2, 4, \ldots, 10.
+
+Each element takes 16 bits $=$ 2 bytes: SI is increased by \textbf{2} at each step.
+
+3) Relative addressing: new address $=$ PC $+$ displacement.
+
+0120h $+$ 10h $=$ \textbf{0130h}; 0120h $-$ 20h $=$ \textbf{0100h} (backward jump, as in a loop).
+\end{corrige}
+
+\begin{corrige}{8}
+1) Complete walk-through, one row per phase. During decoding, the CU computes the effective address and puts it in MAR:
+
+\begin{center}
+{\small\begin{tabular}{|m{3.3cm}|c|c|c|c|c|}
+\hline
+\ras{Phase} & \ras{PC} & \ras{MAR} & \ras{MDR} & \ras{IR} & \ras{AX} \\ \hline
+start & 0100h & -- & -- & -- & 0000h \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 1:} \cc{MOV AX, [0300h]}} \\ \hline
+fetch & 0103h & 0100h & \hexa{A1 00 03} & \cc{MOV AX, [0300h]} & 0000h \\ \hline
+decode & 0103h & 0300h & 0015h & same & 0000h \\ \hline
+execute, write back & 0103h & 0300h & 0015h & same & \textbf{0015h} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 2:} \cc{ADD AX, [0302h]}} \\ \hline
+fetch & 0107h & 0103h & \hexa{03 06 02 03} & \cc{ADD AX, [0302h]} & 0015h \\ \hline
+decode & 0107h & 0302h & 0027h & same & 0015h \\ \hline
+execute (ALU) & 0107h & 0302h & 0027h & same & 0015h $+$ 0027h \\ \hline
+write back & 0107h & 0302h & 0027h & same & \textbf{003Ch} \\ \hline
+\multicolumn{6}{|l|}{\textbf{Instruction 3:} \cc{MOV [0304h], AX}} \\ \hline
+fetch & 010Ah & 0107h & \hexa{A3 04 03} & \cc{MOV [0304h], AX} & 003Ch \\ \hline
+decode & 010Ah & 0304h & -- & same & 003Ch \\ \hline
+write to memory & 010Ah & 0304h & 003Ch & same & 003Ch \\ \hline
+\end{tabular}}
+\end{center}
+
+For a \cc{MOV}, the ALU computes nothing: the data is only copied.
+
+2) 15h $+$ 27h $= 21 + 39 = 60 =$ \textbf{3Ch} $=$ 0000\,0000\,0011\,1100.
+
+Z $=$ 0 (non-zero), S $=$ 0 (most significant bit is 0), C $=$ 0 (no overflow), O $=$ 0.
+
+P $=$ 1: the low byte 3Ch contains four 1 bits (even number).
+
+At the end, cell 0304h contains \textbf{003Ch}.
+
+3) Three instruction reads, two data reads (0300h, 0302h) and one write (0304h): \textbf{6 accesses}.
+
+4) \cc{ADD AX, [0302h]} takes \textbf{4 bytes} (03 06 02 03), stored from 0103h to 0106h.
+
+During the fetch, PC $\leftarrow$ 0103h $+$ 4 $=$ 0107h: this is the address of the next instruction.
+\end{corrige}
+
+\begin{devoir}
+1) Give the result and the flags Z, S, C, O, P of 9Ch $+$ 64h, then of 50h $-$ 70h (8 bits).
+
+2) Redo exercise 8 with [0302h] $=$ FFEBh: what are AX and the flags after \cc{ADD}?
+\end{devoir}
+
+\end{document}

@@ -1,0 +1,422 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../serie_style}
+\begin{document}
+\serie{2}{البنية الداخلية للمعالجات}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+
+\begin{center}
+\begin{tabular}{|m{3.9cm}|m{12.3cm}|}
+\hline
+\ras{المفهوم} & \ras{ما يجب تذكّره} \\ \hline
+سجلات التحكم & \LR{CO}: عنوان التعليمة التالية؛ \LR{RI}: التعليمة الجارية؛ \LR{RA} / \LR{RD}: العنوان / المعطى المتبادلان مع الذاكرة \\ \hline
+الأعلام & \LR{Z} (نتيجة معدومة)، \LR{S} (البت الأعلى وزنًا يساوي \LR{1})، \LR{C} (تجاوز غير مؤشَّر)، \LR{O} (تجاوز مؤشَّر)، \LR{P} (عدد زوجي من البتات المساوية لـ\LR{1}) \\ \hline
+الجامع الكامل & \LR{$s = a \oplus b \oplus r_e$}؛ \LR{$r_s = a\,b + r_e\,(a \oplus b)$} \\ \hline
+الطرح & \LR{$A - B = A + (\overline{B} + 1)$} (المتمم إلى اثنين) \\ \hline
+المتتالي & مُسلَّك (سريع، \LR{RISC}) أو مُبرمَج دقيقًا (مرن، \LR{CISC}، \LR{8086}) \\ \hline
+أنماط العنونة & فوري، سجل، مباشر \cc{[200h]}، غير مباشر \cc{[BX]}، مفهرس \cc{[SI+4]}، قاعدي مفهرس \cc{[BX+SI+4]}، نسبي (\LR{CO} + إزاحة) \\ \hline
+دورة التعليمة & الجلب (\LR{RA $\leftarrow$ CO}، \LR{RI $\leftarrow$} التعليمة، \LR{CO $\leftarrow$ CO $+$} الحجم)، فك الترميز، التنفيذ، الكتابة \\ \hline
+\end{tabular}
+\end{center}
+
+على \LR{8} بتات: الأعداد غير المؤشَّرة من \LR{0} إلى \LR{255}، والمؤشَّرة من $-128$ إلى $+127$.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[السجلات]
+\LR{1}) أعط لكل سجل عائلته (معطيات، عناوين، تحكم، واجهة) ودوره:
+
+المركم، مؤشر المكدس، سجل الفهرسة، \LR{CO}، \LR{RI}، سجل الحالة، \LR{RA}، \LR{RD}.
+
+\LR{2}) ما السجل الذي يتغير عند \textbf{كل} جلب لتعليمة؟
+
+\LR{3}) لماذا يحفظ البرنامج السريع متغيراته في السجلات؟
+\end{tamrin}
+
+\begin{tamrin}[الأعلام على \LR{8} بتات]
+لكل عملية على \LR{8} بتات، أعط النتيجة (بالنظام الست عشري) والأعلام \LR{Z, S, C, O, P}.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{العملية} & \ras{النتيجة} & \ras{\LR{Z}} & \ras{\LR{S}} & \ras{\LR{C}} & \ras{\LR{O}} & \ras{\LR{P}} \\ \hline
+أ & \LR{45h + 3Ah} & & & & & & \\ \hline
+ب & \LR{7Fh + 01h} & & & & & & \\ \hline
+ج & \LR{FFh + 01h} & & & & & & \\ \hline
+د & \LR{80h + 80h} & & & & & & \\ \hline
+هـ & \LR{C8h + 64h} & & & & & & \\ \hline
+و & \LR{30h - 50h} & & & & & & \\ \hline
+ز & \LR{3Ah - 3Ah} & & & & & & \\ \hline
+\end{tabular}
+\end{center}
+\end{tamrin}
+
+\begin{tamrin}[الجامع الكامل]
+\LR{1}) أنشئ جدول الحقيقة للجامع الكامل (المداخل $a$ و$b$ و$r_e$؛ المخارج $s$ و$r_s$).
+
+\LR{2}) تحقق بواسطة صيغ التذكير من السطر \LR{$a = 1$}، \LR{$b = 0$}، \LR{$r_e = 1$}.
+
+\LR{3}) باستعمال \LR{4} جوامع كاملة على التوالي، اجمع \LR{$A = 1011$} و\LR{$B = 0110$}.
+
+أعط، لكل جامع من \LR{FA\textsubscript{0}} إلى \LR{FA\textsubscript{3}}، المداخل والمجموع والحمل الخارج.
+
+\LR{4}) هل النتيجة على \LR{4} بتات صحيحة؟ ما قيمة \LR{C}؟
+\end{tamrin}
+
+\begin{tamrin}[الطرح والمقارنة]
+\LR{1}) احسب على \LR{8} بتات $A - B$ بطريقة المتمم إلى اثنين، مع \LR{$A = 0110\,1001$} و\LR{$B = 0010\,1100$}.
+
+\LR{2}) السؤال نفسه مع \LR{$A = 0001\,0100$} و\LR{$B = 0011\,0010$}. فسّر النتيجة كعدد مؤشَّر.
+
+\LR{3}) تقارن وحدة الحساب والمنطق \LR{3Ah} مع \LR{3Ah}، ثم \LR{14h} مع \LR{32h}. أعط \LR{Z} و\LR{C} في كل حالة.
+\end{tamrin}
+
+\begin{tamrin}[وحدة التحكم]
+\LR{1}) اذكر العناصر الثلاثة لوحدة التحكم ودور كل منها.
+
+\LR{2}) متتالٍ مُسلَّك أم مُبرمَج دقيقًا؟
+
+أ) كل تعليمة سلسلة من التعليمات الدقيقة في ذاكرة \LR{ROM}؛ ب) دارة منطقية ثابتة، الأسرع؛
+
+ج) سهل التعديل أو التصحيح؛ د) يستعمله \LR{8086}؛ هـ) مفضَّل في معالجات \LR{RISC}.
+
+\LR{3}) ساعة معالج تعمل بتردد \LR{2 GHz}. ما مدة الدورة الواحدة؟
+
+كم تدوم تعليمة تستغرق \LR{4} دورات؟
+\end{tamrin}
+
+\begin{tamrin}[مجموعة التعليمات، \LR{CISC} و\LR{RISC}]
+\LR{1}) صنّف كل تعليمة في صنفها (النقل، حسابية، منطقية، المقارنة، التحكم في التدفق، الإدخال/الإخراج، النظام):
+
+\cc{MOV}، \cc{ADD}، \cc{JE}، \cc{CMP}، \cc{IN}، \cc{AND}، \cc{CALL}، \cc{PUSH}، \cc{SHL}، \cc{HLT}، \cc{OUT}، \cc{INC}، \cc{TEST}، \cc{INT}، \cc{RET}، \cc{XOR}.
+
+\LR{2}) أعط رمز العملية والمعاملات لكل من: \cc{ADD AX, BX}، \cc{MOV CX, 5}، \cc{INC SI}، \cc{RET}.
+
+\LR{3}) صحيح أم خطأ؟ علّل.
+
+أ) في \LR{RISC}، يمكن للتعليمة \cc{ADD} أن تقرأ معاملًا مباشرة من الذاكرة.
+
+ب) كل تعليمات \LR{x86} طولها \LR{4} بايتات.
+
+ج) برنامج مترجَم لـ\LR{x86} يُنفَّذ كما هو على معالج \LR{ARM}.
+
+د) المعالج \LR{8086} معالج من نوع \LR{CISC}.
+\end{tamrin}
+
+\begin{tamrin}[أنماط العنونة]
+لدينا \textenglish{BX = 1000h}، \textenglish{SI = 0004h}، \textenglish{DI = 0002h} ومحتوى الذاكرة (كلمات من \LR{16} بت):
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{العنوان} & \ras{\LR{1000h}} & \ras{\LR{1002h}} & \ras{\LR{1004h}} & \ras{\LR{1006h}} & \ras{\LR{1008h}} & \ras{\LR{100Ah}} \\ \hline
+المحتوى & \LR{1111h} & \LR{2222h} & \LR{3333h} & \LR{4444h} & \LR{5555h} & \LR{6666h} \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{1}) لكل تعليمة، أعط نمط العنونة والعنوان الفعلي (\LR{AE}) والقيمة التي يستقبلها \LR{AX}:
+
+\cc{MOV AX, 1004h}؛ \cc{MOV AX, SI}؛ \cc{MOV AX, [1002h]}؛ \cc{MOV AX, [BX]}؛
+
+\cc{MOV AX, [BX+DI]}؛ \cc{MOV AX, [BX+SI+2]}؛ \cc{MOV AX, [SI+1004h]}؛ \cc{MOV AX, [BX+SI+6]}.
+
+\LR{2}) لتصفّح الكلمات الست للجدول، أي نمط نختار؟ وبكم نزيد سجل الفهرسة في كل خطوة؟
+
+\LR{3}) بعد جلب تعليمة \cc{JMP}، أصبح \textenglish{CO = 0120h}. إلى أين نقفز إذا كانت الإزاحة \LR{+10h}؟ وإذا كانت \LR{-20h}؟
+\end{tamrin}
+
+\begin{tamrin}[دورة التعليمة خطوة بخطوة]
+البرنامج التالي مخزَّن انطلاقًا من العنوان \LR{0100h}. في البداية: \textenglish{CO = 0100h}، \textenglish{AX = 0000h}.
+
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{العنوان} & \ras{شفرة الآلة} & \ras{التعليمة} \\ \hline
+\LR{0100h} & \LR{\hexa{A1 00 03}} & \cc{MOV AX, [0300h]} \\ \hline
+\LR{0103h} & \LR{\hexa{03 06 02 03}} & \cc{ADD AX, [0302h]} \\ \hline
+\LR{0107h} & \LR{\hexa{A3 04 03}} & \cc{MOV [0304h], AX} \\ \hline
+\end{tabular}
+\end{center}
+
+تحتوي الذاكرة على: \textenglish{[0300h] = 0015h} و\textenglish{[0302h] = 0027h}.
+
+\LR{1}) لكل تعليمة، فصّل المراحل (الجلب، فك الترميز، التنفيذ، الكتابة) مع قيم \LR{CO} و\LR{RA} و\LR{RD} و\LR{RI} و\LR{AX}.
+
+\LR{2}) ما الأعلام التي تضعها التعليمة \cc{ADD}؟ ماذا تحتوي الخانة \LR{0304h} في النهاية؟
+
+\LR{3}) كم عدد الوصولات إلى الذاكرة إجمالًا (مع احتساب قراءة واحدة لكل تعليمة يتم جلبها)؟
+
+\LR{4}) لماذا يساوي \LR{CO} القيمة \LR{0107h}، وليس \LR{0104h}، بعد جلب \cc{ADD}؟
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+\LR{1}) الجدول المكتمل:
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{2.4cm}|m{8.4cm}|}
+\hline
+\ras{السجل} & \ras{العائلة} & \ras{الدور} \\ \hline
+المركم & معطيات & يستقبل المعاملات ونتائج الحسابات \\ \hline
+مؤشر المكدس & عناوين & عنوان قمة المكدس \\ \hline
+سجل الفهرسة & عناوين & عنوان (أو رتبة) عنصر في جدول \\ \hline
+\LR{CO} & تحكم & عنوان التعليمة \textbf{التالية} \\ \hline
+\LR{RI} & تحكم & التعليمة الجاري فك ترميزها \\ \hline
+سجل الحالة & تحكم & الأعلام \LR{Z, S, C, O, P} التي تضعها وحدة الحساب والمنطق \\ \hline
+\LR{RA} & واجهة & العنوان المرسَل على ناقل العناوين \\ \hline
+\LR{RD} & واجهة & المعطى المقروء أو المكتوب على ناقل المعطيات \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{2}) السجل \LR{\textbf{CO}}: عند كل جلب، \LR{CO $\leftarrow$ CO $+$} حجم التعليمة.
+
+\LR{3}) يُقرأ السجل في أقل من دورة واحدة؛ أما الذاكرة المركزية فتحتاج إلى عشرات الدورات.
+
+حفظ المتغيرات في السجلات يجنّبنا إذن وصولات بطيئة إلى الذاكرة.
+\end{corrige}
+
+\begin{corrige}{2}
+الطريقة: نحسب بالنظام العشري، ونحتفظ بالنتيجة بترديد \LR{256}، ثم نختبر كل علم.
+
+\LR{C} يخص الحساب \textbf{غير المؤشَّر} (من \LR{0} إلى \LR{255})؛ و\LR{O} يخص الحساب \textbf{المؤشَّر} (من $-128$ إلى $+127$).
+
+في الطرح، \textenglish{C = 1} يعني وجود استلاف: \LR{$A < B$} في الأعداد غير المؤشَّرة.
+
+\begin{center}
+{\small\begin{tabular}{|c|m{2.1cm}|m{7.6cm}|c|c|c|c|c|c|}
+\hline
+\ras{} & \ras{العملية} & \ras{الحساب (غير مؤشَّر / مؤشَّر)} & \ras{النتيجة} & \ras{\LR{Z}} & \ras{\LR{S}} & \ras{\LR{C}} & \ras{\LR{O}} & \ras{\LR{P}} \\ \hline
+أ & \LR{45h + 3Ah} & \LR{$69 + 58 = 127$ / $69 + 58 = 127$} & \LR{\textbf{7Fh}} & 0 & 0 & 0 & 0 & 0 \\ \hline
+ب & \LR{7Fh + 01h} & \LR{$127 + 1 = 128$ / $127 + 1 = 128 > 127$} & \LR{\textbf{80h}} & 0 & 1 & 0 & 1 & 0 \\ \hline
+ج & \LR{FFh + 01h} & \LR{$255 + 1 = 256 > 255$ / $-1 + 1 = 0$} & \LR{\textbf{00h}} & 1 & 0 & 1 & 0 & 1 \\ \hline
+د & \LR{80h + 80h} & \LR{$128 + 128 = 256$ / $-128 + (-128) = -256$} & \LR{\textbf{00h}} & 1 & 0 & 1 & 1 & 1 \\ \hline
+هـ & \LR{C8h + 64h} & \LR{$200 + 100 = 300$ / $-56 + 100 = 44$} & \LR{\textbf{2Ch}} & 0 & 0 & 1 & 0 & 0 \\ \hline
+و & \LR{30h - 50h} & \LR{$48 - 80 < 0$} (استلاف) / \LR{$48 - 80 = -32$} & \LR{\textbf{E0h}} & 0 & 1 & 1 & 0 & 0 \\ \hline
+ز & \LR{3Ah - 3Ah} & \LR{$58 - 58 = 0$ / $0$} & \LR{\textbf{00h}} & 1 & 0 & 0 & 0 & 1 \\ \hline
+\end{tabular}}
+\end{center}
+
+تفصيل \LR{P}: \textenglish{7Fh = 0111\,1111} (\LR{7} بتات تساوي \LR{1}، عدد فردي)؛ \textenglish{80h = 1000\,0000} (بت واحد)؛ \textenglish{2Ch = 0010\,1100} (\LR{3} بتات)؛ \textenglish{E0h = 1110\,0000} (\LR{3} بتات)؛ \LR{00h} (\LR{0} بت، عدد زوجي).
+
+الحالة ب: عددان موجبان يعطيان عددًا «سالبًا» (\textenglish{80h = $-128$}): فيضان مؤشَّر، \textenglish{O = 1}.
+
+الحالة د: عددان سالبان يعطيان \LR{0}: \textenglish{O = 1}، و\textenglish{C = 1} لأن \LR{$256 > 255$}.
+
+الحالة هـ: إنه مثال الدرس، يحتفظ السجل بـ \LR{$300 - 256 = 44 =$ 2Ch}.
+
+تم التحقق من كل هذه النتائج على معالج حقيقي (التعليمتان \cc{add} و\cc{sub} على \LR{8} بتات).
+\end{corrige}
+
+\begin{corrige}{3}
+\LR{1}) يساوي $s$ القيمة \LR{1} عندما يكون عدد المداخل المساوية لـ\LR{1} فرديًا؛ ويساوي $r_s$ القيمة \LR{1} عندما يكون هناك مدخلان على الأقل يساويان \LR{1}.
+
+\begin{center}
+\begin{minipage}[t]{0.46\linewidth}\centering
+{\small \LR{1}) جدول الحقيقة}\par\smallskip
+\begin{tabular}{|c|c|c||c|c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$r_e$} & \ras{$s$} & \ras{$r_s$} & \ras{$a+b+r_e$} \\ \hline
+0 & 0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 & 1 \\ \hline
+0 & 1 & 0 & 1 & 0 & 1 \\ \hline
+0 & 1 & 1 & 0 & 1 & 2 \\ \hline
+1 & 0 & 0 & 1 & 0 & 1 \\ \hline
+1 & 0 & 1 & 0 & 1 & 2 \\ \hline
+1 & 1 & 0 & 0 & 1 & 2 \\ \hline
+1 & 1 & 1 & 1 & 1 & 3 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\centering
+{\small \LR{3}) الجمع \textenglish{1011 + 0110}}\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{الجامع} & \ras{$a_i$} & \ras{$b_i$} & \ras{$r_e$} & \ras{$s_i$} & \ras{$r_s$} \\ \hline
+\LR{FA\textsubscript{0}} & 1 & 0 & 0 & 1 & 0 \\ \hline
+\LR{FA\textsubscript{1}} & 1 & 1 & 0 & 0 & 1 \\ \hline
+\LR{FA\textsubscript{2}} & 0 & 1 & 1 & 0 & 1 \\ \hline
+\LR{FA\textsubscript{3}} & 1 & 0 & 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\LR{2}) \LR{$s = 1 \oplus 0 \oplus 1 = 1 \oplus 1 = \mathbf{0}$}.
+
+\LR{$r_s = 1 \cdot 0 + 1 \cdot (1 \oplus 0) = 0 + 1 = \mathbf{1}$}. نجد فعلًا السطر «\textenglish{1 0 1 $\to$ 0 1}» (\LR{$1 + 0 + 1 = 2 = 10_2$}).
+
+\LR{3}) نجمع \LR{$A = 1011$} و\LR{$B = 0110$} بدءًا من البت الأدنى وزنًا (\LR{FA\textsubscript{0}})، مع حمل ابتدائي يساوي \LR{0} (الجدول الأيسر).
+
+النتيجة على \LR{4} بتات: \LR{$s_3 s_2 s_1 s_0 = \mathbf{0001}$}، والحمل الأخير يعطي \LR{$\mathbf{C = 1}$}.
+
+\LR{4}) \LR{$11 + 6 = 17$} لا يتسع في \LR{4} بتات (الحد الأقصى \LR{15}). يحتفظ السجل بـ \LR{$17 - 16 = 1$} و\textenglish{C = 1} يشير إلى التجاوز.
+\end{corrige}
+
+\begin{corrige}{4}
+\LR{1}) \LR{$B = 0010\,1100$}، إذن \LR{$\overline{B} = 1101\,0011$} و\LR{$\overline{B} + 1 = 1101\,0100$} (\LR{D4h}).
+
+\begin{center}
+\begin{tabular}{|r|c|}
+\hline
+$A$ & \LR{0110\,1001} \\ \hline
+\LR{$+\ (\overline{B} + 1)$} & \LR{1101\,0100} \\ \hline
+المجموع على \LR{9} بتات & \LR{1\,0011\,1101} \\ \hline
+\end{tabular}
+\end{center}
+
+نحتفظ بـ\LR{8} بتات: \LR{$\mathbf{0011\,1101 = 3Dh = 61}$}. التحقق: \LR{$105 - 44 = 61$}.
+
+الحمل الخارج من الجامع يساوي \LR{1}: في الطرح، هذا يعني «لا يوجد استلاف»، إذن \textenglish{C = 0}.
+
+\LR{2}) \LR{$B = 0011\,0010$}، إذن \LR{$\overline{B} = 1100\,1101$} و\LR{$\overline{B} + 1 = 1100\,1110$} (\LR{CEh}).
+
+\LR{$0001\,0100 + 1100\,1110 = \mathbf{1110\,0010}$} (\LR{E2h})، دون حمل خارج: يوجد استلاف، \textenglish{C = 1}.
+
+كعدد مؤشَّر، البت الأعلى وزنًا في \LR{E2h} يساوي \LR{1} (\textenglish{S = 1}): قيمته \LR{$226 - 256 = \mathbf{-30}$}. التحقق: \LR{$20 - 50 = -30$}.
+
+\LR{3}) المقارنة هي طرح دون حفظ النتيجة:
+
+\textenglish{3Ah - 3Ah = 00h}: \LR{\textbf{Z = 1}}، \LR{\textbf{C = 0}} (العددان متساويان).
+
+\textenglish{14h - 32h = E2h}: \LR{\textbf{Z = 0}}، \LR{\textbf{C = 1}} (\textenglish{14h < 32h} في الأعداد غير المؤشَّرة).
+\end{corrige}
+
+\begin{corrige}{5}
+\LR{1}) \textbf{مفكك الترميز} يتعرف على رمز عملية التعليمة.
+
+\textbf{المتتالي} ينتج، دورة بعد دورة، سلسلة إشارات التحكم.
+
+\textbf{الساعة} تعطي إيقاع كل العمليات.
+
+\LR{2}) أ) \textbf{مُبرمَج دقيقًا}؛ ب) \textbf{مُسلَّك}؛ ج) \textbf{مُبرمَج دقيقًا} (نغيّر محتوى \LR{ROM} لا الدارة)؛
+
+د) \textbf{مُبرمَج دقيقًا} (\LR{8086}، \LR{CISC})؛ هـ) \textbf{مُسلَّك} (تعليمات بسيطة، تنفيذ سريع).
+
+\LR{3}) مدة الدورة: \LR{$T = 1 / f = 1 / (2 \times 10^9) = 0{,}5 \times 10^{-9}$ s $= \mathbf{0{,}5}$ \textbf{ns}}.
+
+تعليمة من \LR{4} دورات: \LR{$4 \times 0{,}5 = \mathbf{2}$ \textbf{ns}}.
+\end{corrige}
+
+\begin{corrige}{6}
+\begin{center}
+\begin{minipage}[t]{0.40\linewidth}\centering
+{\small \LR{1}) التصنيف}\par\smallskip\small
+\begin{tabular}{|m{2.9cm}|m{2.8cm}|}
+\hline
+\ras{الصنف} & \ras{التعليمات} \\ \hline
+النقل & \cc{MOV}، \cc{PUSH} \\ \hline
+حسابية & \cc{ADD}، \cc{INC} \\ \hline
+منطقية & \cc{AND}، \cc{SHL}، \cc{XOR} \\ \hline
+المقارنة & \cc{CMP}، \cc{TEST} \\ \hline
+التحكم في التدفق & \cc{JE}، \cc{CALL}، \cc{RET} \\ \hline
+الإدخال/الإخراج & \cc{IN}، \cc{OUT} \\ \hline
+النظام & \cc{HLT}، \cc{INT} \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.58\linewidth}\centering
+{\small \LR{2}) رمز العملية والمعاملات}\par\smallskip\small
+\begin{tabular}{|m{2.4cm}|m{1.5cm}|m{4.4cm}|}
+\hline
+\ras{التعليمة} & \ras{رمز العملية} & \ras{المعاملات} \\ \hline
+\cc{ADD AX, BX} & \cc{ADD} & \LR{AX} و\LR{BX} \\ \hline
+\cc{MOV CX, 5} & \cc{MOV} & \LR{CX} و\LR{5} (فوري) \\ \hline
+\cc{INC SI} & \cc{INC} & \LR{SI} (معامل واحد) \\ \hline
+\cc{RET} & \cc{RET} & لا يوجد معامل \\ \hline
+\end{tabular}
+\end{minipage}
+\end{center}
+
+المعامل الأول هو الوجهة (يستقبل النتيجة)، والثاني هو المصدر.
+
+\LR{3}) أ) \textbf{خطأ}: في \LR{RISC}، التعليمتان \cc{LOAD} و\cc{STORE} وحدهما تصلان إلى الذاكرة.
+
+ب) \textbf{خطأ}: في \LR{x86} (\LR{CISC})، يتغير الحجم من \LR{1} إلى \LR{15} بايتًا. الحجم ثابت (\LR{4} بايتات) في \LR{RISC}.
+
+ج) \textbf{خطأ}: لـ\LR{x86} و\LR{ARM} مجموعتا تعليمات مختلفتان.
+
+د) \textbf{صحيح}: للمعالج \LR{8086} تعليمات كثيرة معقدة ومتتالٍ مُبرمَج دقيقًا.
+\end{corrige}
+
+\begin{corrige}{7}
+\LR{1}) نحسب العنوان الفعلي، ثم نقرأ الكلمة المخزَّنة في هذا العنوان:
+
+\begin{center}
+\begin{tabular}{|m{4.2cm}|m{3.8cm}|m{4.2cm}|m{2.2cm}|}
+\hline
+\ras{التعليمة} & \ras{النمط} & \ras{العنوان الفعلي} & \ras{يستقبل \LR{AX}} \\ \hline
+\cc{MOV AX, 1004h} & فوري & لا يوجد & \LR{\textbf{1004h}} \\ \hline
+\cc{MOV AX, SI} & سجل & لا يوجد & \LR{\textbf{0004h}} \\ \hline
+\cc{MOV AX, [1002h]} & مباشر & \LR{1002h} & \LR{\textbf{2222h}} \\ \hline
+\cc{MOV AX, [BX]} & غير مباشر & \LR{1000h} & \LR{\textbf{1111h}} \\ \hline
+\cc{MOV AX, [BX+DI]} & قاعدي مفهرس & \LR{1000h + 0002h = 1002h} & \LR{\textbf{2222h}} \\ \hline
+\cc{MOV AX, [BX+SI+2]} & قاعدي مفهرس + إزاحة & \LR{1000h + 4 + 2 = 1006h} & \LR{\textbf{4444h}} \\ \hline
+\cc{MOV AX, [SI+1004h]} & مفهرس & \LR{0004h + 1004h = 1008h} & \LR{\textbf{5555h}} \\ \hline
+\cc{MOV AX, [BX+SI+6]} & قاعدي مفهرس + إزاحة & \LR{1000h + 4 + 6 = 100Ah} & \LR{\textbf{6666h}} \\ \hline
+\end{tabular}
+\end{center}
+
+انتبه: \cc{MOV AX, 1004h} تشحن \textbf{القيمة} \LR{1004h}، لا محتوى الخانة \LR{1004h} (وهذا ما تفعله \cc{[1004h]}).
+
+\LR{2}) النمط \textbf{المفهرس} (أو القاعدي المفهرس): يبقى \textenglish{BX = 1000h} ثابتًا ويأخذ \LR{SI} القيم \textenglish{0, 2, 4, \ldots, 10}.
+
+كل عنصر يشغل \LR{16} بت = \LR{2} بايت: نزيد \LR{SI} بـ\LR{\textbf{2}} في كل خطوة.
+
+\LR{3}) العنونة النسبية: العنوان الجديد = \LR{CO} + الإزاحة.
+
+\textenglish{0120h + 10h = \textbf{0130h}}؛ \textenglish{0120h - 20h = \textbf{0100h}} (قفزة إلى الوراء، كما في الحلقة).
+\end{corrige}
+
+\begin{corrige}{8}
+\LR{1}) التنفيذ الكامل، سطر لكل مرحلة. أثناء فك الترميز، تحسب وحدة التحكم العنوان الفعلي وتضعه في \LR{RA}:
+
+\begin{center}
+{\small\begin{tabular}{|m{3.3cm}|c|c|c|c|c|}
+\hline
+\ras{المرحلة} & \ras{\LR{CO}} & \ras{\LR{RA}} & \ras{\LR{RD}} & \ras{\LR{RI}} & \ras{\LR{AX}} \\ \hline
+البداية & \LR{0100h} & \LR{--} & \LR{--} & \LR{--} & \LR{0000h} \\ \hline
+\multicolumn{6}{|r|}{\textbf{التعليمة \LR{1}:} \cc{MOV AX, [0300h]}} \\ \hline
+الجلب & \LR{0103h} & \LR{0100h} & \LR{\hexa{A1 00 03}} & \cc{MOV AX, [0300h]} & \LR{0000h} \\ \hline
+فك الترميز & \LR{0103h} & \LR{0300h} & \LR{0015h} & نفسها & \LR{0000h} \\ \hline
+التنفيذ، الكتابة & \LR{0103h} & \LR{0300h} & \LR{0015h} & نفسها & \LR{\textbf{0015h}} \\ \hline
+\multicolumn{6}{|r|}{\textbf{التعليمة \LR{2}:} \cc{ADD AX, [0302h]}} \\ \hline
+الجلب & \LR{0107h} & \LR{0103h} & \LR{\hexa{03 06 02 03}} & \cc{ADD AX, [0302h]} & \LR{0015h} \\ \hline
+فك الترميز & \LR{0107h} & \LR{0302h} & \LR{0027h} & نفسها & \LR{0015h} \\ \hline
+التنفيذ (\LR{UAL}) & \LR{0107h} & \LR{0302h} & \LR{0027h} & نفسها & \LR{0015h + 0027h} \\ \hline
+الكتابة & \LR{0107h} & \LR{0302h} & \LR{0027h} & نفسها & \LR{\textbf{003Ch}} \\ \hline
+\multicolumn{6}{|r|}{\textbf{التعليمة \LR{3}:} \cc{MOV [0304h], AX}} \\ \hline
+الجلب & \LR{010Ah} & \LR{0107h} & \LR{\hexa{A3 04 03}} & \cc{MOV [0304h], AX} & \LR{003Ch} \\ \hline
+فك الترميز & \LR{010Ah} & \LR{0304h} & \LR{--} & نفسها & \LR{003Ch} \\ \hline
+الكتابة في الذاكرة & \LR{010Ah} & \LR{0304h} & \LR{003Ch} & نفسها & \LR{003Ch} \\ \hline
+\end{tabular}}
+\end{center}
+
+في تعليمة \cc{MOV}، لا تحسب وحدة الحساب والمنطق شيئًا: المعطى يُنسخ فقط.
+
+\LR{2}) \textenglish{15h + 27h = 21 + 39 = 60 = \textbf{3Ch} = 0000\,0000\,0011\,1100}.
+
+\textenglish{Z = 0} (غير معدومة)، \textenglish{S = 0} (البت الأعلى وزنًا يساوي \LR{0})، \textenglish{C = 0} (لا تجاوز)، \textenglish{O = 0}.
+
+\textenglish{P = 1}: البايت الأدنى \LR{3Ch} يحتوي على أربعة بتات تساوي \LR{1} (عدد زوجي).
+
+في النهاية، تحتوي الخانة \LR{0304h} على \LR{\textbf{003Ch}}.
+
+\LR{3}) ثلاث قراءات للتعليمات، وقراءتان للمعطيات (\LR{0300h}، \LR{0302h}) وكتابة واحدة (\LR{0304h}): \textbf{\LR{6} وصولات}.
+
+\LR{4}) تشغل \cc{ADD AX, [0302h]} \textbf{\LR{4} بايتات} (\textenglish{03 06 02 03})، مخزَّنة من \LR{0103h} إلى \LR{0106h}.
+
+أثناء الجلب، \textenglish{CO $\leftarrow$ 0103h + 4 = 0107h}: إنه عنوان التعليمة التالية.
+\end{corrige}
+
+\begin{devoir}
+\LR{1}) أعط النتيجة والأعلام \LR{Z, S, C, O, P} للعملية \LR{9Ch + 64h}، ثم للعملية \LR{50h - 70h} (\LR{8} بتات).
+
+\LR{2}) أعد التمرين \LR{8} مع \textenglish{[0302h] = FFEBh}: ما قيمة \LR{AX} والأعلام بعد \cc{ADD}؟
+\end{devoir}
+
+\end{document}

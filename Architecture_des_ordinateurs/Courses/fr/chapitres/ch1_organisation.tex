@@ -1,0 +1,319 @@
+%================================================
+% Chapitre 1 : Organisation générale de l'unité centrale
+%================================================
+\unwan{1}{Organisation de l'unité centrale}{Ordinateur, modèles de Von Neumann et de Harvard, processeur, mémoire et bus}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item situer les grandes étapes de l'histoire des ordinateurs ;
+  \item nommer les composants essentiels : processeur, mémoire, entrées/sorties ;
+  \item comparer les modèles de \textbf{Von Neumann} et de \textbf{Harvard} ;
+  \item expliquer le rôle des trois bus : \textbf{données}, \textbf{adresses}, \textbf{contrôle}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Généralités sur l'ordinateur}
+%================================================
+
+\begin{taarif}
+Un \kalima{ordinateur} est une machine électronique qui traite des \textbf{informations}.
+
+Il exécute une suite d'\textbf{instructions} (un \kalima{programme}) rangée dans sa mémoire.
+
+Toutes les informations (nombres, textes, images, instructions) sont codées en \textbf{binaire} : des 0 et des 1.
+\end{taarif}
+
+\far{Historique des ordinateurs}
+L'histoire est souvent découpée en \kalima{générations}, selon la technologie utilisée.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.4cm}|m{4.4cm}|m{5.2cm}|}
+\hline
+\ras{Génération} & \ras{Période} & \ras{Technologie} & \ras{Exemples} \\ \hline
+avant & 1642 – 1940 & mécanique, électromécanique & Pascaline, machine de Babbage \\ \hline
+1\textsuperscript{re} & 1945 – 1955 & tubes à vide & ENIAC (1946), EDVAC \\ \hline
+2\textsuperscript{e} & 1955 – 1965 & transistors & IBM 7090 \\ \hline
+3\textsuperscript{e} & 1965 – 1971 & circuits intégrés & IBM System/360 \\ \hline
+4\textsuperscript{e} & 1971 – \dots & microprocesseur & Intel 4004 (1971), 8086 (1978) \\ \hline
+aujourd'hui & 2005 – \dots & multi-cœurs, milliards de transistors & Core i7, Ryzen, Apple M \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Loi de Moore]
+En 1965, Gordon Moore observe que le nombre de transistors d'une puce double environ tous les deux ans.
+
+Le 4004 avait 2\,300 transistors ; un processeur actuel en a plusieurs dizaines de milliards.
+\end{nasiha}
+
+\far{Concepts fondamentaux}
+Un ordinateur fait toujours trois choses :
+\begin{enumerate}
+  \item il \textbf{reçoit} des données (entrée : clavier, souris, réseau) ;
+  \item il les \textbf{traite} en suivant un programme (processeur et mémoire) ;
+  \item il \textbf{rend} des résultats (sortie : écran, imprimante, fichier).
+\end{enumerate}
+
+On distingue le \kalima{matériel} (\emph{hardware}, les circuits) et le \kalima{logiciel} (\emph{software}, les programmes).
+
+L'\kalima{unité centrale} regroupe le processeur et la mémoire centrale : c'est le c\oe{}ur du traitement.
+
+\far{Composants essentiels}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 10mm]
+  \node[bloc=prune, minimum width=3.4cm] (cpu) {Processeur\\(CPU)};
+  \node[bloc=rose, right=22mm of cpu, minimum width=3.4cm] (mem) {Mémoire\\centrale};
+  \node[bloc=menthe, below=16mm of $(cpu)!0.5!(mem)$, minimum width=3.6cm] (es) {Entrées / Sorties\\(périphériques)};
+  \draw[busd] (cpu) -- (mem);
+  \draw[busd] (cpu.south) -- (es.north west);
+  \draw[busd] (mem.south) -- (es.north east);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{11cm}|}
+\hline
+\ras{Composant} & \ras{Rôle} \\ \hline
+Processeur & exécute les instructions, une par une, très vite \\ \hline
+Mémoire centrale & garde le programme et les données pendant l'exécution \\ \hline
+Entrées/sorties & font le lien avec l'extérieur (clavier, écran, disque, réseau) \\ \hline
+Bus & fils qui transportent les informations entre ces composants \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Modèles de Von Neumann et de Harvard}
+%================================================
+
+\begin{taarif}[Modèle de Von Neumann (1945)]
+Le programme et les données sont rangés dans la \textbf{même mémoire}.
+
+Un seul chemin (bus) relie le processeur à cette mémoire.
+
+Le processeur lit les instructions une à une et les exécute : c'est le \kalima{programme enregistré}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=4.6cm, minimum height=2.6cm] (cpu) {};
+  \node[bloc=rose, minimum width=2cm, text width=1.8cm] at ([xshift=-11mm]cpu.center) (uc) {Unité de commande};
+  \node[bloc=menthe, minimum width=1.6cm, text width=1.2cm] at ([xshift=13mm]cpu.center) (ual) {UAL};
+  \node[font=\khatt\bfseries\small, text=prune, anchor=south] at (cpu.north) {Processeur};
+  \node[bloc=rose, right=24mm of cpu, minimum width=3.4cm, minimum height=2.6cm, text width=3cm] (mem) {Mémoire unique\\[2pt]\normalfont instructions\\+ données};
+  \draw[busd] (cpu) -- node[above, font=\small]{un seul bus} (mem);
+  \node[bloc=menthe, below=8mm of cpu, minimum width=4.6cm] (es) {Entrées / Sorties};
+  \draw[busd] (cpu) -- (es);
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Modèle de Harvard]
+Les instructions et les données sont dans \textbf{deux mémoires séparées}.
+
+Chaque mémoire a son propre bus : le processeur peut lire une instruction \textbf{et} une donnée en même temps.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=3.2cm, minimum height=2.4cm] (cpu) {Processeur};
+  \node[bloc=rose, left=22mm of cpu, minimum width=2.8cm, text width=2.6cm] (mi) {Mémoire des instructions};
+  \node[bloc=menthe, right=22mm of cpu, minimum width=2.8cm, text width=2.6cm] (md) {Mémoire des données};
+  \draw[bus=rose] (mi) -- node[above, font=\small]{bus 1} (cpu);
+  \draw[busd=menthe] (cpu) -- node[above, font=\small]{bus 2} (md);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{Critère} & \ras{Von Neumann} & \ras{Harvard} \\ \hline
+Mémoires & une seule & deux (instructions / données) \\ \hline
+Bus & un seul, partagé & un bus par mémoire \\ \hline
+Vitesse & limitée par le bus unique & lectures simultanées \\ \hline
+Simplicité & simple, souple & plus de câblage \\ \hline
+Utilisation & PC, serveurs (8086, x86) & microcontrôleurs (PIC, AVR), DSP \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Goulot de Von Neumann]
+Le processeur va beaucoup plus vite que la mémoire.
+
+Comme tout passe par un seul bus, il attend souvent les données : c'est le \kalima{goulot d'étranglement de Von Neumann}.
+\end{intabih}
+
+\begin{nasiha}[Les processeurs actuels mélangent les deux]
+La mémoire centrale d'un PC est unique (Von Neumann).
+
+Mais à l'intérieur du processeur, le cache L1 est séparé en \textbf{L1i} (instructions) et \textbf{L1d} (données) : c'est du Harvard (chapitre 5).
+\end{nasiha}
+
+%================================================
+\qism{Le processeur : rôle et composants}
+%================================================
+
+\begin{taarif}
+Le \kalima{processeur} (CPU, \emph{Central Processing Unit}) est le composant qui \textbf{exécute les instructions}.
+
+Il lit une instruction en mémoire, la comprend, l'exécute, puis passe à la suivante.
+\end{taarif}
+
+Il contient trois parties principales :
+\begin{itemize}
+  \item l'\kalima{unité de commande} (UC) : elle lit et décode les instructions, puis pilote les autres parties ;
+  \item l'\kalima{unité arithmétique et logique} (UAL) : elle fait les calculs ($+$, $-$, ET, OU, comparaisons) ;
+  \item les \kalima{registres} : petites mémoires très rapides, internes au processeur.
+\end{itemize}
+
+Une \kalima{horloge} donne le rythme : à chaque top (cycle), le processeur avance d'une étape.
+
+\begin{mithal}[Fréquence]
+Un processeur à 2 GHz reçoit $2 \times 10^9$ tops par seconde.
+
+Un cycle dure donc $1 / (2 \times 10^9) = 0{,}5$ nanoseconde.
+\end{mithal}
+
+%================================================
+\qism{La mémoire : types, rôles et principes}
+%================================================
+
+\begin{taarif}
+La \kalima{mémoire} est un ensemble de \kalima{cases} numérotées.
+
+Chaque case contient en général un \textbf{octet} (8 bits).
+
+Son numéro s'appelle son \kalima{adresse}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case] (m0) {0100 0001};
+  \node[case, below=of m0] (m1) {0000 0101};
+  \node[case, below=of m1] (m2) {1111 0000};
+  \node[case, below=of m2] (m3) {\dots};
+  \foreach \i/\a in {0/0000h,1/0001h,2/0002h,3/0003h}
+    \node[left=3mm of m\i, font=\small\ttfamily, text=rose] {\a};
+  \node[right=4mm of m0, font=\small, text=gris] {← le code de la lettre A};
+  \node[right=4mm of m1, font=\small, text=gris] {← le nombre 5};
+  \node[above=1mm of m0, font=\khatt\bfseries\small, text=prune] {contenu};
+\end{tikzpicture}
+\end{center}
+
+Deux opérations seulement : \textbf{lire} une case (sans la modifier) et \textbf{écrire} dans une case (l'ancien contenu est perdu).
+
+Avec $n$ fils d'adresse, on peut numéroter $2^n$ cases.
+
+\far{Types de mémoire}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{5.6cm}|m{5.6cm}|}
+\hline
+\ras{Type} & \ras{Caractéristiques} & \ras{Usage} \\ \hline
+RAM & lecture et écriture, \textbf{volatile} (perdue sans courant) & mémoire centrale \\ \hline
+DRAM & condensateurs, dense, à rafraîchir & barrettes de mémoire \\ \hline
+SRAM & bascules, très rapide, chère & registres, caches \\ \hline
+ROM & lecture seule, \textbf{non volatile} & micrologiciel (BIOS) \\ \hline
+EEPROM, Flash & réinscriptible électriquement & clés USB, SSD, UEFI \\ \hline
+Disque, SSD & mémoire de masse, lente, grande & fichiers \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Hiérarchie mémoire}
+Plus une mémoire est rapide, plus elle est petite et chère.
+
+On les empile donc en \kalima{hiérarchie} :
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \t/\w/\y/\c/\info in {Registres/2.2/0/prune/{< 1 ns, quelques octets},
+      Cache (SRAM)/4/1/rose/{1 – 10 ns, Kio à Mio},
+      Mémoire centrale (DRAM)/5.8/2/menthe/{≈ 60 ns, Gio},
+      {Disque, SSD}/7.6/3/corail/{µs à ms, To}} {
+    \node[draw=\c, fill=\c!12, thick, minimum width=\w cm, minimum height=8mm,
+      font=\small\bfseries] at (0,-\y*0.9) {\t};
+    \node[anchor=west, font=\small, text=gris] at (4.2,-\y*0.9) {\info};
+  }
+  \draw[sahm, <->] (-4.4,0.3) -- node[left, font=\small, align=right]{plus rapide\\[10mm]plus grand} (-4.4,-3);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Les bus}
+%================================================
+
+\begin{taarif}
+Un \kalima{bus} est un ensemble de fils parallèles qui relient les composants.
+
+Sa \kalima{largeur} est son nombre de fils : un bus de 16 fils transporte 16 bits à la fois.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=2.6cm, minimum height=3cm] (cpu) at (0,0) {Processeur};
+  \node[bloc=rose, minimum width=2.4cm, minimum height=1.2cm] (mem) at (5,2.4) {Mémoire};
+  \node[bloc=menthe, minimum width=2.4cm, minimum height=1.2cm] (es) at (9,2.4) {E/S};
+  \draw[busd=prune] (1.3,0.8) -- (10.6,0.8) node[right, font=\small]{données};
+  \draw[bus=rose] (1.3,0) -- (10.6,0) node[right, font=\small]{adresses};
+  \draw[busd=menthe] (1.3,-0.8) -- (10.6,-0.8) node[right, font=\small]{contrôle};
+  \foreach \x in {5,9} {
+    \draw[gris, thick] (\x-0.4,1.8) -- (\x-0.4,0.8);
+    \draw[gris, thick] (\x,1.8) -- (\x,0);
+    \draw[gris, thick] (\x+0.4,1.8) -- (\x+0.4,-0.8);}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{2.6cm}|m{8.8cm}|}
+\hline
+\ras{Bus} & \ras{Sens} & \ras{Ce qu'il transporte} \\ \hline
+de données & dans les deux sens & la valeur lue ou écrite \\ \hline
+d'adresses & processeur $\to$ autres & le numéro de la case visée \\ \hline
+de contrôle & dans les deux sens & les ordres : lecture, écriture, horloge, interruption… \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Lecture d'une case mémoire]
+\begin{enumerate}
+  \item le processeur place l'adresse sur le \textbf{bus d'adresses} ;
+  \item il active le signal \textbf{lecture} sur le bus de contrôle ;
+  \item la mémoire place le contenu de la case sur le \textbf{bus de données} ;
+  \item le processeur récupère la valeur dans un registre.
+\end{enumerate}
+\end{mithal}
+
+\begin{mithal}[Le bus d'adresses fixe la taille de la mémoire]
+Le 8086 a 20 fils d'adresse : il voit $2^{20}$ octets $=$ 1 Mio.
+
+Un processeur 32 bits voit $2^{32}$ octets $=$ 4 Gio.
+\end{mithal}
+
+\begin{tamrin}
+Un processeur possède un bus d'adresses de 24 fils et un bus de données de 8 fils.
+
+1) Combien de cases mémoire peut-il adresser ? 2) Combien de bits lit-il en une seule fois ?
+\end{tamrin}
+\begin{hall}
+1) $2^{24} = 16\,777\,216$ cases, soit 16 Mio (une case $=$ un octet).
+
+2) 8 bits (la largeur du bus de données).
+\end{hall}
+
+\begin{tamrin}
+Pour chaque appareil, dites s'il suit plutôt le modèle de Von Neumann ou de Harvard : un PC de bureau ; un microcontrôleur AVR d'une carte Arduino.
+\end{tamrin}
+\begin{hall}
+PC : Von Neumann (une seule mémoire centrale). Arduino (AVR) : Harvard (mémoire Flash pour le programme, SRAM pour les données).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Ordinateur $=$ processeur $+$ mémoire $+$ entrées/sorties, reliés par des bus.
+  \item Von Neumann : une seule mémoire pour programme et données ; Harvard : deux mémoires.
+  \item Processeur $=$ unité de commande $+$ UAL $+$ registres, rythmés par l'horloge.
+  \item Mémoire : cases numérotées par des adresses ; RAM volatile, ROM non volatile.
+  \item Bus de données (valeurs), d'adresses (numéros), de contrôle (ordres).
+\end{itemize}
+\end{khulasa}

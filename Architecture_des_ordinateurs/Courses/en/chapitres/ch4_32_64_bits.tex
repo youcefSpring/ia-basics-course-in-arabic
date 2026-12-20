@@ -1,0 +1,411 @@
+%================================================
+% Chapter 4: Case study: 32-bit and 64-bit processors
+%================================================
+\unwan{4}{32-bit and 64-bit processors}{From IA-32 to AMD64: registers, flat addressing, SSE/AVX and pipeline}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item compare the 16-, 32- and 64-bit architectures;
+  \item use the extended registers (EAX, RAX, R8 to R15);
+  \item write an address \cc{[base + index*scale + displacement]} and a RIP-relative address;
+  \item explain the SIMD instructions (SSE, AVX);
+  \item follow an instruction through a \textbf{pipeline}.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[Real programs]
+The programs of this chapter are written in x86-64 assembly (Intel syntax, GNU assembler).
+
+They were assembled with \cc{gcc} and run on a Linux PC: the outputs shown are real.
+\end{intabih}
+
+%================================================
+\qism{From 16-bit to 32-bit and 64-bit architectures}
+%================================================
+
+\begin{taarif}
+A processor is called \kalima{n-bit} when its general registers and its ALU handle words of $n$ bits in a single operation.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{3.2cm}|m{3.4cm}|m{3.6cm}|}
+\hline
+\ras{Criterion} & \ras{16-bit (8086)} & \ras{32-bit (IA-32)} & \ras{64-bit (x86-64)} \\ \hline
+General registers & 8 of 16 bits & 8 of 32 bits & 16 of 64 bits \\ \hline
+Addressable memory & 1 MiB ($2^{20}$) & 4 GiB ($2^{32}$) & 256 TiB ($2^{48}$ in practice) \\ \hline
+Largest integer & 65,535 & about $4.3 \times 10^9$ & about $1.8 \times 10^{19}$ \\ \hline
+Addressing & segmented & flat (+ paging) & flat (+ paging) \\ \hline
+SIMD instructions & none & MMX, SSE & SSE, AVX, AVX-512 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{memory capacity}: with 32 bits, a program is limited to 4 GiB; 64 bits removes this limit;
+  \item \textbf{performance}: 64-bit computations in one instruction and twice as many registers;
+  \item \textbf{compatibility}: a 64-bit processor still runs 32-bit and 16-bit programs.
+\end{itemize}
+
+\far{Evolution: from IA-32 to AMD64}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Year} & \ras{Architecture} & \ras{Event} \\ \hline
+1985 & IA-32 & the 80386 extends the registers to 32 bits; protected mode, paging \\ \hline
+1999 & SSE & 128-bit XMM registers (Pentium III) \\ \hline
+2001 & IA-64 & Itanium (Intel): 64 bits \textbf{incompatible} with x86; abandoned \\ \hline
+2003 & AMD64 & AMD extends x86 to 64 bits while staying compatible (Opteron, Athlon 64) \\ \hline
+2004 & Intel 64 & Intel adopts the same extension (the generic name is \textbf{x86-64}) \\ \hline
+2011 & AVX & 256-bit YMM registers (Sandy Bridge) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{10.6cm}|}
+\hline
+\ras{Mode of an x86-64} & \ras{What it runs} \\ \hline
+real mode & like an 8086 (when the computer starts) \\ \hline
+protected mode & 32-bit programs, memory protected between programs \\ \hline
+64-bit long mode & 64-bit programs (current Linux, Windows) \\ \hline
+compatibility mode & 32-bit programs under a 64-bit system \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Registers in 32 and 64 bits}
+%================================================
+
+Each 8086 register was \textbf{extended}: AX becomes EAX (32 bits), then RAX (64 bits).
+
+\begin{center}
+\begin{tikzpicture}[font=\small\ttfamily]
+  \draw[prune, thick, fill=lavande] (0,0) rectangle (12,0.7);
+  \node at (3,0.35) {bits 63 … 32};
+  \draw[rose, thick, fill=blush] (6,0) rectangle (12,0.7);
+  \node at (7.5,0.35) {bits 31 … 16};
+  \draw[menthe, thick, fill=brume] (9,0) rectangle (12,0.7);
+  \node at (9.75,0.35) {AH}; \node at (11.25,0.35) {AL};
+  \draw[menthe] (10.5,0) -- (10.5,0.7);
+  \draw[|<->|, prune, thick] (0,-0.3) -- node[below]{RAX (64 bits)} (12,-0.3);
+  \draw[|<->|, rose, thick] (6,-1) -- node[below]{EAX (32 bits)} (12,-1);
+  \draw[|<->|, menthe, thick] (9,1) -- node[above]{AX (16 bits)} (12,1);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{3.4cm}|m{3.4cm}|m{4.6cm}|}
+\hline
+\ras{16 bits} & \ras{32 bits} & \ras{64 bits} & \ras{Role} \\ \hline
+AX, BX, CX, DX & EAX, EBX, ECX, EDX & RAX, RBX, RCX, RDX & general purpose \\ \hline
+SI, DI & ESI, EDI & RSI, RDI & index; parameters in 64 bits \\ \hline
+SP, BP & ESP, EBP & RSP, RBP & stack and base pointers \\ \hline
+none & none & R8 to R15 & 8 new registers \\ \hline
+IP & EIP & RIP & instruction pointer \\ \hline
+FLAGS & EFLAGS & RFLAGS & flags \\ \hline
+CS, DS, SS, ES & + FS, GS & same & segments (base 0 in practice) \\ \hline
+\end{tabular}
+\end{center}
+
+The new registers also have their parts: R8 (64), R8D (32), R8W (16), R8B (8 bits).
+
+The vector registers are added too: XMM0–XMM15 (128 bits, SSE) and YMM0–YMM15 (256 bits, AVX).
+
+\begin{intabih}[Writing a 32-bit register clears the top]
+In 64-bit mode, \cc{mov eax, 5} also sets bits 63 to 32 of RAX to 0.
+
+This is not the case for 16 and 8 bits: \cc{mov ax, 5} or \cc{mov al, 5} leave the rest of RAX unchanged.
+\end{intabih}
+
+%================================================
+\qism{Advanced addressing modes}
+%================================================
+
+\far{From segmented addressing to flat addressing}
+In 32 and 64 bits, operating systems set the base of every segment to 0.
+
+Memory becomes one single large array of bytes: this is the \kalima{flat model}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{} & \ras{Segmented (8086)} & \ras{Flat (IA-32, x86-64)} \\ \hline
+Address & segment $\times$ 16 $+$ offset & a single 32- or 64-bit number \\ \hline
+Block size & 64 KiB per segment & the whole space at once \\ \hline
+Protection & none & paging: each program has its own pages \\ \hline
+\end{tabular}
+\end{center}
+
+\far{The general form of an address}
+\[ \text{address} = \text{base} + \text{index} \times \text{scale} + \text{displacement} \qquad \text{scale} \in \{1, 2, 4, 8\} \]
+
+Unlike the 8086, almost every register can be used as a base or as an index.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{4.8cm}|m{5.8cm}|}
+\hline
+\ras{Mode} & \ras{Example} & \ras{Use} \\ \hline
+base $+$ displacement & \cc{mov eax, [rbp-8]} & local variable on the stack \\ \hline
+base $+$ index$\times$scale & \cc{mov rax, [rdi+rcx*8]} & element \cc{rcx} of an array of 8-byte words \\ \hline
+full & \cc{mov eax, [rbx+rsi*4+16]} & field of an array of structures \\ \hline
+RIP-relative & \cc{mov rax, [rip+counter]} & global variable (64 bits only) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[RIP-relative addressing]
+In 64 bits, a global address is written as a distance from RIP (the next instruction).
+
+The program can then be loaded at any address without being modified (\emph{position-independent} code).
+\end{nasiha}
+
+\begin{mithal}[Sum of an array: the function \cc{total} called from C]
+\begin{asm}[x86-64]
+# long total(long *array, long size)
+.intel_syntax noprefix
+.globl total
+total:
+    xor  rax, rax                    # total <- 0
+    xor  rcx, rcx                    # index <- 0
+loop_start:
+    cmp  rcx, rsi                    # index < size ?
+    jge  done
+    add  rax, [rdi + rcx*8]          # addressing base + index*8
+    inc  rcx
+    jmp  loop_start
+done:
+    ret
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long total(long *array, long size);
+int main(void) {
+    long grades[5] = {12, 15, 9, 18, 6};
+    printf("total = %ld\n", total(grades, 5));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_array.c array.s -o array && ./array
+total = 60
+\end{sortie}
+\end{mithal}
+
+%================================================
+\qism{Instruction set}
+%================================================
+
+\far{Same instructions, different codes}
+Here are real machine codes, produced by \cc{as --32} and \cc{as --64}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.6cm}|m{3.8cm}|m{5.6cm}|}
+\hline
+\ras{Instruction} & \ras{Machine code} & \ras{Remark} \\ \hline
+\cc{mov eax, 5} (32 bits) & \hexa{B8 05 00 00 00} & constant on 4 bytes \\ \hline
+\cc{mov rax, 5} (64 bits) & \hexa{48 C7 C0 05 00 00 00} & prefix \hexa{48}: 64-bit operand \\ \hline
+\cc{add eax, ebx} (32 bits) & \hexa{01 D8} & like \cc{add ax, bx} in 16 bits \\ \hline
+\cc{add rax, rbx} (64 bits) & \hexa{48 01 D8} & same code $+$ REX prefix \\ \hline
+\cc{add r8, r9} (64 bits) & \hexa{4D 01 C8} & REX selects R8 to R15 \\ \hline
+\cc{inc eax} (32 bits) & \hexa{40} & short 1-byte code \\ \hline
+\cc{inc rax} (64 bits) & \hexa{48 FF C0} & \hexa{40}–\hexa{4F} became REX prefixes \\ \hline
+\cc{mov rax, 1122…7788h} & \hexa{48 B8 88 77 … 11} & 8-byte constant (10 bytes in total) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[REX prefix]
+In 64 bits, a \kalima{REX} byte (\hexa{40} to \hexa{4F}) may precede the instruction.
+
+It indicates a 64-bit operand (bit W) and gives access to registers R8 to R15.
+\end{taarif}
+
+\far{Calling a function: 32 bits versus 64 bits}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.8cm}|}
+\hline
+\ras{} & \ras{32 bits (cdecl)} & \ras{64 bits (System V, Linux)} \\ \hline
+Parameters & all on the stack & RDI, RSI, RDX, RCX, R8, R9, then the stack \\ \hline
+Result & EAX & RAX \\ \hline
+Speed & a memory access for each parameter & parameters already in registers \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[A 64-bit addition]
+\begin{asm}[x86-64]
+# long sum(long a, long b) : a in rdi, b in rsi
+.intel_syntax noprefix
+.globl sum
+sum:
+    mov  rax, rdi        # rax <- a
+    add  rax, rsi        # rax <- a + b
+    ret                  # the result is returned in rax
+\end{asm}
+\begin{ccode}
+#include <stdio.h>
+long sum(long a, long b);
+int main(void) {
+    long result = sum(5000000000, 7);
+    printf("sum = %ld\n", result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall main_sum.c sum.s -o sum && ./sum
+sum = 5000000007
+\end{sortie}
+5,000,000,000 is larger than $2^{32}$: in 32 bits, two registers and \cc{ADC} would be needed.
+\end{mithal}
+
+\far{Modern extensions: SSE and AVX}
+\begin{taarif}[SIMD]
+\kalima{SIMD} (\emph{Single Instruction, Multiple Data}): a single instruction processes several data items at once.
+
+A 128-bit XMM register holds 4 \cc{float}; a 256-bit YMM register holds 8 of them.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \i/\v in {0/1.5,1/2.0,2/3.0,3/4.0} \node[case, fill=lavande] (a\i) at (\i*1.6,0) {\v};
+  \foreach \i/\v in {0/10,1/20,2/30,3/40} \node[case, fill=blush] (b\i) at (\i*1.6,-1.1) {\v};
+  \foreach \i/\v in {0/11.5,1/22.0,2/33.0,3/44.0} \node[case, fill=brume] (r\i) at (\i*1.6,-2.4) {\v};
+  \foreach \i in {0,...,3} \draw[sahm] (b\i) -- (r\i);
+  \node[left=3mm of a0, font=\small] {xmm0};
+  \node[left=3mm of b0, font=\small] {xmm1};
+  \node[left=3mm of r0, font=\small] {xmm0};
+  \node[right=4mm of b3, font=\small\ttfamily, text=prune] {addps xmm0, xmm1};
+  \node[right=4mm of r3, font=\small, text=gris] {4 additions, 1 instruction};
+\end{tikzpicture}
+\end{center}
+
+\begin{asm}[x86-64 SSE]
+# void add4(float *a, float *b, float *r) : r[i] = a[i] + b[i]
+.intel_syntax noprefix
+.globl add4
+add4:
+    movups xmm0, [rdi]       # load 4 floats of a
+    movups xmm1, [rsi]       # load 4 floats of b
+    addps  xmm0, xmm1        # 4 additions in a single instruction
+    movups [rdx], xmm0       # store the 4 results
+    ret
+\end{asm}
+\begin{sortie}
+$ gcc -Wall main_sse.c sse.s -o sse && ./sse
+11.5 22.0 33.0 44.0
+\end{sortie}
+
+With AVX, the same idea handles 8 \cc{float} (YMM registers, instructions prefixed with \cc{v}):
+
+\begin{asm}[x86-64 AVX]
+add8:
+    vmovups ymm0, [rdi]          # 8 floats of a
+    vaddps  ymm0, ymm0, [rsi]    # + 8 floats of b (3 operands)
+    vmovups [rdx], ymm0          # 8 results
+    vzeroupper
+    ret
+\end{asm}
+\begin{sortie}
+$ ./avx        # a = 1..8, b = 10 everywhere
+11 12 13 14 15 16 17 18
+\end{sortie}
+
+%================================================
+\qism{Execution cycle and pipeline}
+%================================================
+
+\begin{taarif}
+A \kalima{pipeline} splits execution into stages. As on an assembly line, each stage works on a different instruction at the same time.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Stage} & \ras{Name} & \ras{Work} \\ \hline
+IF & fetch & read the instruction at address RIP \\ \hline
+ID & decode & decode, read the source registers \\ \hline
+EX & execute & computation in the ALU (or address computation) \\ \hline
+MEM & memory & read or write memory if needed \\ \hline
+WB & write-back & write the result into the destination register \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.25cm, y=0.62cm, font=\small]
+  \foreach \t in {1,...,8} \node[text=gris] at (\t,0.9) {c\t};
+  \foreach \row/\ins in {1/{mov rax, [rdi]},2/{add rax, rbx},3/{add rcx, 1},4/{jmp loop\_start}} {
+    \node[anchor=east, font=\small\ttfamily] at (0.4,-\row) {\ins};
+    \foreach \e/\c [count=\k from 0] in {IF/prune,ID/rose,EX/menthe,MEM/corail,WB/gris}
+      \node[draw=\c, fill=\c!15, minimum width=1.15cm, minimum height=5mm, inner sep=0pt]
+        at (\row+\k,-\row) {\e};
+  }
+\end{tikzpicture}
+\end{center}
+
+Without a pipeline, 4 instructions would need $4 \times 5 = 20$ cycles; here, 8 cycles are enough.
+
+Once the pipeline is full, \textbf{one instruction completes at every cycle}.
+
+\begin{mithal}[The three instructions in the pipeline]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{3.8cm}|m{3.8cm}|m{3.8cm}|}
+\hline
+\ras{Stage} & \ras{\cc{mov rax, [rdi]}} & \ras{\cc{add rax, rbx}} & \ras{\cc{jmp loop\_start}} \\ \hline
+IF & read 3 bytes & read 3 bytes & read 2 bytes \\ \hline
+ID & read RDI & read RAX, RBX & read the displacement \\ \hline
+EX & address $=$ RDI & RAX $+$ RBX, flags & RIP $\leftarrow$ RIP $+$ disp. \\ \hline
+MEM & read 8 bytes & nothing & nothing \\ \hline
+WB & write RAX & write RAX & nothing \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Pipeline hazards}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{6.2cm}|m{5.6cm}|}
+\hline
+\ras{Hazard} & \ras{Cause} & \ras{Solution} \\ \hline
+data & \cc{add rax, rbx} waits for the RAX produced by the previous instruction & stall or \textbf{forwarding} of the result \\ \hline
+control & after a \cc{jmp} or \cc{jne}, the instructions already fetched are wrong & \textbf{branch prediction} \\ \hline
+structural & two stages need the same resource & duplicated resources (L1i and L1d caches) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Current processors have 14 to 20 stages and execute several instructions per cycle (\kalima{superscalar}).
+
+A branch misprediction then costs about fifteen cycles.
+\end{nasiha}
+
+\begin{tamrin}
+RAX $=$ FFFFFFFFFFFFFFFFh. What is RAX after \cc{mov eax, 1}? And after \cc{mov ax, 1} (starting from the same value)?
+\end{tamrin}
+\begin{hall}
+\cc{mov eax, 1}: RAX $=$ 0000000000000001h (the top is cleared).
+
+\cc{mov ax, 1}: RAX $=$ FFFFFFFFFFFF0001h (only the low 16 bits change).
+\end{hall}
+
+\begin{tamrin}
+With a 5-stage pipeline and no hazard, how many cycles are needed for 100 instructions?
+\end{tamrin}
+\begin{hall}
+5 cycles for the first one, then 1 per instruction: $5 + 99 = 104$ cycles (versus 500 without a pipeline).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item 32 bits: 4 GiB, E… registers; 64 bits: 16 R… registers, RAX to R15, 256 TiB of memory.
+  \item Flat model; address $=$ base $+$ index $\times$ scale $+$ displacement; RIP-relative in 64 bits.
+  \item REX prefix in 64 bits; parameters in RDI, RSI, RDX…; result in RAX.
+  \item SSE (128 bits) and AVX (256 bits): one instruction for 4 or 8 numbers.
+  \item Pipeline IF, ID, EX, MEM, WB: one instruction completed per cycle, except for hazards.
+\end{itemize}
+\end{khulasa}

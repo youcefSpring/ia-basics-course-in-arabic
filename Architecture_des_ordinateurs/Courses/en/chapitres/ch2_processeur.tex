@@ -1,0 +1,417 @@
+%================================================
+% Chapter 2: Internal architecture of processors
+%================================================
+\unwan{2}{Internal architecture of processors}{Registers, ALU, control unit, instruction set, addressing modes and instruction cycle}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item describe the internal blocks of a processor and their role;
+  \item classify registers (data, address, control);
+  \item explain how the ALU adds and compares;
+  \item recognise instruction categories and addressing modes;
+  \item walk through the \textbf{fetch – decode – execute – write back} cycle.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Introduction: inside a processor}
+%================================================
+
+The processor is connected to memory through the buses (chapter 1).
+
+Inside, several blocks work together:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=6pt, fill=lavande!50] (-0.4,-4.3) rectangle (10.4,1.2);
+  \node[anchor=north west, font=\khatt\bfseries\small, text=prune] at (-0.3,1.15) {Processor};
+  \node[bloc=rose, minimum width=3.2cm, text width=3cm] (uc) at (1.6,-0.3) {Control unit\\\normalfont (sequencer)};
+  \node[bloc=prune, minimum width=2.4cm] (ri) at (1.6,-2) {IR\\\normalfont instruction register};
+  \node[bloc=prune, minimum width=2.4cm] (co) at (1.6,-3.5) {PC\\\normalfont program counter};
+  \node[bloc=menthe, minimum width=2.6cm, minimum height=1.4cm, text width=2.4cm] (ual) at (5.4,-0.6) {ALU};
+  \node[bloc=prune, minimum width=2.4cm] (ac) at (5.4,-2.4) {working registers};
+  \node[bloc=corail, minimum width=2.4cm] (ind) at (5.4,-3.7) {flags};
+  \node[bloc=gris, minimum width=1.8cm] (rad) at (8.9,-0.6) {MAR\\\normalfont address};
+  \node[bloc=gris, minimum width=1.8cm] (rdo) at (8.9,-2.4) {MDR\\\normalfont data};
+  \draw[sahm] (ri) -- (uc);
+  \draw[sahm] (uc) -- (ual);
+  \draw[sahm, <->] (ual) -- (ac);
+  \draw[sahm] (ual.south east) to[bend left=20] (ind.north east);
+  \draw[sahm] (co.east) -- (7.2,-3.5) |- (rad.west);
+  \draw[sahm, <->] (ac) -- (rdo);
+  \draw[bus=rose] (rad.east) -- ++(1.6,0) node[right]{address bus};
+  \draw[busd=prune] (rdo.east) -- ++(1.6,0) node[right]{data bus};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{Block} & \ras{Role} \\ \hline
+Control unit (CU) & fetches, decodes instructions and sends the control signals \\ \hline
+ALU & performs arithmetic and logic computations \\ \hline
+Registers & hold the data and addresses currently in use \\ \hline
+Clock & paces all operations \\ \hline
+Internal buses & connect the blocks to each other \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Registers}
+%================================================
+
+\begin{taarif}
+A \kalima{register} is a small memory located \textbf{inside} the processor.
+
+It holds a single word (8, 16, 32 or 64 bits).
+
+It is accessed in less than one cycle: it is the fastest memory of the computer.
+\end{taarif}
+
+\far{Types of registers}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.4cm}|m{7.4cm}|}
+\hline
+\ras{Family} & \ras{Register} & \ras{Role} \\ \hline
+data & accumulator, general-purpose registers & hold the operands and results of computations \\ \hline
+address & stack pointer, index and base registers & hold memory addresses \\ \hline
+control & PC (program counter) & address of the \textbf{next} instruction \\ \hline
+control & IR (instruction register) & instruction being decoded \\ \hline
+control & status register (flags) & flags set by the ALU: zero, sign, carry… \\ \hline
+interface & MAR, MDR & address and data exchanged with memory \\ \hline
+\end{tabular}
+\end{center}
+
+\far{The status register}
+After each computation, the ALU updates bits called \kalima{flags}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{Bit} & \ras{Name} & \ras{Equals 1 when…} \\ \hline
+Z & zero & the result is zero \\ \hline
+S & sign & the result is negative (most significant bit is 1) \\ \hline
+C & carry & the unsigned computation exceeds the register size \\ \hline
+O & overflow & the signed computation gives a wrong result (overflow) \\ \hline
+P & parity & the result contains an even number of 1 bits \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Flags on 8 bits]
+$200 + 100 = 300$ does not fit in 8 bits (maximum 255).
+
+The register keeps $300 - 256 = 44$ and the flag \textbf{C} becomes 1.
+
+Conditional jumps (“if equal”, “if greater”) test these flags.
+\end{mithal}
+
+\begin{nasiha}[Why so many registers?]
+Reading main memory costs tens of cycles; reading a register, less than one cycle.
+
+A good program keeps its most used variables in registers.
+\end{nasiha}
+
+%================================================
+\qism{The arithmetic and logic unit (ALU)}
+%================================================
+
+\begin{taarif}
+The \kalima{ALU} (Arithmetic and Logic Unit) receives two operands A and B and an \textbf{operation code}.
+
+It produces a result R and updates the flags.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[menthe, thick, fill=brume] (0,0) -- (1.4,0) -- (2,-0.7) -- (2.6,0) -- (4,0) -- (3,-2) -- (1,-2) -- cycle;
+  \node[font=\khatt\bfseries] at (2,-1.3) {ALU};
+  \draw[sahm] (0.7,0.8) node[above]{A} -- (0.7,0);
+  \draw[sahm] (3.3,0.8) node[above]{B} -- (3.3,0);
+  \draw[sahm] (2,-2) -- (2,-2.8) node[below]{R};
+  \draw[sahm] (-1.4,-1) node[left, align=right, font=\small]{operation\\code} -- (0.5,-1);
+  \draw[sahm] (3.5,-1) -- (5,-1) node[right, font=\small]{flags Z, S, C, O};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Family} & \ras{Operations} \\ \hline
+arithmetic & addition, subtraction, increment, multiplication, division \\ \hline
+logic & AND, OR, exclusive OR (XOR), NOT (bitwise) \\ \hline
+shifts & shift left ($\times 2$), shift right ($\div 2$), rotations \\ \hline
+comparisons & compare A and B (subtraction without keeping the result) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{The adder}
+Addition is done bit by bit, from right to left, with a \textbf{carry}.
+
+A \kalima{full adder} adds three bits: $a$, $b$ and the carry in $c_{in}$.
+
+\begin{center}
+\begin{tabular}{|c|c|c||c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$c_{in}$} & \ras{sum $s$} & \ras{carry $c_{out}$} \\ \hline
+0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 \\ \hline
+0 & 1 & 0 & 1 & 0 \\ \hline
+0 & 1 & 1 & 0 & 1 \\ \hline
+1 & 0 & 0 & 1 & 0 \\ \hline
+1 & 0 & 1 & 0 & 1 \\ \hline
+1 & 1 & 0 & 0 & 1 \\ \hline
+1 & 1 & 1 & 1 & 1 \\ \hline
+\end{tabular}
+\end{center}
+
+We deduce: $s = a \oplus b \oplus c_{in}$ and $c_{out} = a\,b + c_{in}\,(a \oplus b)$.
+
+By chaining $n$ full adders, we add two $n$-bit numbers:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \foreach \i/\x in {3/0,2/2.6,1/5.2,0/7.8} {
+    \node[bloc=menthe, minimum width=1.6cm] (a\i) at (\x,0) {FA\textsubscript{\i}};
+    \draw[sahm] (\x-0.3,1.1) node[above]{$a_\i$} -- (\x-0.3,0.5);
+    \draw[sahm] (\x+0.3,1.1) node[above]{$b_\i$} -- (\x+0.3,0.5);
+    \draw[sahm] (\x,-0.5) -- (\x,-1.1) node[below]{$s_\i$};
+  }
+  \draw[sahm] (a0.west) -- (a1.east); \draw[sahm] (a1.west) -- (a2.east); \draw[sahm] (a2.west) -- (a3.east);
+  \draw[sahm] (9.6,0) node[right]{$0$} -- (a0.east);
+  \draw[sahm] (a3.west) -- (-1.6,0) node[left]{C};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Addition on 4 bits]
+\begin{center}
+\begin{tabular}{|r|c|c|c|c|}
+\hline
+carries & 1 & 1 & 1 & \\ \hline
+$A = 6$ & 0 & 1 & 1 & 0 \\ \hline
+$B = 7$ & 0 & 1 & 1 & 1 \\ \hline
+$A + B = 13$ & 1 & 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{The comparator}
+To compare A and B, the ALU computes $A - B$ without keeping the result.
+
+Only the flags matter: $Z = 1$ if $A = B$; for unsigned numbers, $C = 1$ if $A < B$.
+
+\begin{nasiha}[Subtraction is an addition]
+The ALU computes $A - B$ as $A + (\overline{B} + 1)$: this is the \kalima{two's complement}.
+
+A single adder circuit is therefore used for both addition and subtraction.
+\end{nasiha}
+
+%================================================
+\qism{The control unit (CU)}
+%================================================
+
+\begin{taarif}
+The \kalima{control unit} is the conductor of the processor.
+
+It reads the instruction pointed to by the PC, decodes it, then sends the \kalima{control signals} in order to the ALU, the registers and the buses.
+\end{taarif}
+
+It contains:
+\begin{itemize}
+  \item the \kalima{decoder}: it recognises the operation code of the instruction;
+  \item the \kalima{sequencer}: it produces, cycle after cycle, the sequence of control signals;
+  \item the \kalima{clock}: it gives the rhythm.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{5.6cm}|m{5.6cm}|}
+\hline
+\ras{Sequencer} & \ras{Principle} & \ras{Advantage / drawback} \\ \hline
+hardwired & fixed logic circuit & very fast; hard to modify (RISC) \\ \hline
+microprogrammed & each instruction is a short sequence of micro-instructions in ROM & easy to evolve; slower (CISC, 8086) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{The instruction set}
+%================================================
+
+\begin{taarif}
+The \kalima{instruction set} (ISA, \emph{Instruction Set Architecture}) is the list of all the instructions a processor can execute.
+
+It is the “vocabulary” of the processor: a program compiled for x86 does not run on ARM.
+\end{taarif}
+
+A machine instruction is made of an \kalima{operation code} (opcode) and \kalima{operands}:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=3cm] (op) {operation code};
+  \node[case, fill=lavande, minimum width=3cm, right=of op] (o1) {operand 1};
+  \node[case, fill=lavande, minimum width=3cm, right=of o1] (o2) {operand 2};
+  \node[below=1mm of op, font=\small, text=gris] {what to do?};
+  \node[below=1mm of o1, font=\small, text=gris] {on what?};
+  \node[below=1mm of o2, font=\small, text=gris] {with what?};
+\end{tikzpicture}
+\end{center}
+
+\far{Instruction categories}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.4cm}|m{4.4cm}|}
+\hline
+\ras{Category} & \ras{Role} & \ras{Examples (8086)} \\ \hline
+data transfer & copy a piece of data & \cc{MOV}, \cc{PUSH}, \cc{POP} \\ \hline
+arithmetic & compute & \cc{ADD}, \cc{SUB}, \cc{MUL}, \cc{INC} \\ \hline
+logic & bitwise operations, shifts & \cc{AND}, \cc{OR}, \cc{XOR}, \cc{SHL} \\ \hline
+comparison & set the flags & \cc{CMP}, \cc{TEST} \\ \hline
+control flow & change the next instruction & \cc{JMP}, \cc{JE}, \cc{CALL}, \cc{RET} \\ \hline
+input/output & talk with peripherals & \cc{IN}, \cc{OUT} \\ \hline
+system & interrupts, halt & \cc{INT}, \cc{HLT}, \cc{NOP} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{CISC and RISC}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.4cm}|}
+\hline
+\ras{} & \ras{CISC} & \ras{RISC} \\ \hline
+Instructions & many, complex & few, simple \\ \hline
+Size & variable (1 to 15 bytes in x86) & fixed (4 bytes) \\ \hline
+Memory access & in almost every instruction & only \cc{LOAD} and \cc{STORE} \\ \hline
+Examples & Intel 8086, x86-64 & ARM, RISC-V, MIPS \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Addressing modes}
+%================================================
+
+\begin{taarif}
+The \kalima{addressing mode} tells \textbf{where to find the operand} of an instruction.
+
+The address finally computed is called the \kalima{effective address} (EA).
+\end{taarif}
+
+In the examples, \cc{[x]} means “the content of the memory cell at address x”.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{3.8cm}|m{4.6cm}|m{3.2cm}|}
+\hline
+\ras{Mode} & \ras{Example} & \ras{Operand} & \ras{Use} \\ \hline
+immediate & \cc{MOV AX, 5} & the value 5, written in the instruction & constants \\ \hline
+register & \cc{MOV AX, BX} & the content of register BX & fast variables \\ \hline
+direct & \cc{MOV AX, [200h]} & the cell at address 200h & global variables \\ \hline
+indirect & \cc{MOV AX, [BX]} & the cell whose address is in BX & pointers \\ \hline
+indexed & \cc{MOV AX, [SI+4]} & cell at address SI $+$ 4 & arrays \\ \hline
+based indexed & \cc{MOV AX, [BX+SI+4]} & cell at address BX $+$ SI $+$ 4 & array inside a structure \\ \hline
+relative & \cc{JMP label} & PC $+$ displacement & jumps, loops \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Same instruction, different modes]
+Assume: BX $=$ 0200h, SI $=$ 0002h, and memory contains:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{address} & \ras{0200h} & \ras{0202h} & \ras{0204h} & \ras{0206h} \\ \hline
+content & 0011h & 0022h & 0033h & 0044h \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4cm}|m{4.4cm}|m{3cm}|}
+\hline
+\ras{Instruction} & \ras{Effective address} & \ras{AX receives} \\ \hline
+\cc{MOV AX, 0200h} & none (immediate) & 0200h \\ \hline
+\cc{MOV AX, BX} & none (register) & 0200h \\ \hline
+\cc{MOV AX, [0202h]} & 0202h & 0022h \\ \hline
+\cc{MOV AX, [BX]} & 0200h & 0011h \\ \hline
+\cc{MOV AX, [BX+SI]} & 0202h & 0022h \\ \hline
+\cc{MOV AX, [BX+SI+4]} & 0206h & 0044h \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{Steps of instruction execution}
+%================================================
+
+The processor endlessly repeats the \kalima{instruction cycle}:
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 12mm]
+  \node[khatwa=prune] (f) {1. Fetch};
+  \node[khatwa=rose, right=of f] (d) {2. Decode};
+  \node[khatwa=menthe, right=of d] (e) {3. Execute};
+  \node[khatwa=corail, below=of e] (w) {4. Write back};
+  \draw[sahm] (f) -- (d); \draw[sahm] (d) -- (e); \draw[sahm] (e) -- (w);
+  \draw[sahm] (w.west) -| node[below, pos=0.25, font=\small]{next instruction} (f.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{11.6cm}|}
+\hline
+\ras{Phase} & \ras{What happens} \\ \hline
+Fetch & MAR $\leftarrow$ PC; memory read; IR $\leftarrow$ instruction; PC $\leftarrow$ PC $+$ size \\ \hline
+Decode & the CU reads the opcode in IR, computes the effective address, reads the operands \\ \hline
+Execute & the ALU performs the operation and updates the flags \\ \hline
+Write back & the result is stored in a register or in memory \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Walking through \cc{ADD AX, [0202h]}]
+At the start: PC $=$ 0100h, AX $=$ 0005h, the cell 0202h contains 0022h.
+\begin{enumerate}
+  \item \textbf{fetch}: the instruction at address 0100h is read, IR receives it, PC becomes 0104h;
+  \item \textbf{decode}: the CU recognises “ADD, register AX, direct memory 0202h”;
+  \item \textbf{operand read}: MAR $\leftarrow$ 0202h, MDR $\leftarrow$ 0022h;
+  \item \textbf{execute}: the ALU computes 0005h $+$ 0022h $=$ 0027h; Z $=$ 0, C $=$ 0;
+  \item \textbf{write back}: AX $\leftarrow$ 0027h. The cycle restarts at address 0104h.
+\end{enumerate}
+\end{mithal}
+
+\begin{intabih}
+The PC is incremented \textbf{during the fetch}, before execution.
+
+A jump (\cc{JMP}) simply replaces this PC with another address.
+\end{intabih}
+
+\begin{tamrin}
+BX $=$ 0300h, SI $=$ 0004h. Give the effective address and the addressing mode of: \cc{MOV AL, [BX]}, \cc{MOV AL, [BX+SI]}, \cc{MOV AL, [BX+SI+2]}, \cc{MOV AL, 7}.
+\end{tamrin}
+\begin{hall}
+\cc{[BX]}: indirect, EA $=$ 0300h. \cc{[BX+SI]}: based indexed, EA $=$ 0304h.
+
+\cc{[BX+SI+2]}: based indexed with displacement, EA $=$ 0306h. \cc{MOV AL, 7}: immediate, no EA.
+\end{hall}
+
+\begin{tamrin}
+Add on 8 bits $A = 1111\,0000$ and $B = 0010\,0000$. Give the result and the flags Z and C.
+\end{tamrin}
+\begin{hall}
+$240 + 32 = 272 > 255$: the register keeps $272 - 256 = 16 = 0001\,0000$.
+
+Z $=$ 0 (non-zero result), C $=$ 1 (unsigned overflow).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Processor $=$ CU (decoder $+$ sequencer) $+$ ALU $+$ registers.
+  \item PC: address of the next instruction; IR: current instruction; flags: Z, S, C, O, P.
+  \item The ALU is built from full adders; it compares by subtraction.
+  \item Instruction $=$ opcode $+$ operands; modes: immediate, register, direct, indirect, indexed, relative.
+  \item Cycle: fetch, decode, execute, write back, then start again.
+\end{itemize}
+\end{khulasa}

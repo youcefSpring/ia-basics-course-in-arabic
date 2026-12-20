@@ -1,0 +1,357 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../serie_style}
+\begin{document}
+\serie{5}{Recent processors: multi-core and cache memory}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{5.2cm}|m{10.8cm}|}
+\hline
+\ras{Notion} & \ras{To remember} \\ \hline
+Consumed power & $P \approx C \times V^2 \times f$ (C: capacitance, V: voltage, f: frequency) \\ \hline
+Amdahl's law & $S(n) = \dfrac{1}{(1 - p) + p / n}$; limit when $n \to \infty$: $S = \dfrac{1}{1 - p}$ \\ \hline
+Measured speed-up & $S(n) = T_1 / T_n$; efficiency $E(n) = S(n) / n$ \\ \hline
+Hit / miss rate & hit rate $=$ number of hits / number of accesses; miss rate $= 1 -$ hit rate \\ \hline
+Average time (1 level) & $T_{\text{average}} = T_{\text{cache}} + \text{miss rate} \times T_{\text{memory}}$ \\ \hline
+Average time (2 levels) & $T_{\text{average}} = T_{L1} + m_1 \times (T_{L2} + m_2 \times T_{\text{memory}})$ ($m_1$, $m_2$: miss rates of L1 and L2) \\ \hline
+Number of lines & cache size / line size; sets $=$ lines / number of ways \\ \hline
+Address fields & offset $= \log_2(\text{line})$; index $= \log_2(\text{sets})$; tag $=$ the rest \\ \hline
+\end{tabular}
+\end{center}
+
+Direct-mapped cache: 1 way per set. Fully associative: only 1 set (no index).
+
+LRU: the line of the set used least recently is replaced.
+
+Write-through: every write also goes to memory. Write-back: a modified line is copied back when it leaves the cache.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[The power wall]
+Take $C = 20$ nF (equivalent capacitance of the chip).
+
+1) Compute $P$ for $V = 1.2$ V and $f = 3$ GHz.
+
+2) To reach 4 GHz, $V = 1.4$ V is needed. Compute $P$. By how much is the power multiplied? And the frequency?
+
+3) This core is replaced by 2 cores at 2 GHz and $V = 1.0$ V. Compute the total power.
+
+Compare with case 1 (power and total number of cycles per second). Conclusion?
+\end{tamrin}
+
+\begin{tamrin}[Amdahl's law]
+80~\% of a program can run in parallel ($p = 0.8$).
+
+1) Compute the maximum speed-up with 2, 4, 8 and 16 cores (table).
+
+2) What is the limit with infinitely many cores?
+
+3) Which fraction $p$ is needed to get $S = 3$ with 4 cores?
+\end{tamrin}
+
+\begin{tamrin}[Measured speed-up and efficiency]
+A program split into threads is measured on the processor of the course (4 cores, 2 threads per core).
+
+\begin{center}
+\begin{tabular}{|m{4cm}|m{1.6cm}|m{1.6cm}|m{1.6cm}|m{1.6cm}|}
+\hline
+\ras{Number of threads $n$} & \ras{1} & \ras{2} & \ras{4} & \ras{8} \\ \hline
+Time $T_n$ (s) & 8.0 & 4.2 & 2.25 & 1.6 \\ \hline
+\end{tabular}
+\end{center}
+
+1) Compute the speed-up $S(n)$ and the efficiency $E(n)$ for each $n$.
+
+2) From $S(2)$, estimate the parallel fraction $p$ (Amdahl's law).
+
+3) With this $p$, predict $S(4)$ and $S(8)$. Compare with the measurements and explain the gap for 8 threads.
+\end{tamrin}
+
+\begin{tamrin}[Hits, misses and average access time]
+1) A program makes 2\,000 memory accesses; 1\,880 of them are cache hits.
+
+Give the hit rate and the miss rate.
+
+2) The cache answers in 2 ns, the memory in 50 ns. Compute $T_{\text{average}}$, then the total time of the 2\,000 accesses with and without the cache.
+
+3) Another system: L1 of 1 ns, miss rate 5~\%; memory of 100 ns. Compute $T_{\text{average}}$.
+
+4) An L2 cache of 5 ns is added; 20~\% of the accesses that reach the L2 miss there. Compute the new $T_{\text{average}}$.
+
+Convert it into cycles for a 2 GHz processor.
+
+5) Without L2, which L1 miss rate would give $T_{\text{average}} = 3$ ns?
+\end{tamrin}
+
+\begin{tamrin}[Splitting the address]
+Addresses are 32 bits wide. Fill in the table.
+
+\begin{center}
+\begin{tabular}{|m{6.4cm}|m{1.3cm}|m{1.3cm}|m{1.3cm}|m{1.2cm}|m{1.3cm}|}
+\hline
+\ras{Cache} & \ras{Lines} & \ras{Sets} & \ras{Offset} & \ras{Index} & \ras{Tag} \\ \hline
+a) direct-mapped, 16 KiB, 32-byte lines & & & & & \\ \hline
+b) 4-way, 32 KiB, 64-byte lines & & & & & \\ \hline
+c) 2-way, 8 KiB, 16-byte lines & & & & & \\ \hline
+d) fully associative, 4 KiB, 64-byte lines & & & & & \\ \hline
+\end{tabular}
+\end{center}
+\end{tamrin}
+
+\begin{tamrin}[Which set does an address go to?]
+1) Cache b) of exercise 5. Give the offset, the set and the tag of the address \hexa{12345678h}.
+
+2) Cache a) of exercise 5. Same question for the address \hexa{0000A3C4h}.
+
+3) Still in cache a), can the addresses \hexa{00012340h} and \hexa{00016340h} be in the cache at the same time? Justify.
+\end{tamrin}
+
+\begin{tamrin}[Simulating a small direct-mapped cache]
+A direct-mapped cache has 4 lines of 16 bytes. Addresses are 8 bits wide.
+
+1) Give the number of offset, index and tag bits.
+
+2) The cache is empty at the start. The processor reads, in this order, the addresses: \hexa{00h, 04h, 14h, 40h, 08h, 44h, 1Ch, 00h, 80h, 4Ch}.
+
+For each access, give the tag, the index, hit (H) or miss (M), and the content of lines 0 and 1.
+
+3) How many hits? What is the hit rate? What do you notice about the addresses \hexa{00h} and \hexa{40h}?
+\end{tamrin}
+
+\begin{tamrin}[2-way set-associative cache and LRU replacement]
+We keep 4 lines of 16 bytes, but organised as 2 sets of 2 ways. LRU replacement.
+
+1) Give the split of the 8-bit address.
+
+2) Redo the simulation with the same sequence of addresses as in exercise 7.
+
+For each access, give the replaced line and the LRU order of the set (from the oldest to the most recent).
+
+3) Compare the number of hits with exercise 7. Explain.
+\end{tamrin}
+
+\begin{tamrin}[Write policy and traversal order]
+1) A loop writes a whole array of 1\,024 integers of 4 bytes, 10 times in a row. The array fits in the cache (64-byte lines).
+
+How many bytes are written to main memory with write-through? With write-back (count the final copy of each line)?
+
+2) A matrix \cc{int m[1024][1024]} is read entirely, once by rows, once by columns. The L1 cache is 32 KiB, 8-way, 64-byte lines.
+
+a) How many misses by rows? b) Why is almost every access a miss by columns? c) What ratio of misses do we get?
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+1) $P = 20 \times 10^{-9} \times 1.2^2 \times 3 \times 10^{9} = 20 \times 1.44 \times 3 = $ \textbf{86.4 W}.
+
+2) $P = 20 \times 10^{-9} \times 1.4^2 \times 4 \times 10^{9} = 20 \times 1.96 \times 4 = $ \textbf{156.8 W}.
+
+Power: $156.8 / 86.4 \approx$ \textbf{1.81}. Frequency: $4 / 3 \approx$ \textbf{1.33}. Power grows much faster than frequency, because $V$ is squared.
+
+3) One core: $20 \times 10^{-9} \times 1.0^2 \times 2 \times 10^{9} = 40$ W. Two cores: \textbf{80 W}.
+
+Cycles per second: $2 \times 2 = 4$ billion, against 3 billion in case 1.
+
+\textbf{Conclusion}: 2 slower cores do more work (if the program is parallel) while consuming less (80 W $<$ 86.4 W).
+\end{corrige}
+
+\begin{corrige}{2}
+1) $1 - p = 0.2$. We compute $S(n) = 1 / (0.2 + 0.8 / n)$:
+
+\begin{center}
+\begin{tabular}{|m{2cm}|m{4.6cm}|m{2.4cm}|}
+\hline
+\ras{$n$} & \ras{Computation} & \ras{$S(n)$} \\ \hline
+2 & $1 / (0.2 + 0.4)$ & \textbf{1.67} \\ \hline
+4 & $1 / (0.2 + 0.2)$ & \textbf{2.5} \\ \hline
+8 & $1 / (0.2 + 0.1)$ & \textbf{3.33} \\ \hline
+16 & $1 / (0.2 + 0.05)$ & \textbf{4} \\ \hline
+\end{tabular}
+\end{center}
+
+2) When $n \to \infty$, $p / n \to 0$: $S = 1 / 0.2 = $ \textbf{5}. The sequential 20~\% blocks the gain.
+
+3) We want $1 / ((1 - p) + p / 4) = 3$, so $1 - p + 0.25\,p = 1/3$.
+
+$1 - 0.75\,p = 0.333$, hence $p = 0.667 / 0.75 \approx$ \textbf{0.89}, i.e. about 89~\%.
+\end{corrige}
+
+\begin{corrige}{3}
+1) $S(n) = 8.0 / T_n$ and $E(n) = S(n) / n$:
+
+\begin{center}
+\begin{tabular}{|m{2cm}|m{2cm}|m{4cm}|m{3.4cm}|}
+\hline
+\ras{$n$} & \ras{$T_n$ (s)} & \ras{$S(n)$} & \ras{$E(n)$} \\ \hline
+1 & 8.0 & 1 & 1 (100~\%) \\ \hline
+2 & 4.2 & $8 / 4.2 \approx$ \textbf{1.90} & \textbf{0.95} \\ \hline
+4 & 2.25 & $8 / 2.25 \approx$ \textbf{3.56} & \textbf{0.89} \\ \hline
+8 & 1.6 & $8 / 1.6 =$ \textbf{5.0} & \textbf{0.625} \\ \hline
+\end{tabular}
+\end{center}
+
+2) Amdahl with $n = 2$: $1 / S(2) = (1 - p) + p / 2 = 1 - p / 2$.
+
+$1 / 1.905 = 0.525$, so $p / 2 = 0.475$ and \textbf{$p = 0.95$}.
+
+3) $S(4) = 1 / (0.05 + 0.2375) \approx$ \textbf{3.48}: very close to the measurement (3.56). $S(8) = 1 / (0.05 + 0.119) \approx$ \textbf{5.93}, but only 5.0 is measured.
+
+Explanation: there are only 4 physical cores. With 8 threads, two threads share each core (SMT): these are not 8 real cores.
+\end{corrige}
+
+\begin{corrige}{4}
+1) Hit rate $= 1\,880 / 2\,000 = $ \textbf{0.94 (94~\%)}. Miss rate $= 1 - 0.94 = $ \textbf{6~\%}.
+
+2) $T_{\text{average}} = 2 + 0.06 \times 50 = 2 + 3 = $ \textbf{5 ns}.
+
+With the cache: $2\,000 \times 5 = 10\,000$ ns $=$ \textbf{10 µs}. Without the cache: $2\,000 \times 50 = $ \textbf{100 µs}, i.e. 10 times more.
+
+3) $T_{\text{average}} = 1 + 0.05 \times 100 = $ \textbf{6 ns}.
+
+4) An L1 miss now costs $T_{L2} + m_2 \times T_{\text{memory}} = 5 + 0.2 \times 100 = 25$ ns.
+
+$T_{\text{average}} = 1 + 0.05 \times 25 = $ \textbf{2.25 ns}, instead of 6 ns. At 2 GHz, one cycle lasts $1 / (2 \times 10^9) = 0.5$ ns: $2.25 / 0.5 = $ \textbf{4.5 cycles}.
+
+5) $1 + m \times 100 = 3$, so $m = 2 / 100 = $ \textbf{2~\%} (hit rate 98~\%).
+\end{corrige}
+
+\begin{corrige}{5}
+Method: lines $=$ size / line; sets $=$ lines / ways; then the $\log_2$; tag $= 32 -$ offset $-$ index.
+
+\begin{center}
+\begin{tabular}{|m{1cm}|m{3.2cm}|m{2.6cm}|m{2.3cm}|m{1.5cm}|m{2.6cm}|}
+\hline
+\ras{Cache} & \ras{Lines} & \ras{Sets} & \ras{Offset} & \ras{Index} & \ras{Tag} \\ \hline
+a) & $16\,384 / 32 = 512$ & $512 / 1 = 512$ & $\log_2 32 = 5$ & 9 & $32 - 5 - 9 = $ \textbf{18} \\ \hline
+b) & $32\,768 / 64 = 512$ & $512 / 4 = 128$ & $\log_2 64 = 6$ & 7 & $32 - 6 - 7 = $ \textbf{19} \\ \hline
+c) & $8\,192 / 16 = 512$ & $512 / 2 = 256$ & $\log_2 16 = 4$ & 8 & $32 - 4 - 8 = $ \textbf{20} \\ \hline
+d) & $4\,096 / 64 = 64$ & 1 & $\log_2 64 = 6$ & 0 & $32 - 6 - 0 = $ \textbf{26} \\ \hline
+\end{tabular}
+\end{center}
+
+In d), there is only one set: no index bits, the whole address except the offset is compared.
+\end{corrige}
+
+\begin{corrige}{6}
+1) Cache b): offset 6 bits, index 7 bits, tag 19 bits.
+
+\hexa{12345678h} $=$ \texttt{0001 0010 0011 0100 0101 0110 0111 1000} in binary.
+
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{5.6cm}|m{4.2cm}|}
+\hline
+\ras{Field} & \ras{Bits} & \ras{Value} \\ \hline
+tag (31 to 13) & \texttt{0001001000110100010} & \textbf{91A2h} \\ \hline
+index (12 to 6) & \texttt{1011001} & \textbf{59h $=$ set 89} \\ \hline
+offset (5 to 0) & \texttt{111000} & \textbf{38h $=$ byte 56} \\ \hline
+\end{tabular}
+\end{center}
+
+2) Cache a): offset 5 bits, index 9 bits, tag 18 bits.
+
+\hexa{0000A3C4h}: the 16 low bits are \texttt{1010 0011 1100 0100}.
+
+Offset $=$ \texttt{00100} $=$ \textbf{4}. Index $=$ \texttt{100011110} $=$ 11Eh $=$ \textbf{line 286}. Tag $=$ \texttt{10} $=$ \textbf{2}.
+
+3) The two addresses differ by \hexa{16340h} $-$ \hexa{12340h} $=$ \hexa{4000h} $= 16\,384$ $=$ the size of the cache.
+
+So they have the same index (\textbf{282}) and different tags (4 and 5).
+
+In a direct-mapped cache, only one line is possible: \textbf{no}, each one evicts the other (conflict).
+\end{corrige}
+
+\begin{corrige}{7}
+1) 16-byte lines: \textbf{4 bits} of offset. 4 lines: \textbf{2 bits} of index. Tag: $8 - 4 - 2 = $ \textbf{2 bits}.
+
+Address $=$ \texttt{TT II OOOO} (tag, index, offset).
+
+2) Trace (``block 40h'' $=$ bytes 40h to 4Fh; lines 2 and 3 stay empty):
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{2.1cm}|m{1.2cm}|m{1.2cm}|m{1.2cm}|m{2.3cm}|m{2.3cm}|}
+\hline
+\ras{No.} & \ras{Address} & \ras{Binary} & \ras{Tag} & \ras{Index} & \ras{H/M} & \ras{Line 0} & \ras{Line 1} \\ \hline
+1 & 00h & \texttt{00 00 0000} & 0 & 0 & M & block 00h & -- \\ \hline
+2 & 04h & \texttt{00 00 0100} & 0 & 0 & \textbf{H} & block 00h & -- \\ \hline
+3 & 14h & \texttt{00 01 0100} & 0 & 1 & M & block 00h & block 10h \\ \hline
+4 & 40h & \texttt{01 00 0000} & 1 & 0 & M & block 40h & block 10h \\ \hline
+5 & 08h & \texttt{00 00 1000} & 0 & 0 & M & block 00h & block 10h \\ \hline
+6 & 44h & \texttt{01 00 0100} & 1 & 0 & M & block 40h & block 10h \\ \hline
+7 & 1Ch & \texttt{00 01 1100} & 0 & 1 & \textbf{H} & block 40h & block 10h \\ \hline
+8 & 00h & \texttt{00 00 0000} & 0 & 0 & M & block 00h & block 10h \\ \hline
+9 & 80h & \texttt{10 00 0000} & 2 & 0 & M & block 80h & block 10h \\ \hline
+10 & 4Ch & \texttt{01 00 1100} & 1 & 0 & M & block 40h & block 10h \\ \hline
+\end{tabular}
+\end{center}
+
+3) \textbf{2 hits out of 10}, hit rate \textbf{20~\%}.
+
+Blocks 00h, 40h and 80h all have index 0: they keep evicting each other from line 0 (\textbf{conflicts}), while lines 2 and 3 stay empty.
+\end{corrige}
+
+\begin{corrige}{8}
+1) 2 sets: \textbf{1 bit} of index (bit 4). Offset: \textbf{4 bits}. Tag: $8 - 4 - 1 = $ \textbf{3 bits}.
+
+Address $=$ \texttt{TTT I OOOO}. Example: 40h $=$ \texttt{010 0 0000}: tag 2, set 0.
+
+2) Trace. LRU column: content of the set concerned, from the oldest line to the most recent.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{1.2cm}|m{1.2cm}|m{0.9cm}|m{3.2cm}|m{4.3cm}|}
+\hline
+\ras{No.} & \ras{Address} & \ras{Tag} & \ras{Set} & \ras{H/M} & \ras{Replaced} & \ras{Set after (LRU $\to$ recent)} \\ \hline
+1 & 00h & 0 & 0 & M & -- & S0: block 00h \\ \hline
+2 & 04h & 0 & 0 & \textbf{H} & -- & S0: block 00h \\ \hline
+3 & 14h & 0 & 1 & M & -- & S1: block 10h \\ \hline
+4 & 40h & 2 & 0 & M & -- (free way) & S0: 00h, 40h \\ \hline
+5 & 08h & 0 & 0 & \textbf{H} & -- & S0: 40h, 00h \\ \hline
+6 & 44h & 2 & 0 & \textbf{H} & -- & S0: 00h, 40h \\ \hline
+7 & 1Ch & 0 & 1 & \textbf{H} & -- & S1: block 10h \\ \hline
+8 & 00h & 0 & 0 & \textbf{H} & -- & S0: 40h, 00h \\ \hline
+9 & 80h & 4 & 0 & M & block 40h (LRU) & S0: 00h, 80h \\ \hline
+10 & 4Ch & 2 & 0 & M & block 00h (LRU) & S0: 80h, 40h \\ \hline
+\end{tabular}
+\end{center}
+
+3) \textbf{5 hits out of 10} (50~\%) instead of 2 out of 10.
+
+With 2 ways, blocks 00h and 40h live together in set 0: the conflicts of the direct-mapped cache partly disappear.
+
+The price: comparing 2 tags at each access and keeping the LRU order.
+\end{corrige}
+
+\begin{corrige}{9}
+1) \textbf{Write-through}: every write goes to memory.
+
+$10 \times 1\,024 = 10\,240$ writes of 4 bytes, i.e. \textbf{40\,960 bytes}.
+
+\textbf{Write-back}: the writes stay in the cache. The array occupies $4\,096 / 64 = 64$ lines.
+
+Each line is copied back only once: $64 \times 64 = $ \textbf{4\,096 bytes}, i.e. \textbf{10 times less} traffic.
+
+2) a) By rows, the integers are contiguous. A 64-byte cache line holds 16 integers: 1 miss then 15 hits.
+
+Misses: $1\,024 \times 1\,024 / 16 = $ \textbf{65\,536} (miss rate 1/16 $\approx$ 6~\%).
+
+b) By columns, two successive cells \cc{m[i][j]} and \cc{m[i+1][j]} are $1\,024 \times 4 = 4$ KiB apart.
+
+The cache has 64 sets of 64 bytes, i.e. 4 KiB per way: all the cells of a column fall into the \textbf{same set}.
+
+This set has only 8 ways: a column of 1\,024 cells evicts the lines before we come back to read the next column.
+
+So almost every access is an L1 miss: about \textbf{1\,048\,576 misses}.
+
+c) Ratio: $1\,048\,576 / 65\,536 = $ \textbf{16} times more misses. This matches the measurement of the course (time about 20 times longer).
+\end{corrige}
+
+\end{document}

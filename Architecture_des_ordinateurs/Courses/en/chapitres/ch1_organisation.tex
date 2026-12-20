@@ -1,0 +1,319 @@
+%================================================
+% Chapter 1: General organisation of the central unit
+%================================================
+\unwan{1}{Organisation of the central unit}{Computer, Von Neumann and Harvard models, processor, memory and buses}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item place the main milestones of computer history;
+  \item name the essential components: processor, memory, input/output;
+  \item compare the \textbf{Von Neumann} and \textbf{Harvard} models;
+  \item explain the role of the three buses: \textbf{data}, \textbf{address}, \textbf{control}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Computer basics}
+%================================================
+
+\begin{taarif}
+A \kalima{computer} is an electronic machine that processes \textbf{information}.
+
+It executes a sequence of \textbf{instructions} (a \kalima{program}) stored in its memory.
+
+All information (numbers, text, images, instructions) is encoded in \textbf{binary}: 0s and 1s.
+\end{taarif}
+
+\far{History of computers}
+History is often split into \kalima{generations}, according to the technology used.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.4cm}|m{4.4cm}|m{5.2cm}|}
+\hline
+\ras{Generation} & \ras{Period} & \ras{Technology} & \ras{Examples} \\ \hline
+before & 1642 – 1940 & mechanical, electromechanical & Pascaline, Babbage's engine \\ \hline
+1\textsuperscript{st} & 1945 – 1955 & vacuum tubes & ENIAC (1946), EDVAC \\ \hline
+2\textsuperscript{nd} & 1955 – 1965 & transistors & IBM 7090 \\ \hline
+3\textsuperscript{rd} & 1965 – 1971 & integrated circuits & IBM System/360 \\ \hline
+4\textsuperscript{th} & 1971 – \dots & microprocessor & Intel 4004 (1971), 8086 (1978) \\ \hline
+today & 2005 – \dots & multi-core, billions of transistors & Core i7, Ryzen, Apple M \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Moore's law]
+In 1965, Gordon Moore observed that the number of transistors on a chip doubles about every two years.
+
+The 4004 had 2\,300 transistors; a current processor has several tens of billions.
+\end{nasiha}
+
+\far{Fundamental concepts}
+A computer always does three things:
+\begin{enumerate}
+  \item it \textbf{receives} data (input: keyboard, mouse, network);
+  \item it \textbf{processes} them by following a program (processor and memory);
+  \item it \textbf{returns} results (output: screen, printer, file).
+\end{enumerate}
+
+We distinguish \kalima{hardware} (the circuits) from \kalima{software} (the programs).
+
+The \kalima{central unit} groups the processor and the main memory: it is the heart of processing.
+
+\far{Essential components}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 10mm]
+  \node[bloc=prune, minimum width=3.4cm] (cpu) {Processor\\(CPU)};
+  \node[bloc=rose, right=22mm of cpu, minimum width=3.4cm] (mem) {Main\\memory};
+  \node[bloc=menthe, below=16mm of $(cpu)!0.5!(mem)$, minimum width=3.6cm] (es) {Input / Output\\(peripherals)};
+  \draw[busd] (cpu) -- (mem);
+  \draw[busd] (cpu.south) -- (es.north west);
+  \draw[busd] (mem.south) -- (es.north east);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{11cm}|}
+\hline
+\ras{Component} & \ras{Role} \\ \hline
+Processor & executes the instructions, one by one, very fast \\ \hline
+Main memory & holds the program and the data during execution \\ \hline
+Input/output & connect the computer to the outside world (keyboard, screen, disk, network) \\ \hline
+Buses & wires that carry information between these components \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Von Neumann and Harvard models}
+%================================================
+
+\begin{taarif}[Von Neumann model (1945)]
+The program and the data are stored in the \textbf{same memory}.
+
+A single path (bus) connects the processor to this memory.
+
+The processor reads the instructions one by one and executes them: this is the \kalima{stored program} concept.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=4.6cm, minimum height=2.6cm] (cpu) {};
+  \node[bloc=rose, minimum width=2cm, text width=1.8cm] at ([xshift=-11mm]cpu.center) (uc) {Control unit};
+  \node[bloc=menthe, minimum width=1.6cm, text width=1.2cm] at ([xshift=13mm]cpu.center) (ual) {ALU};
+  \node[font=\khatt\bfseries\small, text=prune, anchor=south] at (cpu.north) {Processor};
+  \node[bloc=rose, right=24mm of cpu, minimum width=3.4cm, minimum height=2.6cm, text width=3cm] (mem) {Single memory\\[2pt]\normalfont instructions\\+ data};
+  \draw[busd] (cpu) -- node[above, font=\small]{one bus} (mem);
+  \node[bloc=menthe, below=8mm of cpu, minimum width=4.6cm] (es) {Input / Output};
+  \draw[busd] (cpu) -- (es);
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Harvard model]
+Instructions and data are kept in \textbf{two separate memories}.
+
+Each memory has its own bus: the processor can read an instruction \textbf{and} a data item at the same time.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=3.2cm, minimum height=2.4cm] (cpu) {Processor};
+  \node[bloc=rose, left=22mm of cpu, minimum width=2.8cm, text width=2.6cm] (mi) {Instruction memory};
+  \node[bloc=menthe, right=22mm of cpu, minimum width=2.8cm, text width=2.6cm] (md) {Data memory};
+  \draw[bus=rose] (mi) -- node[above, font=\small]{bus 1} (cpu);
+  \draw[busd=menthe] (cpu) -- node[above, font=\small]{bus 2} (md);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{Criterion} & \ras{Von Neumann} & \ras{Harvard} \\ \hline
+Memories & only one & two (instructions / data) \\ \hline
+Buses & one, shared & one bus per memory \\ \hline
+Speed & limited by the single bus & simultaneous reads \\ \hline
+Simplicity & simple, flexible & more wiring \\ \hline
+Use & PCs, servers (8086, x86) & microcontrollers (PIC, AVR), DSPs \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Von Neumann bottleneck]
+The processor is much faster than the memory.
+
+Since everything goes through a single bus, it often waits for data: this is the \kalima{Von Neumann bottleneck}.
+\end{intabih}
+
+\begin{nasiha}[Current processors mix both]
+The main memory of a PC is unique (Von Neumann).
+
+But inside the processor, the L1 cache is split into \textbf{L1i} (instructions) and \textbf{L1d} (data): that is Harvard (chapter 5).
+\end{nasiha}
+
+%================================================
+\qism{The processor: role and components}
+%================================================
+
+\begin{taarif}
+The \kalima{processor} (CPU, \emph{Central Processing Unit}) is the component that \textbf{executes the instructions}.
+
+It reads an instruction from memory, understands it, executes it, then moves on to the next one.
+\end{taarif}
+
+It contains three main parts:
+\begin{itemize}
+  \item the \kalima{control unit} (CU): it fetches and decodes the instructions, then drives the other parts;
+  \item the \kalima{arithmetic and logic unit} (ALU): it performs the calculations ($+$, $-$, AND, OR, comparisons);
+  \item the \kalima{registers}: small, very fast memories inside the processor.
+\end{itemize}
+
+A \kalima{clock} sets the pace: at each tick (cycle), the processor moves forward one step.
+
+\begin{mithal}[Frequency]
+A 2 GHz processor receives $2 \times 10^9$ ticks per second.
+
+One cycle therefore lasts $1 / (2 \times 10^9) = 0.5$ nanosecond.
+\end{mithal}
+
+%================================================
+\qism{Memory: types, roles and principles}
+%================================================
+
+\begin{taarif}
+\kalima{Memory} is a set of numbered \kalima{cells}.
+
+Each cell usually holds one \textbf{byte} (8 bits).
+
+Its number is called its \kalima{address}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case] (m0) {0100 0001};
+  \node[case, below=of m0] (m1) {0000 0101};
+  \node[case, below=of m1] (m2) {1111 0000};
+  \node[case, below=of m2] (m3) {\dots};
+  \foreach \i/\a in {0/0000h,1/0001h,2/0002h,3/0003h}
+    \node[left=3mm of m\i, font=\small\ttfamily, text=rose] {\a};
+  \node[right=4mm of m0, font=\small, text=gris] {← the code of the letter A};
+  \node[right=4mm of m1, font=\small, text=gris] {← the number 5};
+  \node[above=1mm of m0, font=\khatt\bfseries\small, text=prune] {content};
+\end{tikzpicture}
+\end{center}
+
+Only two operations: \textbf{read} a cell (without changing it) and \textbf{write} into a cell (the old content is lost).
+
+With $n$ address wires, we can number $2^n$ cells.
+
+\far{Types of memory}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{5.6cm}|m{5.6cm}|}
+\hline
+\ras{Type} & \ras{Characteristics} & \ras{Use} \\ \hline
+RAM & read and write, \textbf{volatile} (lost without power) & main memory \\ \hline
+DRAM & capacitors, dense, must be refreshed & memory modules \\ \hline
+SRAM & flip-flops, very fast, expensive & registers, caches \\ \hline
+ROM & read only, \textbf{non-volatile} & firmware (BIOS) \\ \hline
+EEPROM, Flash & electrically rewritable & USB sticks, SSDs, UEFI \\ \hline
+Disk, SSD & mass storage, slow, large & files \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Memory hierarchy}
+The faster a memory is, the smaller and more expensive it is.
+
+So memories are stacked into a \kalima{hierarchy}:
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \t/\w/\y/\c/\info in {Registers/2.2/0/prune/{< 1 ns, a few bytes},
+      Cache (SRAM)/4/1/rose/{1 – 10 ns, KiB to MiB},
+      Main memory (DRAM)/5.8/2/menthe/{≈ 60 ns, GiB},
+      {Disk, SSD}/7.6/3/corail/{µs to ms, TB}} {
+    \node[draw=\c, fill=\c!12, thick, minimum width=\w cm, minimum height=8mm,
+      font=\small\bfseries] at (0,-\y*0.9) {\t};
+    \node[anchor=west, font=\small, text=gris] at (4.2,-\y*0.9) {\info};
+  }
+  \draw[sahm, <->] (-4.4,0.3) -- node[left, font=\small, align=right]{faster\\[10mm]larger} (-4.4,-3);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Buses}
+%================================================
+
+\begin{taarif}
+A \kalima{bus} is a set of parallel wires that connect the components.
+
+Its \kalima{width} is its number of wires: a 16-wire bus carries 16 bits at a time.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bloc=prune, minimum width=2.6cm, minimum height=3cm] (cpu) at (0,0) {Processor};
+  \node[bloc=rose, minimum width=2.4cm, minimum height=1.2cm] (mem) at (5,2.4) {Memory};
+  \node[bloc=menthe, minimum width=2.4cm, minimum height=1.2cm] (es) at (9,2.4) {I/O};
+  \draw[busd=prune] (1.3,0.8) -- (10.6,0.8) node[right, font=\small]{data};
+  \draw[bus=rose] (1.3,0) -- (10.6,0) node[right, font=\small]{address};
+  \draw[busd=menthe] (1.3,-0.8) -- (10.6,-0.8) node[right, font=\small]{control};
+  \foreach \x in {5,9} {
+    \draw[gris, thick] (\x-0.4,1.8) -- (\x-0.4,0.8);
+    \draw[gris, thick] (\x,1.8) -- (\x,0);
+    \draw[gris, thick] (\x+0.4,1.8) -- (\x+0.4,-0.8);}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{2.6cm}|m{8.8cm}|}
+\hline
+\ras{Bus} & \ras{Direction} & \ras{What it carries} \\ \hline
+data bus & both directions & the value read or written \\ \hline
+address bus & processor $\to$ others & the number of the target cell \\ \hline
+control bus & both directions & the commands: read, write, clock, interrupt… \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Reading a memory cell]
+\begin{enumerate}
+  \item the processor puts the address on the \textbf{address bus};
+  \item it activates the \textbf{read} signal on the control bus;
+  \item the memory puts the content of the cell on the \textbf{data bus};
+  \item the processor copies the value into a register.
+\end{enumerate}
+\end{mithal}
+
+\begin{mithal}[The address bus sets the memory size]
+The 8086 has 20 address wires: it sees $2^{20}$ bytes $=$ 1 MiB.
+
+A 32-bit processor sees $2^{32}$ bytes $=$ 4 GiB.
+\end{mithal}
+
+\begin{tamrin}
+A processor has a 24-wire address bus and an 8-wire data bus.
+
+1) How many memory cells can it address? 2) How many bits does it read at once?
+\end{tamrin}
+\begin{hall}
+1) $2^{24} = 16\,777\,216$ cells, i.e.\ 16 MiB (one cell $=$ one byte).
+
+2) 8 bits (the width of the data bus).
+\end{hall}
+
+\begin{tamrin}
+For each device, say whether it rather follows the Von Neumann or the Harvard model: a desktop PC; the AVR microcontroller of an Arduino board.
+\end{tamrin}
+\begin{hall}
+PC: Von Neumann (a single main memory). Arduino (AVR): Harvard (Flash memory for the program, SRAM for the data).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Computer $=$ processor $+$ memory $+$ input/output, connected by buses.
+  \item Von Neumann: one memory for program and data; Harvard: two memories.
+  \item Processor $=$ control unit $+$ ALU $+$ registers, paced by the clock.
+  \item Memory: cells numbered by addresses; RAM is volatile, ROM is non-volatile.
+  \item Data bus (values), address bus (numbers), control bus (commands).
+\end{itemize}
+\end{khulasa}

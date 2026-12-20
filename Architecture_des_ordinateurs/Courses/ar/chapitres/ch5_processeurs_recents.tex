@@ -1,0 +1,311 @@
+%================================================
+% الفصل 5: بنية المعالجات الحديثة
+%================================================
+\unwan{5}{المعالجات الحديثة}{التوجهات، تعدد الأنوية، التوازي، الذاكرة المخبئية وهرمية الذاكرة}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح لماذا أصبحت المعالجات \textbf{متعددة الأنوية}؛
+  \item تذكر مزايا التوازي وتحدياته (قانون أمدال \textenglish{Amdahl})؛
+  \item تشرح عمل \textbf{الذاكرة المخبئية} (المحلية، الأسطر، النجاح، الإخفاق)؛
+  \item تحسب متوسط زمن الوصول في هرمية الذاكرة.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{التوجهات والتطورات التكنولوجية}
+%================================================
+
+إلى غاية سنة 2004 تقريبًا، كان تسريع المعالجات يتم أساسًا برفع \textbf{التردد}.
+
+لكن الاستطاعة المستهلكة تتبع تقريبًا العلاقة $P \approx C \times V^2 \times f$: تردد أكبر يعني حرارة أكبر.
+
+عند حوالي \textenglish{4 GHz} تصبح الشريحة شديدة الحرارة: هذا هو \kalima{جدار الاستطاعة} \textenglish{(power wall)}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{التوجه} & \ras{الفكرة} \\ \hline
+تعدد الأنوية & عدة معالجات كاملة على الشريحة نفسها \\ \hline
+دقة النقش & ترانزستورات أصغر (من \textenglish{3\,µm} سنة 1978 إلى \textenglish{3 nm} اليوم) \\ \hline
+أنوية هجينة & أنوية سريعة \textenglish{(P)} وأنوية موفّرة \textenglish{(E)} على الشريحة نفسها \\ \hline
+\textenglish{SIMD} أعرض & \textenglish{SSE (128 bits), AVX (256 bits), AVX-512} \\ \hline
+المسرّعات & \textenglish{GPU} ووحدات للذكاء الاصطناعي \textenglish{(NPU)} مدمجة في الشريحة \textenglish{(SoC)} \\ \hline
+ذواكر مخبئية أكبر & عدة \textenglish{Mio} من الذاكرة المخبئية \textenglish{L3} المشتركة \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تعدد الأنوية والتوازي}
+%================================================
+
+\begin{taarif}
+\kalima{النواة} \textenglish{(core)} معالج كامل: وحدة التحكم، وحدة الحساب والمنطق، السجلات، الذواكر المخبئية \textenglish{L1} (وغالبًا \textenglish{L2}).
+
+المعالج \kalima{متعدد الأنوية} \textenglish{(multi-core)} يجمع عدة أنوية على شريحة واحدة. وهي تتقاسم الذاكرة المخبئية \textenglish{L3} والوصول إلى الذاكرة.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=5pt, fill=lavande!40] (-0.3,0.4) rectangle (11.3,-3.9);
+  \node[anchor=north east, font=\khatt\bfseries\small, lawn=prune] at (11.2,0.35) {الشريحة};
+  \foreach \i in {0,...,3} {
+    \node[bloc=prune, minimum width=2.4cm, text width=2.2cm] at ({(3-\i)*2.75+1.2},-0.7) {النواة \i};
+    \node[bloc=rose, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at ({(3-\i)*2.75+1.2},-1.6) {\textenglish{L1i + L1d}};
+    \node[bloc=menthe, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at ({(3-\i)*2.75+1.2},-2.3) {\textenglish{L2}};
+  }
+  \node[bloc=corail, minimum width=10.6cm, minimum height=6mm] at (5.3,-3.3) {الذاكرة المخبئية المشتركة \textenglish{L3}};
+  \draw[busd=gris] (5.3,-3.9) -- (5.3,-4.9) node[below]{الذاكرة المركزية \textenglish{(DRAM)}};
+\end{tikzpicture}
+\end{center}
+
+\far{مستويات التوازي}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{5.6cm}|m{5.2cm}|}
+\hline
+\ras{المستوى} & \ras{المبدأ} & \ras{مثال} \\ \hline
+التعليمات & عدة تعليمات قيد التنفيذ في الوقت نفسه & خط الأنابيب، المعالج فوق السلمي (الفصل 4) \\ \hline
+المعطيات & تعليمة واحدة، معطيات متعددة & \textenglish{SSE}، \textenglish{AVX} \\ \hline
+خيوط التنفيذ & عدة خيوط \textenglish{(threads)} على عدة أنوية & تعدد الأنوية \\ \hline
+\textenglish{SMT} & خيطان يتقاسمان النواة نفسها & \textenglish{Intel Hyper-Threading} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[المعالج المستعمل في التجارب]
+معالج \textenglish{Intel Core i7-8665U}: أربع أنوية، وخيطان في كل نواة، أي 8 معالجات منطقية بالنسبة للنظام.
+\end{mithal}
+
+\far{تجربة: حساب مقسّم على أربع أنوية}
+يقسّم البرنامج حلقة من 400 مليون دورة إلى أربعة أجزاء، جزء لكل خيط (المكتبة \cc{pthread}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <pthread.h>
+#define NUM_THREADS 4
+#define LIMIT 400000000L
+
+long partial_sums[NUM_THREADS];
+
+void *compute(void *argument) {
+    long index = (long)argument;
+    long start = index * (LIMIT / NUM_THREADS);
+    long end = start + LIMIT / NUM_THREADS;
+    long sum = 0;
+    for (long value = start; value < end; value++)
+        sum += value % 7;
+    partial_sums[index] = sum;
+    return NULL;
+}
+
+int main(void) {
+    pthread_t threads[NUM_THREADS];
+    for (long index = 0; index < NUM_THREADS; index++)     /* one thread per core */
+        pthread_create(&threads[index], NULL, compute, (void *)index);
+    long total = 0;
+    for (long index = 0; index < NUM_THREADS; index++) {
+        pthread_join(threads[index], NULL);                 /* wait for the end */
+        total += partial_sums[index];
+    }
+    printf("total = %ld\n", total);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 cores.c -o cores -lpthread
+$ /usr/bin/time -f "real time : %e s" ./cores       # NUM_THREADS = 4
+total = 1199999997
+real time : 0.09 s
+$ /usr/bin/time -f "real time : %e s" ./cores1      # same program, NUM_THREADS = 1
+total = 1199999997
+real time : 0.36 s
+\end{sortie}
+
+بأربع أنوية، يصبح الحساب أسرع بحوالي \textbf{أربع مرات} ($0{,}36 / 0{,}09 = 4$): لأن كل جزء مستقل عن الآخر.
+
+\far{المزايا والتحديات}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{7.1cm}|m{7.1cm}|}
+\hline
+\ras{المزايا} & \ras{التحديات} \\ \hline
+حساب أكثر دون رفع التردد & يجب تقسيم البرنامج إلى خيوط \\ \hline
+تحكم أفضل في الاستهلاك والحرارة & مزامنة الخيوط (أقفال، انتظار) \\ \hline
+عدة برامج في الوقت نفسه & الحفاظ على \textbf{تناسق} الذواكر المخبئية بين الأنوية \\ \hline
+توقف نواة لا يوقف الأخريات & الجزء التسلسلي يحدّ من الربح (أمدال) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[قانون أمدال]
+إذا كان جزء $p$ من البرنامج قابلًا للتوازي على $n$ نواة، فإن التسريع الأقصى هو:
+\[ A(n) = \frac{1}{(1 - p) + \dfrac{p}{n}} \]
+\end{taarif}
+
+\begin{mithal}
+مع $p = 0{,}9$ و $n = 4$: $A = 1 / (0{,}1 + 0{,}225) \approx 3{,}1$.
+
+وحتى مع عدد لا نهائي من الأنوية: $A = 1 / 0{,}1 = 10$. الـ \textenglish{10~\%} التسلسلية هي التي تحدد الحد الأقصى.
+\end{mithal}
+
+\begin{intabih}[تناسق الذواكر المخبئية]
+إذا احتفظت نواتان بنسخة من المتغير نفسه في ذاكرتيهما المخبئيتين، فإن كتابة إحداهما يجب أن تراها الأخرى.
+
+بروتوكول مادي (مثل \kalima{\textenglish{MESI}}) يُبطل النسخ الأخرى أو يحدّثها.
+\end{intabih}
+
+%================================================
+\qism{الذاكرة المخبئية وهرمية الذاكرة}
+%================================================
+
+\begin{taarif}
+\kalima{الذاكرة المخبئية} \textenglish{(cache)} ذاكرة صغيرة وسريعة جدًا \textenglish{(SRAM)} توضع بين المعالج والذاكرة المركزية.
+
+وهي تحتفظ بنسخة من المعطيات المستعملة مؤخرًا.
+\end{taarif}
+
+\far{مبدأ المحلية}
+تنجح الذواكر المخبئية لأن للبرامج عادات:
+\begin{itemize}
+  \item \kalima{المحلية الزمنية}: المعطى المستعمل سيُعاد استعماله قريبًا (متغير الحلقة)؛
+  \item \kalima{المحلية المكانية}: بعد خانة ما، نقرأ غالبًا الخانة المجاورة (جدول).
+\end{itemize}
+
+لهذا تُحمّل الذاكرة المخبئية \kalima{أسطرًا} كاملة من 64 بايتًا، وليس بايتًا واحدًا.
+
+\far{النجاح والإخفاق}
+\begin{itemize}
+  \item \kalima{النجاح} \textenglish{(hit)}: المعطى موجود في الذاكرة المخبئية، فيُقرأ في بضع دورات؛
+  \item \kalima{الإخفاق} \textenglish{(miss)}: يجب جلب السطر كاملًا من المستوى الأدنى.
+\end{itemize}
+
+\begin{taarif}[متوسط زمن الوصول]
+\[ T_{\text{moy}} = T_{\text{cache}} + \text{\arabicfont نسبة الإخفاق} \times T_{\text{mem}} \]
+\end{taarif}
+
+\begin{mithal}
+الذاكرة المخبئية: \textenglish{1 ns}؛ الذاكرة: \textenglish{60 ns}؛ نسبة الإخفاق: \textenglish{5~\%}.
+
+$T_{\text{moy}} = 1 + 0{,}05 \times 60 = 4$ \textenglish{ns}، بدلًا من \textenglish{60 ns} دون ذاكرة مخبئية.
+\end{mithal}
+
+\far{هرمية معالج حديث}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{3.6cm}|m{3.2cm}|m{4.6cm}|}
+\hline
+\ras{المستوى} & \ras{الحجم \textenglish{(i7-8665U)}} & \ras{زمن الاستجابة} & \ras{الاشتراك} \\ \hline
+السجلات & بضع مئات من البايتات & من 0 إلى 1 دورة & نواة واحدة \\ \hline
+\textenglish{L1i + L1d} & \textenglish{32 + 32 Kio} لكل نواة & حوالي 4 دورات & نواة واحدة (هارفارد) \\ \hline
+\textenglish{L2} & \textenglish{256 Kio} لكل نواة & حوالي 12 دورة & نواة واحدة \\ \hline
+\textenglish{L3} & \textenglish{8 Mio} & حوالي 40 دورة & كل الأنوية \\ \hline
+\textenglish{DRAM} & عدة \textenglish{Gio} & حوالي 200 دورة & الجهاز كله \\ \hline
+\end{tabular}
+\end{center}
+
+الأحجام مأخوذة من الأمر \cc{lscpu} على جهاز التجربة.
+
+\far{أين نضع السطر؟ التوافق}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{التنظيم} & \ras{القاعدة} & \ras{الحصيلة} \\ \hline
+مباشر & لكل سطر من الذاكرة مكان \textbf{واحد فقط} ممكن & بسيط؛ تعارضات كثيرة \\ \hline
+تجميعي كليًا & يمكن أن يذهب السطر \textbf{إلى أي مكان} & تعارضات قليلة؛ بحث مكلف \\ \hline
+تجميعي بالمجموعات & يذهب السطر إلى مجموعة من $k$ أماكن & حل وسط مستعمل في كل مكان \\ \hline
+\end{tabular}
+\end{center}
+
+يُقسَّم العنوان إلى ثلاثة حقول:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=4.4cm, font=\small] (e) {الوسم \textenglish{(tag)}};
+  \node[case, fill=lavande, minimum width=3cm, right=of e, font=\small] (i) {الفهرس (المجموعة)};
+  \node[case, fill=brume, minimum width=3cm, right=of i, font=\small] (d) {الإزاحة};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[ذاكرة \textenglish{L1d} سعتها \textenglish{32 Kio}، أسطر من 64 بايتًا، تجميعية بـ 8 طرق]
+عدد الأسطر: $32\,768 / 64 = 512$. عدد المجموعات: $512 / 8 = 64$.
+
+الإزاحة: $\log_2 64 = 6$ بتات. الفهرس: $\log_2 64 = 6$ بتات. باقي العنوان يشكّل الوسم.
+\end{mithal}
+
+\far{الاستبدال والكتابة}
+\begin{itemize}
+  \item عندما تمتلئ مجموعة، نستبدل غالبًا السطر الأقدم استعمالًا \kalima{\textenglish{(LRU)}}؛
+  \item \kalima{الكتابة الفورية} \textenglish{(write-through)}: نكتب في الذاكرة المخبئية \textbf{وفي} الذاكرة معًا؛
+  \item \kalima{الكتابة المؤجلة} \textenglish{(write-back)}: نكتب في الذاكرة المخبئية فقط، وتُحدَّث الذاكرة عند خروج السطر.
+\end{itemize}
+
+\far{تجربة: أثر الذاكرة المخبئية على برنامج حقيقي}
+نجمع عناصر مصفوفة من $4096 \times 4096$ عددًا صحيحًا (\textenglish{64 Mio})، أولًا سطرًا بسطر، ثم عمودًا بعمود.
+
+\begin{ccode}
+#include <stdio.h>
+#include <time.h>
+#define SIZE 4096
+static int matrix[SIZE][SIZE];   /* 64 MiB */
+
+int main(void) {
+    for (int row = 0; row < SIZE; row++)          /* fill */
+        for (int column = 0; column < SIZE; column++)
+            matrix[row][column] = 1;
+    long sum = 0;
+    clock_t start = clock();
+    for (int row = 0; row < SIZE; row++)          /* by rows */
+        for (int column = 0; column < SIZE; column++)
+            sum += matrix[row][column];
+    double rows_time = (double)(clock() - start) / CLOCKS_PER_SEC;
+
+    start = clock();
+    for (int column = 0; column < SIZE; column++) /* by columns */
+        for (int row = 0; row < SIZE; row++)
+            sum += matrix[row][column];
+    double columns_time = (double)(clock() - start) / CLOCKS_PER_SEC;
+
+    printf("by rows    : %.3f s\n", rows_time);
+    printf("by columns : %.3f s\n", columns_time);
+    printf("ratio      : x%.1f (sum = %ld)\n", columns_time / rows_time, sum);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 cache.c -o cache && ./cache
+by rows    : 0.009 s
+by columns : 0.194 s
+ratio      : x21.6 (sum = 33554432)
+\end{sortie}
+
+العدد نفسه من عمليات الجمع، لكن الزمن أطول بحوالي \textbf{20 مرة} عند القراءة بالأعمدة (تتغير النسبة قليلًا من تنفيذ لآخر).
+
+في لغة \textenglish{C}، يُخزَّن سطر المصفوفة بشكل متجاور: القراءة بالأسطر تستفيد من كل سطر مخبئي من 64 بايتًا (16 عددًا صحيحًا).
+
+أما بالأعمدة، فخانتان متتاليتان تبعدان \textenglish{16 Kio} عن بعضهما: كل وصول تقريبًا هو إخفاق.
+
+\begin{tamrin}
+ذاكرة مخبئية زمن وصولها \textenglish{2 ns} ونسبة نجاحها \textenglish{90~\%}. تستجيب الذاكرة في \textenglish{80 ns}. احسب متوسط زمن الوصول.
+\end{tamrin}
+\begin{hall}
+نسبة الإخفاق $= 10~\%$: $T_{\text{moy}} = 2 + 0{,}1 \times 80 = 10$ \textenglish{ns}.
+\end{hall}
+
+\begin{tamrin}
+\textenglish{75~\%} من برنامج قابلة للتوازي. ما التسريع الأقصى بنواتين؟ وبثماني أنوية؟
+\end{tamrin}
+\begin{hall}
+$A(2) = 1 / (0{,}25 + 0{,}375) = 1{,}6$. $A(8) = 1 / (0{,}25 + 0{,}094) \approx 2{,}9$ (الحد الأقصى هو 4).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item أوقف جدار الاستطاعة سباق التردد: صرنا نضاعف عدد الأنوية.
+  \item التوازي: على مستوى التعليمات (خط الأنابيب)، والمعطيات \textenglish{(SIMD)}، والخيوط (تعدد الأنوية، \textenglish{SMT}).
+  \item قانون أمدال: الجزء التسلسلي يحدّ من التسريع.
+  \item الذاكرة المخبئية: محلية زمنية ومكانية، أسطر من 64 بايتًا، نجاح وإخفاق.
+  \item الهرمية: السجلات، \textenglish{L1}، \textenglish{L2}، \textenglish{L3}، \textenglish{DRAM}، القرص؛ $T_{\text{moy}} = T_{\text{cache}} + \text{\arabicfont نسبة الإخفاق} \times T_{\text{mem}}$.
+\end{itemize}
+\end{khulasa}

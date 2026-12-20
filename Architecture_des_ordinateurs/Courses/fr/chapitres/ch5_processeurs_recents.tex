@@ -1,0 +1,311 @@
+%================================================
+% Chapitre 5 : Architectures des processeurs récents
+%================================================
+\unwan{5}{Processeurs récents}{Tendances, multi-cœurs, parallélisme, mémoire cache et hiérarchie mémoire}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer pourquoi les processeurs sont devenus \textbf{multi-cœurs} ;
+  \item citer les avantages et les défis du parallélisme (loi d'Amdahl) ;
+  \item expliquer le fonctionnement d'une \textbf{mémoire cache} (localité, lignes, succès, défauts) ;
+  \item calculer un temps moyen d'accès dans une hiérarchie mémoire.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Tendances et évolutions technologiques}
+%================================================
+
+Jusqu'en 2004 environ, on accélérait surtout en augmentant la \textbf{fréquence}.
+
+Mais la puissance consommée suit à peu près $P \approx C \times V^2 \times f$ : plus de fréquence, plus de chaleur.
+
+Vers 4 GHz, la puce devient trop chaude : c'est le \kalima{mur de la puissance}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{Tendance} & \ras{Idée} \\ \hline
+multi-cœurs & plusieurs processeurs complets sur une même puce \\ \hline
+finesse de gravure & transistors plus petits (de 3\,µm en 1978 à 3 nm aujourd'hui) \\ \hline
+cœurs hybrides & cœurs rapides (P) et cœurs économes (E) sur la même puce \\ \hline
+SIMD plus larges & SSE (128 bits), AVX (256 bits), AVX-512 \\ \hline
+accélérateurs & GPU, unités pour l'IA (NPU) intégrés à la puce (SoC) \\ \hline
+caches plus grands & plusieurs Mio de cache L3 partagé \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Multi-cœurs et parallélisme}
+%================================================
+
+\begin{taarif}
+Un \kalima{cœur} est un processeur complet : UC, UAL, registres, caches L1 (et souvent L2).
+
+Un processeur \kalima{multi-cœur} réunit plusieurs cœurs sur une seule puce. Ils partagent le cache L3 et l'accès à la mémoire.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=5pt, fill=lavande!40] (-0.3,0.4) rectangle (11.3,-3.9);
+  \node[anchor=north west, font=\khatt\bfseries\small, text=prune] at (-0.2,0.35) {Puce};
+  \foreach \i in {0,...,3} {
+    \node[bloc=prune, minimum width=2.4cm, text width=2.2cm] at (\i*2.75+1.2,-0.7) {Cœur \i};
+    \node[bloc=rose, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at (\i*2.75+1.2,-1.6) {L1i + L1d};
+    \node[bloc=menthe, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at (\i*2.75+1.2,-2.3) {L2};
+  }
+  \node[bloc=corail, minimum width=10.6cm, minimum height=6mm] at (5.3,-3.3) {cache L3 partagé};
+  \draw[busd=gris] (5.3,-3.9) -- (5.3,-4.9) node[below]{mémoire centrale (DRAM)};
+\end{tikzpicture}
+\end{center}
+
+\far{Les niveaux de parallélisme}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{5.6cm}|m{5.2cm}|}
+\hline
+\ras{Niveau} & \ras{Principe} & \ras{Exemple} \\ \hline
+instructions & plusieurs instructions en cours en même temps & pipeline, superscalaire (chapitre 4) \\ \hline
+données & une instruction, plusieurs données & SSE, AVX \\ \hline
+fils d'exécution & plusieurs fils (\emph{threads}) sur plusieurs cœurs & multi-cœurs \\ \hline
+SMT & deux fils partagent un même cœur & \emph{Hyper-Threading} d'Intel \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le processeur qui a servi aux tests]
+Un Intel Core i7-8665U : 4 cœurs, 2 fils par cœur, donc 8 processeurs logiques pour le système.
+\end{mithal}
+
+\far{Mesure : un calcul partagé entre 4 cœurs}
+Le programme découpe une boucle de 400 millions de tours en 4 morceaux, un par fil (bibliothèque \cc{pthread}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <pthread.h>
+#define NB_FILS 4
+#define LIMITE 400000000L
+
+long sommes_partielles[NB_FILS];
+
+void *calculer(void *argument) {
+    long numero = (long)argument;
+    long debut = numero * (LIMITE / NB_FILS);
+    long fin = debut + LIMITE / NB_FILS;
+    long somme = 0;
+    for (long valeur = debut; valeur < fin; valeur++)
+        somme += valeur % 7;
+    sommes_partielles[numero] = somme;
+    return NULL;
+}
+
+int main(void) {
+    pthread_t fils[NB_FILS];
+    for (long numero = 0; numero < NB_FILS; numero++)      /* un fil par cœur */
+        pthread_create(&fils[numero], NULL, calculer, (void *)numero);
+    long total = 0;
+    for (long numero = 0; numero < NB_FILS; numero++) {
+        pthread_join(fils[numero], NULL);                   /* attendre la fin */
+        total += sommes_partielles[numero];
+    }
+    printf("total = %ld\n", total);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 coeurs.c -o coeurs -lpthread
+$ /usr/bin/time -f "temps reel : %e s" ./coeurs      # NB_FILS = 4
+total = 1199999997
+temps reel : 0.09 s
+$ /usr/bin/time -f "temps reel : %e s" ./coeurs1     # même programme, NB_FILS = 1
+total = 1199999997
+temps reel : 0.37 s
+\end{sortie}
+
+Avec 4 cœurs, le calcul est environ \textbf{4 fois plus rapide} ($0{,}37 / 0{,}09 \approx 4{,}1$) : chaque morceau est indépendant.
+
+\far{Avantages et défis}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{7.1cm}|m{7.1cm}|}
+\hline
+\ras{Avantages} & \ras{Défis} \\ \hline
+plus de calcul sans monter la fréquence & le programme doit être découpé en fils \\ \hline
+consommation et chaleur mieux maîtrisées & synchroniser les fils (verrous, attente) \\ \hline
+plusieurs programmes en même temps & garder les caches \textbf{cohérents} entre cœurs \\ \hline
+un cœur bloqué ne bloque pas les autres & la partie séquentielle limite le gain (Amdahl) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Loi d'Amdahl]
+Si une fraction $p$ du programme est parallélisable sur $n$ cœurs, l'accélération maximale vaut :
+\[ A(n) = \frac{1}{(1 - p) + \dfrac{p}{n}} \]
+\end{taarif}
+
+\begin{mithal}
+Avec $p = 0{,}9$ et $n = 4$ : $A = 1 / (0{,}1 + 0{,}225) \approx 3{,}1$.
+
+Même avec une infinité de cœurs : $A = 1 / 0{,}1 = 10$. Les 10~\% séquentiels fixent la limite.
+\end{mithal}
+
+\begin{intabih}[Cohérence des caches]
+Si deux cœurs gardent une copie de la même variable dans leur cache, une écriture de l'un doit être vue par l'autre.
+
+Un protocole matériel (par exemple \kalima{MESI}) invalide ou met à jour les autres copies.
+\end{intabih}
+
+%================================================
+\qism{Mémoire cache et hiérarchie mémoire}
+%================================================
+
+\begin{taarif}
+Une \kalima{mémoire cache} est une petite mémoire très rapide (SRAM) placée entre le processeur et la mémoire centrale.
+
+Elle garde une copie des données utilisées récemment.
+\end{taarif}
+
+\far{Le principe de localité}
+Les caches marchent parce que les programmes ont des habitudes :
+\begin{itemize}
+  \item \kalima{localité temporelle} : une donnée utilisée sera bientôt réutilisée (variable de boucle) ;
+  \item \kalima{localité spatiale} : après une case, on lit souvent la case voisine (tableau).
+\end{itemize}
+
+C'est pourquoi le cache charge des \kalima{lignes} entières de 64 octets, et non un seul octet.
+
+\far{Succès et défauts}
+\begin{itemize}
+  \item \kalima{succès} (\emph{hit}) : la donnée est dans le cache, on la lit en quelques cycles ;
+  \item \kalima{défaut} (\emph{miss}) : il faut aller chercher toute la ligne au niveau inférieur.
+\end{itemize}
+
+\begin{taarif}[Temps moyen d'accès]
+\[ T_{\text{moyen}} = T_{\text{cache}} + \text{taux de défaut} \times T_{\text{mémoire}} \]
+\end{taarif}
+
+\begin{mithal}
+Cache : 1 ns ; mémoire : 60 ns ; taux de défaut : 5~\%.
+
+$T_{\text{moyen}} = 1 + 0{,}05 \times 60 = 4$ ns, au lieu de 60 ns sans cache.
+\end{mithal}
+
+\far{La hiérarchie d'un processeur récent}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{3.6cm}|m{3.2cm}|m{4.6cm}|}
+\hline
+\ras{Niveau} & \ras{Taille (i7-8665U)} & \ras{Latence} & \ras{Partage} \\ \hline
+registres & quelques centaines d'octets & 0 à 1 cycle & un cœur \\ \hline
+L1i $+$ L1d & 32 $+$ 32 Kio par cœur & environ 4 cycles & un cœur (Harvard) \\ \hline
+L2 & 256 Kio par cœur & environ 12 cycles & un cœur \\ \hline
+L3 & 8 Mio & environ 40 cycles & tous les cœurs \\ \hline
+DRAM & plusieurs Gio & environ 200 cycles & toute la machine \\ \hline
+\end{tabular}
+\end{center}
+
+Les tailles viennent de la commande \cc{lscpu} sur la machine de test.
+
+\far{Où ranger une ligne ? La correspondance}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Organisation} & \ras{Règle} & \ras{Bilan} \\ \hline
+directe & chaque ligne mémoire a \textbf{une seule} place possible & simple ; conflits fréquents \\ \hline
+totalement associative & une ligne peut aller \textbf{n'importe où} & peu de conflits ; recherche coûteuse \\ \hline
+associative par ensembles & une ligne va dans un ensemble de $k$ places & compromis utilisé partout \\ \hline
+\end{tabular}
+\end{center}
+
+L'adresse est découpée en trois champs :
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=4.4cm] (e) {étiquette};
+  \node[case, fill=lavande, minimum width=3cm, right=of e] (i) {index (ensemble)};
+  \node[case, fill=brume, minimum width=3cm, right=of i] (d) {déplacement};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Cache L1d de 32 Kio, lignes de 64 octets, associatif à 8 voies]
+Lignes : $32\,768 / 64 = 512$. Ensembles : $512 / 8 = 64$.
+
+Déplacement : $\log_2 64 = 6$ bits. Index : $\log_2 64 = 6$ bits. Le reste de l'adresse forme l'étiquette.
+\end{mithal}
+
+\far{Remplacement et écriture}
+\begin{itemize}
+  \item quand un ensemble est plein, on remplace souvent la ligne utilisée le moins récemment (\kalima{LRU}) ;
+  \item \kalima{écriture immédiate} (\emph{write-through}) : on écrit dans le cache \textbf{et} en mémoire ;
+  \item \kalima{écriture différée} (\emph{write-back}) : on écrit dans le cache, la mémoire est mise à jour quand la ligne sort.
+\end{itemize}
+
+\far{Mesure : l'effet du cache sur un vrai programme}
+On additionne une matrice de $4096 \times 4096$ entiers (64 Mio), d'abord ligne par ligne, puis colonne par colonne.
+
+\begin{ccode}
+#include <stdio.h>
+#include <time.h>
+#define TAILLE 4096
+static int matrice[TAILLE][TAILLE];   /* 64 Mio */
+
+int main(void) {
+    for (int ligne = 0; ligne < TAILLE; ligne++)        /* remplissage */
+        for (int colonne = 0; colonne < TAILLE; colonne++)
+            matrice[ligne][colonne] = 1;
+    long somme = 0;
+    clock_t debut = clock();
+    for (int ligne = 0; ligne < TAILLE; ligne++)        /* par lignes */
+        for (int colonne = 0; colonne < TAILLE; colonne++)
+            somme += matrice[ligne][colonne];
+    double duree_lignes = (double)(clock() - debut) / CLOCKS_PER_SEC;
+
+    debut = clock();
+    for (int colonne = 0; colonne < TAILLE; colonne++)  /* par colonnes */
+        for (int ligne = 0; ligne < TAILLE; ligne++)
+            somme += matrice[ligne][colonne];
+    double duree_colonnes = (double)(clock() - debut) / CLOCKS_PER_SEC;
+
+    printf("par lignes   : %.3f s\n", duree_lignes);
+    printf("par colonnes : %.3f s\n", duree_colonnes);
+    printf("rapport      : x%.1f (somme = %ld)\n", duree_colonnes / duree_lignes, somme);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 cache.c -o cache && ./cache
+par lignes   : 0.009 s
+par colonnes : 0.156 s
+rapport      : x18.2 (somme = 33554432)
+\end{sortie}
+
+Même nombre d'additions, mais un temps \textbf{18 fois} plus long par colonnes.
+
+En C, une ligne de la matrice est rangée de façon contiguë : la lecture par lignes profite de chaque ligne de cache de 64 octets (16 entiers).
+
+Par colonnes, deux cases successives sont à 16 Kio l'une de l'autre : presque chaque accès est un défaut.
+
+\begin{tamrin}
+Un cache a un temps d'accès de 2 ns et un taux de succès de 90~\%. La mémoire répond en 80 ns. Calculez le temps moyen d'accès.
+\end{tamrin}
+\begin{hall}
+Taux de défaut $= 10~\%$ : $T_{\text{moyen}} = 2 + 0{,}1 \times 80 = 10$ ns.
+\end{hall}
+
+\begin{tamrin}
+75~\% d'un programme est parallélisable. Quelle accélération maximale avec 2 cœurs ? Avec 8 cœurs ?
+\end{tamrin}
+\begin{hall}
+$A(2) = 1 / (0{,}25 + 0{,}375) = 1{,}6$. $A(8) = 1 / (0{,}25 + 0{,}094) \approx 2{,}9$ (la limite est 4).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Le mur de la puissance a arrêté la course à la fréquence : on multiplie les cœurs.
+  \item Parallélisme : instructions (pipeline), données (SIMD), fils (multi-cœurs, SMT).
+  \item Loi d'Amdahl : la partie séquentielle limite l'accélération.
+  \item Cache : localité temporelle et spatiale, lignes de 64 octets, succès et défauts.
+  \item Hiérarchie : registres, L1, L2, L3, DRAM, disque ; $T_{\text{moyen}} = T_{\text{cache}} + \text{taux de défaut} \times T_{\text{mémoire}}$.
+\end{itemize}
+\end{khulasa}

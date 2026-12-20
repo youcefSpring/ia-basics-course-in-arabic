@@ -1,0 +1,357 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../serie_style}
+\begin{document}
+\serie{5}{Processeurs récents : multi-cœurs et mémoire cache}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{5.2cm}|m{10.8cm}|}
+\hline
+\ras{Notion} & \ras{À retenir} \\ \hline
+Puissance consommée & $P \approx C \times V^2 \times f$ (C : capacité, V : tension, f : fréquence) \\ \hline
+Loi d'Amdahl & $A(n) = \dfrac{1}{(1 - p) + p / n}$ ; limite quand $n \to \infty$ : $A = \dfrac{1}{1 - p}$ \\ \hline
+Accélération mesurée & $A(n) = T_1 / T_n$ ; efficacité $E(n) = A(n) / n$ \\ \hline
+Taux de succès / défaut & taux de succès $=$ nombre de succès / nombre d'accès ; taux de défaut $= 1 -$ taux de succès \\ \hline
+Temps moyen (1 niveau) & $T_{\text{moyen}} = T_{\text{cache}} + \text{taux de défaut} \times T_{\text{mémoire}}$ \\ \hline
+Temps moyen (2 niveaux) & $T_{\text{moyen}} = T_{L1} + d_1 \times (T_{L2} + d_2 \times T_{\text{mémoire}})$ ($d_1$, $d_2$ : taux de défaut du L1 et du L2) \\ \hline
+Nombre de lignes & taille du cache / taille d'une ligne ; ensembles $=$ lignes / nombre de voies \\ \hline
+Champs de l'adresse & déplacement $= \log_2(\text{ligne})$ ; index $= \log_2(\text{ensembles})$ ; étiquette $=$ le reste \\ \hline
+\end{tabular}
+\end{center}
+
+Cache direct : 1 voie par ensemble. Totalement associatif : 1 seul ensemble (pas d'index).
+
+LRU : on remplace la ligne de l'ensemble utilisée le moins récemment.
+
+Écriture immédiate : chaque écriture va aussi en mémoire. Écriture différée : la ligne modifiée est recopiée quand elle sort.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[Le mur de la puissance]
+On prend $C = 20$ nF (capacité équivalente de la puce).
+
+1) Calculez $P$ pour $V = 1{,}2$ V et $f = 3$ GHz.
+
+2) Pour monter à 4 GHz, il faut $V = 1{,}4$ V. Calculez $P$. Par combien la puissance est-elle multipliée ? Et la fréquence ?
+
+3) On remplace ce cœur par 2 cœurs à 2 GHz et $V = 1{,}0$ V. Calculez la puissance totale.
+
+Comparez au cas 1 (puissance et nombre total de cycles par seconde). Conclusion ?
+\end{tamrin}
+
+\begin{tamrin}[Loi d'Amdahl]
+Un programme est parallélisable à 80~\% ($p = 0{,}8$).
+
+1) Calculez l'accélération maximale avec 2, 4, 8 et 16 cœurs (tableau).
+
+2) Quelle est la limite avec une infinité de cœurs ?
+
+3) Quelle fraction $p$ faut-il pour obtenir $A = 3$ avec 4 cœurs ?
+\end{tamrin}
+
+\begin{tamrin}[Accélération et efficacité mesurées]
+Un programme découpé en fils est mesuré sur le processeur du cours (4 cœurs, 2 fils par cœur).
+
+\begin{center}
+\begin{tabular}{|m{4cm}|m{1.6cm}|m{1.6cm}|m{1.6cm}|m{1.6cm}|}
+\hline
+\ras{Nombre de fils $n$} & \ras{1} & \ras{2} & \ras{4} & \ras{8} \\ \hline
+Temps $T_n$ (s) & 8,0 & 4,2 & 2,25 & 1,6 \\ \hline
+\end{tabular}
+\end{center}
+
+1) Calculez l'accélération $A(n)$ et l'efficacité $E(n)$ pour chaque $n$.
+
+2) À partir de $A(2)$, estimez la fraction parallélisable $p$ (loi d'Amdahl).
+
+3) Avec ce $p$, prévoyez $A(4)$ et $A(8)$. Comparez aux mesures et expliquez l'écart pour 8 fils.
+\end{tamrin}
+
+\begin{tamrin}[Succès, défauts et temps moyen d'accès]
+1) Un programme fait 2\,000 accès à la mémoire ; 1\,880 sont des succès dans le cache.
+
+Donnez le taux de succès et le taux de défaut.
+
+2) Le cache répond en 2 ns, la mémoire en 50 ns. Calculez $T_{\text{moyen}}$, puis le temps total des 2\,000 accès avec et sans cache.
+
+3) Un autre système : L1 de 1 ns, taux de défaut 5~\% ; mémoire de 100 ns. Calculez $T_{\text{moyen}}$.
+
+4) On ajoute un cache L2 de 5 ns ; 20~\% des accès qui arrivent au L2 y font un défaut. Calculez le nouveau $T_{\text{moyen}}$.
+
+Convertissez-le en cycles pour un processeur à 2 GHz.
+
+5) Sans L2, quel taux de défaut du L1 donnerait $T_{\text{moyen}} = 3$ ns ?
+\end{tamrin}
+
+\begin{tamrin}[Découpage de l'adresse]
+Les adresses font 32 bits. Complétez le tableau.
+
+\begin{center}
+\begin{tabular}{|m{5.5cm}|m{1.2cm}|m{1.8cm}|m{2.3cm}|m{1.1cm}|m{1.6cm}|}
+\hline
+\ras{Cache} & \ras{Lignes} & \ras{Ensembles} & \ras{Déplacement} & \ras{Index} & \ras{Étiquette} \\ \hline
+a) direct, 16 Kio, lignes de 32 o & & & & & \\ \hline
+b) 4 voies, 32 Kio, lignes de 64 o & & & & & \\ \hline
+c) 2 voies, 8 Kio, lignes de 16 o & & & & & \\ \hline
+d) totalement associatif, 4 Kio, lignes de 64 o & & & & & \\ \hline
+\end{tabular}
+\end{center}
+\end{tamrin}
+
+\begin{tamrin}[Dans quel ensemble va une adresse ?]
+1) Cache b) de l'exercice 5. Donnez le déplacement, l'ensemble et l'étiquette de l'adresse \hexa{12345678h}.
+
+2) Cache a) de l'exercice 5. Même question pour l'adresse \hexa{0000A3C4h}.
+
+3) Toujours dans le cache a), les adresses \hexa{00012340h} et \hexa{00016340h} peuvent-elles être dans le cache en même temps ? Justifiez.
+\end{tamrin}
+
+\begin{tamrin}[Simulation d'un petit cache direct]
+Un cache direct a 4 lignes de 16 octets. Les adresses font 8 bits.
+
+1) Donnez le nombre de bits de déplacement, d'index et d'étiquette.
+
+2) Le cache est vide au départ. Le processeur lit, dans l'ordre, les adresses : \hexa{00h, 04h, 14h, 40h, 08h, 44h, 1Ch, 00h, 80h, 4Ch}.
+
+Pour chaque accès, donnez l'étiquette, l'index, succès (S) ou défaut (D), et le contenu des lignes 0 et 1.
+
+3) Combien de succès ? Quel est le taux de succès ? Que remarquez-vous pour les adresses \hexa{00h} et \hexa{40h} ?
+\end{tamrin}
+
+\begin{tamrin}[Cache associatif à 2 voies et remplacement LRU]
+On garde 4 lignes de 16 octets, mais organisées en 2 ensembles de 2 voies. Remplacement LRU.
+
+1) Donnez le découpage de l'adresse de 8 bits.
+
+2) Refaites la simulation avec la même suite d'adresses que l'exercice 7.
+
+Indiquez à chaque accès la ligne remplacée, et l'ordre LRU de l'ensemble (de la plus ancienne à la plus récente).
+
+3) Comparez le nombre de succès avec l'exercice 7. Expliquez.
+\end{tamrin}
+
+\begin{tamrin}[Politique d'écriture et ordre de parcours]
+1) Une boucle écrit 10 fois de suite tout un tableau de 1\,024 entiers de 4 octets. Le tableau tient dans le cache (lignes de 64 octets).
+
+Combien d'octets sont écrits en mémoire centrale en écriture immédiate ? En écriture différée (on compte la recopie finale de chaque ligne) ?
+
+2) Une matrice \cc{int m[1024][1024]} est lue entièrement, une fois par lignes, une fois par colonnes. Le cache L1 fait 32 Kio, 8 voies, lignes de 64 o.
+
+a) Combien de défauts par lignes ? b) Pourquoi presque chaque accès est-il un défaut par colonnes ? c) Quel rapport de défauts obtient-on ?
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+1) $P = 20 \times 10^{-9} \times 1{,}2^2 \times 3 \times 10^{9} = 20 \times 1{,}44 \times 3 = $ \textbf{86,4 W}.
+
+2) $P = 20 \times 10^{-9} \times 1{,}4^2 \times 4 \times 10^{9} = 20 \times 1{,}96 \times 4 = $ \textbf{156,8 W}.
+
+Puissance : $156{,}8 / 86{,}4 \approx$ \textbf{1,81}. Fréquence : $4 / 3 \approx$ \textbf{1,33}. La puissance augmente bien plus vite que la fréquence, car $V$ est au carré.
+
+3) Un cœur : $20 \times 10^{-9} \times 1{,}0^2 \times 2 \times 10^{9} = 40$ W. Deux cœurs : \textbf{80 W}.
+
+Cycles par seconde : $2 \times 2 = 4$ milliards, contre 3 milliards pour le cas 1.
+
+\textbf{Conclusion} : 2 cœurs plus lents font plus de travail (si le programme est parallèle) en consommant moins (80 W $<$ 86,4 W).
+\end{corrige}
+
+\begin{corrige}{2}
+1) $1 - p = 0{,}2$. On calcule $A(n) = 1 / (0{,}2 + 0{,}8 / n)$ :
+
+\begin{center}
+\begin{tabular}{|m{2cm}|m{4.6cm}|m{2.4cm}|}
+\hline
+\ras{$n$} & \ras{Calcul} & \ras{$A(n)$} \\ \hline
+2 & $1 / (0{,}2 + 0{,}4)$ & \textbf{1,67} \\ \hline
+4 & $1 / (0{,}2 + 0{,}2)$ & \textbf{2,5} \\ \hline
+8 & $1 / (0{,}2 + 0{,}1)$ & \textbf{3,33} \\ \hline
+16 & $1 / (0{,}2 + 0{,}05)$ & \textbf{4} \\ \hline
+\end{tabular}
+\end{center}
+
+2) Quand $n \to \infty$, $p / n \to 0$ : $A = 1 / 0{,}2 = $ \textbf{5}. Les 20~\% séquentiels bloquent le gain.
+
+3) On veut $1 / ((1 - p) + p / 4) = 3$, donc $1 - p + 0{,}25\,p = 1/3$.
+
+$1 - 0{,}75\,p = 0{,}333$, d'où $p = 0{,}667 / 0{,}75 \approx$ \textbf{0,89}, soit environ 89~\%.
+\end{corrige}
+
+\begin{corrige}{3}
+1) $A(n) = 8{,}0 / T_n$ et $E(n) = A(n) / n$ :
+
+\begin{center}
+\begin{tabular}{|m{2cm}|m{2cm}|m{4cm}|m{3.4cm}|}
+\hline
+\ras{$n$} & \ras{$T_n$ (s)} & \ras{$A(n)$} & \ras{$E(n)$} \\ \hline
+1 & 8,0 & 1 & 1 (100~\%) \\ \hline
+2 & 4,2 & $8 / 4{,}2 \approx$ \textbf{1,90} & \textbf{0,95} \\ \hline
+4 & 2,25 & $8 / 2{,}25 \approx$ \textbf{3,56} & \textbf{0,89} \\ \hline
+8 & 1,6 & $8 / 1{,}6 =$ \textbf{5,0} & \textbf{0,625} \\ \hline
+\end{tabular}
+\end{center}
+
+2) Amdahl avec $n = 2$ : $1 / A(2) = (1 - p) + p / 2 = 1 - p / 2$.
+
+$1 / 1{,}905 = 0{,}525$, donc $p / 2 = 0{,}475$ et \textbf{$p = 0{,}95$}.
+
+3) $A(4) = 1 / (0{,}05 + 0{,}2375) \approx$ \textbf{3,48} : très proche de la mesure (3,56). $A(8) = 1 / (0{,}05 + 0{,}119) \approx$ \textbf{5,93}, mais on mesure seulement 5,0.
+
+Explication : il n'y a que 4 cœurs physiques. Avec 8 fils, deux fils partagent chaque cœur (SMT) : ce n'est pas 8 vrais cœurs.
+\end{corrige}
+
+\begin{corrige}{4}
+1) Taux de succès $= 1\,880 / 2\,000 = $ \textbf{0,94 (94~\%)}. Taux de défaut $= 1 - 0{,}94 = $ \textbf{6~\%}.
+
+2) $T_{\text{moyen}} = 2 + 0{,}06 \times 50 = 2 + 3 = $ \textbf{5 ns}.
+
+Avec cache : $2\,000 \times 5 = 10\,000$ ns $=$ \textbf{10 µs}. Sans cache : $2\,000 \times 50 = $ \textbf{100 µs}, soit 10 fois plus.
+
+3) $T_{\text{moyen}} = 1 + 0{,}05 \times 100 = $ \textbf{6 ns}.
+
+4) Un défaut du L1 coûte maintenant $T_{L2} + d_2 \times T_{\text{mémoire}} = 5 + 0{,}2 \times 100 = 25$ ns.
+
+$T_{\text{moyen}} = 1 + 0{,}05 \times 25 = $ \textbf{2,25 ns}, au lieu de 6 ns. À 2 GHz, un cycle dure $1 / (2 \times 10^9) = 0{,}5$ ns : $2{,}25 / 0{,}5 = $ \textbf{4,5 cycles}.
+
+5) $1 + d \times 100 = 3$, donc $d = 2 / 100 = $ \textbf{2~\%} (taux de succès 98~\%).
+\end{corrige}
+
+\begin{corrige}{5}
+Méthode : lignes $=$ taille / ligne ; ensembles $=$ lignes / voies ; puis les $\log_2$ ; étiquette $= 32 -$ déplacement $-$ index.
+
+\begin{center}
+\begin{tabular}{|m{1cm}|m{3.2cm}|m{2.6cm}|m{2.3cm}|m{1.5cm}|m{2.6cm}|}
+\hline
+\ras{Cache} & \ras{Lignes} & \ras{Ensembles} & \ras{Déplacement} & \ras{Index} & \ras{Étiquette} \\ \hline
+a) & $16\,384 / 32 = 512$ & $512 / 1 = 512$ & $\log_2 32 = 5$ & 9 & $32 - 5 - 9 = $ \textbf{18} \\ \hline
+b) & $32\,768 / 64 = 512$ & $512 / 4 = 128$ & $\log_2 64 = 6$ & 7 & $32 - 6 - 7 = $ \textbf{19} \\ \hline
+c) & $8\,192 / 16 = 512$ & $512 / 2 = 256$ & $\log_2 16 = 4$ & 8 & $32 - 4 - 8 = $ \textbf{20} \\ \hline
+d) & $4\,096 / 64 = 64$ & 1 & $\log_2 64 = 6$ & 0 & $32 - 6 - 0 = $ \textbf{26} \\ \hline
+\end{tabular}
+\end{center}
+
+En d), il n'y a qu'un seul ensemble : pas de bits d'index, toute l'adresse sauf le déplacement est comparée.
+\end{corrige}
+
+\begin{corrige}{6}
+1) Cache b) : déplacement 6 bits, index 7 bits, étiquette 19 bits.
+
+\hexa{12345678h} $=$ \texttt{0001 0010 0011 0100 0101 0110 0111 1000} en binaire.
+
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{5.6cm}|m{4.2cm}|}
+\hline
+\ras{Champ} & \ras{Bits} & \ras{Valeur} \\ \hline
+étiquette (31 à 13) & \texttt{0001001000110100010} & \textbf{91A2h} \\ \hline
+index (12 à 6) & \texttt{1011001} & \textbf{59h $=$ ensemble 89} \\ \hline
+déplacement (5 à 0) & \texttt{111000} & \textbf{38h $=$ octet 56} \\ \hline
+\end{tabular}
+\end{center}
+
+2) Cache a) : déplacement 5 bits, index 9 bits, étiquette 18 bits.
+
+\hexa{0000A3C4h} : les 16 bits bas sont \texttt{1010 0011 1100 0100}.
+
+Déplacement $=$ \texttt{00100} $=$ \textbf{4}. Index $=$ \texttt{100011110} $=$ 11Eh $=$ \textbf{ligne 286}. Étiquette $=$ \texttt{10} $=$ \textbf{2}.
+
+3) Les deux adresses diffèrent de \hexa{16340h} $-$ \hexa{12340h} $=$ \hexa{4000h} $= 16\,384$ $=$ la taille du cache.
+
+Elles ont donc le même index (\textbf{282}) et des étiquettes différentes (4 et 5).
+
+Dans un cache direct, une seule ligne est possible : \textbf{non}, l'une chasse l'autre (conflit).
+\end{corrige}
+
+\begin{corrige}{7}
+1) Lignes de 16 o : \textbf{4 bits} de déplacement. 4 lignes : \textbf{2 bits} d'index. Étiquette : $8 - 4 - 2 = $ \textbf{2 bits}.
+
+Adresse $=$ \texttt{EE II DDDD} (étiquette, index, déplacement).
+
+2) Trace (« bloc 40h » $=$ les octets 40h à 4Fh ; les lignes 2 et 3 restent vides) :
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{2.1cm}|m{1.7cm}|m{1.2cm}|m{1.4cm}|m{2.3cm}|m{2.3cm}|}
+\hline
+\ras{n°} & \ras{Adresse} & \ras{Binaire} & \ras{Étiquette} & \ras{Index} & \ras{S/D} & \ras{Ligne 0} & \ras{Ligne 1} \\ \hline
+1 & 00h & \texttt{00 00 0000} & 0 & 0 & D & bloc 00h & -- \\ \hline
+2 & 04h & \texttt{00 00 0100} & 0 & 0 & \textbf{S} & bloc 00h & -- \\ \hline
+3 & 14h & \texttt{00 01 0100} & 0 & 1 & D & bloc 00h & bloc 10h \\ \hline
+4 & 40h & \texttt{01 00 0000} & 1 & 0 & D & bloc 40h & bloc 10h \\ \hline
+5 & 08h & \texttt{00 00 1000} & 0 & 0 & D & bloc 00h & bloc 10h \\ \hline
+6 & 44h & \texttt{01 00 0100} & 1 & 0 & D & bloc 40h & bloc 10h \\ \hline
+7 & 1Ch & \texttt{00 01 1100} & 0 & 1 & \textbf{S} & bloc 40h & bloc 10h \\ \hline
+8 & 00h & \texttt{00 00 0000} & 0 & 0 & D & bloc 00h & bloc 10h \\ \hline
+9 & 80h & \texttt{10 00 0000} & 2 & 0 & D & bloc 80h & bloc 10h \\ \hline
+10 & 4Ch & \texttt{01 00 1100} & 1 & 0 & D & bloc 40h & bloc 10h \\ \hline
+\end{tabular}
+\end{center}
+
+3) \textbf{2 succès sur 10}, taux de succès \textbf{20~\%}.
+
+Les blocs 00h, 40h et 80h ont tous l'index 0 : ils se chassent sans arrêt de la ligne 0 (\textbf{conflits}), alors que les lignes 2 et 3 restent vides.
+\end{corrige}
+
+\begin{corrige}{8}
+1) 2 ensembles : \textbf{1 bit} d'index (bit 4). Déplacement : \textbf{4 bits}. Étiquette : $8 - 4 - 1 = $ \textbf{3 bits}.
+
+Adresse $=$ \texttt{EEE I DDDD}. Exemple : 40h $=$ \texttt{010 0 0000} : étiquette 2, ensemble 0.
+
+2) Trace. Colonne LRU : contenu de l'ensemble concerné, de la ligne la plus ancienne à la plus récente.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{1.7cm}|m{1.7cm}|m{0.9cm}|m{2.9cm}|m{3.9cm}|}
+\hline
+\ras{n°} & \ras{Adresse} & \ras{Étiquette} & \ras{Ensemble} & \ras{S/D} & \ras{Remplacée} & \ras{Ensemble après (LRU $\to$ récente)} \\ \hline
+1 & 00h & 0 & 0 & D & -- & E0 : bloc 00h \\ \hline
+2 & 04h & 0 & 0 & \textbf{S} & -- & E0 : bloc 00h \\ \hline
+3 & 14h & 0 & 1 & D & -- & E1 : bloc 10h \\ \hline
+4 & 40h & 2 & 0 & D & -- (voie libre) & E0 : 00h, 40h \\ \hline
+5 & 08h & 0 & 0 & \textbf{S} & -- & E0 : 40h, 00h \\ \hline
+6 & 44h & 2 & 0 & \textbf{S} & -- & E0 : 00h, 40h \\ \hline
+7 & 1Ch & 0 & 1 & \textbf{S} & -- & E1 : bloc 10h \\ \hline
+8 & 00h & 0 & 0 & \textbf{S} & -- & E0 : 40h, 00h \\ \hline
+9 & 80h & 4 & 0 & D & bloc 40h (LRU) & E0 : 00h, 80h \\ \hline
+10 & 4Ch & 2 & 0 & D & bloc 00h (LRU) & E0 : 80h, 40h \\ \hline
+\end{tabular}
+\end{center}
+
+3) \textbf{5 succès sur 10} (50~\%) au lieu de 2 sur 10.
+
+Avec 2 voies, les blocs 00h et 40h cohabitent dans l'ensemble 0 : les conflits du cache direct disparaissent en partie.
+
+Le prix : comparer 2 étiquettes à chaque accès et mémoriser l'ordre LRU.
+\end{corrige}
+
+\begin{corrige}{9}
+1) \textbf{Écriture immédiate} : chaque écriture va en mémoire.
+
+$10 \times 1\,024 = 10\,240$ écritures de 4 octets, soit \textbf{40\,960 octets}.
+
+\textbf{Écriture différée} : les écritures restent dans le cache. Le tableau occupe $4\,096 / 64 = 64$ lignes.
+
+Chaque ligne est recopiée une seule fois : $64 \times 64 = $ \textbf{4\,096 octets}, soit \textbf{10 fois moins} de trafic.
+
+2) a) Par lignes, les entiers sont contigus. Une ligne de cache de 64 o contient 16 entiers : 1 défaut puis 15 succès.
+
+Défauts : $1\,024 \times 1\,024 / 16 = $ \textbf{65\,536} (taux de défaut 1/16 $\approx$ 6~\%).
+
+b) Par colonnes, deux cases successives \cc{m[i][j]} et \cc{m[i+1][j]} sont à $1\,024 \times 4 = 4$ Kio l'une de l'autre.
+
+Le cache a 64 ensembles de 64 o, soit 4 Kio par voie : toutes les cases d'une colonne tombent dans le \textbf{même ensemble}.
+
+Cet ensemble n'a que 8 voies : une colonne de 1\,024 cases chasse les lignes avant qu'on revienne lire la colonne suivante.
+
+Presque chaque accès est donc un défaut du L1 : environ \textbf{1\,048\,576 défauts}.
+
+c) Rapport : $1\,048\,576 / 65\,536 = $ \textbf{16} fois plus de défauts. C'est ce qu'on a mesuré dans le cours (temps environ 18 fois plus long).
+\end{corrige}
+
+\end{document}

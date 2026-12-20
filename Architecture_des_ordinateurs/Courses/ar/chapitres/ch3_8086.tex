@@ -1,0 +1,667 @@
+%================================================
+% الفصل 3: دراسة حالة: المعالج Intel 8086
+%================================================
+\unwan{3}{المعالج \LR{Intel 8086}}{السجلات، التقطيع، مجموعة التعليمات، لغة الآلة، المكدس، البرامج الفرعية والمقاطعات}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستكون قادرًا على:
+\begin{itemize}
+  \item تحديد مكانة \LR{8086} في عائلة \LR{80x86}؛
+  \item استعمال سجلاته وحساب \textbf{العنوان الفيزيائي} المقطَّع؛
+  \item كتابة برامج صغيرة بلغة التجميع \LR{8086} (حسابات، اختبارات، حلقات)؛
+  \item ترجمة تعليمة إلى \textbf{لغة الآلة} \LR{(machine code)}؛
+  \item شرح المكدس والبرامج الفرعية والمقاطعات.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[كيف تم التحقق من الأمثلة]
+كل رموز الآلة في هذا الفصل أنتجها مجمِّع \LR{GNU} (\cc{as}، نمط \textenglish{16} بت) ثم قُرئت بـ\cc{objdump}.
+
+برامج \LR{DOS} لا تعمل على حاسوب حديث: نتائجها متتبَّعة يدويًا، سجلًا بسجل.
+\end{intabih}
+
+%================================================
+\qism{العائلة \LR{80x86}}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{1.4cm}|m{1.6cm}|m{2.2cm}|m{6.2cm}|}
+\hline
+\ras{المعالج} & \ras{السنة} & \ras{البتات} & \ras{الذاكرة} & \ras{الجديد} \\ \hline
+\LR{8086} & 1978 & 16 & \textenglish{1 MiB} & أول \LR{x86}، التقطيع \\ \hline
+\LR{8088} & 1979 & 16 & \textenglish{1 MiB} & ناقل معطيات \textenglish{8} بت (\LR{IBM PC}، \textenglish{1981}) \\ \hline
+\LR{80286} & 1982 & 16 & \textenglish{16 MiB} & النمط المحمي \\ \hline
+\LR{80386} & 1985 & 32 & \textenglish{4 GiB} & \LR{IA-32}، الترقيم \LR{(paging)} \\ \hline
+\LR{80486} & 1989 & 32 & \textenglish{4 GiB} & ذاكرة مخبئية ووحدة فاصلة عائمة مدمجتان \\ \hline
+\LR{Pentium} & 1993 & 32 & \textenglish{4 GiB} & خطا أنابيب (معالج فوق سلّمي) \\ \hline
+\LR{Athlon 64} & 2003 & 64 & \textenglish{256 TiB} & \LR{AMD64 (x86-64)} \\ \hline
+\LR{Core i7} & \textenglish{2008 --} & 64 & \textenglish{256 TiB} & متعدد الأنوية، \LR{AVX} \\ \hline
+\end{tabular}
+\end{center}
+
+العائلة كلها \kalima{متوافقة}: برنامج \LR{8086} كُتب سنة \textenglish{1978} ما زال يعمل على معالج حالي.
+
+\far{خصائص \LR{8086}}
+\begin{itemize}
+  \item معالج \textbf{\textenglish{16} بت}: السجلات وناقل المعطيات بعرض \textenglish{16} بت؛
+  \item ناقل عناوين بعرض \textbf{\textenglish{20} بت}: \textenglish{$2^{20}$} بايت \textenglish{$=$ 1 MiB} من الذاكرة؛
+  \item حوالي \textenglish{29\,000} ترانزستور، وساعة من \textenglish{5} إلى \textenglish{10 MHz}؛
+  \item مجموعة تعليمات من نوع \LR{CISC}، حوالي \textenglish{100} تعليمة أساسية.
+\end{itemize}
+
+%================================================
+\qism{بنية المعالج \LR{8086}}
+%================================================
+
+ينقسم \LR{8086} إلى وحدتين تعملان \textbf{في الوقت نفسه}:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[menthe, thick, rounded corners=5pt, fill=brume] (6.4,0) rectangle (12.4,-4.6);
+  \node[anchor=north east, font=\khatt\bfseries, lawn=menthe] at (12.3,-0.05) {\LR{EU}: وحدة التنفيذ};
+  \node[bloc=prune, minimum width=2.6cm, text width=2.4cm, font=\small\ttfamily] at (10.8,-1.7) {\LR{AH AL}\\\LR{BH BL}\\\LR{CH CL}\\\LR{DH DL}};
+  \node[bloc=prune, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (8.0,-1.7) {\LR{SP BP}\\\LR{SI DI}};
+  \node[bloc=menthe, minimum width=2.4cm] (ual) at (10.6,-3.7) {\LR{ALU}};
+  \node[bloc=corail, minimum width=2cm] at (8.0,-3.7) {\LR{FLAGS}};
+  \draw[rose, thick, rounded corners=5pt, fill=blush] (0,0) rectangle (5.6,-4.6);
+  \node[anchor=north east, font=\khatt\bfseries, lawn=rose] at (5.5,-0.05) {\LR{BIU}: وحدة واجهة الناقل};
+  \node[bloc=rose, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (4.2,-1.7) {\LR{CS DS}\\\LR{SS ES}\\\LR{IP}};
+  \node[bloc=gris, minimum width=1.8cm] (add) at (1.4,-1.7) {$\Sigma$\\العنوان};
+  \node[draw=rose, fill=white, thick, minimum width=4.8cm, minimum height=7mm] (q) at (2.8,-3.7) {};
+  \foreach \i in {1,...,6} \draw[rose] (5.2-\i*0.8,-3.35) -- (5.2-\i*0.8,-4.05);
+  \node[below=0.5mm of q, font=\footnotesize, lawn=gris] {طابور التعليمات: \textenglish{6} بايتات};
+  \draw[busd] (5.6,-2.6) -- (6.4,-2.6);
+  \draw[busd=rose] (0,-1.7) -- (-1,-1.7) node[above, align=center]{الناقل\\الخارجي};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item وحدة \kalima{\LR{BIU}} تجلب التعليمات مسبقًا وتضعها في \kalima{طابور تعليمات} من \textenglish{6} بايتات؛
+  \item وحدة \kalima{\LR{EU}} تأخذ التعليمات من الطابور وتنفذها.
+\end{itemize}
+
+بينما تنفذ \LR{EU} تعليمة، تكون \LR{BIU} قد بدأت جلب التعليمات التالية: إنه أول \textbf{خط أنابيب} \LR{(pipeline)}.
+
+\far{سجلات \LR{8086}}
+يملك \LR{8086} أربعة عشر سجلًا بعرض \textenglish{16} بت.
+
+السجلات \LR{AX} و\LR{BX} و\LR{CX} و\LR{DX} تنقسم إلى نصفين من \textenglish{8} بت: \LR{AX} يتكون من \LR{AH} (النصف العلوي) و\LR{AL} (النصف السفلي).
+
+\begin{mithal}
+إذا كان \LR{AX $=$ 1234h}، فإن \LR{AH $=$ 12h} و\LR{AL $=$ 34h}.
+
+بعد \cc{MOV AL, 0FFh}، يصبح \LR{AX $=$ 12FFh}: النصف السفلي وحده يتغير.
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.1cm}|m{3.6cm}|m{7.7cm}|}
+\hline
+\ras{السجل} & \ras{الاسم} & \ras{الاستعمال الرئيسي} \\ \hline
+\LR{\reg{AX} (AH, AL)} & المركِّم \LR{(accumulator)} & الحسابات، \cc{MUL}/\cc{DIV}، الإدخال والإخراج \\ \hline
+\LR{\reg{BX} (BH, BL)} & القاعدة & عنوان القاعدة في الذاكرة \\ \hline
+\LR{\reg{CX} (CH, CL)} & العدّاد & عدد دورات \cc{LOOP}، الإزاحات \\ \hline
+\LR{\reg{DX} (DH, DL)} & المعطيات & امتداد \LR{AX}، رقم المنفذ \\ \hline
+\LR{\reg{SI}, \reg{DI}} & فهرس المصدر / الوجهة & تصفح الجداول والسلاسل \\ \hline
+\reg{SP} & مؤشر المكدس & قمة المكدس \\ \hline
+\reg{BP} & مؤشر القاعدة & الوصول إلى الوسائط في المكدس \\ \hline
+\LR{\reg{CS}, \reg{DS}, \reg{SS}, \reg{ES}} & سجلات المقاطع & بداية مقاطع الشفرة والمعطيات والمكدس والإضافي \\ \hline
+\reg{IP} & مؤشر التعليمة & عدّاد البرنامج في \LR{8086} \\ \hline
+\reg{FLAGS} & الأعلام & حالة آخر حساب والتحكم \\ \hline
+\end{tabular}
+\end{center}
+
+
+\far{سجل الأعلام \LR{FLAGS}}
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \b/\n in {15/,14/,13/,12/,11/OF,10/DF,9/IF,8/TF,7/SF,6/ZF,5/,4/AF,3/,2/PF,1/,0/CF} {
+    \node[draw=prune, minimum width=8.5mm, minimum height=6mm, font=\scriptsize\ttfamily\bfseries,
+      fill=\ifx\n\empty gris!15\else lavande\fi] at ({(15-\b)*0.85},0) {\n};
+    \node[font=\tiny, lawn=gris] at ({(15-\b)*0.85},0.5) {\b};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.4cm}|m{5.4cm}||m{1.4cm}|m{5.4cm}|}
+\hline
+\ras{البت} & \ras{المعنى} & \ras{البت} & \ras{المعنى} \\ \hline
+\LR{CF} & الحمل (عدد بدون إشارة) & \LR{OF} & الفيضان (عدد بإشارة) \\ \hline
+\LR{ZF} & النتيجة معدومة & \LR{SF} & النتيجة سالبة \\ \hline
+\LR{PF} & زوجية عدد الآحاد & \LR{AF} & الحمل المساعد (البت \textenglish{3}) \\ \hline
+\LR{IF} & المقاطعات مسموحة & \LR{DF} & اتجاه السلاسل \\ \hline
+\LR{TF} & خطوة بخطوة (التنقيح) & & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{العنونة المقطَّعة}
+السجلات بعرض \textenglish{16} بت، لكن ناقل العناوين بعرض \textenglish{20} بت.
+
+لذلك يكوِّن \LR{8086} العنوان من سجلين \textbf{اثنين}: \kalima{مقطع} \LR{(segment)} و\kalima{إزاحة} \LR{(offset)}.
+
+\begin{taarif}[العنوان الفيزيائي]
+نكتب العنوان على الشكل \LR{\textbf{segment:offset}}. العنوان الفيزيائي (\textenglish{20} بت) هو:
+\[ \text{\LR{physical address}} = \text{\LR{segment}} \times 16 + \text{\LR{offset}} \]
+الضرب في \textenglish{16} يعني إضافة \textenglish{0} على اليمين في النظام السداسي عشر.
+\end{taarif}
+
+\begin{mithal}[حساب عنوان فيزيائي]
+\begin{center}
+\begin{tabular}{|r|l|}
+\hline
+المقطع \LR{DS $=$ 1234h} & \LR{\texttt{\ 1\,2\,3\,4\,0}} \quad (مُزاح بـ\textenglish{4} بتات) \\ \hline
+الإزاحة \LR{$=$ 0010h} & \LR{\texttt{+\ \,0\,0\,1\,0}} \\ \hline
+العنوان الفيزيائي & \LR{\texttt{\ 1\,2\,3\,5\,0h}} \\ \hline
+\end{tabular}
+\end{center}
+يغطي المقطع الواحد \textenglish{64 KiB} (الإزاحة من \LR{0000h} إلى \LR{FFFFh}).
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{3.6cm}|m{7.2cm}|}
+\hline
+\ras{الوصول إلى} & \ras{الزوج المستعمل} & \ras{ملاحظة} \\ \hline
+التعليمة التالية & \LR{CS:IP} & دائمًا \\ \hline
+معطى & \LR{DS:offset} & مقطع المعطيات الافتراضي \\ \hline
+المكدس & \LR{SS:SP} أو \LR{SS:BP} & \cc{PUSH} و\cc{POP} و\cc{CALL}، وكل وصول بواسطة \LR{BP} \\ \hline
+وجهة سلسلة & \LR{ES:DI} & التعليمات \cc{MOVSB} و\cc{STOSB} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{أنماط العنونة في \LR{8086}}
+يُكتب المعامل الذاكري على الشكل \cc{[base + index + displacement]}، وكل جزء اختياري:
+\[ \text{\LR{effective offset}} = \{\text{\LR{BX or BP}}\} + \{\text{\LR{SI or DI}}\} + \{\text{\LR{8/16-bit constant}}\} \]
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{4.2cm}|m{6.8cm}|}
+\hline
+\ras{النمط} & \ras{مثال} & \ras{العنوان الفيزيائي} \\ \hline
+فوري & \cc{MOV AX, 1234h} & لا يوجد \\ \hline
+سجلي & \cc{MOV AX, BX} & لا يوجد \\ \hline
+مباشر & \cc{MOV AX, [0200h]} & \LR{DS $\times$ 16 $+$ 0200h} \\ \hline
+غير مباشر & \cc{MOV AX, [BX]} & \LR{DS $\times$ 16 $+$ BX} \\ \hline
+قاعدي & \cc{MOV AX, [BP+4]} & \LR{SS $\times$ 16 $+$ BP $+$ 4} \\ \hline
+مفهرس & \cc{MOV AX, [SI+4]} & \LR{DS $\times$ 16 $+$ SI $+$ 4} \\ \hline
+قاعدي مفهرس & \cc{MOV AX, [BX+SI+4]} & \LR{DS $\times$ 16 $+$ BX $+$ SI $+$ 4} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[تراكيب ممنوعة]
+\cc{[AX]} و\cc{[CX]} و\cc{[DX]} و\cc{[BX+BP]} و\cc{[SI+DI]} غير موجودة في \LR{8086}.
+
+ولا يمكن لتعليمة أن تملك معاملين \textbf{اثنين} في الذاكرة: \cc{MOV [BX], [SI]} مرفوضة.
+\end{intabih}
+
+%================================================
+\qism{تنفيذ تعليمة في \LR{8086}}
+%================================================
+
+لنتتبع التعليمة \cc{MOV AX, [BX+SI+4]} المخزنة في \LR{CS:IP $=$ 1000h:0100h}.
+
+نفترض أن \LR{DS $=$ 2000h} و\LR{BX $=$ 0300h} و\LR{SI $=$ 0010h}، وأن الخانة \LR{20314h} تحتوي \LR{5678h}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{12.2cm}|}
+\hline
+\ras{} & \ras{الوحدة} & \ras{العملية} \\ \hline
+1 & \LR{BIU} & العنوان الفيزيائي للتعليمة: \LR{1000h $\times$ 16 $+$ 0100h $=$ 10100h} \\ \hline
+2 & \LR{BIU} & تقرأ البايتات \LR{\hexa{8B 40 04}} وتضعها في الطابور؛ \LR{IP $\leftarrow$ 0103h} \\ \hline
+3 & \LR{EU} & تفك ترميز \LR{\hexa{8B}}: «\LR{MOV} سجل \textenglish{16} بت $\leftarrow$ ذاكرة»؛ \LR{\hexa{40}}: \LR{AX}، \cc{[BX+SI]} $+$ بايت واحد \\ \hline
+4 & \LR{EU} & الإزاحة الفعلية: \LR{0300h $+$ 0010h $+$ 0004h $=$ 0314h} \\ \hline
+5 & \LR{BIU} & العنوان الفيزيائي: \LR{2000h $\times$ 16 $+$ 0314h $=$ 20314h}؛ تقرأ الكلمة \LR{5678h} \\ \hline
+6 & \LR{EU} & تكتب \LR{5678h} في \LR{AX}؛ الأعلام لا تتغير (\cc{MOV}) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{مجموعة التعليمات بالتفصيل}
+%================================================
+
+تُكتب التعليمة على الشكل \cc{MNEMONIC destination, source}. توضع النتيجة في \textbf{الوجهة}.
+
+\far{تعليمات النقل}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\cc{MOV dest, src} & \LR{dest $\leftarrow$ src} (نسخ، المصدر لا يتغير) \\ \hline
+\cc{XCHG a, b} & تبادل \LR{a} و\LR{b} \\ \hline
+\cc{LEA reg, [mem]} & \LR{reg} $\leftarrow$ \textbf{عنوان} \LR{mem} (وليس محتواه) \\ \hline
+\cc{PUSH src} / \cc{POP dest} & دفع / سحب كلمة من \textenglish{16} بت (القسم \textenglish{6}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+mov ax, 1234h     ; AX ← 1234h
+mov bx, ax        ; BX ← 1234h
+xchg al, ah       ; AX = 3412h
+lea si, [bx+2]    ; SI ← 1236h (an address, no memory read)
+\end{asm}
+
+\far{التعليمات الحسابية}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\cc{ADD d, s} / \cc{SUB d, s} & \LR{d $\leftarrow$ d $+$ s} / \LR{d $\leftarrow$ d $-$ s} (تحديث الأعلام) \\ \hline
+\cc{ADC d, s} / \cc{SBB d, s} & مع الحمل \LR{CF} (حسابات على \textenglish{32} بت) \\ \hline
+\cc{INC d} / \cc{DEC d} & \LR{d $\leftarrow$ d $+$ 1} / \LR{d $\leftarrow$ d $-$ 1} \\ \hline
+\cc{NEG d} & \LR{d $\leftarrow$ $-$d} (المتمم الثنائي) \\ \hline
+\cc{MUL s} (\textenglish{8} بت) & \LR{AX $\leftarrow$ AL $\times$ s} \\ \hline
+\cc{MUL s} (\textenglish{16} بت) & \LR{DX:AX $\leftarrow$ AX $\times$ s} \\ \hline
+\cc{DIV s} (\textenglish{8} بت) & \LR{AL $\leftarrow$ AX $\div$ s}، \LR{AH} $\leftarrow$ الباقي \\ \hline
+\cc{CMP a, b} & تحسب \LR{a $-$ b} وتحتفظ بالأعلام فقط \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تتبع حساب: \textenglish{$(7 + 5) \times 3$}]
+\begin{asm}
+mov al, 7         ; AL = 07h
+add al, 5         ; AL = 0Ch (12), ZF = 0, CF = 0
+mov bl, 3
+mul bl            ; AX = AL * BL = 0024h (36)
+mov cl, 5
+div cl            ; AL = 07h (36 / 5), AH = 01h (remainder)
+\end{asm}
+\end{mithal}
+
+\far{التعليمات المنطقية والإزاحات}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} & \ras{الاستعمال المعتاد} \\ \hline
+\cc{AND d, s} & «و» بتًا ببت & وضع بتات على \textenglish{0} (قناع) \\ \hline
+\cc{OR d, s} & «أو» بتًا ببت & وضع بتات على \textenglish{1} \\ \hline
+\cc{XOR d, s} & «أو» الحصرية & قلب بتات؛ \cc{XOR AX, AX} تصفّر \LR{AX} \\ \hline
+\cc{NOT d} & تقلب كل البتات & المتمم الأحادي \\ \hline
+\cc{TEST a, b} & «و» دون حفظ النتيجة & اختبار بت \\ \hline
+\cc{SHL d, 1} / \cc{SHR d, 1} & إزاحة نحو اليسار / اليمين & \textenglish{$\times 2$ / $\div 2$} (بدون إشارة) \\ \hline
+\cc{ROL}، \cc{ROR} & تدوير & البت الخارج يعود من الجهة الأخرى \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تحويل رقم إلى محرف والعكس]
+\begin{asm}
+mov al, 37h       ; the character '7' (ASCII code 37h)
+and al, 0Fh       ; AL = 07h: keep the 4 low bits -> the value 7
+or  al, 30h       ; AL = 37h: the character '7' again
+shl al, 1         ; AL = 6Eh: 37h * 2
+\end{asm}
+\end{mithal}
+
+\far{التحكم في التدفق}
+التعليمة \cc{JMP label} تقفز دائمًا. أما القفزات \kalima{الشرطية} فتختبر الأعلام التي وضعتها \cc{CMP}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.8cm}|m{3.2cm}|m{3.4cm}|}
+\hline
+\ras{القفزة} & \ras{الشرط بعد \cc{CMP a, b}} & \ras{الأعلام} & \ras{الأعداد} \\ \hline
+\cc{JE} / \cc{JZ} & \LR{a $=$ b} & \LR{ZF $=$ 1} & كلها \\ \hline
+\cc{JNE} / \cc{JNZ} & \LR{a $\neq$ b} & \LR{ZF $=$ 0} & كلها \\ \hline
+\cc{JG} / \cc{JGE} & \LR{a $>$ b} / \LR{a $\geq$ b} & \LR{ZF, SF, OF} & بإشارة \\ \hline
+\cc{JL} / \cc{JLE} & \LR{a $<$ b} / \LR{a $\leq$ b} & \LR{SF, OF} & بإشارة \\ \hline
+\cc{JA} / \cc{JB} & \LR{a $>$ b} / \LR{a $<$ b} & \LR{CF, ZF} & بدون إشارة \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[«إذا ... وإلا»: \LR{AX $\leftarrow$ maximum(AX, BX)}]
+\begin{asm}
+; AX <- maximum(AX, BX)
+    cmp ax, bx        ; compare AX and BX
+    jge done          ; if AX >= BX, AX is already the maximum
+    mov ax, bx        ; otherwise AX <- BX
+done:
+\end{asm}
+\end{mithal}
+
+\far{الحلقات والتكرار}
+التعليمة \cc{LOOP label} تنفذ: \LR{CX $\leftarrow$ CX $-$ 1}، ثم تقفز إذا كان \LR{CX $\neq$ 0}.
+
+\begin{mithal}[المجموع \textenglish{$1 + 2 + \dots + 10$}]
+\begin{asm}
+; sum from 1 to 10 in AX
+    mov cx, 10        ; number of iterations
+    xor ax, ax        ; sum <- 0
+loop_start:
+    add ax, cx        ; sum <- sum + CX
+    loop loop_start   ; CX <- CX - 1 ; repeat if CX != 0
+                      ; at the end: AX = 37h = 55, CX = 0
+\end{asm}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{الدورة} & 1 & 2 & 3 & $\dots$ & 9 & 10 \\ \hline
+\LR{CX} قبل \cc{ADD} & 10 & 9 & 8 & $\dots$ & 2 & 1 \\ \hline
+\LR{AX} بعد \cc{ADD} & 10 & 19 & 27 & $\dots$ & 54 & 55 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\kalima{تعليمات السلاسل} تكرر عملية بواسطة البادئة \cc{REP} (عدد \LR{CX} من المرات):
+
+\begin{asm}
+; copy 8 bytes from source to destination
+    cld                     ; DF = 0: SI and DI move forward
+    lea si, source          ; DS:SI = start of the source string
+    lea di, destination     ; ES:DI = start of the destination
+    mov cx, 8               ; 8 bytes to copy
+    rep movsb               ; copy byte by byte, CX times
+\end{asm}
+
+\far{توليد لغة الآلة}
+يترجم المجمِّع كل تعليمة إلى بايتات. إليك ترجمات حقيقية:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.2cm}|m{2.6cm}||m{4.2cm}|m{2.6cm}|}
+\hline
+\ras{التعليمة} & \ras{الرمز} & \ras{التعليمة} & \ras{الرمز} \\ \hline
+\cc{mov ax, 1234h} & \LR{\hexa{B8 34 12}} & \cc{inc si} & \LR{\hexa{46}} \\ \hline
+\cc{mov al, 5} & \LR{\hexa{B0 05}} & \cc{dec cx} & \LR{\hexa{49}} \\ \hline
+\cc{mov bx, ax} & \LR{\hexa{89 C3}} & \cc{xor ax, ax} & \LR{\hexa{31 C0}} \\ \hline
+\cc{add ax, bx} & \LR{\hexa{01 D8}} & \cc{push ax} & \LR{\hexa{50}} \\ \hline
+\cc{mov ax, [0200h]} & \LR{\hexa{A1 00 02}} & \cc{pop bx} & \LR{\hexa{5B}} \\ \hline
+\cc{mov ax, [bx]} & \LR{\hexa{8B 07}} & \cc{ret} & \LR{\hexa{C3}} \\ \hline
+\cc{mov ax, [bx+si+4]} & \LR{\hexa{8B 40 04}} & \cc{int 21h} & \LR{\hexa{CD 21}} \\ \hline
+\cc{in al, 60h} & \LR{\hexa{E4 60}} & \cc{nop} & \LR{\hexa{90}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[ترتيب البايت الأصغر أولًا \LR{(little endian)}]
+يخزن \LR{8086} الكلمة ذات \textenglish{16} بت بدءًا \textbf{بالبايت ذي الوزن الأصغر}.
+
+لهذا يصبح \LR{1234h} على الشكل \LR{\hexa{34 12}} في \cc{mov ax, 1234h}.
+\end{taarif}
+
+في التعليمات ذات المعاملين، يصف بايتُ \kalima{\LR{ModR/M}} المعاملات:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=2.2cm, font=\small] (m) {\LR{mod} (\textenglish{2} بت)};
+  \node[case, fill=lavande, minimum width=2.8cm, font=\small, right=of m] (r) {\LR{reg} (\textenglish{3} بتات)};
+  \node[case, fill=brume, minimum width=2.8cm, font=\small, right=of r] (rm) {\LR{r/m} (\textenglish{3} بتات)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{رمز \LR{reg}} & 000 & 001 & 010 & 011 & 100 & 101 & 110 & 111 \\ \hline
+\textenglish{16} بت & \LR{AX} & \LR{CX} & \LR{DX} & \LR{BX} & \LR{SP} & \LR{BP} & \LR{SI} & \LR{DI} \\ \hline
+\textenglish{8} بت & \LR{AL} & \LR{CL} & \LR{DL} & \LR{BL} & \LR{AH} & \LR{CH} & \LR{DH} & \LR{BH} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[فك ترميز \LR{\hexa{89 C3}} و\LR{\hexa{8B 40 04}}]
+\LR{\hexa{89}}: «\LR{MOV r/m16 $\leftarrow$ reg16}». \LR{\hexa{C3} $=$ \texttt{11 000 011}}: \LR{mod $=$ 11} (سجل)، \LR{reg $=$ 000} (\LR{AX})، \LR{r/m $=$ 011} (\LR{BX}). إذن \cc{mov bx, ax}.
+
+\LR{\hexa{8B}}: «\LR{MOV reg16 $\leftarrow$ r/m16}». \LR{\hexa{40} $=$ \texttt{01 000 000}}: \LR{mod $=$ 01} (إزاحة من \textenglish{8} بت)، \LR{reg $=$ AX}، \LR{r/m $=$ 000} (\cc{[BX+SI]}). البايت \LR{\hexa{04}} هو الإزاحة.
+
+التعليمات القصيرة ترمّز السجل داخل البايت نفسه: \cc{push ax} \LR{$=$ \hexa{50} $+$ 0}، و\cc{pop bx} \LR{$=$ \hexa{58} $+$ 3 $=$ \hexa{5B}}.
+\end{mithal}
+
+%================================================
+\qism{تسيير الإدخال والإخراج}
+%================================================
+
+توصل الأجهزة الطرفية بـ\kalima{منافذ} \LR{(ports)} مرقَّمة من \textenglish{0} إلى \LR{FFFFh}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\cc{IN AL, port} & تقرأ بايتًا من المنفذ (رقمه \LR{$\leq$ FFh}) \\ \hline
+\cc{IN AL, DX} & تقرأ بايتًا من المنفذ الذي رقمه في \LR{DX} \\ \hline
+\cc{OUT port, AL} & ترسل البايت \LR{AL} إلى المنفذ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}
+التعليمة \cc{IN AL, 60h} تقرأ رمز آخر مفتاح ضُغط في لوحة المفاتيح (المنفذ \LR{60h} في الحاسوب الشخصي).
+\end{mithal}
+
+في نظام \LR{DOS}، نستعمل بدلًا من ذلك المقاطعة \cc{INT 21h}. يوضع رقم الخدمة في \LR{AH}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.8cm}|m{12.6cm}|}
+\hline
+\ras{\LR{AH}} & \ras{خدمة \cc{INT 21h}} \\ \hline
+\LR{01h} & قراءة مفتاح من لوحة المفاتيح؛ يصل المحرف في \LR{AL} \\ \hline
+\LR{02h} & إظهار المحرف الموجود في \LR{DL} \\ \hline
+\LR{09h} & إظهار السلسلة ذات العنوان \LR{DS:DX}، المنتهية بـ\cc{\$} \\ \hline
+\LR{4Ch} & إنهاء البرنامج وإرجاع التحكم إلى \LR{DOS} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+.model small
+.stack 100h
+.data
+    message db 'Hello !$'        ; string terminated by $
+.code
+main proc
+    mov ax, @data
+    mov ds, ax                   ; DS points to the data segment
+    mov ah, 09h
+    lea dx, message
+    int 21h                      ; displays: Hello !
+    mov ah, 4Ch
+    int 21h                      ; end of the program
+main endp
+end main
+\end{asm}
+
+%================================================
+\qism{تسيير المكدس}
+%================================================
+
+\begin{taarif}
+\kalima{المكدس} \LR{(stack)} منطقة من الذاكرة تُسيَّر بمبدأ \textbf{آخر من يدخل أول من يخرج} \LR{(LIFO)}.
+
+يقع في المقطع \LR{SS}؛ ويشير \LR{SP} إلى آخر كلمة دُفعت.
+
+ينمو المكدس نحو \textbf{العناوين الصغرى}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{11.8cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\cc{PUSH src} & \LR{SP $\leftarrow$ SP $-$ 2}، ثم \LR{[SS:SP] $\leftarrow$ src} \\ \hline
+\cc{POP dest} & \LR{dest $\leftarrow$ [SS:SP]}، ثم \LR{SP $\leftarrow$ SP $+$ 2} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[\cc{PUSH AX} ثم \cc{PUSH BX}، مع \LR{AX $=$ 1111h} و\LR{BX $=$ 2222h} و\LR{SP $=$ 0100h}]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \col/\titre/\a/\b/\sp in {0/البداية/{}/{}/0100h, 1/بعد \LR{PUSH AX}/1111h/{}/00FEh, 2/بعد \LR{PUSH BX}/1111h/2222h/00FCh} {
+    \node[font=\small\bfseries, lawn=prune] at (-\col*4.4,0.7) {\titre};
+    \node[case] (h\col) at (-\col*4.4,0) {$\dots$};
+    \node[case, below=of h\col] (x\col) {\a};
+    \node[case, below=of x\col] (y\col) {\b};
+    \node[right=1mm of h\col, font=\tiny\ttfamily, lawn=gris] {0100h};
+    \node[right=1mm of x\col, font=\tiny\ttfamily, lawn=gris] {00FEh};
+    \node[right=1mm of y\col, font=\tiny\ttfamily, lawn=gris] {00FCh};
+    \node[below=1mm of y\col, font=\small] {\LR{SP $=$ \sp}};
+  }
+\end{tikzpicture}
+\end{center}
+التعليمة \cc{POP CX} تعيد \LR{2222h} (آخر ما دُفع) وترجع \LR{SP} إلى \LR{00FEh}.
+\end{mithal}
+
+\begin{nasiha}
+نسحب دائمًا بالترتيب العكسي: \cc{PUSH AX}، \cc{PUSH BX} ثم \cc{POP BX}، \cc{POP AX}.
+\end{nasiha}
+
+%================================================
+\qism{الدوال والبرامج الفرعية}
+%================================================
+
+\kalima{البرنامج الفرعي} (الإجراء \LR{procedure}) قطعة من الشفرة تُستدعى من عدة أماكن.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{11.4cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\cc{CALL proc} & تدفع \LR{IP} (عنوان الرجوع)، ثم \LR{IP} $\leftarrow$ عنوان الإجراء \\ \hline
+\cc{RET} & تسحب \LR{IP}: الرجوع مباشرة بعد \cc{CALL} \\ \hline
+\cc{RET n} & تسحب \LR{IP} ثم \LR{SP $\leftarrow$ SP $+$ n} (تزيل الوسائط) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{تمرير الوسائط عبر السجلات}
+\begin{asm}
+; square: input AX, output AX = AX * AX
+square proc
+    push dx              ; MUL changes DX: save it
+    mul ax               ; DX:AX = AX * AX
+    pop dx
+    ret
+square endp
+
+    mov ax, 9
+    call square          ; AX = 0051h (81)
+\end{asm}
+
+\far{تمرير الوسائط عبر المكدس}
+يدفع المستدعي الوسائط في المكدس؛ ويقرؤها الإجراء بواسطة \cc{BP}.
+
+\begin{asm}
+; sum2: returns in AX the sum of two pushed parameters
+sum2 proc
+    push bp
+    mov  bp, sp          ; [bp+2] = return address
+    mov  ax, [bp+4]      ; second pushed parameter (b)
+    add  ax, [bp+6]      ; first pushed parameter (a)
+    pop  bp
+    ret  4               ; return and remove the 2 parameters (4 bytes)
+sum2 endp
+
+    mov  ax, 30
+    push ax              ; a
+    mov  ax, 12
+    push ax              ; b
+    call sum2            ; AX = 42
+\end{asm}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, minimum width=3.4cm] (p1) {\LR{a $=$ 30}};
+  \node[case, minimum width=3.4cm, below=of p1] (p2) {\LR{b $=$ 12}};
+  \node[case, minimum width=3.4cm, below=of p2, font=\small] (ret) {عنوان الرجوع};
+  \node[case, minimum width=3.4cm, below=of ret, fill=blush, font=\small] (bp) {\LR{BP} القديم};
+  \node[left=2mm of p1, font=\small\ttfamily] {\LR{[bp+6]}};
+  \node[left=2mm of p2, font=\small\ttfamily] {\LR{[bp+4]}};
+  \node[left=2mm of ret, font=\small\ttfamily] {\LR{[bp+2]}};
+  \node[left=2mm of bp, font=\small\ttfamily] {\LR{BP $=$ SP $\rightarrow$}};
+  \node[right=2mm of p1, font=\small, lawn=gris] {العناوين الكبرى};
+  \node[right=2mm of bp, font=\small, lawn=gris] {العناوين الصغرى};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{المقاطعات}
+%================================================
+
+\begin{taarif}
+\kalima{المقاطعة} \LR{(interrupt)} توقف البرنامج الجاري لتنفيذ روتين خاص (\kalima{برنامج خدمة المقاطعة}).
+
+في النهاية، يستأنف البرنامج تمامًا من حيث توقف.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{5.8cm}|m{5.6cm}|}
+\hline
+\ras{النوع} & \ras{المصدر} & \ras{أمثلة} \\ \hline
+مادية & جهاز طرفي (المربطان \LR{INTR} و\LR{NMI}) & لوحة المفاتيح، المؤقت، القرص \\ \hline
+برمجية & التعليمة \cc{INT n} & \cc{INT 21h} (\LR{DOS})، \cc{INT 10h} (الشاشة) \\ \hline
+استثناء & المعالج نفسه & القسمة على صفر (النوع \textenglish{0}) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{جدول أشعة المقاطعات}
+أول \textenglish{1\,024} بايت من الذاكرة (من \LR{0000:0000} إلى \LR{0000:03FF}) تحتوي \textbf{\textenglish{256} شعاعًا}.
+
+يشغل كل شعاع \textenglish{4} بايتات: الإزاحة (\LR{IP}) ثم المقطع (\LR{CS}) لبرنامج الخدمة.
+
+الشعاع رقم \textenglish{$n$} يوجد في العنوان \textenglish{$n \times 4$}.
+
+\begin{mithal}
+شعاع \cc{INT 21h} يوجد في العنوان \textenglish{$21\text{h} \times 4 = 84\text{h}$}.
+\end{mithal}
+
+\far{مراحل معالجة المقاطعة}
+\begin{enumerate}
+  \item ينهي المعالج التعليمة الجارية؛
+  \item يدفع \LR{FLAGS} ثم \LR{CS} ثم \LR{IP} في المكدس؛
+  \item يضع \LR{IF} و\LR{TF} على \textenglish{0} (لا مقاطعة قابلة للحجب أخرى خلال ذلك)؛
+  \item يحمّل \LR{IP} و\LR{CS} من الشعاع في العنوان \textenglish{$n \times 4$} وينفذ برنامج الخدمة؛
+  \item ينتهي برنامج الخدمة بـ\cc{IRET} التي تسحب \LR{IP} و\LR{CS} و\LR{FLAGS}.
+\end{enumerate}
+
+\begin{intabih}
+التعليمة \cc{CLI} تضع \LR{IF} على \textenglish{0}: تُتجاهل المقاطعات المادية القابلة للحجب. والتعليمة \cc{STI} تسمح بها من جديد.
+
+المقاطعة \LR{NMI} (غير القابلة للحجب) لا يمكن منعها.
+\end{intabih}
+
+\begin{tamrin}
+\LR{CS $=$ 2000h} و\LR{IP $=$ 0150h}. ما العنوان الفيزيائي للتعليمة التالية؟
+\end{tamrin}
+\begin{hall}
+\LR{2000h $\times$ 16 $+$ 0150h $=$ 20000h $+$ 0150h $=$ \textbf{20150h}}.
+\end{hall}
+
+\begin{tamrin}
+اكتب برنامجًا يعدّ في \LR{CX} عدد الأصفار في جدول \cc{grades} من \textenglish{6} بايتات.
+\end{tamrin}
+\begin{hall}
+\begin{asm}
+; count the zeros of the array grades
+    lea si, grades        ; SI points to the first element
+    mov bx, 6             ; number of elements left to read
+    xor cx, cx            ; counter <- 0
+next_item:
+    cmp byte ptr [si], 0
+    jne not_zero
+    inc cx                ; one more zero
+not_zero:
+    inc si                ; next element
+    dec bx
+    jnz next_item
+\end{asm}
+\end{hall}
+
+\begin{tamrin}
+أعط رمز الآلة للتعليمتين \cc{push cx} و\cc{mov cx, 0005h}.
+\end{tamrin}
+\begin{hall}
+\cc{push cx} \LR{$=$ \hexa{50} $+$ 1 $=$ \hexa{51}}. و\cc{mov cx, 0005h} \LR{$=$ \hexa{B8} $+$ 1}، ثم \LR{0005h} بترتيب الأصغر أولًا: \LR{\hexa{B9 05 00}}.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \LR{8086}: \textenglish{16} بت، \textenglish{20} خط عنوان (\textenglish{1 MiB})، \LR{BIU $+$ EU}، طابور تعليمات من \textenglish{6} بايتات.
+  \item العنوان الفيزيائي \LR{$=$ segment $\times$ 16 $+$ offset}؛ \LR{CS:IP}، \LR{DS}: المعطيات، \LR{SS:SP}: المكدس.
+  \item \cc{MOV} و\cc{ADD} و\cc{AND} و\cc{CMP} $+$ \cc{Jcc} و\cc{LOOP} (\LR{CX}) تغطي الأساسيات.
+  \item لغة الآلة: الأصغر أولًا، بايت \LR{ModR/M}، ترميز السجلات من \LR{000} إلى \LR{111}.
+  \item مكدس \LR{LIFO} ينمو نحو الأسفل؛ \cc{CALL}/\cc{RET}؛ المقاطعات عبر جدول الأشعة و\cc{IRET}.
+\end{itemize}
+\end{khulasa}

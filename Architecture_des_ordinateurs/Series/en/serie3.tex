@@ -1,0 +1,573 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../serie_style}
+\begin{document}
+\serie{3}{The Intel 8086 processor}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{4.6cm}|m{11.6cm}|}
+\hline
+\ras{Notion} & \ras{Key point} \\ \hline
+Physical address & segment $\times$ 16 $+$ offset (append a 0 in hexadecimal) \\ \hline
+Default pairs & CS:IP (code), DS:offset (data), SS:SP and SS:BP (stack), ES:DI (string) \\ \hline
+Register halves & AX $=$ AH:AL, BX $=$ BH:BL, CX $=$ CH:CL, DX $=$ DH:DL \\ \hline
+Memory operand & \cc{[BX or BP]} $+$ \cc{[SI or DI]} $+$ constant; never two memory operands \\ \hline
+8-bit \cc{MUL} / \cc{DIV} & AX $\leftarrow$ AL $\times$ s; AL $\leftarrow$ AX $\div$ s and AH $\leftarrow$ remainder \\ \hline
+Jumps after \cc{CMP a, b} & \cc{JE} (ZF $=$ 1), \cc{JA}/\cc{JB} unsigned (CF), \cc{JG}/\cc{JL} signed (SF, OF) \\ \hline
+\cc{LOOP label} & CX $\leftarrow$ CX $-$ 1, then jump if CX $\neq$ 0 \\ \hline
+Stack & \cc{PUSH}: SP $\leftarrow$ SP $-$ 2 then write; \cc{POP}: read then SP $\leftarrow$ SP $+$ 2 \\ \hline
+\cc{CALL} / \cc{RET n} & pushes the return address / pops it then SP $\leftarrow$ SP $+$ n \\ \hline
+Interrupt $n$ & vector at address $n \times 4$ (IP then CS); pushes FLAGS, CS, IP; \cc{IRET} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[Physical addresses]
+\begin{enumerate}
+  \item Compute the physical address of: a) 1A00h:0234h; b) 2345h:1234h; c) FF00h:0100h; d) 0000h:0084h.
+  \item The physical address 3A2C5h is reached with the segment 3A00h: what is the offset?
+
+        Same question with the offset 0005h: what is the segment?
+  \item Show that 1234h:0056h, 1239h:0006h and 1000h:2396h point to the same location.
+
+        How many different segment:offset pairs point to this location?
+  \item DS $=$ 4000h. Give the range of physical addresses of the data segment.
+
+        ES $=$ 4800h: do the two segments overlap? Over how many bytes?
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Registers and register halves]
+\begin{enumerate}
+  \item Initially AX $=$ ABCDh and BX $=$ 0000h. Give AX and BX after each instruction:
+
+        \cc{mov ah, 12h}; \cc{mov bl, al}; \cc{mov bh, ah}; \cc{xchg al, ah}; \cc{inc bh}.
+  \item Are these instructions valid? Fix the ones that are not.
+
+        {\raggedright\cc{mov ax, bl}; \cc{mov ds, 2000h}; \cc{mov cs, ax}; \cc{mov al, 300}; \cc{mov es, ax}; \cc{mov ds, es}; \cc{mov ah, [bx+si+2]}.\par}
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[\Tdevine]
+\TdevineConsigne{} Each fragment starts with all registers at zero.
+\end{tamrin}
+\begin{grille}[3]
+\begin{devine}
+mov al, 0FFh
+add al, 1
+; AL ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov ax, 5
+sub ax, 7
+; AX ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov al, 12
+mov bl, 10
+mul bl
+; AX ? CF ?
+\end{devine}
+\begin{devine}
+mov ax, 100
+mov bl, 7
+div bl
+; AL ? AH ?
+\end{devine}
+\begin{devine}
+mov al, 0B5h
+and al, 0F0h
+or  al, 0Ch
+xor al, 0FFh
+; AL ? ZF ? CF ?
+\end{devine}
+\begin{devine}
+mov al, 81h
+shl al, 1
+inc al
+; AL ? CF ?
+\end{devine}
+\end{grille}
+
+\begin{tamrin}[Addressing modes]
+DS $=$ 1000h, SS $=$ 2000h, BX $=$ 0100h, BP $=$ 0200h, SI $=$ 0010h, DI $=$ 0020h.
+
+For each instruction, give the addressing mode, the segment used, the effective offset and the physical address:
+
+\cc{mov ax, [0050h]}; \cc{mov ax, [bx]}; \cc{mov ax, [bp+6]}; \cc{mov al, [si+5]}; \cc{mov ax, [bx+di+3]}; \cc{mov ax, [bp+si]}; \cc{mov ax, 0050h}.
+
+Why are \cc{mov ax, [cx]}, \cc{mov ax, [bx+bp]}, \cc{mov ax, [si+di]} and \cc{mov [bx], [si]} rejected?
+\end{tamrin}
+
+\begin{tamrin}[Conditional jumps]
+\begin{enumerate}
+  \item In each case, \cc{cmp ax, bx} is executed. Give ZF, CF, SF, OF, then say whether \cc{JE}, \cc{JA}, \cc{JB}, \cc{JG}, \cc{JL} jump.
+
+        a) AX $=$ 0005h, BX $=$ 0005h; b) AX $=$ FFFFh, BX $=$ 0001h; c) AX $=$ 8000h, BX $=$ 7FFFh; d) AX $=$ 0003h, BX $=$ 0009h.
+  \item Translate into assembly (signed numbers): if AX $>$ BX then CX $\leftarrow$ AX $-$ BX else CX $\leftarrow$ BX $-$ AX.
+
+        What is CX for AX $=$ 3 and BX $=$ 10?
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Programs with loops]
+Write each program, then trace it.
+\begin{enumerate}
+  \item Sum in AX of the word array \cc{array dw 120, 45, 300, 7, 28} (use \cc{LOOP}).
+  \item Number of grades $\geq$ 10 (in DL) in the byte array \cc{grades db 12, 7, 15, 10, 9, 18}.
+  \item Maximum (in AL, unsigned) of the array \cc{values db 23, 67, 12, 89, 45, 3}.
+  \item Copy of the string \cc{source db 'ARCHI\$'} into \cc{destination}, first with a loop, then with \cc{REP MOVSB}.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Machine code]
+Opcodes: \hexa{89} \cc{MOV r/m, reg}; \hexa{8B} \cc{MOV reg, r/m}; \hexa{01} \cc{ADD r/m, reg}; \hexa{CD} \cc{INT}.
+
+Register inside the opcode: \hexa{B0}$+$r and \hexa{B8}$+$r \cc{MOV reg, imm}; \hexa{40}$+$r \cc{INC}; \hexa{48}$+$r \cc{DEC}; \hexa{50}$+$r \cc{PUSH}; \hexa{58}$+$r \cc{POP}.
+
+r/m field (if mod $\neq$ 11): 000 \cc{[BX+SI]}, 001 \cc{[BX+DI]}, 010 \cc{[BP+SI]}, 011 \cc{[BP+DI]}, 100 \cc{[SI]}, 101 \cc{[DI]}, 111 \cc{[BX]}.
+\begin{enumerate}
+  \item {\raggedright Encode: \cc{mov cx, 1234h}; \cc{mov dl, 41h}; \cc{add cx, dx}; \cc{mov dx, [bx+si]}; \cc{mov [bx+di+8], ax}; \cc{push si}; \cc{pop di}; \cc{inc dx}.\par}
+  \item Decode: \hexa{89 D8}; \hexa{8B 4F 02}; \hexa{01 C3}; \hexa{B8 00 10}; \hexa{4B}; \hexa{53}; \hexa{CD 10}.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Stack, subroutines and parameters]
+SS $=$ 3000h, SP $=$ 0200h, AX $=$ 1111h, BX $=$ 2222h, CX $=$ 3333h. The program starts at IP $=$ 0100h.
+\begin{grille}[2]
+\begin{asm}
+0100h:  push ax
+0101h:  push bx
+0102h:  call proc1   ; E8 0B 00
+0105h:  pop  cx
+0106h:  pop  bx
+\end{asm}
+\begin{asm}
+0110h: proc1: push cx
+0111h:        mov  cx, 0
+0114h:        pop  cx
+0115h:        ret
+\end{asm}
+\end{grille}
+\begin{enumerate}
+  \item Trace SP, IP and the stack content after each instruction. Final values of AX, BX, CX?
+  \item Physical address of the top of the stack after \cc{push bx}? Explain the bytes \hexa{0B 00} of the \cc{CALL}.
+\end{enumerate}
+Now consider a procedure that receives its parameters on the stack:
+\begin{grille}[2]
+\begin{asm}
+rect proc             ; area
+    push bp
+    mov  bp, sp
+    mov  ax, [bp+6]   ; length
+    mul  word ptr [bp+4] ; L*w
+    pop  bp
+    ret  4
+rect endp
+\end{asm}
+\begin{asm}
+; calling program
+mov  ax, 12
+push ax           ; length
+mov  ax, 5
+push ax           ; width
+call rect
+\end{asm}
+\end{grille}
+\begin{enumerate}[resume]
+  \item With SP $=$ 0100h at the start, draw the stack just after \cc{mov bp, sp} (addresses and contents).
+  \item What are AX, DX and SP after the return? What would happen with \cc{ret} instead of \cc{ret 4}?
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Interrupts and a DOS program]
+\begin{enumerate}
+  \item Addresses of the vectors of \cc{INT 10h}, \cc{INT 09h} and \cc{INT 21h}? Which vector is at address 0070h?
+  \item From 0000:0084h, memory holds the bytes \hexa{3C 12 00 F0}. Where is the handler of \cc{INT 21h}?
+  \item \cc{INT 21h} is stored at 1000h:0023h. SS:SP $=$ 2000h:0100h and FLAGS $=$ 0202h.
+
+        Describe the stack, SP, FLAGS, CS and IP at the start of the handler, then after \cc{IRET}.
+  \item Write a DOS program that reads a key, converts it to uppercase if it is a lowercase letter, displays it, then displays \cc{'Goodbye !'}.
+\end{enumerate}
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+\textbf{1.} Append a 0 to the segment, then add the offset:
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{Pair} & \ras{segment $\times$ 16} & \ras{$+$ offset} & \ras{Physical address} \\ \hline
+1A00h:0234h & 1A000h & 0234h & \textbf{1A234h} \\ \hline
+2345h:1234h & 23450h & 1234h & \textbf{24684h} \\ \hline
+FF00h:0100h & FF000h & 0100h & \textbf{FF100h} \\ \hline
+0000h:0084h & 00000h & 0084h & \textbf{00084h} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2.} Offset $=$ 3A2C5h $-$ 3A000h $=$ \textbf{02C5h}.
+
+Segment $\times$ 16 $=$ 3A2C5h $-$ 0005h $=$ 3A2C0h, so segment $=$ \textbf{3A2Ch} (drop the final 0).
+
+\textbf{3.} 12340h $+$ 0056h $=$ 12396h; 12390h $+$ 0006h $=$ 12396h; 10000h $+$ 2396h $=$ 12396h: same location.
+
+We need $0 \leq$ 12396h $-$ segment $\times$ 16 $\leq$ FFFFh.
+
+So segment $\leq$ 1239h and segment $\times$ 16 $\geq$ 02397h, that is segment $\geq$ 023Ah.
+
+Number of pairs: 1239h $-$ 023Ah $+$ 1 $=$ 1000h $=$ \textbf{4096}.
+
+\textbf{4.} DS $=$ 4000h: from 40000h to 40000h $+$ FFFFh $=$ \textbf{4FFFFh} (64 KiB).
+
+ES $=$ 4800h: from 48000h to 57FFFh. Common part: 48000h to 4FFFFh, that is 8000h $=$ \textbf{32,768 bytes} (32 KiB).
+\end{corrige}
+
+\begin{corrige}{2}
+\textbf{1.} Only the named half changes:
+\begin{center}
+\begin{tabular}{|l|c|c|l|}
+\hline
+\ras{Instruction} & \ras{AX} & \ras{BX} & \ras{Explanation} \\ \hline
+start & ABCDh & 0000h & \\ \hline
+\cc{mov ah, 12h} & 12CDh & 0000h & AH $\leftarrow$ 12h, AL stays CDh \\ \hline
+\cc{mov bl, al} & 12CDh & 00CDh & BL $\leftarrow$ CDh \\ \hline
+\cc{mov bh, ah} & 12CDh & 12CDh & BH $\leftarrow$ 12h \\ \hline
+\cc{xchg al, ah} & \textbf{CD12h} & 12CDh & AH and AL swapped \\ \hline
+\cc{inc bh} & CD12h & \textbf{13CDh} & BH $\leftarrow$ 12h $+$ 1 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2.}
+\begin{center}
+\begin{tabular}{|l|c|>{\raggedright\arraybackslash}m{5.3cm}|>{\raggedright\arraybackslash}m{4.3cm}|}
+\hline
+\ras{Instruction} & \ras{Valid?} & \ras{Reason} & \ras{Fix} \\ \hline
+\cc{mov ax, bl} & no & different sizes (16 and 8 bits) & \cc{mov al, bl} then \cc{mov ah, 0} \\ \hline
+\cc{mov ds, 2000h} & no & no immediate into a segment register & \cc{mov ax, 2000h} / \cc{mov ds, ax} \\ \hline
+\cc{mov cs, ax} & no & CS only changes through a far jump, \cc{CALL}, \cc{RET}, \cc{INT} & far \cc{jmp} \\ \hline
+\cc{mov al, 300} & no & 300 $>$ 255: does not fit in 8 bits & \cc{mov ax, 300} \\ \hline
+\cc{mov es, ax} & yes & general register into segment & \\ \hline
+\cc{mov ds, es} & no & no segment into segment & \cc{mov ax, es} / \cc{mov ds, ax} \\ \hline
+\cc{mov ah, [bx+si+2]} & yes & based indexed mode, 1 byte read & \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{3}
+\begin{center}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}m{9cm}|>{\raggedright\arraybackslash}m{5.2cm}|}
+\hline
+\ras{} & \ras{Reasoning} & \ras{Answer} \\ \hline
+A & FFh $+$ 1 $=$ 100h: the 1 goes out of the 8 bits & \textbf{AL $=$ 00h, ZF $=$ 1, CF $=$ 1} \\ \hline
+B & 5 $-$ 7 $=$ $-$2 $=$ FFFEh; borrow since 5 $<$ 7 & \textbf{AX $=$ FFFEh, ZF $=$ 0, CF $=$ 1} \\ \hline
+C & AX $\leftarrow$ AL $\times$ BL $=$ 12 $\times$ 10 $=$ 120 $=$ 78h; AH $=$ 0 so CF $=$ 0 & \textbf{AX $=$ 0078h, CF $=$ 0} \\ \hline
+D & 100 $=$ 7 $\times$ 14 $+$ 2; quotient in AL, remainder in AH & \textbf{AL $=$ 0Eh (14), AH $=$ 02h} \\ \hline
+E & B5h \cc{AND} F0h $=$ B0h; B0h \cc{OR} 0Ch $=$ BCh; BCh \cc{XOR} FFh $=$ 43h; logical operations clear CF & \textbf{AL $=$ 43h, ZF $=$ 0, CF $=$ 0} \\ \hline
+F & 81h $=$ \texttt{1000~0001}; \cc{shl}: AL $=$ \texttt{0000~0010} $=$ 02h and the bit shifted out goes into CF; \cc{inc} gives 03h and \textbf{does not touch} CF & \textbf{AL $=$ 03h, CF $=$ 1} \\ \hline
+\end{tabular}
+\end{center}
+Results confirmed by a real run (file \cc{asm\_examples\_en/serie3/check\_registers.c}).
+\end{corrige}
+
+\begin{corrige}{4}
+With BP, the default segment is SS; otherwise it is DS.
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\ras{Instruction} & \ras{Mode} & \ras{Seg.} & \ras{Eff. offset} & \ras{Phys. address} \\ \hline
+\cc{mov ax, [0050h]} & direct & DS & 0050h & \textbf{10050h} \\ \hline
+\cc{mov ax, [bx]} & indirect & DS & 0100h & \textbf{10100h} \\ \hline
+\cc{mov ax, [bp+6]} & based & SS & 0200h $+$ 6 $=$ 0206h & \textbf{20206h} \\ \hline
+\cc{mov al, [si+5]} & indexed & DS & 0010h $+$ 5 $=$ 0015h & \textbf{10015h} \\ \hline
+\cc{mov ax, [bx+di+3]} & based indexed & DS & 0100h $+$ 0020h $+$ 3 $=$ 0123h & \textbf{10123h} \\ \hline
+\cc{mov ax, [bp+si]} & based indexed & SS & 0200h $+$ 0010h $=$ 0210h & \textbf{20210h} \\ \hline
+\cc{mov ax, 0050h} & immediate & -- & -- & none \\ \hline
+\end{tabular}
+\end{center}
+
+Rejected instructions:
+\begin{itemize}
+  \item \cc{[cx]}: only BX, BP, SI, DI can hold an address;
+  \item \cc{[bx+bp]}: two bases; \cc{[si+di]}: two indexes (one base $+$ one index at most);
+  \item \cc{mov [bx], [si]}: two memory operands. Go through a register: \cc{mov al, [si]} then \cc{mov [bx], al}.
+\end{itemize}
+\end{corrige}
+
+\begin{corrige}{5}
+\textbf{1.} \cc{CMP} computes AX $-$ BX without keeping it.
+
+Rules: \cc{JA} if CF $=$ 0 and ZF $=$ 0; \cc{JB} if CF $=$ 1; \cc{JG} if ZF $=$ 0 and SF $=$ OF; \cc{JL} if SF $\neq$ OF.
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{Case} & \ras{AX $-$ BX} & \ras{ZF} & \ras{CF} & \ras{SF} & \ras{OF} & \ras{\texttt{JE}} & \ras{\texttt{JA}} & \ras{\texttt{JB}} & \ras{\texttt{JG}} & \ras{\texttt{JL}} \\ \hline
+a & 0000h & 1 & 0 & 0 & 0 & \textbf{yes} & no & no & no & no \\ \hline
+b & FFFEh & 0 & 0 & 1 & 0 & no & \textbf{yes} & no & no & \textbf{yes} \\ \hline
+c & 0001h & 0 & 0 & 0 & 1 & no & \textbf{yes} & no & no & \textbf{yes} \\ \hline
+d & FFFAh & 0 & 1 & 1 & 0 & no & no & \textbf{yes} & no & \textbf{yes} \\ \hline
+\end{tabular}
+\end{center}
+
+Case b: unsigned FFFFh $=$ 65,535 $>$ 1, but signed FFFFh $=$ $-$1 $<$ 1.
+
+Case c: 8000h $=$ $-$32,768 (signed). The result $+$1 is wrong as a signed value: overflow, OF $=$ 1.
+
+\textbf{2.} With AX $=$ 3 and BX $=$ 10, we go to \cc{else\_part}: CX $=$ 10 $-$ 3 $=$ \textbf{7}.
+\begin{asm}
+; CX <- |AX - BX|
+    cmp ax, bx
+    jle else_part       ; AX <= BX (signed): else part
+    mov cx, ax
+    sub cx, bx          ; CX <- AX - BX
+    jmp done
+else_part:
+    mov cx, bx
+    sub cx, ax          ; CX <- BX - AX
+done:
+\end{asm}
+\end{corrige}
+
+\begin{corrige}{6}
+\textbf{1. Sum} (a word takes 2 bytes: SI moves by 2) and \textbf{2. Counting}:
+\begin{grille}[2]
+\begin{asm}
+; sum of the array
+    lea si, array    ; SI -> 1st word
+    mov cx, 5        ; 5 elements
+    xor ax, ax       ; sum <- 0
+loop_start:
+    add ax, [si]     ; sum + element
+    add si, 2        ; next word
+    loop loop_start  ; AX = 01F4h
+\end{asm}
+\begin{asm}
+; grades >= 10
+    lea si, grades
+    mov cx, 6
+    xor dl, dl       ; counter <- 0
+loop_start:
+    cmp byte ptr [si], 10
+    jb  next_item    ; grade < 10
+    inc dl
+next_item:
+    inc si
+    loop loop_start  ; DL = 4
+\end{asm}
+\end{grille}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{iteration} & 1 & 2 & 3 & 4 & 5 \\ \hline
+\cc{[si]} & 120 & 45 & 300 & 7 & 28 \\ \hline
+AX after \cc{ADD} & 120 (0078h) & 165 (00A5h) & 465 (01D1h) & 472 (01D8h) & \textbf{500 (01F4h)} \\ \hline
+CX after \cc{LOOP} & 4 & 3 & 2 & 1 & 0 \\ \hline
+\end{tabular}
+\end{center}
+Counting: 12, 15, 10 and 18 are counted (7 and 9 skip \cc{inc dl}), so \textbf{DL $=$ 4}.
+
+\textbf{3. Maximum} (start from the first element, then compare the other 5) and \textbf{4. Copy} (\cc{mov [di], [si]} is forbidden: go through AL):
+\begin{grille}[2]
+\begin{asm}
+; maximum
+    lea si, values
+    mov al, [si]     ; max <- 23
+    mov cx, 5        ; 5 left
+loop_start:
+    inc si
+    cmp [si], al
+    jbe next_item    ; element <= max
+    mov al, [si]     ; new max
+next_item:
+    loop loop_start  ; AL = 59h
+\end{asm}
+\begin{asm}
+; string copy
+    lea si, source
+    lea di, destination
+copy_char:
+    mov al, [si]     ; read
+    mov [di], al     ; write
+    inc si
+    inc di
+    cmp al, '$'      ; end copied?
+    jne copy_char
+\end{asm}
+\end{grille}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{element read} & 23 (start) & 67 & 12 & 89 & 45 & 3 \\ \hline
+AL & 23 & 67 & 67 & 89 & 89 & \textbf{89 (59h)} \\ \hline
+\end{tabular}
+\end{center}
+The copy loop runs \textbf{6 times} (5 letters $+$ \cc{'\$'}).
+
+With \cc{REP MOVSB}, the destination is ES:DI, so we need ES $=$ DS:
+
+\cc{mov ax, ds}; \cc{mov es, ax}; \cc{cld}; \cc{lea si, source}; \cc{lea di, destination}; \cc{mov cx, 6}; \cc{rep movsb}.
+
+Logic checked by a real run (\cc{asm\_examples\_en/serie3/check\_loops.c}).
+\end{corrige}
+
+\begin{corrige}{7}
+\textbf{1. Encoding} (checked with \cc{as} and \cc{objdump}):
+\begin{center}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}m{8.4cm}|l|}
+\hline
+\ras{Instruction} & \ras{Reasoning} & \ras{Code} \\ \hline
+\cc{mov cx, 1234h} & \hexa{B8} $+$ 1 (CX), then 1234h in little endian & \textbf{\hexa{B9 34 12}} \\ \hline
+\cc{mov dl, 41h} & \hexa{B0} $+$ 2 (DL), then 41h & \textbf{\hexa{B2 41}} \\ \hline
+\cc{add cx, dx} & \hexa{01}; mod $=$ 11, reg $=$ DX (010), r/m $=$ CX (001): \texttt{11~010~001} & \textbf{\hexa{01 D1}} \\ \hline
+\cc{mov dx, [bx+si]} & \hexa{8B}; mod $=$ 00, reg $=$ DX (010), r/m $=$ 000: \texttt{00~010~000} & \textbf{\hexa{8B 10}} \\ \hline
+\cc{mov [bx+di+8], ax} & \hexa{89}; mod $=$ 01 (8-bit displ.), reg $=$ AX (000), r/m $=$ 001: \texttt{01~000~001}, then 08 & \textbf{\hexa{89 41 08}} \\ \hline
+\cc{push si} & \hexa{50} $+$ 6 & \textbf{\hexa{56}} \\ \hline
+\cc{pop di} & \hexa{58} $+$ 7 & \textbf{\hexa{5F}} \\ \hline
+\cc{inc dx} & \hexa{40} $+$ 2 & \textbf{\hexa{42}} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2. Decoding:}
+\begin{center}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}m{9.2cm}|l|}
+\hline
+\ras{Bytes} & \ras{Reasoning} & \ras{Instruction} \\ \hline
+\hexa{89 D8} & D8h $=$ \texttt{11~011~000}: reg $=$ BX (source), r/m $=$ AX (destination) & \textbf{\cc{mov ax, bx}} \\ \hline
+\hexa{8B 4F 02} & 4Fh $=$ \texttt{01~001~111}: reg $=$ CX, r/m $=$ \cc{[BX]} $+$ 8-bit displ. (02) & \textbf{\cc{mov cx, [bx+2]}} \\ \hline
+\hexa{01 C3} & C3h $=$ \texttt{11~000~011}: reg $=$ AX (source), r/m $=$ BX & \textbf{\cc{add bx, ax}} \\ \hline
+\hexa{B8 00 10} & \hexa{B8} $+$ 0: AX; value \hexa{00 10} read backwards & \textbf{\cc{mov ax, 1000h}} \\ \hline
+\hexa{4B} & \hexa{48} $+$ 3: BX & \textbf{\cc{dec bx}} \\ \hline
+\hexa{53} & \hexa{50} $+$ 3: BX & \textbf{\cc{push bx}} \\ \hline
+\hexa{CD 10} & \hexa{CD} followed by the number & \textbf{\cc{int 10h}} \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{8}
+\textbf{1.} Stack addresses are in SS; ``[x]'' means the word stored at SS:x.
+\begin{center}
+\begin{tabular}{|l|c|c|m{6.4cm}|}
+\hline
+\ras{Instruction executed} & \ras{SP after} & \ras{IP after} & \ras{Effect} \\ \hline
+\cc{push ax} & 01FEh & 0101h & [01FEh] $\leftarrow$ 1111h \\ \hline
+\cc{push bx} & 01FCh & 0102h & [01FCh] $\leftarrow$ 2222h \\ \hline
+\cc{call proc1} & 01FAh & 0110h & [01FAh] $\leftarrow$ 0105h (return address) \\ \hline
+\cc{push cx} & 01F8h & 0111h & [01F8h] $\leftarrow$ 3333h \\ \hline
+\cc{mov cx, 0} & 01F8h & 0114h & CX $=$ 0000h \\ \hline
+\cc{pop cx} & 01FAh & 0115h & CX $\leftarrow$ 3333h \\ \hline
+\cc{ret} & 01FCh & 0105h & IP $\leftarrow$ 0105h \\ \hline
+\cc{pop cx} & 01FEh & 0106h & CX $\leftarrow$ 2222h (last word left) \\ \hline
+\cc{pop bx} & 0200h & 0107h & BX $\leftarrow$ 1111h \\ \hline
+\end{tabular}
+\end{center}
+Final values: \textbf{AX $=$ 1111h, BX $=$ 1111h, CX $=$ 2222h}, SP $=$ 0200h (balanced stack).
+
+The \cc{POP}s are not in the reverse order of the \cc{PUSH}es: the values are ``shifted''.
+
+\textbf{2.} After \cc{push bx}: 3000h $\times$ 16 $+$ 01FCh $=$ \textbf{301FCh}.
+
+\hexa{0B 00} $=$ 000Bh: jump distance, counted from the next instruction. 0110h $-$ 0105h $=$ 000Bh.
+
+\textbf{3.} Two \cc{PUSH}es, the \cc{CALL}, then \cc{push bp}: SP goes from 0100h to 00F8h, and BP $=$ 00F8h.
+\begin{center}
+\begin{tabular}{|c|c|c|l|}
+\hline
+\ras{Address} & \ras{Access} & \ras{Content} & \ras{Role} \\ \hline
+00FEh & \cc{[bp+6]} & 000Ch (12) & length, pushed first \\ \hline
+00FCh & \cc{[bp+4]} & 0005h (5) & width \\ \hline
+00FAh & \cc{[bp+2]} & return address & pushed by \cc{CALL} \\ \hline
+00F8h & \cc{[bp]} & old BP & BP $=$ SP $=$ 00F8h \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{4.} \cc{mul word ptr [bp+4]}: DX:AX $=$ 12 $\times$ 5 $=$ 60, so \textbf{AX $=$ 003Ch} and \textbf{DX $=$ 0000h}.
+
+\cc{pop bp}: SP $=$ 00FAh. \cc{ret 4} pops IP (SP $=$ 00FCh), then SP $=$ 00FCh $+$ 4 $=$ \textbf{0100h}.
+
+With a plain \cc{ret}, SP would stay at 00FCh: both parameters would remain on the stack. After many calls, the stack fills with useless bytes.
+
+Note: \cc{MUL} changes DX. The caller must know it, or the procedure must save it.
+\end{corrige}
+
+\begin{corrige}{9}
+\textbf{1.} Vector $n$ at address $n \times 4$:
+INT 10h $\rightarrow$ 10h $\times$ 4 $=$ \textbf{0040h}; INT 09h $\rightarrow$ \textbf{0024h}; INT 21h $\rightarrow$ \textbf{0084h}.
+
+At address 0070h: $n$ $=$ 70h $\div$ 4 $=$ \textbf{1Ch} (112 $\div$ 4 $=$ 28).
+
+\textbf{2.} The first 2 bytes give IP $=$ 123Ch, the next 2 give CS $=$ F000h (little endian).
+
+Handler at F000h:123Ch, physical address F0000h $+$ 123Ch $=$ \textbf{F123Ch}.
+
+\textbf{3.} \cc{INT 21h} is 2 bytes long: the return address is 1000h:0025h.
+\begin{center}
+\begin{tabular}{|c|l|c|}
+\hline
+\ras{Step} & \ras{Action} & \ras{SP} \\ \hline
+1 & pushes FLAGS: [00FEh] $\leftarrow$ 0202h & 00FEh \\ \hline
+2 & pushes CS: [00FCh] $\leftarrow$ 1000h & 00FCh \\ \hline
+3 & pushes IP: [00FAh] $\leftarrow$ 0025h & 00FAh \\ \hline
+4 & IF $\leftarrow$ 0, TF $\leftarrow$ 0: FLAGS $=$ 0002h (bit 9, IF, becomes 0) & 00FAh \\ \hline
+5 & IP $\leftarrow$ 123Ch, CS $\leftarrow$ F000h (vector at 0084h): handler starts & 00FAh \\ \hline
+6 & \cc{IRET}: IP $\leftarrow$ 0025h, CS $\leftarrow$ 1000h, FLAGS $\leftarrow$ 0202h & \textbf{0100h} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{4.} Service 01h already displays the key typed (echo).
+\begin{grille}[2]
+\begin{asm}
+.model small
+.stack 100h
+.data
+ message db 13,10,'Goodbye !$'
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ah, 01h
+    int 21h       ; AL = key
+    cmp al, 'a'
+    jb  show_char ; before 'a'
+    cmp al, 'z'
+    ja  show_char ; after 'z'
+    sub al, 20h   ; 'a' -> 'A'
+\end{asm}
+\begin{asm}
+show_char:
+    mov dl, al
+    mov ah, 02h
+    int 21h       ; displays DL
+    lea dx, message
+    mov ah, 09h
+    int 21h       ; displays message
+    mov ah, 4Ch
+    int 21h       ; back to DOS
+main endp
+end main
+\end{asm}
+\end{grille}
+Bytes 13 and 10 of \cc{message} move to the next line.
+
+Trace: key \cc{g} $\rightarrow$ AL $=$ 67h; 67h $\geq$ 61h and 67h $\leq$ 7Ah; AL $=$ 67h $-$ 20h $=$ 47h $=$ \cc{'G'}.
+
+The screen shows \cc{gG}, then \cc{Goodbye !} on the next line.
+
+Key \cc{5} (35h): 35h $<$ 61h, direct jump to \cc{show\_char}. The screen shows \cc{55}.
+\end{corrige}
+
+\begin{devoir}
+\begin{enumerate}
+  \item Write a procedure that displays a string terminated by \cc{'\$'} backwards, using the stack (\cc{PUSH}/\cc{POP}).
+  \item Give the machine code of \cc{mov bx, [bp+si+4]} and the vector address of \cc{INT 1Ch}. Check with \cc{as}.
+\end{enumerate}
+\end{devoir}
+
+\end{document}

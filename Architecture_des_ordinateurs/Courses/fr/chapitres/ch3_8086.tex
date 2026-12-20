@@ -1,0 +1,667 @@
+%================================================
+% Chapitre 3 : Étude de cas : le processeur Intel 8086
+%================================================
+\unwan{3}{Le processeur Intel 8086}{Registres, segmentation, jeu d'instructions, code machine, pile, sous-programmes et interruptions}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item situer le 8086 dans la famille 80x86 ;
+  \item utiliser ses registres et calculer une \textbf{adresse physique} segmentée ;
+  \item écrire de petits programmes en assembleur 8086 (calculs, tests, boucles) ;
+  \item traduire une instruction en \textbf{code machine} ;
+  \item expliquer la pile, les sous-programmes et les interruptions.
+\end{itemize}
+\end{ahdaf}
+
+\begin{intabih}[Comment les exemples ont été vérifiés]
+Tous les codes machine de ce chapitre ont été produits par l'assembleur GNU (\cc{as}, mode 16 bits) puis relus avec \cc{objdump}.
+
+Les programmes DOS ne tournent pas sur un PC actuel : leurs résultats sont tracés à la main, registre par registre.
+\end{intabih}
+
+%================================================
+\qism{La famille 80x86}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{1.4cm}|m{1.6cm}|m{2.2cm}|m{6.2cm}|}
+\hline
+\ras{Processeur} & \ras{Année} & \ras{Bits} & \ras{Mémoire} & \ras{Nouveauté} \\ \hline
+8086 & 1978 & 16 & 1 Mio & premier x86, segmentation \\ \hline
+8088 & 1979 & 16 & 1 Mio & bus de données 8 bits (IBM PC, 1981) \\ \hline
+80286 & 1982 & 16 & 16 Mio & mode protégé \\ \hline
+80386 & 1985 & 32 & 4 Gio & IA-32, pagination \\ \hline
+80486 & 1989 & 32 & 4 Gio & cache intégré, FPU intégrée \\ \hline
+Pentium & 1993 & 32 & 4 Gio & deux pipelines (superscalaire) \\ \hline
+Athlon 64 & 2003 & 64 & 256 Tio & AMD64 (x86-64) \\ \hline
+Core i7… & 2008 – & 64 & 256 Tio & multi-cœurs, AVX \\ \hline
+\end{tabular}
+\end{center}
+
+Toute la famille est \kalima{compatible} : un programme 8086 de 1978 s'exécute encore sur un processeur actuel.
+
+\far{Caractéristiques du 8086}
+\begin{itemize}
+  \item processeur \textbf{16 bits} : registres et bus de données de 16 bits ;
+  \item bus d'adresses de \textbf{20 bits} : $2^{20}$ octets $=$ 1 Mio de mémoire ;
+  \item environ 29\,000 transistors, horloge de 5 à 10 MHz ;
+  \item jeu d'instructions CISC, environ 100 instructions de base.
+\end{itemize}
+
+%================================================
+\qism{Architecture du 8086}
+%================================================
+
+Le 8086 est découpé en deux unités qui travaillent \textbf{en même temps} :
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[menthe, thick, rounded corners=5pt, fill=brume] (0,0) rectangle (6,-4.6);
+  \node[anchor=north west, font=\khatt\bfseries, text=menthe] at (0.1,-0.05) {EU : unité d'exécution};
+  \node[bloc=prune, minimum width=2.6cm, text width=2.4cm, font=\small\ttfamily] at (1.6,-1.7) {AH AL\\BH BL\\CH CL\\DH DL};
+  \node[bloc=prune, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (4.4,-1.7) {SP BP\\SI DI};
+  \node[bloc=menthe, minimum width=2.4cm] (ual) at (1.8,-3.7) {UAL};
+  \node[bloc=corail, minimum width=2cm] at (4.4,-3.7) {FLAGS};
+  \draw[rose, thick, rounded corners=5pt, fill=blush] (6.8,0) rectangle (12.4,-4.6);
+  \node[anchor=north west, font=\khatt\bfseries, text=rose] at (6.9,-0.05) {BIU : unité d'interface de bus};
+  \node[bloc=rose, minimum width=2.2cm, text width=2cm, font=\small\ttfamily] at (8.2,-1.7) {CS DS\\SS ES\\IP};
+  \node[bloc=gris, minimum width=1.8cm] (add) at (11,-1.7) {$\Sigma$\\\normalfont adresse};
+  \node[draw=rose, fill=white, thick, minimum width=4.8cm, minimum height=7mm] (q) at (9.6,-3.7) {};
+  \foreach \i in {1,...,6} \draw[rose] (7.2+\i*0.8,-3.35) -- (7.2+\i*0.8,-4.05);
+  \node[below=0.5mm of q, font=\footnotesize, text=gris] {file d'attente : 6 octets};
+  \draw[busd] (6,-2.6) -- (6.8,-2.6);
+  \draw[busd=rose] (12.4,-1.7) -- (13.4,-1.7) node[above, align=center]{bus\\externe};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item la \kalima{BIU} lit les instructions en avance et les range dans une \kalima{file d'attente} de 6 octets ;
+  \item l'\kalima{EU} prend les instructions dans la file et les exécute.
+\end{itemize}
+
+Pendant que l'EU exécute une instruction, la BIU charge déjà les suivantes : c'est un premier \textbf{pipeline}.
+
+\far{Les registres du 8086}
+Le 8086 possède quatorze registres de 16 bits.
+
+AX, BX, CX et DX se coupent en deux moitiés de 8 bits : AX $=$ AH (haut) et AL (bas).
+
+\begin{mithal}
+Si AX $=$ 1234h, alors AH $=$ 12h et AL $=$ 34h.
+
+Après \cc{MOV AL, 0FFh}, AX vaut 12FFh : seule la moitié basse change.
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.1cm}|m{3.6cm}|m{7.7cm}|}
+\hline
+\ras{Registre} & \ras{Nom} & \ras{Usage principal} \\ \hline
+\reg{AX} (AH, AL) & accumulateur & calculs, \cc{MUL}/\cc{DIV}, entrées/sorties \\ \hline
+\reg{BX} (BH, BL) & base & adresse de base en mémoire \\ \hline
+\reg{CX} (CH, CL) & compteur & nombre de tours de \cc{LOOP}, décalages \\ \hline
+\reg{DX} (DH, DL) & données & extension de AX, numéro de port \\ \hline
+\reg{SI}, \reg{DI} & index source / destination & parcours de tableaux et de chaînes \\ \hline
+\reg{SP} & pointeur de pile & sommet de la pile \\ \hline
+\reg{BP} & pointeur de base & accès aux paramètres dans la pile \\ \hline
+\reg{CS}, \reg{DS}, \reg{SS}, \reg{ES} & segments & début des segments code, données, pile, extra \\ \hline
+\reg{IP} & pointeur d'instruction & le compteur ordinal du 8086 \\ \hline
+\reg{FLAGS} & indicateurs & état du dernier calcul et contrôle \\ \hline
+\end{tabular}
+\end{center}
+
+
+\far{Le registre FLAGS}
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \b/\n in {15/,14/,13/,12/,11/OF,10/DF,9/IF,8/TF,7/SF,6/ZF,5/,4/AF,3/,2/PF,1/,0/CF} {
+    \node[draw=prune, minimum width=8.5mm, minimum height=6mm, font=\scriptsize\ttfamily\bfseries,
+      fill=\ifx\n\empty gris!15\else lavande\fi] at ({(15-\b)*0.85},0) {\n};
+    \node[font=\tiny, text=gris] at ({(15-\b)*0.85},0.5) {\b};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.4cm}|m{5.4cm}||m{1.4cm}|m{5.4cm}|}
+\hline
+\ras{Bit} & \ras{Signification} & \ras{Bit} & \ras{Signification} \\ \hline
+CF & retenue (non signé) & OF & débordement (signé) \\ \hline
+ZF & résultat nul & SF & résultat négatif \\ \hline
+PF & parité paire & AF & retenue auxiliaire (bit 3) \\ \hline
+IF & interruptions autorisées & DF & sens des chaînes \\ \hline
+TF & pas à pas (débogage) & & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{L'adressage segmenté}
+Les registres font 16 bits, mais le bus d'adresses en a 20.
+
+Le 8086 forme donc l'adresse avec \textbf{deux} registres : un \kalima{segment} et un \kalima{déplacement} (\emph{offset}).
+
+\begin{taarif}[Adresse physique]
+On note une adresse \textbf{segment:déplacement}. L'adresse physique (20 bits) vaut :
+\[ \text{adresse physique} = \text{segment} \times 16 + \text{déplacement} \]
+Multiplier par 16 revient à ajouter un 0 à droite en hexadécimal.
+\end{taarif}
+
+\begin{mithal}[Calcul d'adresse physique]
+\begin{center}
+\begin{tabular}{|r|l|}
+\hline
+segment DS $=$ 1234h & \texttt{\ 1\,2\,3\,4\,0} \quad (décalé de 4 bits) \\ \hline
+déplacement $=$ 0010h & \texttt{+\ \,0\,0\,1\,0} \\ \hline
+adresse physique & \texttt{\ 1\,2\,3\,5\,0h} \\ \hline
+\end{tabular}
+\end{center}
+Un segment couvre 64 Kio (déplacement de 0000h à FFFFh).
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{3.6cm}|m{7.2cm}|}
+\hline
+\ras{Accès} & \ras{Couple utilisé} & \ras{Remarque} \\ \hline
+instruction suivante & CS:IP & toujours \\ \hline
+donnée & DS:déplacement & segment par défaut des données \\ \hline
+pile & SS:SP ou SS:BP & \cc{PUSH}, \cc{POP}, \cc{CALL}, et tout accès avec BP \\ \hline
+chaîne destination & ES:DI & instructions \cc{MOVSB}, \cc{STOSB} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Modes d'adressage du 8086}
+Un opérande mémoire s'écrit \cc{[base + index + déplacement]}, chaque partie étant facultative :
+\[ \text{déplacement effectif} = \{\text{BX ou BP}\} + \{\text{SI ou DI}\} + \{\text{constante 8 ou 16 bits}\} \]
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{4.2cm}|m{6.8cm}|}
+\hline
+\ras{Mode} & \ras{Exemple} & \ras{Adresse physique} \\ \hline
+immédiat & \cc{MOV AX, 1234h} & aucune \\ \hline
+registre & \cc{MOV AX, BX} & aucune \\ \hline
+direct & \cc{MOV AX, [0200h]} & DS $\times$ 16 $+$ 0200h \\ \hline
+indirect & \cc{MOV AX, [BX]} & DS $\times$ 16 $+$ BX \\ \hline
+basé & \cc{MOV AX, [BP+4]} & SS $\times$ 16 $+$ BP $+$ 4 \\ \hline
+indexé & \cc{MOV AX, [SI+4]} & DS $\times$ 16 $+$ SI $+$ 4 \\ \hline
+basé indexé & \cc{MOV AX, [BX+SI+4]} & DS $\times$ 16 $+$ BX $+$ SI $+$ 4 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Combinaisons interdites]
+\cc{[AX]}, \cc{[CX]}, \cc{[DX]}, \cc{[BX+BP]} et \cc{[SI+DI]} n'existent pas sur le 8086.
+
+Et une instruction ne peut pas avoir \textbf{deux} opérandes mémoire : \cc{MOV [BX], [SI]} est refusée.
+\end{intabih}
+
+%================================================
+\qism{Exécution d'une instruction dans le 8086}
+%================================================
+
+Suivons \cc{MOV AX, [BX+SI+4]}, rangée en CS:IP $=$ 1000h:0100h.
+
+On suppose DS $=$ 2000h, BX $=$ 0300h, SI $=$ 0010h, et la case 20314h contient 5678h.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{0.6cm}|m{1.4cm}|m{12.2cm}|}
+\hline
+\ras{} & \ras{Unité} & \ras{Action} \\ \hline
+1 & BIU & adresse physique de l'instruction : 1000h $\times$ 16 $+$ 0100h $=$ 10100h \\ \hline
+2 & BIU & lit les octets \hexa{8B 40 04} et les place dans la file ; IP $\leftarrow$ 0103h \\ \hline
+3 & EU & décode \hexa{8B} : « MOV registre 16 bits $\leftarrow$ mémoire » ; \hexa{40} : AX, \cc{[BX+SI]} $+$ 1 octet \\ \hline
+4 & EU & déplacement effectif : 0300h $+$ 0010h $+$ 0004h $=$ 0314h \\ \hline
+5 & BIU & adresse physique : 2000h $\times$ 16 $+$ 0314h $=$ 20314h ; lit le mot 5678h \\ \hline
+6 & EU & écrit 5678h dans AX ; les indicateurs ne changent pas (\cc{MOV}) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Jeu d'instructions détaillé}
+%================================================
+
+Une instruction s'écrit \cc{MNEMONIQUE destination, source}. Le résultat va dans la \textbf{destination}.
+
+\far{Instructions de transfert}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\cc{MOV dest, src} & dest $\leftarrow$ src (copie, src ne change pas) \\ \hline
+\cc{XCHG a, b} & échange a et b \\ \hline
+\cc{LEA reg, [mem]} & reg $\leftarrow$ \textbf{adresse} de mem (pas son contenu) \\ \hline
+\cc{PUSH src} / \cc{POP dest} & empiler / dépiler un mot de 16 bits (section 6) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+mov ax, 1234h     ; AX ← 1234h
+mov bx, ax        ; BX ← 1234h
+xchg al, ah       ; AX = 3412h
+lea si, [bx+2]    ; SI ← 1236h (une adresse, aucune lecture mémoire)
+\end{asm}
+
+\far{Instructions arithmétiques}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\cc{ADD d, s} / \cc{SUB d, s} & d $\leftarrow$ d $+$ s / d $\leftarrow$ d $-$ s (indicateurs mis à jour) \\ \hline
+\cc{ADC d, s} / \cc{SBB d, s} & avec la retenue CF (calculs sur 32 bits) \\ \hline
+\cc{INC d} / \cc{DEC d} & d $\leftarrow$ d $+$ 1 / d $\leftarrow$ d $-$ 1 \\ \hline
+\cc{NEG d} & d $\leftarrow$ $-$d (complément à deux) \\ \hline
+\cc{MUL s} (8 bits) & AX $\leftarrow$ AL $\times$ s \\ \hline
+\cc{MUL s} (16 bits) & DX:AX $\leftarrow$ AX $\times$ s \\ \hline
+\cc{DIV s} (8 bits) & AL $\leftarrow$ AX $\div$ s, AH $\leftarrow$ reste \\ \hline
+\cc{CMP a, b} & calcule a $-$ b, garde seulement les indicateurs \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Trace d'un calcul : $(7 + 5) \times 3$]
+\begin{asm}
+mov al, 7         ; AL = 07h
+add al, 5         ; AL = 0Ch (12), ZF = 0, CF = 0
+mov bl, 3
+mul bl            ; AX = AL * BL = 0024h (36)
+mov cl, 5
+div cl            ; AL = 07h (36 / 5), AH = 01h (reste)
+\end{asm}
+\end{mithal}
+
+\far{Instructions logiques et décalages}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} & \ras{Usage typique} \\ \hline
+\cc{AND d, s} & ET bit à bit & mettre des bits à 0 (masque) \\ \hline
+\cc{OR d, s} & OU bit à bit & mettre des bits à 1 \\ \hline
+\cc{XOR d, s} & OU exclusif & inverser des bits ; \cc{XOR AX, AX} met AX à 0 \\ \hline
+\cc{NOT d} & inverse tous les bits & complément à un \\ \hline
+\cc{TEST a, b} & ET sans garder le résultat & tester un bit \\ \hline
+\cc{SHL d, 1} / \cc{SHR d, 1} & décalage à gauche / droite & $\times 2$ / $\div 2$ (non signé) \\ \hline
+\cc{ROL}, \cc{ROR} & rotation & le bit sorti revient de l'autre côté \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Convertir un chiffre en caractère et inversement]
+\begin{asm}
+mov al, 37h       ; le caractère '7' (code ASCII 37h)
+and al, 0Fh       ; AL = 07h : on garde les 4 bits bas -> la valeur 7
+or  al, 30h       ; AL = 37h : de nouveau le caractère '7'
+shl al, 1         ; AL = 6Eh : 37h * 2
+\end{asm}
+\end{mithal}
+
+\far{Contrôle de flux}
+\cc{JMP etiquette} saute toujours. Les sauts \kalima{conditionnels} testent les indicateurs posés par un \cc{CMP} :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.8cm}|m{3.2cm}|m{3.4cm}|}
+\hline
+\ras{Saut} & \ras{Condition après \cc{CMP a, b}} & \ras{Indicateurs} & \ras{Nombres} \\ \hline
+\cc{JE} / \cc{JZ} & a $=$ b & ZF $=$ 1 & tous \\ \hline
+\cc{JNE} / \cc{JNZ} & a $\neq$ b & ZF $=$ 0 & tous \\ \hline
+\cc{JG} / \cc{JGE} & a $>$ b / a $\geq$ b & ZF, SF, OF & signés \\ \hline
+\cc{JL} / \cc{JLE} & a $<$ b / a $\leq$ b & SF, OF & signés \\ \hline
+\cc{JA} / \cc{JB} & a $>$ b / a $<$ b & CF, ZF & non signés \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Un « si … sinon » : AX $\leftarrow$ maximum(AX, BX)]
+\begin{asm}
+; AX <- maximum(AX, BX)
+    cmp ax, bx        ; compare AX et BX
+    jge fin           ; si AX >= BX, AX est déjà le maximum
+    mov ax, bx        ; sinon AX <- BX
+fin:
+\end{asm}
+\end{mithal}
+
+\far{Boucles et répétitions}
+\cc{LOOP etiquette} fait : CX $\leftarrow$ CX $-$ 1, puis saute si CX $\neq$ 0.
+
+\begin{mithal}[Somme $1 + 2 + \dots + 10$]
+\begin{asm}
+; somme de 1 à 10 dans AX
+    mov cx, 10        ; nombre de tours
+    xor ax, ax        ; somme <- 0
+boucle:
+    add ax, cx        ; somme <- somme + CX
+    loop boucle       ; CX <- CX - 1 ; recommencer si CX != 0
+                      ; à la fin : AX = 37h = 55, CX = 0
+\end{asm}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{tour} & 1 & 2 & 3 & \dots & 9 & 10 \\ \hline
+CX avant \cc{ADD} & 10 & 9 & 8 & \dots & 2 & 1 \\ \hline
+AX après \cc{ADD} & 10 & 19 & 27 & \dots & 54 & 55 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+Les \kalima{instructions de chaîne} répètent une opération avec le préfixe \cc{REP} (CX fois) :
+
+\begin{asm}
+; copier 8 octets de source vers destination
+    cld                     ; DF = 0 : SI et DI avancent
+    lea si, source          ; DS:SI = début de la chaîne source
+    lea di, destination     ; ES:DI = début de la destination
+    mov cx, 8               ; 8 octets à copier
+    rep movsb               ; copie octet par octet, CX fois
+\end{asm}
+
+\far{Génération du code machine}
+L'assembleur traduit chaque instruction en octets. Voici des traductions réelles :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.2cm}|m{2.6cm}||m{4.2cm}|m{2.6cm}|}
+\hline
+\ras{Instruction} & \ras{Code} & \ras{Instruction} & \ras{Code} \\ \hline
+\cc{mov ax, 1234h} & \hexa{B8 34 12} & \cc{inc si} & \hexa{46} \\ \hline
+\cc{mov al, 5} & \hexa{B0 05} & \cc{dec cx} & \hexa{49} \\ \hline
+\cc{mov bx, ax} & \hexa{89 C3} & \cc{xor ax, ax} & \hexa{31 C0} \\ \hline
+\cc{add ax, bx} & \hexa{01 D8} & \cc{push ax} & \hexa{50} \\ \hline
+\cc{mov ax, [0200h]} & \hexa{A1 00 02} & \cc{pop bx} & \hexa{5B} \\ \hline
+\cc{mov ax, [bx]} & \hexa{8B 07} & \cc{ret} & \hexa{C3} \\ \hline
+\cc{mov ax, [bx+si+4]} & \hexa{8B 40 04} & \cc{int 21h} & \hexa{CD 21} \\ \hline
+\cc{in al, 60h} & \hexa{E4 60} & \cc{nop} & \hexa{90} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Petit-boutiste (little endian)]
+Le 8086 range un mot de 16 bits \textbf{octet de poids faible d'abord}.
+
+C'est pourquoi 1234h devient \hexa{34 12} dans \cc{mov ax, 1234h}.
+\end{taarif}
+
+Pour les instructions à deux opérandes, un octet \kalima{ModR/M} décrit les opérandes :
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=2cm] (m) {mod (2 bits)};
+  \node[case, fill=lavande, minimum width=2.8cm, right=of m] (r) {reg (3 bits)};
+  \node[case, fill=brume, minimum width=2.8cm, right=of r] (rm) {r/m (3 bits)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{code reg} & 000 & 001 & 010 & 011 & 100 & 101 & 110 & 111 \\ \hline
+16 bits & AX & CX & DX & BX & SP & BP & SI & DI \\ \hline
+8 bits & AL & CL & DL & BL & AH & CH & DH & BH \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Décoder \hexa{89 C3} et \hexa{8B 40 04}]
+\hexa{89} : « MOV r/m16 $\leftarrow$ reg16 ». \hexa{C3} $=$ \texttt{11 000 011} : mod $=$ 11 (registre), reg $=$ 000 (AX), r/m $=$ 011 (BX). Donc \cc{mov bx, ax}.
+
+\hexa{8B} : « MOV reg16 $\leftarrow$ r/m16 ». \hexa{40} $=$ \texttt{01 000 000} : mod $=$ 01 (déplacement 8 bits), reg $=$ AX, r/m $=$ 000 (\cc{[BX+SI]}). L'octet \hexa{04} est le déplacement.
+
+Les instructions courtes codent le registre dans l'octet lui-même : \cc{push ax} $=$ \hexa{50} $+$ 0, \cc{pop bx} $=$ \hexa{58} $+$ 3 $=$ \hexa{5B}.
+\end{mithal}
+
+%================================================
+\qism{Gestion des entrées/sorties}
+%================================================
+
+Les périphériques sont branchés sur des \kalima{ports} numérotés de 0 à FFFFh.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\cc{IN AL, port} & lit un octet sur le port (numéro $\leq$ FFh) \\ \hline
+\cc{IN AL, DX} & lit un octet sur le port dont le numéro est dans DX \\ \hline
+\cc{OUT port, AL} & envoie l'octet AL sur le port \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}
+\cc{IN AL, 60h} lit le code de la dernière touche du clavier (port 60h du PC).
+\end{mithal}
+
+Sous DOS, on passe plutôt par l'interruption \cc{INT 21h}. Le numéro de service se met dans AH :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.8cm}|m{12.6cm}|}
+\hline
+\ras{AH} & \ras{Service de \cc{INT 21h}} \\ \hline
+01h & lire une touche au clavier ; le caractère arrive dans AL \\ \hline
+02h & afficher le caractère contenu dans DL \\ \hline
+09h & afficher la chaîne d'adresse DS:DX, terminée par \cc{\$} \\ \hline
+4Ch & terminer le programme et rendre la main à DOS \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{asm}
+.model small
+.stack 100h
+.data
+    message db 'Bonjour !$'      ; chaîne terminée par $
+.code
+main proc
+    mov ax, @data
+    mov ds, ax                   ; DS pointe sur le segment des données
+    mov ah, 09h
+    lea dx, message
+    int 21h                      ; affiche : Bonjour !
+    mov ah, 4Ch
+    int 21h                      ; fin du programme
+main endp
+end main
+\end{asm}
+
+%================================================
+\qism{Gestion de la pile}
+%================================================
+
+\begin{taarif}
+La \kalima{pile} est une zone mémoire gérée en \textbf{dernier entré, premier sorti} (LIFO).
+
+Elle se trouve dans le segment SS ; SP pointe sur le dernier mot empilé.
+
+Elle grandit vers les \textbf{adresses basses}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{11.8cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\cc{PUSH src} & SP $\leftarrow$ SP $-$ 2, puis [SS:SP] $\leftarrow$ src \\ \hline
+\cc{POP dest} & dest $\leftarrow$ [SS:SP], puis SP $\leftarrow$ SP $+$ 2 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[\cc{PUSH AX} puis \cc{PUSH BX}, avec AX $=$ 1111h, BX $=$ 2222h, SP $=$ 0100h]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \foreach \col/\titre/\a/\b/\sp in {0/départ/{}/{}/0100h, 1/après PUSH AX/1111h/{}/00FEh, 2/après PUSH BX/1111h/2222h/00FCh} {
+    \node[font=\small\bfseries, text=prune] at (\col*4.4,0.7) {\titre};
+    \node[case] (h\col) at (\col*4.4,0) {\dots};
+    \node[case, below=of h\col] (x\col) {\a};
+    \node[case, below=of x\col] (y\col) {\b};
+    \node[left=1mm of h\col, font=\tiny\ttfamily, text=gris] {0100h};
+    \node[left=1mm of x\col, font=\tiny\ttfamily, text=gris] {00FEh};
+    \node[left=1mm of y\col, font=\tiny\ttfamily, text=gris] {00FCh};
+    \node[below=1mm of y\col, font=\small] {SP $=$ \sp};
+  }
+\end{tikzpicture}
+\end{center}
+Un \cc{POP CX} rend 2222h (le dernier empilé) et remet SP à 00FEh.
+\end{mithal}
+
+\begin{nasiha}
+On dépile toujours dans l'ordre inverse : \cc{PUSH AX}, \cc{PUSH BX} … \cc{POP BX}, \cc{POP AX}.
+\end{nasiha}
+
+%================================================
+\qism{Fonctions et sous-programmes}
+%================================================
+
+Un \kalima{sous-programme} (procédure) est un morceau de code appelé depuis plusieurs endroits.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{11.4cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\cc{CALL proc} & empile IP (adresse de retour), puis IP $\leftarrow$ adresse de proc \\ \hline
+\cc{RET} & dépile IP : retour juste après le \cc{CALL} \\ \hline
+\cc{RET n} & dépile IP puis SP $\leftarrow$ SP $+$ n (enlève les paramètres) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Paramètres par registres}
+\begin{asm}
+; carre : entrée AX, sortie AX = AX * AX
+carre proc
+    push dx              ; MUL modifie DX : on le sauvegarde
+    mul ax               ; DX:AX = AX * AX
+    pop dx
+    ret
+carre endp
+
+    mov ax, 9
+    call carre           ; AX = 0051h (81)
+\end{asm}
+
+\far{Paramètres par la pile}
+L'appelant empile les paramètres ; la procédure les lit avec \cc{BP}.
+
+\begin{asm}
+; somme2 : retourne dans AX la somme de deux paramètres empilés
+somme2 proc
+    push bp
+    mov  bp, sp          ; [bp+2] = adresse de retour
+    mov  ax, [bp+4]      ; second paramètre empilé (b)
+    add  ax, [bp+6]      ; premier paramètre empilé (a)
+    pop  bp
+    ret  4               ; retour et retrait des 2 paramètres (4 octets)
+somme2 endp
+
+    mov  ax, 30
+    push ax              ; a
+    mov  ax, 12
+    push ax              ; b
+    call somme2          ; AX = 42
+\end{asm}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, minimum width=3.4cm] (p1) {a $=$ 30};
+  \node[case, minimum width=3.4cm, below=of p1] (p2) {b $=$ 12};
+  \node[case, minimum width=3.4cm, below=of p2] (ret) {adresse de retour};
+  \node[case, minimum width=3.4cm, below=of ret, fill=blush] (bp) {ancien BP};
+  \node[right=2mm of p1, font=\small\ttfamily] {[bp+6]};
+  \node[right=2mm of p2, font=\small\ttfamily] {[bp+4]};
+  \node[right=2mm of ret, font=\small\ttfamily] {[bp+2]};
+  \node[right=2mm of bp, font=\small\ttfamily] {← BP = SP};
+  \node[left=2mm of p1, font=\small, text=gris] {adresses hautes};
+  \node[left=2mm of bp, font=\small, text=gris] {adresses basses};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Les interruptions}
+%================================================
+
+\begin{taarif}
+Une \kalima{interruption} suspend le programme en cours pour exécuter une routine spéciale (le \kalima{traitant}).
+
+À la fin, le programme reprend exactement là où il s'était arrêté.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3cm}|m{5.8cm}|m{5.6cm}|}
+\hline
+\ras{Type} & \ras{Origine} & \ras{Exemples} \\ \hline
+matérielle & un périphérique (broche INTR, NMI) & clavier, horloge, disque \\ \hline
+logicielle & l'instruction \cc{INT n} & \cc{INT 21h} (DOS), \cc{INT 10h} (écran) \\ \hline
+exception & le processeur lui-même & division par zéro (type 0) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{La table des vecteurs d'interruption}
+Les 1\,024 premiers octets de la mémoire (0000:0000 à 0000:03FF) contiennent \textbf{256 vecteurs}.
+
+Chaque vecteur occupe 4 octets : le déplacement (IP) puis le segment (CS) du traitant.
+
+Le vecteur numéro $n$ se trouve à l'adresse $n \times 4$.
+
+\begin{mithal}
+Le vecteur de \cc{INT 21h} est à l'adresse $21\text{h} \times 4 = 84\text{h}$.
+\end{mithal}
+
+\far{Déroulement d'une interruption}
+\begin{enumerate}
+  \item le processeur termine l'instruction en cours ;
+  \item il empile FLAGS, puis CS, puis IP ;
+  \item il met IF et TF à 0 (pas d'autre interruption masquable pendant ce temps) ;
+  \item il charge IP et CS depuis le vecteur $n \times 4$ et exécute le traitant ;
+  \item le traitant se termine par \cc{IRET}, qui dépile IP, CS et FLAGS.
+\end{enumerate}
+
+\begin{intabih}
+\cc{CLI} met IF à 0 : les interruptions matérielles masquables sont ignorées. \cc{STI} les autorise de nouveau.
+
+L'interruption NMI (non masquable) ne peut pas être bloquée.
+\end{intabih}
+
+\begin{tamrin}
+CS $=$ 2000h et IP $=$ 0150h. Quelle est l'adresse physique de l'instruction suivante ?
+\end{tamrin}
+\begin{hall}
+2000h $\times$ 16 $+$ 0150h $=$ 20000h $+$ 0150h $=$ \textbf{20150h}.
+\end{hall}
+
+\begin{tamrin}
+Écrivez un programme qui compte dans CX le nombre de 0 dans un tableau \cc{notes} de 6 octets.
+\end{tamrin}
+\begin{hall}
+\begin{asm}
+; compter les zéros du tableau notes
+    lea si, notes         ; SI pointe sur le premier élément
+    mov bx, 6             ; nombre d'éléments restant à lire
+    xor cx, cx            ; compteur <- 0
+suivant:
+    cmp byte ptr [si], 0
+    jne pas_zero
+    inc cx                ; un zéro de plus
+pas_zero:
+    inc si                ; élément suivant
+    dec bx
+    jnz suivant
+\end{asm}
+\end{hall}
+
+\begin{tamrin}
+Donnez le code machine de \cc{push cx} et de \cc{mov cx, 0005h}.
+\end{tamrin}
+\begin{hall}
+\cc{push cx} $=$ \hexa{50} $+$ 1 $=$ \hexa{51}. \cc{mov cx, 0005h} $=$ \hexa{B8} $+$ 1, puis 0005h en petit-boutiste : \hexa{B9 05 00}.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item 8086 : 16 bits, 20 fils d'adresse (1 Mio), BIU $+$ EU, file d'attente de 6 octets.
+  \item Adresse physique $=$ segment $\times$ 16 $+$ déplacement ; CS:IP, DS:données, SS:SP pile.
+  \item \cc{MOV}, \cc{ADD}, \cc{AND}, \cc{CMP} $+$ \cc{Jcc}, \cc{LOOP} (CX) couvrent l'essentiel.
+  \item Code machine : petit-boutiste, octet ModR/M, registres codés de 000 à 111.
+  \item Pile LIFO vers le bas ; \cc{CALL}/\cc{RET} ; interruptions par table de vecteurs et \cc{IRET}.
+\end{itemize}
+\end{khulasa}

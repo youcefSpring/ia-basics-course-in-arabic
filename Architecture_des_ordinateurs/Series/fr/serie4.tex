@@ -1,0 +1,398 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../serie_style}
+\begin{document}
+\serie{4}{Processeurs 32 et 64 bits}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{4.4cm}|m{11.6cm}|}
+\hline
+\ras{Notion} & \ras{À retenir} \\ \hline
+Mémoire adressable & $n$ bits d'adresse $\Rightarrow$ $2^n$ octets ; $2^{32} = 4$ Gio ; $2^{48} = 256$ Tio ; 1 Tio $= 2^{40}$ \\ \hline
+Parties d'un registre & RAX (64) $\supset$ EAX (32) $\supset$ AX (16) $=$ AH:AL ; R8 $\supset$ R8D $\supset$ R8W $\supset$ R8B \\ \hline
+Écriture partielle & écrire EAX met à 0 les bits 63–32 de RAX ; écrire AX, AH ou AL ne touche pas au reste \\ \hline
+Adresse effective & base $+$ index $\times$ échelle $+$ déplacement, échelle $\in \{1, 2, 4, 8\}$ \\ \hline
+Relatif à RIP & adresse $=$ adresse de l'instruction suivante $+$ déplacement \\ \hline
+Préfixe REX & octet \texttt{0100WRXB} : W $= 1$ opérande 64 bits ; R, X, B ajoutent un 4\textsuperscript{e} bit aux numéros de registre \\ \hline
+System V (Linux 64 bits) & paramètres entiers : RDI, RSI, RDX, RCX, R8, R9, puis la pile ; résultat dans RAX \\ \hline
+SIMD & XMM (128 bits) $=$ 4 \cc{float} ; YMM (256 bits) $=$ 8 \cc{float} \\ \hline
+Pipeline à $k$ étages & $n$ instructions sans aléa : $k + n - 1$ cycles (contre $k \times n$ sans pipeline) \\ \hline
+\end{tabular}
+\end{center}
+
+Numéros des registres dans le code machine : RAX 0, RCX 1, RDX 2, RBX 3, RSP 4, RBP 5, RSI 6, RDI 7 ; R8 à R15 : 8 à 15.
+
+Octet ModRM $=$ \texttt{mod (2 bits) | reg (3 bits) | rm (3 bits)} ; \texttt{mod = 11} : les deux opérandes sont des registres.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[Capacité mémoire et évolution]
+1) Calculez la mémoire adressable avec 20, 32 et 48 bits d'adresse (en octets, puis en Mio, Gio ou Tio).
+
+2) Combien de bits d'adresse faut-il pour 16 Gio de RAM ? Un programme 32 bits peut-il utiliser 6 Gio ?
+
+3) Combien de fois l'espace de 48 bits est-il plus grand que celui de 32 bits ?
+
+4) Quel est le plus grand entier non signé sur 32 bits ? sur 64 bits ?
+
+5) Pourquoi l'AMD64 a-t-il remplacé l'IA-64 ? Dans quel mode tourne un programme 32 bits sous Linux 64 bits ?
+\end{tamrin}
+
+\begin{tamrin}[Les parties des registres]
+1) Complétez le tableau (les parties « bas » d'un registre).
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{2.6cm}|m{2.6cm}|m{2.6cm}|}
+\hline
+\ras{64 bits} & \ras{32 bits} & \ras{16 bits} & \ras{8 bits bas} \\ \hline
+RAX & & & \\ \hline
+ & ESI & & \\ \hline
+ & & R9W & \\ \hline
+RSP & & & \\ \hline
+\end{tabular}
+\end{center}
+
+2) Quels bits de RAX forment AH ? Combien de registres généraux possède un processeur 64 bits ?
+
+3) Combien de \cc{float} (4 octets) et de \cc{double} (8 octets) tiennent dans XMM0 ? dans YMM0 ?
+\end{tamrin}
+
+\begin{tamrin}[\Tdevine]
+\TdevineConsigne{} Donnez RAX en hexadécimal sur 16 chiffres (et RBX pour F).
+\begin{grille}[2]
+\begin{devine}
+mov rax, -1
+mov eax, 0x12345678
+\end{devine}
+\begin{devine}
+mov rax, -1
+mov ax, 0x1234
+\end{devine}
+\begin{devine}
+mov rax, -1
+mov al, 0
+mov ah, 0x5A
+\end{devine}
+\begin{devine}
+mov rax, 0xFFFFFFFF
+add eax, 1
+\end{devine}
+\begin{devine}
+mov rax, 0xFFFFFFFF
+add rax, 1
+\end{devine}
+\begin{devine}
+mov rbx, 0x1122334455667788
+mov eax, ebx
+shr rbx, 32
+\end{devine}
+\end{grille}
+\end{tamrin}
+
+\begin{tamrin}[Adresses effectives et RIP]
+On a RBX $=$ 1000h, RSI $=$ 3, RDI $=$ 2000h, RCX $=$ 5.
+
+1) Calculez l'adresse lue par : \cc{[rbx+8]}, \cc{[rbx+rsi*4]}, \cc{[rdi+rcx*8+16]}, \cc{[rbx+rsi*2-4]}.
+
+2) Pourquoi \cc{[rbx+rsi*3]} et \cc{[rbx+rsi+rdi]} sont-elles refusées par l'assembleur ?
+
+3) Un tableau \cc{struct etudiant \{ int id; int note; \} tab[10];} commence en RDI. Écrivez l'adresse de \cc{tab[i].note} (i dans RSI), puis calculez-la pour i $=$ 3.
+
+4) L'instruction \cc{mov rax, [rip+0x2FF9]} (code \hexa{48 8B 05 F9 2F 00 00}) est à l'adresse 401000h. Quelle adresse lit-elle ?
+
+5) Le même programme est chargé 10000h plus haut. Le code machine change-t-il ? Quelle adresse est lue ?
+\end{tamrin}
+
+\begin{tamrin}[Préfixe REX : 32 bits contre 64 bits]
+Codes produits par \cc{as --32} et \cc{as --64} :
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{3.4cm}|m{3.6cm}|m{3.4cm}|}
+\hline
+\ras{32 bits} & \ras{Code} & \ras{64 bits} & \ras{Code} \\ \hline
+\cc{mov eax, ebx} & \hexa{89 D8} & \cc{mov rax, rbx} & \hexa{48 89 D8} \\ \hline
+\cc{add eax, 1} & \hexa{83 C0 01} & \cc{add rax, 1} & \hexa{48 83 C0 01} \\ \hline
+\cc{inc ecx} & \hexa{41} & \cc{inc rcx} & \hexa{48 FF C1} \\ \hline
+\cc{push ebp} & \hexa{55} & \cc{push r12} & \hexa{41 54} \\ \hline
+\end{tabular}
+\end{center}
+
+1) Écrivez \hexa{48} en binaire et donnez les bits W, R, X, B. Quel est leur rôle ici ?
+
+2) Décodez \hexa{49 89 C0}, \hexa{44 89 C0} et \hexa{4D 01 C8} (\hexa{89} $=$ \cc{mov rm, reg} ; \hexa{01} $=$ \cc{add rm, reg}).
+
+3) Pourquoi \hexa{41} ne peut-il plus signifier \cc{inc ecx} en 64 bits ? Expliquez \hexa{41 54}.
+\end{tamrin}
+
+\begin{tamrin}[Convention d'appel System V]
+Soit la fonction C : \cc{long f(long a, int b, long *c, char d, long e, long g, long h);}
+
+1) Dans quel registre (ou à quel endroit) arrive chaque paramètre ? Où est renvoyé le résultat ?
+
+2) En 32 bits (cdecl), où se trouvent \cc{x} et \cc{y} de \cc{int k(int x, int y)} juste après le \cc{call} ?
+
+3) Citez deux avantages du passage par registres.
+\end{tamrin}
+
+\begin{tamrin}[Écrire une fonction x86-64 appelée depuis le C]
+Écrivez en assembleur x86-64 la fonction \cc{long maximum(long *tableau, long taille)} (taille $\geq 1$).
+
+Elle renvoie le plus grand élément. Testez-la avec ce programme :
+\begin{ccode}
+#include <stdio.h>
+long maximum(long *tableau, long taille);
+int main(void) {
+    long notes[6] = {12, 15, 9, 18, 6, 14};
+    long temperatures[4] = {-7, -2, -12, -5};
+    printf("maximum des notes = %ld\n", maximum(notes, 6));
+    printf("maximum des temperatures = %ld\n", maximum(temperatures, 4));
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+
+\begin{tamrin}[SSE et AVX]
+\cc{a = \{1.0, 2.5, -3.0, 4.0\}} est chargé dans XMM0 et \cc{b = \{0.5, 0.5, 3.0, 10.0\}} dans XMM1.
+
+1) Que contient XMM0 après \cc{addps xmm0, xmm1} ? Que donnerait \cc{mulps xmm0, xmm1} (avec le XMM0 de départ) ?
+
+2) Combien d'instructions d'addition faut-il pour additionner deux tableaux de 1000 \cc{float} : sans SIMD, avec SSE, avec AVX ?
+\end{tamrin}
+
+\begin{tamrin}[Pipeline et aléas]
+Pipeline à 5 étages (IF, ID, EX, MEM, WB). Règles : sans transfert direct, une instruction qui lit un registre écrit par l'instruction \textbf{juste avant} attend 2 cycles.
+
+Avec transfert direct, elle n'attend que si l'instruction d'avant est une lecture mémoire (1 cycle).
+
+1) Combien de cycles pour 6 instructions sans aléa ? pour 1000 ? Comparez avec un processeur sans pipeline.
+
+2) Pour la suite ci-dessous, trouvez les dépendances, puis le nombre de cycles sans puis avec transfert direct.
+\begin{asm}[x86-64]
+mov rax, [rdi]       # I1
+add rax, rbx         # I2
+mov rcx, rdx         # I3
+cmp rcx, 0           # I4
+\end{asm}
+
+3) Dessinez le diagramme temporel avec transfert direct. Puis réordonnez les instructions pour atteindre 8 cycles.
+
+4) Nommez l'aléa : a) \cc{jne} suivi d'instructions déjà chargées ; b) IF et MEM accèdent à la même mémoire au même cycle.
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+1) $2^{20} = 1\,048\,576$ octets $=$ \textbf{1 Mio} (8086).
+
+$2^{32} = 4\,294\,967\,296$ octets $= 2^2 \times 2^{30} =$ \textbf{4 Gio} (IA-32).
+
+$2^{48} = 281\,474\,976\,710\,656$ octets $= 2^8 \times 2^{40} =$ \textbf{256 Tio} (x86-64).
+
+2) 16 Gio $= 2^4 \times 2^{30} = 2^{34}$ octets : il faut \textbf{34 bits}.
+
+Un programme 32 bits ne voit que $2^{32}$ octets $=$ 4 Gio : \textbf{non}, il ne peut pas utiliser 6 Gio.
+
+3) $2^{48} / 2^{32} = 2^{16} =$ \textbf{65\,536 fois} plus grand.
+
+4) 32 bits : $2^{32} - 1 =$ \textbf{4\,294\,967\,295}. 64 bits : $2^{64} - 1 =$ \textbf{18\,446\,744\,073\,709\,551\,615} ($\approx 1{,}8 \times 10^{19}$).
+
+5) L'IA-64 était \textbf{incompatible} avec x86 : les anciens programmes ne tournaient pas.
+
+L'AMD64 prolonge x86 en restant compatible. Un programme 32 bits tourne en \textbf{mode compatibilité}.
+\end{corrige}
+
+\begin{corrige}{2}
+1) Tableau complété (SIL et SPL n'existent qu'en 64 bits) :
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{2.6cm}|m{2.6cm}|m{2.6cm}|}
+\hline
+\ras{64 bits} & \ras{32 bits} & \ras{16 bits} & \ras{8 bits bas} \\ \hline
+RAX & \textbf{EAX} & \textbf{AX} & \textbf{AL} \\ \hline
+\textbf{RSI} & ESI & \textbf{SI} & \textbf{SIL} \\ \hline
+\textbf{R9} & \textbf{R9D} & R9W & \textbf{R9B} \\ \hline
+RSP & \textbf{ESP} & \textbf{SP} & \textbf{SPL} \\ \hline
+\end{tabular}
+\end{center}
+
+2) AH $=$ \textbf{bits 15 à 8} de RAX (l'octet haut de AX). Il y a \textbf{16 registres généraux} : RAX à RDI, puis R8 à R15.
+
+3) XMM0 : $128 / 32 =$ \textbf{4 float} ou $128 / 64 =$ \textbf{2 double}. YMM0 : \textbf{8 float} ou \textbf{4 double}.
+\end{corrige}
+
+\begin{corrige}{3}
+Résultats vérifiés en exécutant chaque fragment avec \cc{gcc} (\cc{asm\_examples/serie4/registres.s}).
+\begin{center}
+\begin{tabular}{|m{0.7cm}|m{5.4cm}|m{9.0cm}|}
+\hline
+\ras{} & \ras{Résultat} & \ras{Explication} \\ \hline
+A & RAX $=$ \textbf{0000000012345678} & écrire EAX efface les bits 63–32 \\ \hline
+B & RAX $=$ \textbf{FFFFFFFFFFFF1234} & AX seul change ; les 48 bits hauts restent à F \\ \hline
+C & RAX $=$ \textbf{FFFFFFFFFFFF5A00} & AL $=$ 00, puis AH $=$ 5A (bits 15–8) \\ \hline
+D & RAX $=$ \textbf{0000000000000000} & EAX $=$ FFFFFFFF $+ 1 = 1\,0000\,0000$h : la retenue sort (CF $= 1$), EAX $= 0$, et le haut est effacé \\ \hline
+E & RAX $=$ \textbf{0000000100000000} & calcul sur 64 bits : la retenue entre dans le bit 32 \\ \hline
+F & RAX $=$ \textbf{0000000055667788} & EAX reçoit les 32 bits bas de RBX \\ \hline
+F & RBX $=$ \textbf{0000000011223344} & décalage de 32 bits à droite : la moitié haute descend \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{4}
+1) On applique base $+$ index $\times$ échelle $+$ déplacement (16 $=$ 10h ; vérifié avec \cc{lea}) :
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{8.2cm}|m{2.4cm}|}
+\hline
+\ras{Opérande} & \ras{Calcul} & \ras{Adresse} \\ \hline
+\cc{[rbx+8]} & 1000h $+$ 8 & \textbf{1008h} \\ \hline
+\cc{[rbx+rsi*4]} & 1000h $+ 3 \times 4 =$ 1000h $+$ Ch & \textbf{100Ch} \\ \hline
+\cc{[rdi+rcx*8+16]} & 2000h $+ 5 \times 8 + 16 =$ 2000h $+$ 28h $+$ 10h & \textbf{2038h} \\ \hline
+\cc{[rbx+rsi*2-4]} & 1000h $+ 3 \times 2 - 4 =$ 1000h $+$ 2 & \textbf{1002h} \\ \hline
+\end{tabular}
+\end{center}
+2) \cc{[rbx+rsi*3]} : l'échelle 3 n'existe pas (seulement 1, 2, 4, 8).
+
+\cc{[rbx+rsi+rdi]} : une adresse a \textbf{au plus une base et un index}.
+
+L'assembleur répond : \cc{not a valid base/index expression}.
+
+3) Une structure fait $4 + 4 = 8$ octets ; \cc{note} est à 4 octets du début.
+
+Adresse $=$ \cc{[rdi + rsi*8 + 4]}. Pour i $=$ 3 : 2000h $+ 24 + 4 =$ 2000h $+$ 1Ch $=$ \textbf{201Ch}.
+
+4) L'instruction fait 7 octets : RIP vaut alors 401000h $+$ 7 $=$ 401007h.
+
+Adresse lue $=$ 401007h $+$ 2FF9h $=$ \textbf{404000h}.
+
+5) Le code \textbf{ne change pas} : il contient une distance, pas une adresse. Adresse lue $=$ 404000h $+$ 10000h $=$ \textbf{414000h}.
+\end{corrige}
+
+\begin{corrige}{5}
+1) \hexa{48} $=$ \texttt{0100 1000} : W $= 1$, R $= 0$, X $= 0$, B $= 0$.
+
+W $= 1$ transforme l'opération 32 bits en opération \textbf{64 bits} ; le reste du code est identique (\hexa{89 D8}, \hexa{83 C0 01}).
+
+2) Décodage (vérifié avec \cc{objdump}) ; avec \hexa{89} et \hexa{01}, la destination est \textbf{rm} :
+\begin{center}
+\begin{tabular}{|m{2cm}|m{2.4cm}|m{7.4cm}|m{2.6cm}|}
+\hline
+\ras{Code} & \ras{REX : W R X B} & \ras{ModRM : mod reg rm} & \ras{Instruction} \\ \hline
+\hexa{49 89 C0} & 1 0 0 1 & 11 000 000 : reg 0000 (RAX), rm 1000 (R8) & \textbf{\cc{mov r8, rax}} \\ \hline
+\hexa{44 89 C0} & 0 1 0 0 & 11 000 000 : reg 1000 (R8), rm 0000 (RAX) & \textbf{\cc{mov eax, r8d}} \\ \hline
+\hexa{4D 01 C8} & 1 1 0 1 & 11 001 000 : reg 1001 (R9), rm 1000 (R8) & \textbf{\cc{add r8, r9}} \\ \hline
+\end{tabular}
+\end{center}
+3) En 64 bits, les octets \hexa{40} à \hexa{4F} sont des préfixes REX. \cc{inc rcx} utilise donc le code long \hexa{48 FF C1}.
+
+\hexa{41 54} : REX.B $= 1$ ; \hexa{54} $=$ \cc{push} du registre 4 (RSP). Avec B, $4 + 8 = 12$ : \textbf{\cc{push r12}}.
+\end{corrige}
+
+\begin{corrige}{6}
+1) Les paramètres sont rangés dans l'ordre RDI, RSI, RDX, RCX, R8, R9 :
+\begin{center}
+\begin{tabular}{|m{2.6cm}|*{7}{m{1.1cm}|}}
+\hline
+\ras{Paramètre} & \ras{a} & \ras{b} & \ras{c} & \ras{d} & \ras{e} & \ras{g} & \ras{h} \\ \hline
+Emplacement & RDI & ESI & RDX & CL & R8 & R9 & pile \\ \hline
+\end{tabular}
+\end{center}
+\cc{b} (int, 4 octets) utilise ESI, \cc{d} (char) utilise CL : la partie basse du registre.
+
+\cc{h} est le 7\textsuperscript{e} : il est dans la pile, en \cc{[rsp+8]} à l'entrée (\cc{[rsp]} contient l'adresse de retour). Le résultat est dans \textbf{RAX}.
+
+Vérifié avec \cc{gcc -O2 -S} : le code lit \cc{esi}, \cc{cl}, \cc{r8}, \cc{r9} et \cc{QWORD PTR 8[rsp]}.
+
+2) cdecl : tout est dans la pile. \cc{[esp]} $=$ adresse de retour, \textbf{x en \cc{[esp+4]}}, \textbf{y en \cc{[esp+8]}} ; résultat dans EAX.
+
+3) Pas d'écriture puis de lecture en mémoire pour chaque paramètre : \textbf{plus rapide} ; moins d'instructions \cc{push}.
+\end{corrige}
+
+\begin{corrige}{7}
+\cc{tableau} arrive dans RDI et \cc{taille} dans RSI. On garde le maximum dans RAX (c'est le registre du résultat).
+
+On utilise RCX et RDX, qu'une fonction peut modifier librement (pas RBX, qui doit être conservé).
+
+Chaque case fait 8 octets : l'échelle est 8.
+
+\cc{jle} compare des nombres \textbf{signés} : $-2 > -5$ est donc bien trouvé (avec \cc{jbe}, ce serait faux).
+\end{corrige}
+\begin{asm}[x86-64]
+# long maximum(long *tableau, long taille)   (taille >= 1)
+.intel_syntax noprefix
+.globl maximum
+maximum:
+    mov  rax, [rdi]                  # max <- tableau[0]
+    mov  rcx, 1                      # indice <- 1
+boucle:
+    cmp  rcx, rsi                    # indice < taille ?
+    jge  fin
+    mov  rdx, [rdi + rcx*8]          # rdx <- tableau[indice]
+    cmp  rdx, rax                    # tableau[indice] > max ?
+    jle  suivant
+    mov  rax, rdx                    # nouveau maximum
+suivant:
+    inc  rcx
+    jmp  boucle
+fin:
+    ret
+\end{asm}
+\begin{sortie}
+$ gcc -Wall main_maximum.c maximum.s -o maximum && ./maximum
+maximum des notes = 18
+maximum des temperatures = -2
+\end{sortie}
+
+\begin{corrige}{8}
+1) \cc{addps} additionne case par case, \cc{mulps} multiplie case par case :
+\begin{center}
+\begin{tabular}{|m{2.8cm}|m{2cm}|m{2cm}|m{2cm}|m{2cm}|}
+\hline
+\ras{Case} & \ras{0} & \ras{1} & \ras{2} & \ras{3} \\ \hline
+a (XMM0) & 1.0 & 2.5 & $-3.0$ & 4.0 \\ \hline
+b (XMM1) & 0.5 & 0.5 & 3.0 & 10.0 \\ \hline
+\cc{addps} & \textbf{1.5} & \textbf{3.0} & \textbf{0.0} & \textbf{14.0} \\ \hline
+\cc{mulps} & \textbf{0.5} & \textbf{1.25} & \textbf{$-9.0$} & \textbf{40.0} \\ \hline
+\end{tabular}
+\end{center}
+Résultats vérifiés par exécution (\cc{asm\_examples/serie4/sse\_calcul.s}).
+
+
+2) Sans SIMD : \textbf{1000} additions. SSE : $1000 / 4 =$ \textbf{250} \cc{addps}. AVX : $1000 / 8 =$ \textbf{125} \cc{vaddps}.
+\end{corrige}
+
+\begin{corrige}{9}
+1) 6 instructions : $5 + 6 - 1 =$ \textbf{10 cycles} (contre $5 \times 6 = 30$).
+
+1000 instructions : $5 + 999 =$ \textbf{1004 cycles} (contre 5000) ; le gain est $5000 / 1004 \approx$ \textbf{4,98}, presque 5.
+
+2) Dépendances (lecture après écriture) : \textbf{I2 dépend de I1} (RAX, lu en mémoire) ; \textbf{I4 dépend de I3} (RCX).
+
+Sans aléa : $5 + 4 - 1 = 8$ cycles ; sans transfert direct : $8 + 2 + 2 =$ \textbf{12 cycles}. 
+
+Avec transfert direct, seul I2 attend (après une lecture mémoire) : $8 + 1 =$ \textbf{9 cycles}.
+
+3) Avec transfert direct (en rouge : l'instruction attend dans le même étage) :
+\begin{center}
+\small
+\begin{tabular}{|m{1.2cm}|*{9}{m{0.9cm}|}}
+\hline
+\ras{} & \ras{c1} & \ras{c2} & \ras{c3} & \ras{c4} & \ras{c5} & \ras{c6} & \ras{c7} & \ras{c8} & \ras{c9} \\ \hline
+I1 & IF & ID & EX & MEM & WB & & & & \\ \hline
+I2 & & IF & ID & \textcolor{corail}{ID} & EX & MEM & WB & & \\ \hline
+I3 & & & IF & \textcolor{corail}{IF} & ID & EX & MEM & WB & \\ \hline
+I4 & & & & & IF & ID & EX & MEM & WB \\ \hline
+\end{tabular}
+\end{center}
+Ordre \textbf{I1, I3, I2, I4} : aucune instruction ne lit le registre écrit juste avant : \textbf{8 cycles}, sans bulle.
+
+4) a) \textbf{aléa de contrôle} (solution : prédiction de branchement) ; b) \textbf{aléa structurel} (solution : caches L1i et L1d séparés).
+\end{corrige}
+
+\begin{devoir}
+Écrivez \cc{long compte\_pairs(long *tableau, long taille)} (nombre d'éléments pairs).
+\end{devoir}
+
+\end{document}

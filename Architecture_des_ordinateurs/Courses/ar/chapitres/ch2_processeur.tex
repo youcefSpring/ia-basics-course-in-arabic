@@ -1,0 +1,423 @@
+%================================================
+% الفصل 2: البنية الداخلية للمعالجات
+%================================================
+\unwan{2}{البنية الداخلية للمعالجات}{السجلات، وحدة الحساب والمنطق، وحدة التحكم، مجموعة التعليمات، أنماط العنونة ودورة التعليمة}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تصف الكتل الداخلية للمعالج ودور كل منها؛
+  \item تصنّف السجلات (معطيات، عناوين، تحكم)؛
+  \item تشرح كيف تجمع وحدة الحساب والمنطق وكيف تقارن؛
+  \item تتعرف على أصناف التعليمات وأنماط العنونة؛
+  \item تتبّع دورة \textbf{الجلب، فك الترميز، التنفيذ، الكتابة}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{مقدمة: داخل المعالج}
+%================================================
+
+يرتبط المعالج بالذاكرة عبر النواقل (الفصل \LR{1}).
+
+في داخله، تتعاون عدة كتل:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=6pt, fill=lavande!50] (-0.4,-4.3) rectangle (10.4,1.2);
+  \node[anchor=north east, font=\khatt\bfseries\small, lawn=prune] at (10.3,1.15) {المعالج};
+  \node[bloc=rose, minimum width=3.2cm, text width=3cm] (uc) at (8.4,-0.3) {وحدة التحكم\\\normalfont (المتتالي)};
+  \node[bloc=prune, minimum width=2.4cm] (ri) at (8.4,-2) {\LR{RI}\\\normalfont سجل التعليمة};
+  \node[bloc=prune, minimum width=2.4cm] (co) at (8.4,-3.5) {\LR{CO}\\\normalfont عداد البرنامج};
+  \node[bloc=menthe, minimum width=2.6cm, minimum height=1.4cm, text width=2.4cm] (ual) at (4.6,-0.6) {وحدة الحساب\\والمنطق};
+  \node[bloc=prune, minimum width=2.4cm] (ac) at (4.6,-2.4) {سجلات العمل};
+  \node[bloc=corail, minimum width=2.4cm] (ind) at (4.6,-3.7) {أعلام الحالة};
+  \node[bloc=gris, minimum width=1.8cm] (rad) at (1.1,-0.6) {\LR{RA}\\\normalfont عنوان};
+  \node[bloc=gris, minimum width=1.8cm] (rdo) at (1.1,-2.4) {\LR{RD}\\\normalfont معطى};
+  \draw[sahm] (ri) -- (uc);
+  \draw[sahm] (uc) -- (ual);
+  \draw[sahm, <->] (ual) -- (ac);
+  \draw[sahm] (ual.south west) to[bend right=20] (ind.north west);
+  \draw[sahm] (co.west) -- (2.8,-3.5) |- (rad.east);
+  \draw[sahm, <->] (ac) -- (rdo);
+  \draw[bus=rose] (rad.west) -- ++(-1.6,0) node[left]{ناقل العناوين};
+  \draw[busd=prune] (rdo.west) -- ++(-1.6,0) node[left]{ناقل المعطيات};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{الكتلة} & \ras{الدور} \\ \hline
+وحدة التحكم (\LR{UC}) & تقرأ التعليمات وتفك ترميزها وترسل إشارات التحكم \\ \hline
+وحدة الحساب والمنطق (\LR{UAL}) & تنجز الحسابات الحسابية والمنطقية \\ \hline
+السجلات & تحفظ المعطيات والعناوين قيد الاستعمال \\ \hline
+الساعة & تضبط إيقاع كل العمليات \\ \hline
+النواقل الداخلية & تربط الكتل فيما بينها \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{السجلات}
+%================================================
+
+\begin{taarif}
+\kalima{السجل} ذاكرة صغيرة موضوعة \textbf{داخل} المعالج.
+
+يحتوي على كلمة واحدة (\LR{8} أو \LR{16} أو \LR{32} أو \LR{64} بت).
+
+نصل إليه في أقل من دورة واحدة: إنه أسرع ذاكرة في الحاسوب.
+\end{taarif}
+
+\far{أنواع السجلات}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.4cm}|m{7.4cm}|}
+\hline
+\ras{العائلة} & \ras{السجل} & \ras{الدور} \\ \hline
+معطيات & المركم، السجلات العامة & تحفظ المعاملات ونتائج الحسابات \\ \hline
+عناوين & مؤشر المكدس، سجلات الفهرسة والقاعدة & تحتوي على عناوين في الذاكرة \\ \hline
+تحكم & \LR{CO} (عداد البرنامج) & عنوان التعليمة \textbf{التالية} \\ \hline
+تحكم & \LR{RI} (سجل التعليمة) & التعليمة الجاري فك ترميزها \\ \hline
+تحكم & سجل الحالة (الأعلام) & أعلام تضعها وحدة الحساب والمنطق: صفر، إشارة، حمل، إلخ \\ \hline
+واجهة & \LR{RA} (سجل العنوان)، \LR{RD} (سجل المعطى) & العنوان والمعطى المتبادلان مع الذاكرة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{سجل الحالة}
+بعد كل حساب، تحدّث وحدة الحساب والمنطق بِتّات تسمى \kalima{أعلام الحالة} (\LR{flags}):
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{1.6cm}|m{3.4cm}|m{9.4cm}|}
+\hline
+\ras{البت} & \ras{الاسم} & \ras{يساوي \LR{1} عندما} \\ \hline
+\LR{Z} & الصفر & تكون النتيجة معدومة \\ \hline
+\LR{S} & الإشارة & تكون النتيجة سالبة (البت الأعلى وزنًا يساوي \LR{1}) \\ \hline
+\LR{C} & الحمل (\LR{carry}) & يتجاوز الحساب غير المؤشَّر حجم السجل \\ \hline
+\LR{O} & الفيضان (\LR{overflow}) & يعطي الحساب المؤشَّر نتيجة خاطئة (تجاوز) \\ \hline
+\LR{P} & الزوجية & تحتوي النتيجة على عدد زوجي من البتات المساوية لـ\LR{1} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[الأعلام على \LR{8} بتات]
+$200 + 100 = 300$ لا يتسع في \LR{8} بتات (الحد الأقصى \LR{255}).
+
+يحتفظ السجل بـ $300 - 256 = 44$ ويصبح العلم \LR{\textbf{C}} مساويًا لـ\LR{1}.
+
+القفزات الشرطية («إذا تساوى»، «إذا كان أكبر») تختبر هذه الأعلام.
+\end{mithal}
+
+\begin{nasiha}[لماذا كل هذه السجلات؟]
+قراءة الذاكرة المركزية تكلّف عشرات الدورات؛ وقراءة سجل أقل من دورة واحدة.
+
+البرنامج الجيد يحفظ متغيراته الأكثر استعمالًا في السجلات.
+\end{nasiha}
+
+%================================================
+\qism{وحدة الحساب والمنطق}
+%================================================
+
+\begin{taarif}
+\kalima{وحدة الحساب والمنطق} (\LR{UAL} بالفرنسية، \LR{ALU} بالإنجليزية) تستقبل معاملين \LR{A} و\LR{B} و\textbf{رمز عملية}.
+
+تنتج نتيجة \LR{R} وتحدّث الأعلام.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[menthe, thick, fill=brume] (0,0) -- (1.4,0) -- (2,-0.7) -- (2.6,0) -- (4,0) -- (3,-2) -- (1,-2) -- cycle;
+  \node[font=\khatt\bfseries] at (2,-1.3) {\LR{UAL}};
+  \draw[sahm] (3.3,0.8) node[above, lawn=encre]{\LR{A}} -- (3.3,0);
+  \draw[sahm] (0.7,0.8) node[above, lawn=encre]{\LR{B}} -- (0.7,0);
+  \draw[sahm] (2,-2) -- (2,-2.8) node[below, lawn=encre]{\LR{R}};
+  \draw[sahm] (5.4,-1) node[right, align=left, font=\small, lawn=encre]{رمز\\العملية} -- (3.5,-1);
+  \draw[sahm] (0.5,-1) -- (-1,-1) node[left, font=\small, lawn=encre]{الأعلام \LR{Z, S, C, O}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.8cm}|}
+\hline
+\ras{العائلة} & \ras{العمليات} \\ \hline
+حسابية & الجمع، الطرح، الزيادة بواحد، الضرب، القسمة \\ \hline
+منطقية & و (\LR{AND})، أو (\LR{OR})، أو الحصري (\LR{XOR})، النفي (\LR{NOT}) بتًّا ببت \\ \hline
+الإزاحات & إزاحة إلى اليسار ($\times 2$)، إلى اليمين ($\div 2$)، التدوير \\ \hline
+المقارنات & مقارنة \LR{A} و\LR{B} (طرح دون حفظ النتيجة) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الجامع}
+يتم الجمع بتًّا ببت، من اليمين إلى اليسار، مع \textbf{حمل}.
+
+\kalima{الجامع الكامل} (\LR{Full Adder}) يجمع ثلاثة بتات: $a$ و$b$ والحمل الداخل $r_e$.
+
+\begin{center}
+\begin{tabular}{|c|c|c||c|c|}
+\hline
+\ras{$a$} & \ras{$b$} & \ras{$r_e$} & \ras{المجموع $s$} & \ras{الحمل الخارج $r_s$} \\ \hline
+0 & 0 & 0 & 0 & 0 \\ \hline
+0 & 0 & 1 & 1 & 0 \\ \hline
+0 & 1 & 0 & 1 & 0 \\ \hline
+0 & 1 & 1 & 0 & 1 \\ \hline
+1 & 0 & 0 & 1 & 0 \\ \hline
+1 & 0 & 1 & 0 & 1 \\ \hline
+1 & 1 & 0 & 0 & 1 \\ \hline
+1 & 1 & 1 & 1 & 1 \\ \hline
+\end{tabular}
+\end{center}
+
+نستنتج: \LR{$s = a \oplus b \oplus r_e$} و\LR{$r_s = a\,b + r_e\,(a \oplus b)$}.
+
+بوضع $n$ جامعًا كاملًا على التوالي، نجمع عددين من $n$ بت.
+
+تُكتب الأعداد الثنائية من اليسار إلى اليمين، لذلك يبقى البت الأعلى وزنًا على اليسار، وينتقل الحمل من اليمين إلى اليسار:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \foreach \i/\x in {3/0,2/2.6,1/5.2,0/7.8} {
+    \node[bloc=menthe, minimum width=1.6cm] (a\i) at (\x,0) {\LR{FA\textsubscript{\i}}};
+    \draw[sahm] (\x-0.3,1.1) node[above, lawn=encre]{$a_\i$} -- (\x-0.3,0.5);
+    \draw[sahm] (\x+0.3,1.1) node[above, lawn=encre]{$b_\i$} -- (\x+0.3,0.5);
+    \draw[sahm] (\x,-0.5) -- (\x,-1.1) node[below, lawn=encre]{$s_\i$};
+  }
+  \draw[sahm] (a0.west) -- (a1.east); \draw[sahm] (a1.west) -- (a2.east); \draw[sahm] (a2.west) -- (a3.east);
+  \draw[sahm] (9.6,0) node[right, lawn=encre]{$0$} -- (a0.east);
+  \draw[sahm] (a3.west) -- (-1.6,0) node[left, lawn=encre]{\LR{C}};
+  \node[font=\scriptsize, lawn=gris] at (3.9,-1.9) {اتجاه انتشار الحمل: من البت \LR{0} (يمينًا) إلى البت \LR{3} (يسارًا)};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[جمع على \LR{4} بتات]
+\begin{center}
+% RTL : la première colonne est à droite ; les bits sont donc écrits b0, b1, b2, b3 pour que le bit de poids fort apparaisse à gauche
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+الحمل &  & 1 & 1 & 1 \\ \hline
+$A = 6$ & 0 & 1 & 1 & 0 \\ \hline
+$B = 7$ & 1 & 1 & 1 & 0 \\ \hline
+$A + B = 13$ & 1 & 0 & 1 & 1 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{المقارن}
+لمقارنة \LR{A} و\LR{B}، تحسب وحدة الحساب والمنطق $A - B$ دون حفظ النتيجة.
+
+الأعلام وحدها تهم: \LR{$Z = 1$} إذا كان \LR{$A = B$}؛ وفي الأعداد غير المؤشَّرة، \LR{$C = 1$} إذا كان \LR{$A < B$}.
+
+\begin{nasiha}[الطرح عملية جمع]
+تحسب وحدة الحساب والمنطق $A - B$ على شكل \LR{$A + (\overline{B} + 1)$}: إنه \kalima{المتمم إلى اثنين}.
+
+دارة جامع واحدة تكفي إذن للجمع وللطرح.
+\end{nasiha}
+
+%================================================
+\qism{وحدة التحكم}
+%================================================
+
+\begin{taarif}
+\kalima{وحدة التحكم} (\LR{UC}) هي قائد أوركسترا المعالج.
+
+تقرأ التعليمة التي يشير إليها \LR{CO}، وتفك ترميزها، ثم ترسل بالترتيب \kalima{إشارات التحكم} إلى وحدة الحساب والمنطق والسجلات والنواقل.
+\end{taarif}
+
+تتضمن:
+\begin{itemize}
+  \item \kalima{مفكك الترميز}: يتعرف على رمز عملية التعليمة؛
+  \item \kalima{المتتالي} (\LR{séquenceur}): ينتج، دورة بعد دورة، سلسلة إشارات التحكم؛
+  \item \kalima{الساعة}: تعطي الإيقاع.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{5.6cm}|m{5.6cm}|}
+\hline
+\ras{المتتالي} & \ras{المبدأ} & \ras{الميزة / العيب} \\ \hline
+مُسلَّك (\LR{câblé}) & دارة منطقية ثابتة & سريع جدًا؛ صعب التعديل (\LR{RISC}) \\ \hline
+مُبرمَج دقيقًا (\LR{microprogrammé}) & كل تعليمة سلسلة قصيرة من التعليمات الدقيقة في ذاكرة \LR{ROM} & سهل التطوير؛ أبطأ (\LR{CISC}، \LR{8086}) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{مجموعة التعليمات}
+%================================================
+
+\begin{taarif}
+\kalima{مجموعة التعليمات} (\textenglish{ISA, \emph{Instruction Set Architecture}}) هي قائمة كل التعليمات التي يعرف المعالج تنفيذها.
+
+إنها «مفردات» المعالج: برنامج مترجَم لـ\LR{x86} لا يعمل على \LR{ARM}.
+\end{taarif}
+
+تتكون تعليمة الآلة من \kalima{رمز العملية} و\kalima{المعاملات}.
+
+تُكتب التعليمة من اليسار إلى اليمين كما في لغة التجميع:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=3cm, font=\small] (op) {رمز العملية};
+  \node[case, fill=lavande, minimum width=3cm, right=of op, font=\small] (o1) {المعامل \LR{1}};
+  \node[case, fill=lavande, minimum width=3cm, right=of o1, font=\small] (o2) {المعامل \LR{2}};
+  \node[below=1mm of op, font=\small, lawn=gris] {ماذا نفعل؟};
+  \node[below=1mm of o1, font=\small, lawn=gris] {على ماذا؟};
+  \node[below=1mm of o2, font=\small, lawn=gris] {بماذا؟};
+\end{tikzpicture}
+\end{center}
+
+\far{أصناف التعليمات}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.4cm}|m{4.4cm}|}
+\hline
+\ras{الصنف} & \ras{الدور} & \ras{أمثلة (\LR{8086})} \\ \hline
+النقل & نسخ معطى & \cc{MOV}، \cc{PUSH}، \cc{POP} \\ \hline
+حسابية & الحساب & \cc{ADD}، \cc{SUB}، \cc{MUL}، \cc{INC} \\ \hline
+منطقية & عمليات بتًّا ببت، إزاحات & \cc{AND}، \cc{OR}، \cc{XOR}، \cc{SHL} \\ \hline
+المقارنة & وضع الأعلام & \cc{CMP}، \cc{TEST} \\ \hline
+التحكم في التدفق & تغيير التعليمة التالية & \cc{JMP}، \cc{JE}، \cc{CALL}، \cc{RET} \\ \hline
+الإدخال/الإخراج & التحاور مع الأجهزة الطرفية & \cc{IN}، \cc{OUT} \\ \hline
+النظام & المقاطعات، التوقف & \cc{INT}، \cc{HLT}، \cc{NOP} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{\LR{CISC} و\LR{RISC}}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{5.4cm}|}
+\hline
+\ras{} & \ras{\LR{CISC}} & \ras{\LR{RISC}} \\ \hline
+التعليمات & كثيرة، معقدة & قليلة، بسيطة \\ \hline
+الحجم & متغير (من \LR{1} إلى \LR{15} بايت في \LR{x86}) & ثابت (\LR{4} بايتات) \\ \hline
+الوصول إلى الذاكرة & في كل التعليمات تقريبًا & فقط \cc{LOAD} و\cc{STORE} \\ \hline
+أمثلة & \textenglish{Intel 8086, x86-64} & \textenglish{ARM, RISC-V, MIPS} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{أنماط العنونة}
+%================================================
+
+\begin{taarif}
+\kalima{نمط العنونة} يبيّن \textbf{أين نجد معامل} التعليمة.
+
+العنوان المحسوب في النهاية يسمى \kalima{العنوان الفعلي} (\LR{AE}).
+\end{taarif}
+
+في الأمثلة، \cc{[x]} تعني «محتوى خانة الذاكرة ذات العنوان \LR{x}».
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{3.8cm}|m{4.6cm}|m{3.2cm}|}
+\hline
+\ras{النمط} & \ras{مثال} & \ras{المعامل} & \ras{الاستعمال} \\ \hline
+فوري & \cc{MOV AX, 5} & القيمة \LR{5}، مكتوبة في التعليمة & الثوابت \\ \hline
+سجل & \cc{MOV AX, BX} & محتوى السجل \LR{BX} & متغيرات سريعة \\ \hline
+مباشر & \cc{MOV AX, [200h]} & الخانة ذات العنوان \LR{200h} & المتغيرات العامة \\ \hline
+غير مباشر & \cc{MOV AX, [BX]} & الخانة التي عنوانها في \LR{BX} & المؤشرات \\ \hline
+مفهرس & \cc{MOV AX, [SI+4]} & الخانة ذات العنوان \LR{SI + 4} & الجداول \\ \hline
+قاعدي مفهرس & \cc{MOV AX, [BX+SI+4]} & الخانة ذات العنوان \LR{BX + SI + 4} & جدول داخل بنية \\ \hline
+نسبي & \cc{JMP label} & \LR{CO} + إزاحة & القفزات، الحلقات \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[التعليمة نفسها بأنماط مختلفة]
+نفترض: \textenglish{BX = 0200h} و\textenglish{SI = 0002h}، والذاكرة تحتوي على:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{العنوان} & \ras{\LR{0200h}} & \ras{\LR{0202h}} & \ras{\LR{0204h}} & \ras{\LR{0206h}} \\ \hline
+المحتوى & \LR{0011h} & \LR{0022h} & \LR{0033h} & \LR{0044h} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4cm}|m{4.4cm}|m{3cm}|}
+\hline
+\ras{التعليمة} & \ras{العنوان الفعلي} & \ras{يستقبل \LR{AX}} \\ \hline
+\cc{MOV AX, 0200h} & لا يوجد (فوري) & \LR{0200h} \\ \hline
+\cc{MOV AX, BX} & لا يوجد (سجل) & \LR{0200h} \\ \hline
+\cc{MOV AX, [0202h]} & \LR{0202h} & \LR{0022h} \\ \hline
+\cc{MOV AX, [BX]} & \LR{0200h} & \LR{0011h} \\ \hline
+\cc{MOV AX, [BX+SI]} & \LR{0202h} & \LR{0022h} \\ \hline
+\cc{MOV AX, [BX+SI+4]} & \LR{0206h} & \LR{0044h} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{مراحل تنفيذ التعليمة}
+%================================================
+
+يكرر المعالج دون توقف \kalima{دورة التعليمة}:
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 12mm]
+  \node[khatwa=prune] (f) {\LR{1}- الجلب\\\normalfont\footnotesize (\LR{fetch})};
+  \node[khatwa=rose, left=of f] (d) {\LR{2}- فك الترميز\\\normalfont\footnotesize (\LR{decode})};
+  \node[khatwa=menthe, left=of d] (e) {\LR{3}- التنفيذ\\\normalfont\footnotesize (\LR{execute})};
+  \node[khatwa=corail, below=of e] (w) {\LR{4}- الكتابة\\\normalfont\footnotesize (\LR{write back})};
+  \draw[sahm] (f) -- (d); \draw[sahm] (d) -- (e); \draw[sahm] (e) -- (w);
+  \draw[sahm] (w.east) -| node[below, pos=0.25, font=\small, lawn=encre]{التعليمة التالية} (f.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{11.6cm}|}
+\hline
+\ras{المرحلة} & \ras{ما يحدث} \\ \hline
+الجلب & \LR{RA $\leftarrow$ CO}؛ قراءة الذاكرة؛ \LR{RI $\leftarrow$} التعليمة؛ \LR{CO $\leftarrow$ CO $+$} الحجم \\ \hline
+فك الترميز & تقرأ \LR{UC} رمز العملية في \LR{RI}، وتحسب العنوان الفعلي، وتقرأ المعاملات \\ \hline
+التنفيذ & تنجز وحدة الحساب والمنطق العملية وتحدّث الأعلام \\ \hline
+الكتابة & تُخزَّن النتيجة في سجل أو في الذاكرة \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تنفيذ \cc{ADD AX, [0202h]} خطوة بخطوة]
+في البداية: \textenglish{CO = 0100h}، \textenglish{AX = 0005h}، والخانة \LR{0202h} تحتوي على \LR{0022h}.
+\begin{enumerate}
+  \item \textbf{الجلب}: نقرأ التعليمة في العنوان \LR{0100h}، يستقبلها \LR{RI}، ويصبح \LR{CO} مساويًا لـ\LR{0104h}؛
+  \item \textbf{فك الترميز}: تتعرف \LR{UC} على «\LR{ADD}، السجل \LR{AX}، ذاكرة مباشرة \LR{0202h}»؛
+  \item \textbf{قراءة المعامل}: \LR{RA $\leftarrow$ 0202h}، \LR{RD $\leftarrow$ 0022h}؛
+  \item \textbf{التنفيذ}: تحسب وحدة الحساب والمنطق \textenglish{0005h + 0022h = 0027h}؛ \textenglish{Z = 0, C = 0}؛
+  \item \textbf{الكتابة}: \LR{AX $\leftarrow$ 0027h}. نعيد الدورة انطلاقًا من العنوان \LR{0104h}.
+\end{enumerate}
+\end{mithal}
+
+\begin{intabih}
+يُزاد \LR{CO} \textbf{أثناء الجلب}، قبل التنفيذ.
+
+القفزة (\cc{JMP}) تعوّض \LR{CO} ببساطة بعنوان آخر.
+\end{intabih}
+
+\begin{tamrin}
+\textenglish{BX = 0300h}، \textenglish{SI = 0004h}. أعط العنوان الفعلي ونمط العنونة لكل من: \cc{MOV AL, [BX]}، \cc{MOV AL, [BX+SI]}، \cc{MOV AL, [BX+SI+2]}، \cc{MOV AL, 7}.
+\end{tamrin}
+\begin{hall}
+\cc{[BX]}: غير مباشر، \textenglish{AE = 0300h}. \cc{[BX+SI]}: قاعدي مفهرس، \textenglish{AE = 0304h}.
+
+\cc{[BX+SI+2]}: قاعدي مفهرس مع إزاحة، \textenglish{AE = 0306h}. \cc{MOV AL, 7}: فوري، لا يوجد عنوان فعلي.
+\end{hall}
+
+\begin{tamrin}
+اجمع على \LR{8} بتات \LR{$A = 1111\,0000$} و\LR{$B = 0010\,0000$}. أعط النتيجة والعلمين \LR{Z} و\LR{C}.
+\end{tamrin}
+\begin{hall}
+\LR{$240 + 32 = 272 > 255$}: يحتفظ السجل بـ \LR{$272 - 256 = 16 = 0001\,0000$}.
+
+\textenglish{Z = 0} (نتيجة غير معدومة)، \textenglish{C = 1} (تجاوز غير مؤشَّر).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item المعالج = وحدة التحكم (مفكك الترميز + المتتالي) + وحدة الحساب والمنطق + السجلات.
+  \item \LR{CO}: عنوان التعليمة التالية؛ \LR{RI}: التعليمة الجارية؛ الأعلام: \LR{Z, S, C, O, P}.
+  \item تُبنى وحدة الحساب والمنطق من جوامع كاملة؛ وتقارن بواسطة الطرح.
+  \item التعليمة = رمز العملية + المعاملات؛ الأنماط: فوري، سجل، مباشر، غير مباشر، مفهرس، نسبي.
+  \item الدورة: الجلب، فك الترميز، التنفيذ، الكتابة، ثم نعيد من جديد.
+\end{itemize}
+\end{khulasa}

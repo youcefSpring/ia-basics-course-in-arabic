@@ -1,0 +1,311 @@
+%================================================
+% Chapter 5: Architecture of recent processors
+%================================================
+\unwan{5}{Recent processors}{Trends, multi-core, parallelism, cache memory and memory hierarchy}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain why processors became \textbf{multi-core};
+  \item list the advantages and challenges of parallelism (Amdahl's law);
+  \item explain how a \textbf{cache memory} works (locality, lines, hits, misses);
+  \item compute an average access time in a memory hierarchy.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Technological trends and evolution}
+%================================================
+
+Until about 2004, processors were made faster mainly by raising the \textbf{clock frequency}.
+
+But the consumed power roughly follows $P \approx C \times V^2 \times f$: more frequency means more heat.
+
+Around 4 GHz, the chip becomes too hot: this is the \kalima{power wall}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{10cm}|}
+\hline
+\ras{Trend} & \ras{Idea} \\ \hline
+multi-core & several complete processors on the same chip \\ \hline
+smaller process node & smaller transistors (from 3\,µm in 1978 to 3 nm today) \\ \hline
+hybrid cores & fast cores (P) and efficient cores (E) on the same chip \\ \hline
+wider SIMD & SSE (128 bits), AVX (256 bits), AVX-512 \\ \hline
+accelerators & GPU, AI units (NPU) integrated in the chip (SoC) \\ \hline
+larger caches & several MiB of shared L3 cache \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Multi-core and parallelism}
+%================================================
+
+\begin{taarif}
+A \kalima{core} is a complete processor: CU, ALU, registers, L1 caches (and often L2).
+
+A \kalima{multi-core} processor puts several cores on a single chip. They share the L3 cache and the access to memory.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[prune, thick, rounded corners=5pt, fill=lavande!40] (-0.3,0.4) rectangle (11.3,-3.9);
+  \node[anchor=north west, font=\khatt\bfseries\small, text=prune] at (-0.2,0.35) {Chip};
+  \foreach \i in {0,...,3} {
+    \node[bloc=prune, minimum width=2.4cm, text width=2.2cm] at (\i*2.75+1.2,-0.7) {Core \i};
+    \node[bloc=rose, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at (\i*2.75+1.2,-1.6) {L1i + L1d};
+    \node[bloc=menthe, minimum width=2.4cm, minimum height=6mm, font=\footnotesize] at (\i*2.75+1.2,-2.3) {L2};
+  }
+  \node[bloc=corail, minimum width=10.6cm, minimum height=6mm] at (5.3,-3.3) {shared L3 cache};
+  \draw[busd=gris] (5.3,-3.9) -- (5.3,-4.9) node[below]{main memory (DRAM)};
+\end{tikzpicture}
+\end{center}
+
+\far{Levels of parallelism}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{5.6cm}|m{5.2cm}|}
+\hline
+\ras{Level} & \ras{Principle} & \ras{Example} \\ \hline
+instructions & several instructions in progress at the same time & pipeline, superscalar (chapter 4) \\ \hline
+data & one instruction, several data & SSE, AVX \\ \hline
+threads & several threads on several cores & multi-core \\ \hline
+SMT & two threads share the same core & Intel \emph{Hyper-Threading} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[The processor used for the tests]
+An Intel Core i7-8665U: 4 cores, 2 threads per core, so 8 logical processors for the system.
+\end{mithal}
+
+\far{Measurement: a computation shared among 4 cores}
+The program splits a loop of 400 million iterations into 4 chunks, one per thread (\cc{pthread} library).
+
+\begin{ccode}
+#include <stdio.h>
+#include <pthread.h>
+#define NUM_THREADS 4
+#define LIMIT 400000000L
+
+long partial_sums[NUM_THREADS];
+
+void *compute(void *argument) {
+    long index = (long)argument;
+    long start = index * (LIMIT / NUM_THREADS);
+    long end = start + LIMIT / NUM_THREADS;
+    long sum = 0;
+    for (long value = start; value < end; value++)
+        sum += value % 7;
+    partial_sums[index] = sum;
+    return NULL;
+}
+
+int main(void) {
+    pthread_t threads[NUM_THREADS];
+    for (long index = 0; index < NUM_THREADS; index++)     /* one thread per core */
+        pthread_create(&threads[index], NULL, compute, (void *)index);
+    long total = 0;
+    for (long index = 0; index < NUM_THREADS; index++) {
+        pthread_join(threads[index], NULL);                 /* wait for the end */
+        total += partial_sums[index];
+    }
+    printf("total = %ld\n", total);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 cores.c -o cores -lpthread
+$ /usr/bin/time -f "real time : %e s" ./cores       # NUM_THREADS = 4
+total = 1199999997
+real time : 0.09 s
+$ /usr/bin/time -f "real time : %e s" ./cores1      # same program, NUM_THREADS = 1
+total = 1199999997
+real time : 0.36 s
+\end{sortie}
+
+With 4 cores, the computation is about \textbf{4 times faster} ($0.36 / 0.09 = 4$): each chunk is independent.
+
+\far{Advantages and challenges}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{7.1cm}|m{7.1cm}|}
+\hline
+\ras{Advantages} & \ras{Challenges} \\ \hline
+more computing power without raising the frequency & the program must be split into threads \\ \hline
+power and heat better under control & threads must be synchronised (locks, waiting) \\ \hline
+several programs at the same time & caches must stay \textbf{coherent} between cores \\ \hline
+a blocked core does not block the others & the sequential part limits the gain (Amdahl) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Amdahl's law]
+If a fraction $p$ of the program can run in parallel on $n$ cores, the maximum speed-up is:
+\[ S(n) = \frac{1}{(1 - p) + \dfrac{p}{n}} \]
+\end{taarif}
+
+\begin{mithal}
+With $p = 0.9$ and $n = 4$: $S = 1 / (0.1 + 0.225) \approx 3.1$.
+
+Even with infinitely many cores: $S = 1 / 0.1 = 10$. The sequential 10~\% sets the limit.
+\end{mithal}
+
+\begin{intabih}[Cache coherence]
+If two cores keep a copy of the same variable in their caches, a write by one must be seen by the other.
+
+A hardware protocol (for example \kalima{MESI}) invalidates or updates the other copies.
+\end{intabih}
+
+%================================================
+\qism{Cache memory and memory hierarchy}
+%================================================
+
+\begin{taarif}
+A \kalima{cache memory} is a small, very fast memory (SRAM) placed between the processor and the main memory.
+
+It keeps a copy of recently used data.
+\end{taarif}
+
+\far{The principle of locality}
+Caches work because programs have habits:
+\begin{itemize}
+  \item \kalima{temporal locality}: a data item that was used will soon be used again (loop variable);
+  \item \kalima{spatial locality}: after one cell, the next cell is often read (array).
+\end{itemize}
+
+This is why the cache loads whole \kalima{lines} of 64 bytes, not a single byte.
+
+\far{Hits and misses}
+\begin{itemize}
+  \item \kalima{hit}: the data is in the cache, it is read in a few cycles;
+  \item \kalima{miss}: the whole line must be fetched from the lower level.
+\end{itemize}
+
+\begin{taarif}[Average access time]
+\[ T_{\text{average}} = T_{\text{cache}} + \text{miss rate} \times T_{\text{memory}} \]
+\end{taarif}
+
+\begin{mithal}
+Cache: 1 ns; memory: 60 ns; miss rate: 5~\%.
+
+$T_{\text{average}} = 1 + 0.05 \times 60 = 4$ ns, instead of 60 ns without a cache.
+\end{mithal}
+
+\far{The hierarchy of a recent processor}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{3.6cm}|m{3.2cm}|m{4.6cm}|}
+\hline
+\ras{Level} & \ras{Size (i7-8665U)} & \ras{Latency} & \ras{Shared by} \\ \hline
+registers & a few hundred bytes & 0 to 1 cycle & one core \\ \hline
+L1i $+$ L1d & 32 $+$ 32 KiB per core & about 4 cycles & one core (Harvard) \\ \hline
+L2 & 256 KiB per core & about 12 cycles & one core \\ \hline
+L3 & 8 MiB & about 40 cycles & all cores \\ \hline
+DRAM & several GiB & about 200 cycles & the whole machine \\ \hline
+\end{tabular}
+\end{center}
+
+The sizes come from the \cc{lscpu} command on the test machine.
+
+\far{Where to place a line? Mapping}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Organisation} & \ras{Rule} & \ras{Assessment} \\ \hline
+direct-mapped & each memory line has \textbf{only one} possible place & simple; frequent conflicts \\ \hline
+fully associative & a line can go \textbf{anywhere} & few conflicts; costly search \\ \hline
+set-associative & a line goes into a set of $k$ places & compromise used everywhere \\ \hline
+\end{tabular}
+\end{center}
+
+The address is split into three fields:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case, fill=blush, minimum width=4.4cm] (e) {tag};
+  \node[case, fill=lavande, minimum width=3cm, right=of e] (i) {index (set)};
+  \node[case, fill=brume, minimum width=3cm, right=of i] (d) {offset};
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[32 KiB L1d cache, 64-byte lines, 8-way set-associative]
+Lines: $32\,768 / 64 = 512$. Sets: $512 / 8 = 64$.
+
+Offset: $\log_2 64 = 6$ bits. Index: $\log_2 64 = 6$ bits. The rest of the address forms the tag.
+\end{mithal}
+
+\far{Replacement and writing}
+\begin{itemize}
+  \item when a set is full, the least recently used line is often replaced (\kalima{LRU});
+  \item \kalima{write-through}: the data is written to the cache \textbf{and} to memory;
+  \item \kalima{write-back}: the data is written to the cache; memory is updated when the line leaves the cache.
+\end{itemize}
+
+\far{Measurement: the effect of the cache on a real program}
+We add up a $4096 \times 4096$ matrix of integers (64 MiB), first row by row, then column by column.
+
+\begin{ccode}
+#include <stdio.h>
+#include <time.h>
+#define SIZE 4096
+static int matrix[SIZE][SIZE];   /* 64 MiB */
+
+int main(void) {
+    for (int row = 0; row < SIZE; row++)          /* fill */
+        for (int column = 0; column < SIZE; column++)
+            matrix[row][column] = 1;
+    long sum = 0;
+    clock_t start = clock();
+    for (int row = 0; row < SIZE; row++)          /* by rows */
+        for (int column = 0; column < SIZE; column++)
+            sum += matrix[row][column];
+    double rows_time = (double)(clock() - start) / CLOCKS_PER_SEC;
+
+    start = clock();
+    for (int column = 0; column < SIZE; column++) /* by columns */
+        for (int row = 0; row < SIZE; row++)
+            sum += matrix[row][column];
+    double columns_time = (double)(clock() - start) / CLOCKS_PER_SEC;
+
+    printf("by rows    : %.3f s\n", rows_time);
+    printf("by columns : %.3f s\n", columns_time);
+    printf("ratio      : x%.1f (sum = %ld)\n", columns_time / rows_time, sum);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall -O1 cache.c -o cache && ./cache
+by rows    : 0.009 s
+by columns : 0.194 s
+ratio      : x21.6 (sum = 33554432)
+\end{sortie}
+
+Same number of additions, but about \textbf{20 times} longer by columns (the exact ratio changes a little from one run to another).
+
+In C, a row of the matrix is stored contiguously: reading by rows uses each 64-byte cache line fully (16 integers).
+
+By columns, two successive cells are 16 KiB apart: almost every access is a miss.
+
+\begin{tamrin}
+A cache has an access time of 2 ns and a hit rate of 90~\%. The memory answers in 80 ns. Compute the average access time.
+\end{tamrin}
+\begin{hall}
+Miss rate $= 10~\%$: $T_{\text{average}} = 2 + 0.1 \times 80 = 10$ ns.
+\end{hall}
+
+\begin{tamrin}
+75~\% of a program can run in parallel. What is the maximum speed-up with 2 cores? With 8 cores?
+\end{tamrin}
+\begin{hall}
+$S(2) = 1 / (0.25 + 0.375) = 1.6$. $S(8) = 1 / (0.25 + 0.094) \approx 2.9$ (the limit is 4).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item The power wall stopped the frequency race: the number of cores is multiplied instead.
+  \item Parallelism: instructions (pipeline), data (SIMD), threads (multi-core, SMT).
+  \item Amdahl's law: the sequential part limits the speed-up.
+  \item Cache: temporal and spatial locality, 64-byte lines, hits and misses.
+  \item Hierarchy: registers, L1, L2, L3, DRAM, disk; $T_{\text{average}} = T_{\text{cache}} + \text{miss rate} \times T_{\text{memory}}$.
+\end{itemize}
+\end{khulasa}

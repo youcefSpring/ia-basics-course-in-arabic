@@ -1,0 +1,403 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../serie_style}
+\begin{document}
+\serie{4}{المعالجات ذات \LR{32} و\LR{64} بت}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+\begin{center}
+\begin{tabular}{|m{4.4cm}|m{11.6cm}|}
+\hline
+\ras{المفهوم} & \ras{ما يجب تذكره} \\ \hline
+الذاكرة القابلة للعنونة & $n$ بت للعنوان $\Leftarrow$ $2^n$ بايت؛ \textenglish{$2^{32}$ = 4 GiB}؛ \textenglish{$2^{48}$ = 256 TiB}؛ \textenglish{1 TiB = $2^{40}$} \\ \hline
+أجزاء السجل & \textenglish{RAX (64) $\supset$ EAX (32) $\supset$ AX (16) = AH:AL}؛ \textenglish{R8 $\supset$ R8D $\supset$ R8W $\supset$ R8B} \\ \hline
+الكتابة الجزئية & الكتابة في \LR{EAX} تضع البتات \textenglish{63–32} من \LR{RAX} على \LR{0}؛ الكتابة في \LR{AX} أو \LR{AH} أو \LR{AL} لا تغيّر الباقي \\ \hline
+العنوان الفعلي & القاعدة $+$ الفهرس $\times$ السلّم $+$ الإزاحة، والسلّم $\in \{1, 2, 4, 8\}$ \\ \hline
+النسبي إلى \LR{RIP} & العنوان $=$ عنوان التعليمة الموالية $+$ الإزاحة \\ \hline
+البادئة \LR{REX} & بايت \texttt{\LR{0100WRXB}}: \LR{W} $= 1$ معامل \LR{64} بت؛ \LR{R} و\LR{X} و\LR{B} تضيف بتًا رابعًا لأرقام السجلات \\ \hline
+\textenglish{System V} (نظام \LR{Linux}، \LR{64} بت) & الوسائط الصحيحة: \textenglish{RDI, RSI, RDX, RCX, R8, R9} ثم المكدس؛ النتيجة في \LR{RAX} \\ \hline
+\LR{SIMD} & \LR{XMM} (\LR{128} بت) $=$ \LR{4} أعداد \cc{float}؛ \LR{YMM} (\LR{256} بت) $=$ \LR{8} أعداد \cc{float} \\ \hline
+خط أنابيب من $k$ طوابق & $n$ تعليمة دون خطر: $k + n - 1$ دورة (مقابل $k \times n$ بدون خط أنابيب) \\ \hline
+\end{tabular}
+\end{center}
+
+أرقام السجلات في شفرة الآلة: \textenglish{RAX 0, RCX 1, RDX 2, RBX 3, RSP 4, RBP 5, RSI 6, RDI 7}؛ ومن \LR{R8} إلى \LR{R15}: من \LR{8} إلى \LR{15}.
+
+البايت \LR{ModRM} $=$ \texttt{\LR{mod (2 bits) | reg (3 bits) | rm (3 bits)}}؛ \texttt{\LR{mod = 11}}: المعاملان كلاهما سجلات.
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[سعة الذاكرة والتطور]
+\LR{1)} احسب الذاكرة القابلة للعنونة بعنوان من \LR{20} و\LR{32} و\LR{48} بت (بالبايت، ثم بـ\LR{MiB} أو \LR{GiB} أو \LR{TiB}).
+
+\LR{2)} كم بتًا للعنوان نحتاج لذاكرة \textenglish{16 GiB}؟ هل يستطيع برنامج \LR{32} بت أن يستعمل \textenglish{6 GiB}؟
+
+\LR{3)} كم مرة يكون فضاء \LR{48} بت أكبر من فضاء \LR{32} بت؟
+
+\LR{4)} ما أكبر عدد صحيح بدون إشارة على \LR{32} بت؟ وعلى \LR{64} بت؟
+
+\LR{5)} لماذا عوّضت \LR{AMD64} البنية \LR{IA-64}؟ في أي نمط يعمل برنامج \LR{32} بت تحت \LR{Linux} ذي \LR{64} بت؟
+\end{tamrin}
+
+\begin{tamrin}[أجزاء السجلات]
+\LR{1)} أكمل الجدول (الأجزاء «السفلى» من السجل).
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{2.6cm}|m{2.6cm}|m{2.6cm}|}
+\hline
+\ras{\LR{64} بت} & \ras{\LR{32} بت} & \ras{\LR{16} بت} & \ras{\LR{8} بتات سفلى} \\ \hline
+\LR{RAX} & & & \\ \hline
+ & \LR{ESI} & & \\ \hline
+ & & \LR{R9W} & \\ \hline
+\LR{RSP} & & & \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{2)} ما البتات من \LR{RAX} التي تشكّل \LR{AH}؟ كم سجلًا عامًا يملك معالج ذو \LR{64} بت؟
+
+\LR{3)} كم عددًا من نوع \cc{float} (\LR{4} بايتات) ومن نوع \cc{double} (\LR{8} بايتات) يتسع له \LR{XMM0}؟ و\LR{YMM0}؟
+\end{tamrin}
+
+\begin{tamrin}[\Tdevine]
+\TdevineConsigne{} أعط \LR{RAX} بالنظام الست عشري على \LR{16} رقمًا (و\LR{RBX} في المقطع \LR{6}).
+\begin{grille}[2]
+\begin{devine}
+mov rax, -1
+mov eax, 0x12345678
+\end{devine}
+\begin{devine}
+mov rax, -1
+mov ax, 0x1234
+\end{devine}
+\begin{devine}
+mov rax, -1
+mov al, 0
+mov ah, 0x5A
+\end{devine}
+\begin{devine}
+mov rax, 0xFFFFFFFF
+add eax, 1
+\end{devine}
+\begin{devine}
+mov rax, 0xFFFFFFFF
+add rax, 1
+\end{devine}
+\begin{devine}
+mov rbx, 0x1122334455667788
+mov eax, ebx
+shr rbx, 32
+\end{devine}
+\end{grille}
+\end{tamrin}
+
+\begin{tamrin}[العناوين الفعلية و\LR{RIP}]
+لدينا \LR{RBX} $=$ \LR{1000h}، \LR{RSI} $=$ \LR{3}، \LR{RDI} $=$ \LR{2000h}، \LR{RCX} $=$ \LR{5}.
+
+\LR{1)} احسب العنوان المقروء في: \cc{[rbx+8]}، \cc{[rbx+rsi*4]}، \cc{[rdi+rcx*8+16]}، \cc{[rbx+rsi*2-4]}.
+
+\LR{2)} لماذا يرفض المجمِّع \cc{[rbx+rsi*3]} و\cc{[rbx+rsi+rdi]}؟
+
+\LR{3)} يبدأ الجدول التالي في \LR{RDI}: \cc{struct student \{ int id; int grade; \} tab[10];}
+
+اكتب عنوان \cc{tab[i].grade} (\LR{i} في \LR{RSI})، ثم احسبه من أجل \LR{i = 3}.
+
+\LR{4)} التعليمة \cc{mov rax, [rip+0x2FF9]} (شفرتها \hexa{\LR{48 8B 05 F9 2F 00 00}}) موجودة في العنوان \LR{401000h}. أي عنوان تقرأ؟
+
+\LR{5)} حُمِّل البرنامج نفسه أعلى بـ\LR{10000h}. هل تتغير شفرة الآلة؟ أي عنوان يُقرأ؟
+\end{tamrin}
+
+\begin{tamrin}[البادئة \LR{REX}: \LR{32} بت مقابل \LR{64} بت]
+الشفرات التي ينتجها \cc{as --32} و\cc{as --64}:
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{3.4cm}|m{3.6cm}|m{3.4cm}|}
+\hline
+\ras{\LR{32} بت} & \ras{الشفرة} & \ras{\LR{64} بت} & \ras{الشفرة} \\ \hline
+\cc{mov eax, ebx} & \hexa{\LR{89 D8}} & \cc{mov rax, rbx} & \hexa{\LR{48 89 D8}} \\ \hline
+\cc{add eax, 1} & \hexa{\LR{83 C0 01}} & \cc{add rax, 1} & \hexa{\LR{48 83 C0 01}} \\ \hline
+\cc{inc ecx} & \hexa{\LR{41}} & \cc{inc rcx} & \hexa{\LR{48 FF C1}} \\ \hline
+\cc{push ebp} & \hexa{\LR{55}} & \cc{push r12} & \hexa{\LR{41 54}} \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{1)} اكتب \hexa{\LR{48}} بالنظام الثنائي وأعط البتات \LR{W} و\LR{R} و\LR{X} و\LR{B}. ما دورها هنا؟
+
+\LR{2)} فكّ ترميز \hexa{\LR{49 89 C0}} و\hexa{\LR{44 89 C0}} و\hexa{\LR{4D 01 C8}} (\hexa{\LR{89}} $=$ \cc{mov rm, reg}؛ \hexa{\LR{01}} $=$ \cc{add rm, reg}).
+
+\LR{3)} لماذا لم يعد بإمكان \hexa{\LR{41}} أن تعني \cc{inc ecx} في \LR{64} بت؟ اشرح \hexa{\LR{41 54}}.
+\end{tamrin}
+
+\begin{tamrin}[اصطلاح الاستدعاء \textenglish{System V}]
+لتكن الدالة التالية بلغة \LR{C}:
+
+\cc{long f(long a, int b, long *c, char d, long e, long g, long h);}
+
+\LR{1)} في أي سجل (أو في أي مكان) يصل كل وسيط؟ أين تُعاد النتيجة؟
+
+\LR{2)} في \LR{32} بت \textenglish{(cdecl)}، أين يوجد \cc{x} و\cc{y} الخاصان بـ\cc{int k(int x, int y)} مباشرة بعد \cc{call}؟
+
+\LR{3)} اذكر فائدتين لتمرير الوسائط عبر السجلات.
+\end{tamrin}
+
+\begin{tamrin}[كتابة دالة \textenglish{x86-64} تُستدعى من \LR{C}]
+اكتب بلغة التجميع \textenglish{x86-64} الدالة \cc{long maximum(long *array, long size)} (مع \LR{size $\geq$ 1}).
+
+تُعيد هذه الدالة أكبر عنصر. اختبرها بهذا البرنامج:
+\begin{ccode}
+#include <stdio.h>
+long maximum(long *array, long size);
+int main(void) {
+    long grades[6] = {12, 15, 9, 18, 6, 14};
+    long temperatures[4] = {-7, -2, -12, -5};
+    printf("maximum of grades = %ld\n", maximum(grades, 6));
+    printf("maximum of temperatures = %ld\n", maximum(temperatures, 4));
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+
+\begin{tamrin}[\LR{SSE} و\LR{AVX}]
+يُحمَّل الجدول \cc{a = \{1.0, 2.5, -3.0, 4.0\}} في \LR{XMM0}.
+
+ويُحمَّل الجدول \cc{b = \{0.5, 0.5, 3.0, 10.0\}} في \LR{XMM1}.
+
+\LR{1)} ماذا يحتوي \LR{XMM0} بعد \cc{addps xmm0, xmm1}؟ وماذا تعطي \cc{mulps xmm0, xmm1} (انطلاقًا من \LR{XMM0} الأصلي)؟
+
+\LR{2)} كم تعليمة جمع نحتاج لجمع جدولين من \LR{1000} عدد \cc{float}: بدون \LR{SIMD}، مع \LR{SSE}، مع \LR{AVX}؟
+\end{tamrin}
+
+\begin{tamrin}[خط الأنابيب والمخاطر]
+خط أنابيب من \LR{5} طوابق \textenglish{(IF, ID, EX, MEM, WB)}. القواعد: بدون تمرير مباشر، التعليمة التي تقرأ سجلًا كتبته التعليمة \textbf{السابقة لها مباشرة} تنتظر دورتين.
+
+مع التمرير المباشر، لا تنتظر إلا إذا كانت التعليمة السابقة قراءة من الذاكرة (دورة واحدة).
+
+\LR{1)} كم دورة لـ\LR{6} تعليمات دون خطر؟ ولـ\LR{1000}؟ قارن مع معالج بدون خط أنابيب.
+
+\LR{2)} في المتتالية التالية، جد التبعيات، ثم عدد الدورات بدون ثم مع التمرير المباشر.
+\begin{asm}[x86-64]
+mov rax, [rdi]       # I1
+add rax, rbx         # I2
+mov rcx, rdx         # I3
+cmp rcx, 0           # I4
+\end{asm}
+
+\LR{3)} ارسم المخطط الزمني مع التمرير المباشر. ثم أعد ترتيب التعليمات للوصول إلى \LR{8} دورات.
+
+\LR{4)} سمِّ الخطر: \LR{a)} \cc{jne} متبوعة بتعليمات مجلوبة مسبقًا؛ \LR{b)} الطابقان \LR{IF} و\LR{MEM} يصلان إلى الذاكرة نفسها في الدورة نفسها.
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+\begin{corrige}{1}
+\LR{1)} $2^{20} = 1\,048\,576$ بايت $=$ \textbf{\textenglish{1 MiB}} \LR{(8086)}.
+
+$2^{32} = 4\,294\,967\,296$ بايت $= 2^2 \times 2^{30} =$ \textbf{\textenglish{4 GiB}} \LR{(IA-32)}.
+
+$2^{48} = 281\,474\,976\,710\,656$ بايت $= 2^8 \times 2^{40} =$ \textbf{\textenglish{256 TiB}} \textenglish{(x86-64)}.
+
+\LR{2)} \textenglish{16 GiB} $= 2^4 \times 2^{30} = 2^{34}$ بايت: نحتاج إلى \textbf{\LR{34} بتًا}.
+
+برنامج \LR{32} بت لا يرى إلا $2^{32}$ بايت $=$ \textenglish{4 GiB}: \textbf{لا}، لا يستطيع استعمال \textenglish{6 GiB}.
+
+\LR{3)} $2^{48} / 2^{32} = 2^{16} =$ \textbf{\LR{65536} مرة}.
+
+\LR{4)} \LR{32} بت: $2^{32} - 1 =$ \textbf{\LR{4294967295}}. \LR{64} بت: $2^{64} - 1 =$ \textbf{\LR{18446744073709551615}} ($\approx 1{,}8 \times 10^{19}$).
+
+\LR{5)} كانت \LR{IA-64} \textbf{غير متوافقة} مع \LR{x86}: البرامج القديمة لا تعمل عليها.
+
+\LR{AMD64} تمدّد \LR{x86} مع الحفاظ على التوافق. يعمل برنامج \LR{32} بت في \textbf{نمط التوافق}.
+\end{corrige}
+
+\begin{corrige}{2}
+\LR{1)} الجدول مكتملًا (\LR{SIL} و\LR{SPL} لا يوجدان إلا في \LR{64} بت):
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{2.6cm}|m{2.6cm}|m{2.6cm}|}
+\hline
+\ras{\LR{64} بت} & \ras{\LR{32} بت} & \ras{\LR{16} بت} & \ras{\LR{8} بتات سفلى} \\ \hline
+\LR{RAX} & \textbf{\LR{EAX}} & \textbf{\LR{AX}} & \textbf{\LR{AL}} \\ \hline
+\textbf{\LR{RSI}} & \LR{ESI} & \textbf{\LR{SI}} & \textbf{\LR{SIL}} \\ \hline
+\textbf{\LR{R9}} & \textbf{\LR{R9D}} & \LR{R9W} & \textbf{\LR{R9B}} \\ \hline
+\LR{RSP} & \textbf{\LR{ESP}} & \textbf{\LR{SP}} & \textbf{\LR{SPL}} \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{2)} \LR{AH} $=$ \textbf{البتات من \LR{15} إلى \LR{8}} من \LR{RAX} (البايت العلوي من \LR{AX}). يوجد \textbf{\LR{16} سجلًا عامًا}: من \LR{RAX} إلى \LR{RDI}، ثم من \LR{R8} إلى \LR{R15}.
+
+\LR{3)} \LR{XMM0}: $128 / 32 =$ \textbf{\LR{4} أعداد \LR{float}} أو $128 / 64 =$ \textbf{عددان \LR{double}}. \LR{YMM0}: \textbf{\LR{8} \LR{float}} أو \textbf{\LR{4} \LR{double}}.
+\end{corrige}
+
+\begin{corrige}{3}
+النتائج متحقَّق منها بتنفيذ كل مقطع باستعمال \cc{gcc} (\cc{asm\_examples\_en/serie4/registers.s}).
+\begin{center}
+\begin{tabular}{|m{0.7cm}|m{5.4cm}|m{9.0cm}|}
+\hline
+\ras{} & \ras{النتيجة} & \ras{الشرح} \\ \hline
+\LR{1} & \LR{RAX = \textbf{0000000012345678}} & الكتابة في \LR{EAX} تمحو البتات \textenglish{63–32} \\ \hline
+\LR{2} & \LR{RAX = \textbf{FFFFFFFFFFFF1234}} & لا يتغير إلا \LR{AX}؛ تبقى البتات \LR{48} العلوية على \LR{F} \\ \hline
+\LR{3} & \LR{RAX = \textbf{FFFFFFFFFFFF5A00}} & \LR{AL = 00}، ثم \LR{AH = 5A} (البتات \textenglish{15–8}) \\ \hline
+\LR{4} & \LR{RAX = \textbf{0000000000000000}} & \textenglish{EAX = FFFFFFFF + 1 = 1 0000 0000h}: يخرج الحمل (\LR{CF = 1})، و\LR{EAX = 0}، ويُمحى الجزء العلوي \\ \hline
+\LR{5} & \LR{RAX = \textbf{0000000100000000}} & حساب على \LR{64} بت: يدخل الحمل إلى البت \LR{32} \\ \hline
+\LR{6} & \LR{RAX = \textbf{0000000055667788}} & يستقبل \LR{EAX} البتات \LR{32} السفلى من \LR{RBX} \\ \hline
+\LR{6} & \LR{RBX = \textbf{0000000011223344}} & إزاحة إلى اليمين بـ\LR{32} بتًا: ينزل النصف العلوي \\ \hline
+\end{tabular}
+\end{center}
+\end{corrige}
+
+\begin{corrige}{4}
+\LR{1)} نطبّق القاعدة $+$ الفهرس $\times$ السلّم $+$ الإزاحة (\LR{16 = 10h}؛ متحقَّق منها بـ\cc{lea}):
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{8.2cm}|m{2.4cm}|}
+\hline
+\ras{المعامل} & \ras{الحساب} & \ras{العنوان} \\ \hline
+\cc{[rbx+8]} & \textenglish{1000h + 8} & \textbf{\LR{1008h}} \\ \hline
+\cc{[rbx+rsi*4]} & \textenglish{1000h + 3 $\times$ 4 = 1000h + Ch} & \textbf{\LR{100Ch}} \\ \hline
+\cc{[rdi+rcx*8+16]} & \textenglish{2000h + 5 $\times$ 8 + 16 = 2000h + 28h + 10h} & \textbf{\LR{2038h}} \\ \hline
+\cc{[rbx+rsi*2-4]} & \textenglish{1000h + 3 $\times$ 2 $-$ 4 = 1000h + 2} & \textbf{\LR{1002h}} \\ \hline
+\end{tabular}
+\end{center}
+\LR{2)} \cc{[rbx+rsi*3]}: السلّم \LR{3} غير موجود (فقط \LR{1} و\LR{2} و\LR{4} و\LR{8}).
+
+\cc{[rbx+rsi+rdi]}: للعنوان \textbf{قاعدة واحدة وفهرس واحد على الأكثر}.
+
+يجيب المجمِّع: \cc{not a valid base/index expression}.
+
+\LR{3)} حجم البنية $4 + 4 = 8$ بايتات؛ والحقل \cc{grade} على بعد \LR{4} بايتات من بدايتها.
+
+العنوان $=$ \cc{[rdi + rsi*8 + 4]}. من أجل \LR{i = 3}: \textenglish{2000h + 24 + 4 = 2000h + 1Ch = \textbf{201Ch}}.
+
+\LR{4)} طول التعليمة \LR{7} بايتات: يساوي \LR{RIP} عندئذ \textenglish{401000h + 7 = 401007h}.
+
+العنوان المقروء: \textenglish{401007h + 2FF9h = \textbf{404000h}}.
+
+\LR{5)} الشفرة \textbf{لا تتغير}: فهي تحتوي على مسافة لا على عنوان. العنوان المقروء: \textenglish{404000h + 10000h = \textbf{414000h}}.
+\end{corrige}
+
+\begin{corrige}{5}
+\LR{1)} \hexa{\LR{48}} $=$ \texttt{\LR{0100 1000}}: \LR{W = 1}، \LR{R = 0}، \LR{X = 0}، \LR{B = 0}.
+
+\LR{W = 1} تحوّل العملية ذات \LR{32} بت إلى عملية ذات \textbf{\LR{64} بت}؛ وبقية الشفرة مطابقة (\hexa{\LR{89 D8}}، \hexa{\LR{83 C0 01}}).
+
+\LR{2)} فك الترميز (متحقَّق منه بـ\cc{objdump})؛ مع \hexa{\LR{89}} و\hexa{\LR{01}} تكون الوجهة هي \textbf{\LR{rm}}:
+\begin{center}
+\begin{tabular}{|m{2cm}|m{2.8cm}|m{7.2cm}|m{2.6cm}|}
+\hline
+\ras{الشفرة} & \ras{\textenglish{REX: W R X B}} & \ras{\textenglish{ModRM: mod reg rm}} & \ras{التعليمة} \\ \hline
+\hexa{\LR{49 89 C0}} & \LR{1 0 0 1} & \textenglish{11 000 000: reg 0000 (RAX), rm 1000 (R8)} & \textbf{\cc{mov r8, rax}} \\ \hline
+\hexa{\LR{44 89 C0}} & \LR{0 1 0 0} & \textenglish{11 000 000: reg 1000 (R8), rm 0000 (RAX)} & \textbf{\cc{mov eax, r8d}} \\ \hline
+\hexa{\LR{4D 01 C8}} & \LR{1 1 0 1} & \textenglish{11 001 000: reg 1001 (R9), rm 1000 (R8)} & \textbf{\cc{add r8, r9}} \\ \hline
+\end{tabular}
+\end{center}
+\LR{3)} في \LR{64} بت، البايتات من \hexa{\LR{40}} إلى \hexa{\LR{4F}} بادئات \LR{REX}. لذلك تستعمل \cc{inc rcx} الشفرة الطويلة \hexa{\LR{48 FF C1}}.
+
+\hexa{\LR{41 54}}: \LR{REX.B = 1}؛ \hexa{\LR{54}} $=$ \cc{push} للسجل رقم \LR{4} \LR{(RSP)}. مع \LR{B}: $4 + 8 = 12$، أي \textbf{\cc{push r12}}.
+\end{corrige}
+
+\begin{corrige}{6}
+\LR{1)} توضع الوسائط بالترتيب \textenglish{RDI, RSI, RDX, RCX, R8, R9}:
+\begin{center}
+\begin{tabular}{|m{2.6cm}|*{7}{m{1.1cm}|}}
+\hline
+\ras{الوسيط} & \ras{\LR{a}} & \ras{\LR{b}} & \ras{\LR{c}} & \ras{\LR{d}} & \ras{\LR{e}} & \ras{\LR{g}} & \ras{\LR{h}} \\ \hline
+المكان & \LR{RDI} & \LR{ESI} & \LR{RDX} & \LR{CL} & \LR{R8} & \LR{R9} & المكدس \\ \hline
+\end{tabular}
+\end{center}
+\cc{b} (\LR{int}، \LR{4} بايتات) يستعمل \LR{ESI}، و\cc{d} (\LR{char}) يستعمل \LR{CL}: الجزء السفلي من السجل.
+
+\cc{h} هو الوسيط السابع: يوجد في المكدس، في \cc{[rsp+8]} عند الدخول (\cc{[rsp]} يحتوي عنوان الرجوع). النتيجة في \textbf{\LR{RAX}}.
+
+متحقَّق منه بـ\cc{gcc -O2 -S}: الشفرة تقرأ \cc{esi} و\cc{cl} و\cc{r8} و\cc{r9} و\cc{QWORD PTR 8[rsp]}.
+
+\LR{2)} \LR{cdecl}: كل شيء في المكدس. \cc{[esp]} $=$ عنوان الرجوع، \textbf{\LR{x} في \cc{[esp+4]}}، \textbf{\LR{y} في \cc{[esp+8]}}؛ النتيجة في \LR{EAX}.
+
+\LR{3)} لا كتابة ثم قراءة في الذاكرة لكل وسيط: \textbf{أسرع}؛ وعدد أقل من تعليمات \cc{push}.
+\end{corrige}
+
+\begin{corrige}{7}
+يصل \cc{array} في \LR{RDI} و\cc{size} في \LR{RSI}. نحتفظ بالقيمة الكبرى في \LR{RAX} (سجل النتيجة).
+
+نستعمل \LR{RCX} و\LR{RDX} اللذين يمكن للدالة تعديلهما بحرية (وليس \LR{RBX} الذي يجب الحفاظ عليه).
+
+حجم كل خانة \LR{8} بايتات: السلّم هو \LR{8}.
+
+\cc{jle} تقارن أعدادًا \textbf{بإشارة}: لذلك نجد فعلًا $-2 > -5$ (مع \cc{jbe} تكون النتيجة خاطئة).
+\end{corrige}
+\begin{asm}[x86-64]
+# long maximum(long *array, long size)   (size >= 1)
+.intel_syntax noprefix
+.globl maximum
+maximum:
+    mov  rax, [rdi]                  # max <- array[0]
+    mov  rcx, 1                      # index <- 1
+loop_start:
+    cmp  rcx, rsi                    # index < size ?
+    jge  done
+    mov  rdx, [rdi + rcx*8]          # rdx <- array[index]
+    cmp  rdx, rax                    # array[index] > max ?
+    jle  next_item
+    mov  rax, rdx                    # new maximum
+next_item:
+    inc  rcx
+    jmp  loop_start
+done:
+    ret
+\end{asm}
+\begin{sortie}
+$ gcc -Wall main_maximum.c maximum.s -o maximum && ./maximum
+maximum of grades = 18
+maximum of temperatures = -2
+\end{sortie}
+
+\begin{corrige}{8}
+\LR{1)} \cc{addps} تجمع خانة بخانة، و\cc{mulps} تضرب خانة بخانة:
+\begin{center}
+\begin{tabular}{|m{2.8cm}|m{2cm}|m{2cm}|m{2cm}|m{2cm}|}
+\hline
+\ras{الخانة} & \ras{\LR{0}} & \ras{\LR{1}} & \ras{\LR{2}} & \ras{\LR{3}} \\ \hline
+\LR{a (XMM0)} & \textenglish{1.0} & \textenglish{2.5} & \textenglish{$-$3.0} & \textenglish{4.0} \\ \hline
+\LR{b (XMM1)} & \textenglish{0.5} & \textenglish{0.5} & \textenglish{3.0} & \textenglish{10.0} \\ \hline
+\cc{addps} & \textbf{\textenglish{1.5}} & \textbf{\textenglish{3.0}} & \textbf{\textenglish{0.0}} & \textbf{\textenglish{14.0}} \\ \hline
+\cc{mulps} & \textbf{\textenglish{0.5}} & \textbf{\textenglish{1.25}} & \textbf{\textenglish{$-$9.0}} & \textbf{\textenglish{40.0}} \\ \hline
+\end{tabular}
+\end{center}
+النتائج متحقَّق منها بالتنفيذ (\cc{asm\_examples\_en/serie4/sse\_compute.s}).
+
+\LR{2)} بدون \LR{SIMD}: \textbf{\LR{1000}} عملية جمع. \LR{SSE}: $1000 / 4 =$ \textbf{\LR{250}} \cc{addps}. \LR{AVX}: $1000 / 8 =$ \textbf{\LR{125}} \cc{vaddps}.
+\end{corrige}
+
+\begin{corrige}{9}
+\LR{1)} \LR{6} تعليمات: $5 + 6 - 1 =$ \textbf{\LR{10} دورات} (مقابل $5 \times 6 = 30$).
+
+\LR{1000} تعليمة: $5 + 999 =$ \textbf{\LR{1004} دورة} (مقابل \LR{5000})؛ الربح $5000 / 1004 \approx$ \textbf{\textenglish{4.98}}، أي قرابة \LR{5}.
+
+\LR{2)} التبعيات (قراءة بعد كتابة): \textbf{\LR{I2} تتبع \LR{I1}} (\LR{RAX} مقروء من الذاكرة)؛ \textbf{\LR{I4} تتبع \LR{I3}} \LR{(RCX)}.
+
+دون خطر: $5 + 4 - 1 = 8$ دورات؛ بدون تمرير مباشر: $8 + 2 + 2 =$ \textbf{\LR{12} دورة}.
+
+مع التمرير المباشر، لا تنتظر إلا \LR{I2} (بعد قراءة من الذاكرة): $8 + 1 =$ \textbf{\LR{9} دورات}.
+
+\LR{3)} مع التمرير المباشر (بالأحمر: التعليمة تنتظر في الطابق نفسه):
+\begin{center}
+\small
+\begin{tabular}{|m{1.2cm}|*{9}{m{0.9cm}|}}
+\hline
+\ras{} & \ras{\LR{c1}} & \ras{\LR{c2}} & \ras{\LR{c3}} & \ras{\LR{c4}} & \ras{\LR{c5}} & \ras{\LR{c6}} & \ras{\LR{c7}} & \ras{\LR{c8}} & \ras{\LR{c9}} \\ \hline
+\LR{I1} & \LR{IF} & \LR{ID} & \LR{EX} & \LR{MEM} & \LR{WB} & & & & \\ \hline
+\LR{I2} & & \LR{IF} & \LR{ID} & \textcolor{corail}{\LR{ID}} & \LR{EX} & \LR{MEM} & \LR{WB} & & \\ \hline
+\LR{I3} & & & \LR{IF} & \textcolor{corail}{\LR{IF}} & \LR{ID} & \LR{EX} & \LR{MEM} & \LR{WB} & \\ \hline
+\LR{I4} & & & & & \LR{IF} & \LR{ID} & \LR{EX} & \LR{MEM} & \LR{WB} \\ \hline
+\end{tabular}
+\end{center}
+الترتيب \textbf{\textenglish{I1, I3, I2, I4}}: لا تقرأ أي تعليمة السجل الذي كتبته التعليمة السابقة لها مباشرة: \textbf{\LR{8} دورات} دون فقاعات.
+
+\LR{4)} \LR{a)} \textbf{خطر التحكم} (الحل: التنبؤ بالتفرع)؛ \LR{b)} \textbf{الخطر البنيوي} (الحل: ذاكرتان مخبئيتان منفصلتان \LR{L1i} و\LR{L1d}).
+\end{corrige}
+
+\begin{devoir}
+اكتب الدالة \cc{long count\_even(long *array, long size)} التي تُعيد عدد العناصر الزوجية.
+\end{devoir}
+
+\end{document}
