@@ -16,6 +16,30 @@ Une série par chapitre : rappel de cours, 8 à 9 exercices, corrigé détaillé
 
 Toutes les séries d'une langue réunies en un seul PDF : `Series/fr/series_fr.pdf` (36 p.), `Series/ar/series_ar.pdf` (36 p.), `Series/en/series_en.pdf` (35 p.). `./build.sh` les refait automatiquement.
 
+## Diapositives (slides)
+
+Un seul PDF par langue, les 5 chapitres dedans, en langage très simple (niveau A0) :
+
+| Langue | Fichier |
+|---|---|
+| Français | `Slides/slides_fr.pdf` |
+| Arabe | `Slides/slides_ar.pdf` |
+| Anglais | `Slides/slides_en.pdf` |
+
+- Chaque idée a sa diapositive, avec un schéma ou un graphique.
+- Les animations montrent l'exécution pas à pas : registres, drapeaux, pile, cache.
+- Chaque chapitre finit par 3 exercices corrigés pas à pas et 3 devoirs.
+- Dans le PDF, une page = une étape d'animation. C'est pourquoi le PDF a beaucoup de pages.
+
+Refaire les diapositives :
+
+1. `cd ~/Desktop/Courses/ENSB/Architecture_des_ordinateurs/Slides`
+2. toutes les langues : `./build.sh` (environ 10 minutes) ; une langue : `./build.sh fr`
+3. Vous devez voir `Writing slides_fr.pdf` (ou ar, en).
+
+Le texte des diapositives est dans `Slides/content_chN.py` (cours) et `Slides/exos_chN.py` (exercices).
+`gen.py` transforme ces fichiers en LaTeX ; `slides_style.tex` contient le style.
+
 ## Contenu
 
 | Ch. | Thème | Fichier source |
