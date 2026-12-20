@@ -1,0 +1,500 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+\begin{document}
+
+\unwan{1}{Introduction to Compilation}{What happens between “I write C” and “my program runs”?}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain why a computer does not understand C directly;
+  \item tell a \textbf{compiler} from an \textbf{interpreter};
+  \item describe the four stages of \py{gcc};
+  \item recall the formal language notions needed for the rest of the course;
+  \item read the small C programs used throughout the course.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The problem: two different languages}
+%================================================
+
+When you write \py{result = square(5);}, you use a language made for \textbf{humans}.
+
+The processor only understands \textbf{numbers}: very simple machine instructions.
+
+For example: “copy this register”, “multiply”, “jump to address 4012”.
+
+\begin{taarif}
+A \kalima{high-level language}, such as C, is close to human thinking.
+
+A \kalima{machine language} is the sequence of bits that the processor executes directly.
+
+Between the two, we need a \textbf{translator}.
+\end{taarif}
+
+\begin{mithal}[An analogy]
+You write a letter in Arabic to someone who only reads Japanese.
+
+There are two possible solutions:
+\begin{itemize}
+  \item have the \textbf{whole letter translated} once, then send it: this is a \kalima{compiler};
+  \item send an \textbf{interpreter} who translates sentence by sentence, at every reading: this is an \kalima{interpreter}.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{Compiler or interpreter?}
+%================================================
+
+\far{Compilation}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {Source program (\ltr{.c})};
+  \node[khatwa=rose, right=of s1] (c) {Compiler};
+  \node[khatwa=menthe, right=of c] (e) {Executable};
+  \node[khatwa=prune, below=of e, text width=2.0cm] (d) {Data};
+  \node[khatwa=corail, right=of e] (r) {Results};
+  \draw[sahm] (s1) -- (c); \draw[sahm] (c) -- (e); \draw[sahm] (e) -- (r);
+  \draw[sahm] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\far{Interpretation}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {Source program};
+  \node[khatwa=rose, right=of s1, text width=3.2cm] (i) {Interpreter\\(translates \emph{and} runs)};
+  \node[khatwa=prune, below=of i, text width=2.0cm] (d) {Data};
+  \node[khatwa=corail, right=of i] (r) {Results};
+  \draw[sahm] (s1) -- (i); \draw[sahm] (i) -- (r); \draw[sahm] (d) -- (i);
+\end{tikzpicture}
+\end{center}
+
+\far{Comparison}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{Criterion} & \ras{Compiler} & \ras{Interpreter} \\ \hline
+When is it translated? & once, \textbf{before} execution & at \textbf{every} execution \\ \hline
+Execution speed & fast & slower \\ \hline
+Errors detected & many, before running & often when the line runs \\ \hline
+What is distributed & the executable & the source + the interpreter \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+C is a \textbf{compiled} language: \py{gcc} translates it.
+
+The first phases (lexical, syntax, types) are the same for a compiler and an interpreter.
+\end{nasiha}
+
+%================================================
+\qism{What \texttt{gcc} really does}
+%================================================
+
+Let us take this small program, saved in \py{square.c}:
+
+\begin{ccode}
+#include <stdio.h>
+#define NUMBER 5
+
+int square(int value) {
+    return value * value;
+}
+
+int main(void) {
+    int result = square(NUMBER);
+    printf("%d\n", result);
+    return 0;
+}
+\end{ccode}
+
+The command \py{gcc square.c -o square} seems to do a single thing.
+
+In reality, it chains \textbf{four programs}:
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 3mm,
+  every node/.append style={font=\footnotesize},
+  khatwa/.append style={text width=2.15cm, inner xsep=2pt, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris, text width=1.5cm] (a) {\ltr{square.c}};
+  \node[khatwa=prune, right=of a] (p) {Preprocessor\\\ltr{(cpp)}};
+  \node[khatwa=rose, right=of p] (c) {Compiler\\\ltr{(cc1)}};
+  \node[khatwa=menthe, right=of c] (s) {Assembler\\\ltr{(as)}};
+  \node[khatwa=corail, right=of s] (l) {Linker\\\ltr{(ld)}};
+  \node[below=1mm of p, text=gris] {\ltr{square.i}};
+  \node[below=1mm of c, text=gris] {\ltr{square.s}};
+  \node[below=1mm of s, text=gris] {\ltr{square.o}};
+  \node[below=1mm of l, text=gris] {\ltr{square}};
+  \draw[sahm] (a) -- (p); \draw[sahm] (p) -- (c); \draw[sahm] (c) -- (s); \draw[sahm] (s) -- (l);
+\end{tikzpicture}
+\end{center}
+
+We can stop after each stage to look at the result.
+
+\far{1. The preprocessor: \texttt{gcc -E}}
+It handles the lines that start with \py{\#}.
+
+It copies the content of \py{stdio.h} and replaces every \py{NUMBER} with \py{5}.
+
+It is a simple \textbf{text replacement}, without understanding any C.
+
+\begin{sortie}
+$ gcc -E -P square.c | tail -4
+int main(void) {
+    int result = square(5);
+    printf("%d\n", result);
+    return 0;
+\end{sortie}
+
+\far{2. Compilation itself: \texttt{gcc -S}}
+This is \textbf{the heart of this module}: C is translated into assembly language.
+
+Here is the translation of the function \py{square} (x86-64 processor):
+
+\begin{sortie}
+square:
+    pushq   %rbp              # save the old stack frame
+    movq    %rsp, %rbp
+    movl    %edi, -4(%rbp)    # store the parameter value
+    movl    -4(%rbp), %eax    # eax <- value
+    imull   %eax, %eax        # eax <- eax * eax
+    popq    %rbp
+    ret                       # the result is in eax
+\end{sortie}
+
+\far{3. Assembly: \texttt{gcc -c}}
+The assembler turns every text instruction into its binary code.
+
+We get an \kalima{object file} \py{square.o}, still incomplete.
+
+Indeed, the address of \py{printf} is still unknown in it.
+
+\far{4. Linking}
+The linker joins \py{square.o} and the C library, where \py{printf} lives.
+
+It computes all the addresses and produces the \textbf{executable}.
+
+\begin{sortie}
+$ gcc square.c -o square
+$ ./square
+25
+\end{sortie}
+
+\begin{intabih}
+In this course, the word \emph{compiler} mainly means \textbf{stage 2}.
+
+It is the translation from a \textbf{source language} (C) to a \textbf{target language} (assembly).
+
+Stages 1, 3 and 4 are tools around it.
+\end{intabih}
+
+%================================================
+\qism{Goals and outline of the module}
+%================================================
+
+The official goal: \textbf{understand how programs are compiled and then executed}.
+
+In practice, we will open the “compiler” black box and rebuild it in C.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.1cm}|m{5.0cm}|m{7.6cm}|}
+\hline
+\ras{Ch.} & \ras{Topic} & \ras{The question it answers} \\ \hline
+1 & Introduction & Why compile? What does \py{gcc} do? \\ \hline
+2 & Compilation & What are the parts of a compiler? \\ \hline
+3 & Lexical analysis & How do we cut \py{x1=42;} into words? \\ \hline
+4 & Syntax analysis & Do the words form a correct sentence? \\ \hline
+5 & Top-down parsing & Build the tree from the root to the leaves \\ \hline
+6 & Bottom-up parsing & Build the tree from the leaves to the root \\ \hline
+7 & Syntax-directed translation & Compute a meaning during parsing \\ \hline
+8 & Type checking & \py{int + char*}: is it allowed? \\ \hline
+9 & Run-time environment & Where do variables live during execution? \\ \hline
+10 & Code generation & How do we produce the final instructions? \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Formal language reminders}
+%================================================
+
+This module builds on the \textbf{formal language theory} course.
+
+Here is the minimum to keep in mind.
+
+\begin{taarif}[Alphabet, word, language]
+\begin{itemize}
+  \item An \kalima{alphabet} $\Sigma$ is a finite set of symbols, for example $\Sigma=\{a,b\}$.
+  \item A \kalima{word} is a finite sequence of symbols: \texttt{abba}, \texttt{x1}. The empty word is $\eps$.
+  \item A \kalima{language} is a set of words, for example “the C identifiers”.
+\end{itemize}
+\end{taarif}
+
+\far{Regular expressions}
+They describe \emph{simple} languages, such as numbers or names.
+
+They will be used for \textbf{lexical analysis} (chapter 3).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{4.6cm}|}
+\hline
+\ras{Notation} & \ras{Meaning} & \ras{Example words} \\ \hline
+$a\,b$ & $a$ followed by $b$ & \texttt{ab} \\ \hline
+$a \mid b$ & $a$ or $b$ & \texttt{a}, \texttt{b} \\ \hline
+$a^*$ & zero, one or more times $a$ & $\eps$, \texttt{a}, \texttt{aaa} \\ \hline
+$a^+$ & one or more times $a$ & \texttt{a}, \texttt{aa} \\ \hline
+$[0\!-\!9]^+$ & an integer & \texttt{7}, \texttt{2026} \\ \hline
+$[a\!-\!z]([a\!-\!z]\mid[0\!-\!9])^*$ & an identifier & \texttt{x}, \texttt{x1}, \texttt{total} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Context-free grammars}
+They describe \emph{nested} structures: parentheses, \py{\{ \}} blocks…
+
+Regular expressions cannot do this.
+
+They will be used for \textbf{syntax analysis} (chapters 4 to 6).
+
+\begin{taarif}[Grammar]
+A grammar is written $G=(V_T, V_N, S, P)$. It contains:
+\begin{itemize}
+  \item terminals $V_T$: the words of the language (\tok{id}, \tok{+}, \tok{(}…);
+  \item non-terminals $V_N$: categories (\NT{E} for “expression”…);
+  \item a start symbol $S\in V_N$ and production rules $A \fl \alpha$.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Arithmetic expressions]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | nb
+\end{grammaire}
+The word \texttt{nb + nb * nb} belongs to the language: it can be \textbf{derived} from \NT{E}.
+
+We will come back to this grammar many times.
+\end{mithal}
+
+\begin{nasiha}
+\textbf{Regular expressions} $\to$ recognise \emph{words} (a finite automaton is enough).
+
+\textbf{Grammars} $\to$ recognise \emph{sentences} (a \textbf{stack} is needed).
+\end{nasiha}
+
+%================================================
+\qism{C reminders for this course}
+%================================================
+
+All the examples of the module are written in \textbf{C}.
+
+It is the language in which most real compilers are written.
+
+\far{1. Walking through a text character by character}
+In C, a string is an array of \py{char} ending with the character \py{'\textbackslash 0'}.
+
+The functions of \py{<ctype.h>} tell which family a character belongs to.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    char text[] = "x1 = 42;";
+    int position = 0;
+    while (text[position] != '\0') {
+        char character = text[position];
+        if (isdigit(character))       printf("'%c' : digit\n", character);
+        else if (isalpha(character))  printf("'%c' : letter\n", character);
+        else if (character == ' ')    printf("' ' : space\n");
+        else                          printf("'%c' : symbol\n", character);
+        position++;
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+'x' : letter
+'1' : digit
+' ' : space
+'=' : symbol
+' ' : space
+'4' : digit
+'2' : digit
+';' : symbol
+\end{sortie}
+
+This is already a tiny \textbf{lexical analyser}: it classifies the characters.
+
+In chapter 3, we will group \py{4} and \py{2} into a single word \py{42}.
+
+\far{2. Naming categories: \texttt{enum}, \texttt{struct}, \texttt{switch}}
+A compiler handles \kalima{tokens}.
+
+Each token has a \textbf{type} and sometimes a \textbf{value}. In C:
+
+\begin{ccode}
+#include <stdio.h>
+
+typedef enum { NUMBER, PLUS, TIMES } TokenType;
+
+typedef struct {
+    TokenType type;
+    int       value;   /* only used when type == NUMBER */
+} Token;
+
+const char *type_name(TokenType type) {
+    switch (type) {
+        case NUMBER: return "NUMBER";
+        case PLUS:   return "PLUS";
+        case TIMES:  return "TIMES";
+    }
+    return "?";
+}
+
+int main(void) {
+    Token tokens[3] = { {NUMBER, 7}, {PLUS, 0}, {NUMBER, 3} };
+    for (int index = 0; index < 3; index++)
+        printf("%s ", type_name(tokens[index].type));
+    printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+NUMBER PLUS NUMBER
+\end{sortie}
+
+\begin{itemize}
+  \item \py{enum} gives \textbf{names} to integers (\py{NUMBER}=0, \py{PLUS}=1, …);
+  \item \py{struct} groups several fields into one “record”;
+  \item \py{switch} picks a case according to a value: the ideal tool to code an \textbf{automaton}.
+\end{itemize}
+
+\far{3. A reading cursor: pointers}
+An analyser moves forward in the text, using a \textbf{pointer} to the current character.
+
+We pass it \emph{by address} so that a function can move it forward.
+
+\begin{ccode}
+#include <stdio.h>
+
+void advance(const char **cursor_address) {
+    (*cursor_address)++;    /* move the reading cursor */
+}
+
+int main(void) {
+    const char *source_text = "abc";
+    const char *cursor = source_text;
+    advance(&cursor);
+    printf("%c\n", *cursor);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+b
+\end{sortie}
+
+\far{4. Recursive functions}
+A function that calls itself naturally follows a nested structure.
+
+In chapter 5, each non-terminal of the grammar will become \textbf{a C function}.
+
+\py{E()} will call \py{T()}, which will call \py{F()}, which may call \py{E()} again for a parenthesis.
+
+\begin{intabih}
+Always compile with \py{gcc -Wall}: you will see the likely errors.
+
+For example: uninitialised variable, incomplete \py{switch}…
+
+It is a first concrete example of \textbf{analysis} done by a compiler.
+\end{intabih}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[the stages of gcc]
+For each command, say which stage it stops at and which file is produced.
+
+Commands: \py{gcc -E a.c}, \py{gcc -S a.c}, \py{gcc -c a.c}, \py{gcc a.c -o a}.
+\end{tamrin}
+\begin{hall}
+\py{-E}: preprocessor only, the expanded text is shown on screen.
+
+\py{-S}: up to compilation, produces \py{a.s} (assembly).
+
+\py{-c}: up to assembly, produces \py{a.o} (object).
+
+No option: all four stages, produces the executable \py{a}.
+\end{hall}
+
+\begin{tamrin}[regular expressions]
+(a) Integers without useless leading zeros: \texttt{0}, \texttt{7}, \texttt{120}, but not \texttt{007}.
+
+(b) C identifiers: a letter or \texttt{\_}, then letters, digits or \texttt{\_}.
+\end{tamrin}
+\begin{hall}
+(a) $0 \mid [1\!-\!9][0\!-\!9]^*$
+
+(b) $[a\!-\!zA\!-\!Z\_]\,[a\!-\!zA\!-\!Z0\!-\!9\_]^*$
+\end{hall}
+
+\begin{tamrin}[counting character classes]
+Change the “walking through a text” program to count the characters of \py{"total = a1 + 250;"}.
+
+Print the number of letters, digits and other symbols (spaces not counted).
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    const char *text = "total = a1 + 250;";
+    int letter_count = 0, digit_count = 0, other_count = 0;
+    for (int position = 0; text[position] != '\0'; position++) {
+        char character = text[position];
+        if (isalpha(character))       letter_count++;
+        else if (isdigit(character))  digit_count++;
+        else if (character != ' ')    other_count++;
+    }
+    printf("%d letters, %d digits, %d others\n", letter_count, digit_count, other_count);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+6 letters, 4 digits, 3 others
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item The preprocessor checks that the C program is correct.
+  \item A \py{.o} file can be executed directly.
+  \item A regular expression can describe well-balanced parentheses.
+  \item An interpreter translates the program again at every execution.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false, it only replaces text \quad
+2) false, linking is missing
+
+3) false, a grammar is needed \quad 4) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Compiler}: translates once. \textbf{Interpreter}: translates and runs every time.
+  \item \py{gcc}: preprocessor (\py{-E}), compilation (\py{-S}), assembly (\py{-c}), linking.
+  \item Regular expressions $\to$ words; context-free grammars $\to$ sentences.
+  \item In C: \py{char}, \py{enum}, \py{struct}, \py{switch} and recursive functions.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

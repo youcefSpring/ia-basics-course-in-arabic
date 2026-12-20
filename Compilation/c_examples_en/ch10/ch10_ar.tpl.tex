@@ -1,0 +1,970 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% Local macros for this chapter
+% Unbreakable variant of « grammaire », for use inside minipages
+\newtcblisting{grammaireM}{enhanced, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, mathescape=true,
+    extendedchars=true},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+% In RTL, align=right gives lines flush to the left (code blocks)
+\tikzset{
+  bloc/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    align=right, font=\ttfamily\scriptsize, inner sep=5pt},
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{10}{توليد الشفرة}{من الشجرة المجردة إلى تعليمات الآلة}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح فائدة \textbf{الشفرة الوسيطة}؛
+  \item تكتب \textbf{الشفرة ثلاثية العناوين} على شكل \textbf{رباعيات} أو \textbf{ثلاثيات}؛
+  \item تترجم التعابير و\py{if} و\py{while} والجداول باستعمال \py{newtemp} و\py{newlabel}؛
+  \item تفهم \textbf{الترقيع الخلفي} للقفزات؛
+  \item تنتج شفرة لـ\textbf{آلة مكدس} ولآلة ذات \textbf{سجلات}؛
+  \item تقسّم برنامجًا إلى \textbf{كتل أساسية} وترسم \textbf{مخطط التدفق} الخاص به؛
+  \item تطبّق تحسينات بسيطة وتتعرف عليها في الشفرة التي ينتجها \py{gcc}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{أين وصلنا؟}
+%================================================
+
+بعد التحليل المعجمي والنحوي والدلالي، يملك المترجم \textbf{شجرة مجردة} صحيحة وسليمة الأنواع.
+
+بقي أن ننتج التعليمات التي ستنفذها الآلة. ويتم ذلك على عدة مراحل:
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 4mm,
+  khatwa/.append style={text width=2.4cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris] (a) {الشجرة المجردة\\(بعد مراقبة الأنواع)};
+  \node[khatwa=prune, left=of a] (i) {الشفرة\\الوسيطة};
+  \node[khatwa=menthe, left=of i] (o) {التحسين};
+  \node[khatwa=rose, left=of o] (c) {الشفرة الهدف\\(لغة التجميع)};
+  \draw[sahm] (a) -- (i); \draw[sahm] (i) -- (o); \draw[sahm] (o) -- (c);
+  \node[below=1mm of i, font=\scriptsize, lawn=gris] {الفقرات \ltr{2} إلى \ltr{6}};
+  \node[below=1mm of o, font=\scriptsize, lawn=gris] {الفقرة \ltr{9}};
+  \node[below=1mm of c, font=\scriptsize, lawn=gris] {الفقرتان \ltr{7} و\ltr{8}};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[توليد الشفرة]
+\kalima{توليد الشفرة} يحوّل التمثيل الداخلي للبرنامج إلى برنامج \textbf{مكافئ} في اللغة الهدف.
+
+«مكافئ» يعني: يحسب النتائج نفسها تمامًا.
+\end{taarif}
+
+%================================================
+\qism{لماذا شفرة وسيطة؟}
+%================================================
+
+يمكننا أن نترجم الشجرة مباشرة إلى لغة تجميع \textenglish{x86}.
+
+لكن لترجمة \LR{$m$} لغة إلى \LR{$n$} معالجًا، يجب عندئذ كتابة \LR{$m \times n$} مترجمًا.
+
+مع لغة وسيطة مشتركة، يكفي \LR{$m$} \textbf{واجهة أمامية} و\LR{$n$} \textbf{واجهة خلفية}: أي \LR{$m + n$} قطعة.
+
+\begin{center}
+\begin{tikzpicture}[node distance=3mm and 14mm,
+  khatwa/.append style={text width=1.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=prune] (c) {اللغة \ltr{1}};
+  \node[khatwa=prune, below=of c] (cpp) {اللغة \ltr{2}};
+  \node[khatwa=prune, below=of cpp] (f) {اللغة \ltr{3}};
+  \node[khatwa=menthe, left=of cpp, text width=2.4cm, minimum height=2.6cm] (ir) {الشفرة\\الوسيطة};
+  \node[khatwa=rose, left=of ir] (arm) {\ltr{ARM}};
+  \node[khatwa=rose, above=of arm] (x86) {\ltr{x86}};
+  \node[khatwa=rose, below=of arm] (rv) {\ltr{RISC-V}};
+  \foreach \s in {c,cpp,f} \draw[sahm] (\s.west) -- (ir.east);
+  \foreach \t in {x86,arm,rv} \draw[sahm] (ir.west) -- (\t.east);
+  \node[above=1mm of c, font=\scriptsize, lawn=gris] {الواجهات الأمامية};
+  \node[above=1mm of x86, font=\scriptsize, lawn=gris] {الواجهات الخلفية};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+هكذا ينتظم \py{gcc} (شفرة وسيطة \LR{GIMPLE}) و\py{clang} \textenglish{(LLVM IR)}.
+
+التحسينات المكتوبة مرة واحدة على الشفرة الوسيطة تستفيد منها كل اللغات.
+\end{nasiha}
+
+%================================================
+\qism{الشفرة ثلاثية العناوين}
+%================================================
+
+\begin{taarif}[الشفرة ثلاثية العناوين]
+\kalima{الشفرة ثلاثية العناوين} سلسلة من التعليمات، لكل منها \textbf{عامل واحد} و\textbf{ثلاثة عناوين} على الأكثر.
+
+مثال: \py{x = y + z}. معاملان ونتيجة واحدة.
+
+«العنوان» متغير، أو ثابت، أو \kalima{متغير مؤقت} ينشئه المترجم (\py{t1}، \py{t2}، إلخ).
+\end{taarif}
+
+يُقطَّع إذن التعبير المعقد إلى خطوات صغيرة.
+
+يصبح التعبير \py{a + b * c}:
+
+\begin{grammaire}
+t1 = b * c
+t2 = a + t1
+\end{grammaire}
+
+\far{أشكال التعليمات}
+\begin{center}
+\begin{tabular}{|m{4.0cm}|m{9.6cm}|}
+\hline
+\ras{الشكل} & \ras{المعنى} \\ \hline
+\py{x = y op z} & عملية ثنائية (\py{+}، \py{-}، \py{*}، \py{<}، إلخ) \\ \hline
+\py{x = op y} & عملية أحادية (السالب الأحادي، \py{!}) \\ \hline
+\py{x = y} & نسخ \\ \hline
+\py{goto L} & قفزة غير مشروطة إلى اللافتة \py{L} \\ \hline
+\py{if x goto L} & قفزة إذا كان \py{x} صحيحًا (غير معدوم) \\ \hline
+\py{ifFalse x goto L} & قفزة إذا كان \py{x} خاطئًا (معدومًا) \\ \hline
+\py{param x} / \py{call f, n} & تمرير وسيط / استدعاء \py{f} بعدد \LR{$n$} من الوسائط \\ \hline
+\py{x = y[i]} / \py{x[i] = y} & قراءة / كتابة في جدول (\py{i} بالبايت) \\ \hline
+\py{x = \&y}، \py{x = *y}، \py{*x = y} & العنوان، والقراءة والكتابة عبر مؤشر \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[لماذا «ثلاثة عناوين»؟]
+التعليمة \py{t1 = b * c} تقابل تقريبًا تعليمة آلة واحدة.
+
+لكننا نحتفظ بحريتين: متغيرات مؤقتة \textbf{غير محدودة} العدد، ولا سجلات بعد.
+\end{mithal}
+
+\far{الرباعيات}
+تُخزَّن كل تعليمة في \py{struct} ذات أربعة حقول.
+
+هذه الحقول هي: \textbf{العامل}، \textbf{المعامل الأول}، \textbf{المعامل الثاني}، \textbf{النتيجة}.
+
+إليك الإسناد \py{a = b * -c + b * -c}:
+
+\begin{ccode}
+@@quad.c@@
+\end{ccode}
+\begin{sortie}
+@@quad.out@@
+\end{sortie}
+
+\far{الثلاثيات}
+\kalima{الثلاثيات} ليس فيها حقل للنتيجة.
+
+نشير إلى نتيجة تعليمة ما بـ\textbf{رقمها}. وهكذا نوفّر المتغيرات المؤقتة.
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|}
+\hline
+\ras{الرقم} & \ras{\ltr{op}} & \ras{\ltr{arg1}} & \ras{\ltr{arg2}} \\ \hline
+\textenglish{(0)} & \ltr{minus} & \ltr{c} & \\ \hline
+\textenglish{(1)} & \ltr{*} & \ltr{b} & \textenglish{(0)} \\ \hline
+\textenglish{(2)} & \ltr{minus} & \ltr{c} & \\ \hline
+\textenglish{(3)} & \ltr{*} & \ltr{b} & \textenglish{(2)} \\ \hline
+\textenglish{(4)} & \ltr{+} & \textenglish{(1)} & \textenglish{(3)} \\ \hline
+\textenglish{(5)} & \ltr{=} & \ltr{a} & \textenglish{(4)} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+مع الثلاثيات، \textbf{نقل} تعليمة يجبرنا على إعادة ترقيم كل المراجع \py{(k)}.
+
+مع الرباعيات، يبقى الاسم \py{t2} صالحًا في كل مكان: لذلك تفضّلها المترجمات.
+\end{intabih}
+
+%================================================
+\qism{ترجمة التعابير والإسنادات}
+%================================================
+
+نجتاز الشجرة المجردة \textbf{عوديًا}، كما في الفصل السابع.
+
+دالتان صغيرتان تصنعان أسماء جديدة:
+\begin{itemize}
+  \item \kalima{\textenglish{newtemp()}} تعيد متغيرًا مؤقتًا جديدًا: \py{t1}، \py{t2}، \py{t3}، إلخ؛
+  \item \kalima{\textenglish{newlabel()}} تعيد لافتة جديدة: \py{L1}، \py{L2}، إلخ (الفقرة الخامسة).
+\end{itemize}
+
+\begin{algo}[\textenglish{gen\_expr(expr)}: تعيد الاسم الذي يحمل قيمة \LR{expr}]
+\kw{إذا كان} \LR{expr} عددًا أو متغيرًا \kw{فإن}\\
+\ind \kw{أعد} نصه (\py{5}، \py{x}) \hfill \textit{دون أي تعليمة}\\
+\kw{وإلا} \textit{(\LR{expr = left op right})}\\
+\ind \textenglish{left\_name $\leftarrow$ gen\_expr(left)}؛ \quad \textenglish{right\_name $\leftarrow$ gen\_expr(right)}\\
+\ind \textenglish{temp $\leftarrow$ newtemp()}\\
+\ind أصدر «\LR{temp = left\_name op right\_name}»\\
+\ind \kw{أعد} \LR{temp}\\
+\kw{نهاية إذا}
+\end{algo}
+
+\begin{mithal}[\LR{x = a + b * c} خطوة بخطوة]
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=14mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {\ltr{=}}
+    child {node[noeud] {\ltr{x}}}
+    child {node[noeud] {\ltr{+}}
+      child {node[noeud] {\ltr{a}}}
+      child {node[noeud] {\ltr{*}}
+        child {node[noeud] {\ltr{b}}}
+        child {node[noeud] {\ltr{c}}}}};
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+  \item نزور \py{+}: نحتاج أولًا إلى ابنيه.
+  \item الابن الأيسر \py{a} ورقة: نعيد «\py{a}».
+  \item الابن الأيمن \py{*} له ورقتان: ننشئ \py{t1} ونصدر \py{t1 = b * c}.
+  \item نعود إلى \py{+}: ننشئ \py{t2} ونصدر \py{t2 = a + t1}.
+  \item أخيرًا يصدر الإسناد \py{x = t2}.
+\end{enumerate}
+\end{mithal}
+
+\begin{nasiha}
+ترتيب التعليمات هو ترتيب \textbf{الاجتياز اللاحق}: الابن الأيسر، ثم الأيمن، ثم العقدة.
+
+لا يمكن حساب عملية إلا بعد معرفة معاملاتها.
+\end{nasiha}
+
+%================================================
+\qism{ترجمة الشروط والحلقات}
+%================================================
+
+الشفرة ثلاثية العناوين ليس فيها \py{if...else} ولا \py{while}.
+
+فيها فقط \textbf{لافتات} و\textbf{قفزات}. وكل بنية تتبع \kalima{مخططًا} ثابتًا.
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\textenglish{if (C) S1 else S2}}
+\begin{grammaireM}
+    code of C, result in t
+    ifFalse t goto Lelse
+    code of S1
+    goto Lend
+Lelse:
+    code of S2
+Lend:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\textenglish{while (C) S}}
+\begin{grammaireM}
+Lstart:
+    code of C, result in t
+    ifFalse t goto Lend
+    code of S
+    goto Lstart
+Lend:
+\end{grammaireM}
+\end{minipage}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 10mm,
+  khatwa/.append style={text width=2.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=corail] (c) {\ltr{Lstart}: اختبار \ltr{C}};
+  \node[khatwa=prune, below=of c] (s) {تنفيذ \ltr{S}};
+  \node[khatwa=menthe, left=22mm of s] (f) {\ltr{Lend}: ما يلي};
+  \draw[sahm] (c) -- coordinate (vt) (s);
+  \node[right=1pt of vt, font=\scriptsize, lawn=gris] {صحيح};
+  \draw[sahm] (c.west) -| coordinate[pos=0.25] (fx) (f.north);
+  \node[above=1pt of fx, font=\scriptsize, lawn=gris] {خطأ: \textenglish{\ttfamily ifFalse}};
+  \draw[sahm] (s.east) -- ++(8mm,0) |- coordinate[pos=0.25] (gb) (c.east);
+  \node[right=1pt of gb, font=\scriptsize, lawn=gris] {\textenglish{\ttfamily goto Lstart}};
+\end{tikzpicture}
+\end{center}
+
+\far{مولّد كامل بلغة \LR{C}}
+يبني البرنامج شجرة مجردة يدويًا، ثم يولّد شفرتها ثلاثية العناوين.
+
+في مترجم حقيقي، تأتي الشجرة من المحلل النحوي (الفصلان الخامس والسادس).
+
+\begin{ccode}
+@@tac.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+@@tac.out:1-11@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+@@tac.out:12-20@@
+\end{sortie}
+\end{minipage}
+
+\begin{intabih}
+هذه الشفرة ليست الأقصر: \py{t2 = a + t1} ثم \py{x = t2} يمكن كتابتهما \py{x = a + t1}.
+
+يبقى المولّد \textbf{بسيطًا} و\textbf{منهجيًا}؛ ثم يقوم \textbf{المحسِّن} (الفقرة التاسعة) بالتنظيف.
+\end{intabih}
+
+\far{العاملان \LR{\&\&} و\LR{||}: التقييم المختصر}
+في لغة \LR{C}، في \py{A \&\& B}، \textbf{لا يُقيَّم} الشرط \py{B} إذا كان \py{A} خاطئًا.
+
+هذا ما يسمح بأن نكتب دون خطر \py{if (grade\_ptr != NULL \&\& *grade\_ptr > 0)}.
+
+لذلك يترجم المترجم \py{\&\&} إلى \textbf{قفزات}، لا إلى عملية:
+
+\begin{grammaire}
+    // if (a < b && c < d) x = 1;
+    t1 = a < b
+    ifFalse t1 goto Lend      // A false: B is not tested
+    t2 = c < d
+    ifFalse t2 goto Lend
+    x = 1
+Lend:
+\end{grammaire}
+
+\far{الترقيع الخلفي \textenglish{(backpatching)}}
+عندما نصدر \py{ifFalse t goto Lend}، لا نعرف بعد \textbf{عنوان} \py{Lend}.
+
+فهو يتعلق بطول شفرة \py{S}، التي لم تُنتَج بعد.
+
+إذا كانت التعليمات مخزّنة في جدول، نعمل كما يلي:
+\begin{enumerate}
+  \item نصدر القفزة بهدف \textbf{فارغ} ونحفظ رقمها؛
+  \item نولّد شفرة \py{S}؛
+  \item نعود لـ\textbf{إكمال} القفزة بالرقم الحالي.
+\end{enumerate}
+
+\Needspace*{8\baselineskip}بلغة \LR{C}، يكفي لذلك ثلاثة أسطر (انظر آلة المكدس، الفقرة السابعة):
+\begin{ccode}
+int jump = emit(JZ, -1);             /* target still unknown */
+generate(node->right);               /* the body of the loop  */
+program[jump].argument = instruction_count;   /* backpatching */
+\end{ccode}
+
+%================================================
+\qism{الجداول}
+%================================================
+
+يُخزَّن جدول \LR{C} في الذاكرة في خانات \textbf{متجاورة}.
+
+إذا كان كل عنصر يشغل \LR{$w$} بايت (\py{sizeof})، فالعنصر \py{t[i]} يوجد في العنوان:
+\begin{center}
+\textenglish{$\text{address}(t[i]) = \text{base} + i \times w$}
+\end{center}
+
+ولجدول ثنائي البعد \py{m[R][C]}، مخزَّن سطرًا بسطر:
+\begin{center}
+\textenglish{$\text{address}(m[i][j]) = \text{base} + (i \times C + j) \times w$}
+\end{center}
+
+\begin{ccode}
+@@array.c@@
+\end{ccode}
+\begin{sortie}
+@@array.out@@
+\end{sortie}
+
+تحقق: \textenglish{$(1 \times 3 + 2) \times 4 = 20$}.
+
+\Needspace*{9\baselineskip}يترجم المترجم إذن الوصول إلى جدول إلى \textbf{حساب عنوان} صريح:
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = t[i];     (int: w = 4)
+t1 = i * 4
+x = t[t1]
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// m[i][j] = y;  (m[2][3] of int)
+t1 = i * 3
+t2 = t1 + j
+t3 = t2 * 4
+m[t3] = y
+\end{grammaireM}
+\end{minipage}
+
+%================================================
+\qism{آلة المكدس}
+%================================================
+
+لنبدأ بهدف بسيط جدًا: \kalima{آلة المكدس}.
+
+المعاملات ليس لها أسماء: كل عملية تأخذ معاملاتها \textbf{من قمة المكدس}.
+
+ثم تعيد إليها نتيجتها.
+
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{10.2cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\py{PUSH n} & دفع الثابت \LR{$n$} \\ \hline
+\py{LOAD x} / \py{STORE x} & دفع قيمة \py{x} / سحب القيمة إلى \py{x} \\ \hline
+\py{ADD}، \py{SUB}، \py{MUL}، \py{LT} & سحب قيمتين، ودفع النتيجة \\ \hline
+\py{JZ k} & سحب قيمة؛ إذا كانت \textenglish{0} (خطأ)، القفز إلى التعليمة \LR{$k$} \\ \hline
+\py{JMP k} & القفز إلى التعليمة \LR{$k$} \\ \hline
+\py{HALT} & إيقاف الآلة \\ \hline
+\end{tabular}
+\end{center}
+
+توليد هذه الشفرة سهل: نجتاز الشجرة \textbf{اجتيازًا لاحقًا}، وكل عقدة تصدر تعليمة.
+
+يحتوي البرنامج على \textbf{نصفي} مترجم مصغّر: \py{generate} و\py{execute}.
+
+\begin{ccode}
+@@stack.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:1-10@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:11-20@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:21-21@@
+\end{sortie}
+\small الحساب صحيح: \LR{$1 + 4 + 9 + 16 + 25 = 55$}.
+
+\smallskip
+تُصدَر التعليمة \textenglish{7} أولًا بالهدف \LR{$-1$}.
+
+ثم تُكمَل بالقيمة \textbf{\textenglish{19}} بفضل الترقيع الخلفي.
+\end{minipage}
+
+\begin{mithal}[المكدس أثناء \LR{sum + i * i} (مع \textenglish{sum = 1} و\textenglish{i = 2})]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt,
+  c/.style={draw=prune, fill=lavande, thick, minimum width=1.0cm, minimum height=0.55cm, font=\ttfamily\scriptsize}]
+  \foreach \ins/\cont [count=\k] in {LOAD sum/{1}, LOAD i/{1,2}, LOAD i/{1,2,2}, MUL/{1,4}, ADD/{5}} {
+    \node[font=\ttfamily\scriptsize\bfseries, lawn=prune] (h\k) at (-\k*2.4, 0) {\ltr{\ins}};
+    \foreach \v [count=\j] in \cont
+      \node[c] at (-\k*2.4, -0.2-\j*0.55) {\ltr{\v}};
+  }
+\end{tikzpicture}
+
+{\small\color{gris} كل عمود يبيّن المكدس بعد التعليمة (من اليمين إلى اليسار)؛ والقمة هي الخانة السفلى.}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{الشفرة الهدف لآلة ذات سجلات}
+%================================================
+
+المعالجات الحقيقية \textenglish{(x86, ARM)} تحسب داخل \kalima{السجلات}.
+
+إنها ذواكر صغيرة سريعة جدًا، عددها \textbf{محدود}: \textenglish{16} سجلًا عامًا في \textenglish{x86-64}.
+
+نستعمل نموذج آلة بسيطًا:
+
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{10.0cm}|}
+\hline
+\ras{التعليمة} & \ras{الأثر} \\ \hline
+\py{LD R, x} & تحميل: \LR{\py{R} $\leftarrow$} قيمة المتغير \py{x} (من الذاكرة) \\ \hline
+\py{ST x, R} & تخزين: \LR{\py{x} $\leftarrow$ \py{R}} \\ \hline
+\py{ADD R1, R2, R3} & \LR{\py{R1} $\leftarrow$ \py{R2 + R3}} (وكذلك \py{SUB}، \py{MUL}) \\ \hline
+\py{BR L} & القفز إلى \py{L} \\ \hline
+\py{BLTZ R, L} & القفز إلى \py{L} إذا كان \LR{\py{R} $<$ 0} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{9\baselineskip}\far{\textenglish{1.} اختيار التعليمات}
+كل شكل من الشفرة ثلاثية العناوين يقابله \textbf{نموذج} من تعليمات الآلة:
+
+\noindent
+\begin{minipage}[t]{0.31\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y + z
+LD  R1, y
+LD  R2, z
+ADD R1, R1, R2
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y
+LD  R1, y
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// if x < y goto L
+LD   R1, x
+LD   R2, y
+SUB  R1, R1, R2
+BLTZ R1, L
+\end{grammaireM}
+\end{minipage}
+
+\far{\textenglish{2.} تخصيص السجلات}
+تطبيق النماذج واحدًا واحدًا يعطي شفرة صحيحة لكنها بطيئة: نخزّن ثم نعيد التحميل باستمرار.
+
+الفكرة: نحتفظ بـ\kalima{واصف السجلات}، الذي يتذكر \textbf{أي قيمة} يحملها كل سجل.
+
+قبل كل \py{LD}، نتحقق هل القيمة موجودة سلفًا في سجل.
+
+تبقى المتغيرات المؤقتة في السجلات ولا تذهب أبدًا إلى الذاكرة.
+
+\begin{ccode}
+@@target.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:1-9@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:10-17@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:18-26@@
+\end{sortie}
+\end{minipage}
+
+\smallskip
+ننتقل من \textbf{\textenglish{16}} إلى \textbf{\textenglish{8}} تعليمات، ومن \textenglish{12} وصولًا إلى الذاكرة إلى \textenglish{4}.
+
+لا يُحمَّل \py{a} إلا مرة واحدة، ويُعاد استعمال \py{t2} مباشرة من \py{R5}.
+
+\begin{intabih}
+يفترض هذا البرنامج أنه يبقى دائمًا سجل حر. في الواقع، تنفد السجلات بسرعة.
+
+يجب عندئذ تخزين قيمة في الذاكرة لتحرير سجلها: هذا هو \kalima{الإفراغ} \textenglish{(spill)}.
+
+تستعمل المترجمات الحديثة \textbf{تلوين البيان} لاختيار السجلات.
+
+قيمتان حيّتان في الوقت نفسه يجب أن تأخذا «لونين» (سجلين) مختلفين.
+\end{intabih}
+
+%================================================
+\qism{الكتل الأساسية ومخطط التدفق}
+%================================================
+
+للتحسين، نقطّع الشفرة إلى أجزاء تُنفَّذ دائمًا بكاملها.
+
+\begin{taarif}[الكتلة الأساسية]
+\kalima{الكتلة الأساسية} سلسلة من التعليمات المتتالية.
+
+لا \textbf{ندخلها} إلا من تعليمتها الأولى، ولا \textbf{نخرج} منها إلا من الأخيرة.
+
+لا تصل أي قفزة إلى وسطها، ولا تنطلق أي قفزة من وسطها.
+\end{taarif}
+
+\begin{algo}[التقسيم إلى كتل أساسية]
+\textenglish{1.} نحدد \kw{القادة} (التعليمات الأولى للكتل):\\
+\ind أ) التعليمة الأولى في البرنامج؛\\
+\ind ب) كل تعليمة هي \textbf{هدف} لقفزة (لافتة)؛\\
+\ind ج) كل تعليمة \textbf{تلي} قفزة.\\
+\textenglish{2.} تمتد كل كتلة من قائد إلى التعليمة التي تسبق القائد التالي.
+\end{algo}
+
+\begin{mithal}[البرنامج \LR{$\text{sum} = 1^2 + \dots + 5^2$}]
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+(1)      sum = 0
+(2)      i = 1
+(3) L1:  t1 = i < 6
+(4)      ifFalse t1 goto L2
+(5)      t2 = i * i
+(6)      sum = sum + t2
+(7)      i = i + 1
+(8)      goto L1
+(9) L2:  x = sum
+\end{grammaireM}
+\small القادة: \textenglish{(1)} القاعدة أ؛ \textenglish{(3)} هدف \py{goto L1}؛ \textenglish{(5)} تلي قفزة.
+
+\textenglish{(9)}: هدف \py{goto L2} وتلي قفزة.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\centering
+\begin{tikzpicture}[node distance=6mm]
+  \node[bloc] (b1) {\ltr{B1\quad sum = 0}\\\ltr{\phantom{B1}\quad i = 1}};
+  \node[bloc, below=of b1] (b2) {\ltr{B2\quad t1 = i < 6}\\\ltr{\phantom{B2}\quad ifFalse t1 goto B4}};
+  \node[bloc, below=of b2] (b3) {\ltr{B3\quad t2 = i * i}\\\ltr{\phantom{B3}\quad sum = sum + t2}\\\ltr{\phantom{B3}\quad i = i + 1}\\\ltr{\phantom{B3}\quad goto B2}};
+  \node[bloc, left=8mm of b3, fill=brume, draw=menthe] (b4) {\ltr{B4\quad x = sum}};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b2) -- coordinate (v1) (b3);
+  \node[right=1pt of v1, font=\scriptsize, lawn=gris] {صحيح};
+  \draw[sahm] (b2.west) -| coordinate[pos=0.3] (f1) (b4.north);
+  \node[above=1pt of f1, font=\scriptsize, lawn=gris] {خطأ};
+  \coordinate (xg) at ([xshift=6mm]b2.east);
+  \draw[sahm] (b3.east) -- (b3.east -| xg) -- (b2.east -| xg) -- (b2.east);
+\end{tikzpicture}
+\end{minipage}
+\end{mithal}
+
+\begin{taarif}[مخطط التدفق]
+عُقد \kalima{مخطط التدفق} هي الكتل الأساسية.
+
+نرسم قوسًا من \LR{$B_i$} نحو \LR{$B_j$} إذا كان التنفيذ يمكن أن ينتقل من نهاية \LR{$B_i$} إلى بداية \LR{$B_j$}.
+
+تظهر \textbf{الحلقة} على شكل دورة (هنا \LR{B2 $\to$ B3 $\to$ B2}).
+\end{taarif}
+
+%================================================
+\qism{تحسينات بسيطة}
+%================================================
+
+\kalima{التحسين} يجعل الشفرة أسرع أو أقصر، \textbf{دون تغيير النتيجة}.
+
+إليك أشهر التحسينات.
+
+\far{\textenglish{1.} طيّ الثوابت}
+العملية التي كل معاملاتها ثوابت تُحسب \textbf{عند الترجمة}.
+
+نطبّقها مباشرة على الشجرة:
+
+\begin{ccode}
+@@fold.c@@
+\end{ccode}
+\begin{sortie}
+@@fold.out@@
+\end{sortie}
+
+لاحظ التسلسل: \textenglish{$(4-4)\times 7$} يصبح \py{0}.
+
+ثم يصبح \py{(x * 5) + 0} هو \py{x * 5} بفضل القاعدة \LR{$x + 0 = x$}.
+
+\far{\textenglish{2.} نشر النسخ والثوابت}
+بعد \py{x = y}، يمكن تعويض الاستعمالات التالية للمتغير \py{x} بـ\py{y}.
+
+هذا مسموح ما دام \py{x} و\py{y} لا يتغيران.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before
+n = 10
+t1 = n * 4
+x = t1
+y = x + 1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after propagation then folding
+n = 10
+t1 = 40
+x = 40
+y = 41
+\end{grammaireM}
+\end{minipage}
+
+\far{\textenglish{3.} حذف التعابير الجزئية المشتركة}
+إذا حُسب التعبير نفسه مرتين دون أن تتغير معاملاته، نعيد استعمال النتيجة الأولى.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before: a[i] = b[i] + 1
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+t4 = 4 * i
+a[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+a[t1] = t3
+\end{grammaireM}
+\end{minipage}
+
+\far{\textenglish{4.} حذف الشفرة الميتة}
+التعليمة التي \textbf{لا تُستعمل} نتيجتها أبدًا يمكن حذفها.
+
+وكذلك الشفرة التي لا يُوصَل إليها أبدًا: بعد \py{return}، أو داخل \py{if (0)}.
+
+\far{\textenglish{5.} إخراج الثوابت من الحلقات}
+الحساب الذي يعطي النتيجة نفسها في كل دورة يُخرَج من الحلقة.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t2 = k * k   // invariant
+    t3 = i * t2
+    sum = sum + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after
+    t2 = k * k   // moved out
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t3 = i * t2
+    sum = sum + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}
+
+\far{ماذا يفعل \LR{gcc}؟}
+\begin{ccode}
+@@opt.c@@
+\end{ccode}
+
+\begin{sortie}
+$ gcc -S -O0 opt.c
+compute:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    movl    %edi, -20(%rbp)   # x
+    movl    $8, -12(%rbp)     # factor = 8 (already folded)
+    movl    -20(%rbp), %eax
+    addl    $1, %eax
+    movl    %eax, -8(%rbp)    # unused = x + 1
+    movl    -20(%rbp), %eax
+    imull   -12(%rbp), %eax   # x * factor
+    movl    %eax, -4(%rbp)    # product
+    movl    -4(%rbp), %eax
+    popq    %rbp
+    ret
+\end{sortie}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+$ gcc -S -O2 opt.c
+compute:
+    leal    0(,%rdi,8), %eax
+    ret
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\small
+مع الخيار \py{-O2}:
+\begin{itemize}
+  \item يُطوى \py{4 * 2} إلى \textenglish{8}؛
+  \item يُحذف \py{unused} (شفرة ميتة)؛
+  \item يبقى \py{factor} و\py{product} في السجلات؛
+  \item يصبح \py{x * 8} تعليمة واحدة \py{leal} \textenglish{($0 + x \times 8$)}.
+\end{itemize}
+\end{minipage}
+
+\begin{nasiha}
+حتى مع \py{-O0}، طوى \py{gcc} العبارة \py{4 * 2} إلى \py{\$8}: هذا الطيّ بسيط وآمن.
+
+جرّب \py{gcc -S -O0} ثم \py{-O2} على برامجك: إنها أفضل طريقة لرؤية المترجم وهو يعمل.
+\end{nasiha}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[الشفرة ثلاثية العناوين لتعبير]
+ترجم \py{a = (b + c) * (b - d)} إلى شفرة ثلاثية العناوين.
+
+ثم أعطِ جدول الرباعيات وجدول الثلاثيات.
+\end{tamrin}
+\begin{hall}
+خرج مولّد الدرس مطبّقًا على هذا الإسناد:
+\begin{sortie}
+@@ex_tac.out:1-4@@
+\end{sortie}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{الرقم} & \ras{\ltr{op}} & \ras{\ltr{arg1}} & \ras{\ltr{arg2}} & \ras{\ltr{res}} & \ras{الثلاثية} \\ \hline
+\textenglish{(0)} & \ltr{+} & \ltr{b} & \ltr{c} & \ltr{t1} & \textenglish{(+, b, c)} \\ \hline
+\textenglish{(1)} & \ltr{-} & \ltr{b} & \ltr{d} & \ltr{t2} & \textenglish{(-, b, d)} \\ \hline
+\textenglish{(2)} & \ltr{*} & \ltr{t1} & \ltr{t2} & \ltr{t3} & \textenglish{(*, (0), (1))} \\ \hline
+\textenglish{(3)} & \ltr{=} & \ltr{t3} & & \ltr{a} & \textenglish{(=, a, (2))} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[حلقة وشرط]
+ترجم إلى شفرة ثلاثية العناوين، باستعمال مخططات الدرس:
+\begin{ccode}
+while (i < n) {
+    if (i > 5) sum = sum - i; else sum = sum + i;
+    i = i + 1;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+@@ex_tac.out:6-21@@
+\end{sortie}
+هذا هو الخرج الدقيق لمولّد الدرس.
+
+تنشئ \py{while} اللافتتين \textenglish{L1} و\textenglish{L2} قبل أن تنشئ \py{if} اللافتتين \textenglish{L3} و\textenglish{L4}.
+\end{hall}
+
+\begin{tamrin}[الجداول]
+يشغل \py{int} أربعة بايتات. ترجم \py{t[i] = t[i] + 1}، ثم \py{x = m[i][j]} مع \py{int m[10][20]}.
+
+حسّن الأول بحذف التعبير الجزئي المشترك.
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.32\linewidth}\vspace{0pt}
+\begin{grammaireM}
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t4 = i * 4
+t[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// optimised
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t[t1] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = m[i][j]
+t1 = i * 20
+t2 = t1 + j
+t3 = t2 * 4
+x = m[t3]
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[آلة المكدس]
+أعطِ شفرة آلة المكدس للإسناد \py{x = (a + 2) * b}.
+
+أعطِ حالة المكدس بعد كل تعليمة إذا كان \py{a = 3} و\py{b = 4}.
+\end{tamrin}
+\begin{hall}
+خرج مولّد الدرس، مع إضافة حالة المكدس على اليمين:
+\begin{sortie}
+ 0  LOAD  a          stack: 3
+ 1  PUSH  2          stack: 3 2
+ 2  ADD              stack: 5
+ 3  LOAD  b          stack: 5 4
+ 4  MUL              stack: 20
+ 5  STORE x          stack: (empty)    x = 20
+ 6  HALT
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[الكتل الأساسية]
+قسّم شفرة التمرين الثاني إلى كتل أساسية وارسم مخطط التدفق.
+\end{tamrin}
+\begin{hall}
+القادة: \py{L1} (التعليمة الأولى وهدف)، و\py{t2 = i > 5} و\py{t3 = sum - i} (تليان قفزة).
+
+ثم \py{L3} (هدف)، و\py{L4} (هدف، وتلي \py{goto L4}) و\py{L2} (هدف، وتلي \py{goto L1}).
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[bloc] (b1) {\ltr{B1\quad t1 = i < n ; ifFalse t1 goto L2}};
+  \node[bloc, below=of b1] (b2) {\ltr{B2\quad t2 = i > 5 ; ifFalse t2 goto L3}};
+  \node[bloc, below right=of b2, xshift=-14mm] (b3) {\ltr{B3\quad sum = sum - i ; goto L4}};
+  \node[bloc, below left=of b2, xshift=14mm] (b4) {\textenglish{B4 (L3)\quad sum = sum + i}};
+  \node[bloc, below=16mm of b2] (b5) {\textenglish{B5 (L4)\quad i = i + 1 ; goto L1}};
+  \node[bloc, left=10mm of b1, fill=brume, draw=menthe] (b6) {\textenglish{B6 (L2)}};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b1) -- coordinate (e16) (b6);
+  \node[above=1pt of e16, font=\scriptsize, lawn=gris] {خطأ};
+  \draw[sahm] (b2) -- coordinate[pos=0.45] (e23) (b3);
+  \node[below left=1pt of e23, font=\scriptsize, lawn=gris] {صحيح};
+  \draw[sahm] (b2) -- coordinate[pos=0.45] (e24) (b4);
+  \node[below right=1pt of e24, font=\scriptsize, lawn=gris] {خطأ};
+  \draw[sahm] (b3) -- (b5); \draw[sahm] (b4) -- (b5);
+  \coordinate (xl) at ([xshift=5mm]b3.east);
+  \draw[sahm] (b5.east) -- (b5.east -| xl) -- (b1.east -| xl) -- (b1.east);
+\end{tikzpicture}
+\end{center}
+للتخفيف، دُمج \py{sum = t3} و\py{i = t5} داخل الكتل.
+\end{hall}
+
+\begin{tamrin}[حسّن]
+حسّن هذه الكتلة الأساسية: النشر، الطيّ، التعابير الجزئية المشتركة، الشفرة الميتة.
+
+لا يُستعمل بعدها إلا \py{x} و\py{y}:
+\begin{grammaire}
+a = 3
+b = a * 2
+c = x + b
+d = x + b
+e = c * 0
+y = d + c
+\end{grammaire}
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+\begin{enumerate}
+  \item النشر \py{b = 3 * 2}، ثم الطيّ \py{b = 6}؛
+  \item \py{c = x + 6} و\py{d = x + 6}: تعبير جزئي مشترك، إذن \py{d = c}؛
+  \item \py{e} لا يُستعمل أبدًا: شفرة ميتة؛
+  \item \py{a} و\py{b} و\py{d} لم تعد لازمة: شفرة ميتة.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// result
+c = x + 6
+y = c + c
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item تعليمة الشفرة ثلاثية العناوين تحتوي على عامل واحد على الأكثر.
+  \item إعادة ترتيب الثلاثيات أسهل من إعادة ترتيب الرباعيات.
+  \item يُستعمل الترقيع الخلفي لإكمال قفزات كان هدفها مجهولًا.
+  \item يمكن لقفزة أن تصل إلى وسط كتلة أساسية.
+  \item يمكن للتحسين أن يغيّر نتيجة البرنامج إذا جعله أسرع.
+  \item في \py{A \&\& B}، لا تُقيّم الشفرة المولَّدة \py{B} إذا كان \py{A} خاطئًا.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} صحيح \quad \textenglish{2)} خطأ، العكس هو الصحيح \quad
+\textenglish{3)} صحيح
+
+\textenglish{4)} خطأ، حسب التعريف \quad \textenglish{5)} خطأ، أبدًا \quad \textenglish{6)} صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{الشفرة الوسيطة} تفصل بين اللغات والآلات: \LR{$m + n$} قطعة بدل \LR{$m \times n$}.
+  \item \textbf{الشفرة ثلاثية العناوين} تقطّع كل شيء إلى \py{x = y op z}، مخزّنة \textbf{رباعيات} أو \textbf{ثلاثيات}.
+  \item \py{newtemp} تنشئ المتغيرات المؤقتة، و\py{newlabel} تنشئ اللافتات.
+  \item تصبح \py{if} و\py{while} قفزات \py{ifFalse ... goto}؛ وتُكمَل الأهداف المجهولة بـ\textbf{الترقيع الخلفي}.
+  \item يصبح \py{t[i]} حساب عنوان: \LR{base $+ \; i \times w$}.
+  \item اختيار التعليمات بالنماذج، ثم \textbf{تخصيص السجلات} بواسطة واصف.
+  \item \textbf{الكتل الأساسية} و\textbf{مخطط التدفق} يخدمان التحسين: الطيّ، النشر، التعابير المشتركة، الشفرة الميتة، الثوابت في الحلقات.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

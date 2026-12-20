@@ -1,0 +1,501 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+\begin{document}
+
+\unwan{1}{Introduction à la compilation}{Que se passe-t-il entre « j'écris du C » et « mon programme tourne » ?}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer pourquoi un ordinateur ne comprend pas directement le C ;
+  \item distinguer \textbf{compilateur} et \textbf{interpréteur} ;
+  \item décrire les quatre étapes de \py{gcc} ;
+  \item rappeler les notions de théorie des langages utiles pour la suite ;
+  \item lire les petits programmes C qui illustrent tout le cours.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Le problème : deux langues différentes}
+%================================================
+
+Quand vous écrivez \py{resultat = carre(5);}, vous utilisez une langue faite pour les \textbf{humains}.
+
+Le processeur, lui, ne comprend que des \textbf{nombres} : des instructions machine très simples.
+
+Par exemple : « copier ce registre », « multiplier », « sauter à l'adresse 4012 ».
+
+\begin{taarif}
+Un \kalima{langage de haut niveau}, comme le C, est proche de la pensée humaine.
+
+Un \kalima{langage machine} est la suite de bits que le processeur exécute directement.
+
+Entre les deux, il faut un \textbf{traducteur}.
+\end{taarif}
+
+\begin{mithal}[Une analogie]
+Vous écrivez une lettre en arabe à quelqu'un qui ne lit que le japonais.
+
+Deux solutions sont possibles :
+\begin{itemize}
+  \item faire \textbf{traduire toute la lettre} une fois, puis l'envoyer : c'est un \kalima{compilateur} ;
+  \item envoyer un \textbf{interprète} qui traduit phrase par phrase, à chaque lecture : c'est un \kalima{interpréteur}.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{Compilateur ou interpréteur ?}
+%================================================
+
+\far{Compilation}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {Programme source (\ltr{.c})};
+  \node[khatwa=rose, right=of s1] (c) {Compilateur};
+  \node[khatwa=menthe, right=of c] (e) {Exécutable};
+  \node[khatwa=prune, below=of e, text width=2.0cm] (d) {Données};
+  \node[khatwa=corail, right=of e] (r) {Résultats};
+  \draw[sahm] (s1) -- (c); \draw[sahm] (c) -- (e); \draw[sahm] (e) -- (r);
+  \draw[sahm] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\far{Interprétation}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {Programme source};
+  \node[khatwa=rose, right=of s1, text width=3.2cm] (i) {Interpréteur\\(traduit \emph{et} exécute)};
+  \node[khatwa=prune, below=of i, text width=2.0cm] (d) {Données};
+  \node[khatwa=corail, right=of i] (r) {Résultats};
+  \draw[sahm] (s1) -- (i); \draw[sahm] (i) -- (r); \draw[sahm] (d) -- (i);
+\end{tikzpicture}
+\end{center}
+
+\far{Comparaison}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{Critère} & \ras{Compilateur} & \ras{Interpréteur} \\ \hline
+Quand traduit-on ? & une fois, \textbf{avant} l'exécution & à \textbf{chaque} exécution \\ \hline
+Vitesse d'exécution & rapide & plus lente \\ \hline
+Erreurs détectées & beaucoup, avant de lancer & souvent quand la ligne s'exécute \\ \hline
+Ce qu'on distribue & l'exécutable & le source + l'interpréteur \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Le C est un langage \textbf{compilé} : c'est \py{gcc} qui le traduit.
+
+Les premières phases (lexique, syntaxe, types) sont les mêmes pour un compilateur et un interpréteur.
+\end{nasiha}
+
+%================================================
+\qism{Ce que fait vraiment \texttt{gcc}}
+%================================================
+
+Prenons ce petit programme, enregistré dans \py{carre.c} :
+
+\begin{ccode}
+#include <stdio.h>
+#define NOMBRE 5
+
+int carre(int valeur) {
+    return valeur * valeur;
+}
+
+int main(void) {
+    int resultat = carre(NOMBRE);
+    printf("%d\n", resultat);
+    return 0;
+}
+\end{ccode}
+
+La commande \py{gcc carre.c -o carre} semble faire une seule chose.
+
+En réalité, elle enchaîne \textbf{quatre programmes} :
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 3mm,
+  every node/.append style={font=\footnotesize},
+  khatwa/.append style={text width=2.15cm, inner xsep=2pt, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris, text width=1.5cm] (a) {\ltr{carre.c}};
+  \node[khatwa=prune, right=of a] (p) {Préprocesseur\\\ltr{(cpp)}};
+  \node[khatwa=rose, right=of p] (c) {Compilateur\\\ltr{(cc1)}};
+  \node[khatwa=menthe, right=of c] (s) {Assembleur\\\ltr{(as)}};
+  \node[khatwa=corail, right=of s] (l) {Éditeur de liens\\\ltr{(ld)}};
+  \node[below=1mm of p, text=gris] {\ltr{carre.i}};
+  \node[below=1mm of c, text=gris] {\ltr{carre.s}};
+  \node[below=1mm of s, text=gris] {\ltr{carre.o}};
+  \node[below=1mm of l, text=gris] {\ltr{carre}};
+  \draw[sahm] (a) -- (p); \draw[sahm] (p) -- (c); \draw[sahm] (c) -- (s); \draw[sahm] (s) -- (l);
+\end{tikzpicture}
+\end{center}
+
+On peut s'arrêter après chaque étape pour regarder le résultat.
+
+\far{1. Le préprocesseur : \texttt{gcc -E}}
+Il traite les lignes qui commencent par \py{\#}.
+
+Il recopie le contenu de \py{stdio.h} et remplace chaque \py{NOMBRE} par \py{5}.
+
+C'est un simple \textbf{remplacement de texte}, sans rien comprendre au C.
+
+\begin{sortie}
+$ gcc -E -P carre.c | tail -4
+int main(void) {
+    int resultat = carre(5);
+    printf("%d\n", resultat);
+    return 0;
+\end{sortie}
+
+\far{2. La compilation proprement dite : \texttt{gcc -S}}
+C'est \textbf{le cœur de ce module} : le C est traduit en langage d'assemblage.
+
+Voici la traduction de la fonction \py{carre} (processeur x86-64) :
+
+\begin{sortie}
+carre:
+    pushq   %rbp              # sauver l'ancien cadre de pile
+    movq    %rsp, %rbp
+    movl    %edi, -4(%rbp)    # ranger le paramètre valeur
+    movl    -4(%rbp), %eax    # eax <- valeur
+    imull   %eax, %eax        # eax <- eax * eax
+    popq    %rbp
+    ret                       # le résultat est dans eax
+\end{sortie}
+
+\far{3. L'assemblage : \texttt{gcc -c}}
+L'assembleur transforme chaque instruction texte en son code binaire.
+
+On obtient un \kalima{fichier objet} \py{carre.o}, encore incomplet.
+
+En effet, l'adresse de \py{printf} y est encore inconnue.
+
+\far{4. L'édition de liens}
+L'éditeur de liens rassemble \py{carre.o} et la bibliothèque C, où se trouve \py{printf}.
+
+Il calcule toutes les adresses et produit l'\textbf{exécutable}.
+
+\begin{sortie}
+$ gcc carre.c -o carre
+$ ./carre
+25
+\end{sortie}
+
+\begin{intabih}
+Dans ce cours, le mot \emph{compilateur} désigne surtout l'\textbf{étape 2}.
+
+C'est la traduction d'un \textbf{langage source} (le C) vers un \textbf{langage cible} (l'assembleur).
+
+Les étapes 1, 3 et 4 sont des outils qui l'entourent.
+\end{intabih}
+
+%================================================
+\qism{Objectifs et plan du module}
+%================================================
+
+L'objectif officiel : \textbf{comprendre comment les programmes sont compilés puis exécutés}.
+
+Concrètement, nous allons ouvrir la boîte noire « compilateur » et la reconstruire en C.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.1cm}|m{5.0cm}|m{7.6cm}|}
+\hline
+\ras{Ch.} & \ras{Thème} & \ras{La question à laquelle il répond} \\ \hline
+1 & Introduction & Pourquoi compiler ? Que fait \py{gcc} ? \\ \hline
+2 & Compilation & Quelles sont les pièces d'un compilateur ? \\ \hline
+3 & Analyse lexicale & Comment découper \py{x1=42;} en mots ? \\ \hline
+4 & Analyse syntaxique & Les mots forment-ils une phrase correcte ? \\ \hline
+5 & Analyse descendante & Construire l'arbre de la racine vers les feuilles \\ \hline
+6 & Analyse ascendante & Construire l'arbre des feuilles vers la racine \\ \hline
+7 & Traduction dirigée par la syntaxe & Calculer un sens pendant l'analyse \\ \hline
+8 & Contrôle de type & \py{int + char*} : est-ce permis ? \\ \hline
+9 & Environnement d'exécution & Où vivent les variables pendant l'exécution ? \\ \hline
+10 & Génération de code & Comment produire les instructions finales ? \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Rappels de théorie des langages}
+%================================================
+
+Ce module s'appuie sur le cours de \textbf{théorie des langages}.
+
+Voici le minimum à avoir en tête.
+
+\begin{taarif}[Alphabet, mot, langage]
+\begin{itemize}
+  \item Un \kalima{alphabet} $\Sigma$ est un ensemble fini de symboles, par exemple $\Sigma=\{a,b\}$.
+  \item Un \kalima{mot} est une suite finie de symboles : \texttt{abba}, \texttt{x1}. Le mot vide se note $\eps$.
+  \item Un \kalima{langage} est un ensemble de mots, par exemple « les identificateurs C ».
+\end{itemize}
+\end{taarif}
+
+\far{Expressions régulières}
+Elles décrivent des langages \emph{simples}, comme les nombres ou les noms.
+
+Elles serviront à l'\textbf{analyse lexicale} (chapitre 3).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{4.6cm}|}
+\hline
+\ras{Notation} & \ras{Sens} & \ras{Exemple de mots} \\ \hline
+$a\,b$ & $a$ suivi de $b$ & \texttt{ab} \\ \hline
+$a \mid b$ & $a$ ou $b$ & \texttt{a}, \texttt{b} \\ \hline
+$a^*$ & zéro, une ou plusieurs fois $a$ & $\eps$, \texttt{a}, \texttt{aaa} \\ \hline
+$a^+$ & une ou plusieurs fois $a$ & \texttt{a}, \texttt{aa} \\ \hline
+$[0\!-\!9]^+$ & un entier & \texttt{7}, \texttt{2026} \\ \hline
+$[a\!-\!z]([a\!-\!z]\mid[0\!-\!9])^*$ & un identificateur & \texttt{x}, \texttt{x1}, \texttt{somme} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Grammaires hors contexte}
+Elles décrivent des structures \emph{imbriquées} : parenthèses, blocs \py{\{ \}}…
+
+Les expressions régulières ne savent pas le faire.
+
+Elles serviront à l'\textbf{analyse syntaxique} (chapitres 4 à 6).
+
+\begin{taarif}[Grammaire]
+Une grammaire s'écrit $G=(V_T, V_N, S, P)$. Elle contient :
+\begin{itemize}
+  \item des terminaux $V_T$ : les mots du langage (\tok{id}, \tok{+}, \tok{(}…) ;
+  \item des non-terminaux $V_N$ : des catégories (\NT{E} pour « expression »…) ;
+  \item un axiome $S\in V_N$ et des règles de production $A \fl \alpha$.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Expressions arithmétiques]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | nb
+\end{grammaire}
+Le mot \texttt{nb + nb * nb} appartient au langage : on peut le \textbf{dériver} à partir de \NT{E}.
+
+Nous reviendrons longuement sur cette grammaire.
+\end{mithal}
+
+\begin{nasiha}
+\textbf{Expressions régulières} $\to$ reconnaître les \emph{mots} (un automate fini suffit).
+
+\textbf{Grammaires} $\to$ reconnaître les \emph{phrases} (il faut une \textbf{pile}).
+\end{nasiha}
+
+%================================================
+\qism{Rappels de C utiles pour ce cours}
+%================================================
+
+Tous les exemples du module sont écrits en \textbf{C}.
+
+C'est le langage dans lequel sont écrits la plupart des vrais compilateurs.
+
+\far{1. Parcourir un texte caractère par caractère}
+En C, une chaîne est un tableau de \py{char} terminé par le caractère \py{'\textbackslash 0'}.
+
+Les fonctions de \py{<ctype.h>} disent à quelle famille appartient un caractère.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    char texte[] = "x1 = 42;";
+    int position = 0;
+    while (texte[position] != '\0') {
+        char caractere = texte[position];
+        if (isdigit(caractere))       printf("'%c' : chiffre\n", caractere);
+        else if (isalpha(caractere))  printf("'%c' : lettre\n", caractere);
+        else if (caractere == ' ')    printf("' ' : espace\n");
+        else                          printf("'%c' : symbole\n", caractere);
+        position++;
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+'x' : lettre
+'1' : chiffre
+' ' : espace
+'=' : symbole
+' ' : espace
+'4' : chiffre
+'2' : chiffre
+';' : symbole
+\end{sortie}
+
+C'est déjà un tout petit \textbf{analyseur lexical} : il classe les caractères.
+
+Au chapitre 3, nous regrouperons \py{4} et \py{2} en un seul mot \py{42}.
+
+\far{2. Nommer des catégories : \texttt{enum}, \texttt{struct}, \texttt{switch}}
+Un compilateur manipule des \kalima{jetons} (\emph{tokens}).
+
+Chaque jeton a un \textbf{type} et parfois une \textbf{valeur}. En C :
+
+\begin{ccode}
+#include <stdio.h>
+
+typedef enum { NOMBRE, PLUS, FOIS } TypeJeton;
+
+typedef struct {
+    TypeJeton type;
+    int       valeur;   /* utile seulement si type == NOMBRE */
+} Jeton;
+
+const char *nom_du_type(TypeJeton type) {
+    switch (type) {
+        case NOMBRE: return "NOMBRE";
+        case PLUS:   return "PLUS";
+        case FOIS:   return "FOIS";
+    }
+    return "?";
+}
+
+int main(void) {
+    Jeton jetons[3] = { {NOMBRE, 7}, {PLUS, 0}, {NOMBRE, 3} };
+    for (int numero = 0; numero < 3; numero++)
+        printf("%s ", nom_du_type(jetons[numero].type));
+    printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+NOMBRE PLUS NOMBRE
+\end{sortie}
+
+\begin{itemize}
+  \item \py{enum} donne des \textbf{noms} à des entiers (\py{NOMBRE}=0, \py{PLUS}=1, …) ;
+  \item \py{struct} regroupe plusieurs champs dans une même « fiche » ;
+  \item \py{switch} choisit un cas selon une valeur : l'outil idéal pour coder un \textbf{automate}.
+\end{itemize}
+
+\far{3. Un curseur de lecture : les pointeurs}
+Un analyseur avance dans le texte, grâce à un \textbf{pointeur} sur le caractère courant.
+
+On le passe \emph{par adresse} pour qu'une fonction puisse le faire avancer.
+
+\begin{ccode}
+#include <stdio.h>
+
+void avancer(const char **adresse_curseur) {
+    (*adresse_curseur)++;    /* on deplace le curseur de lecture */
+}
+
+int main(void) {
+    const char *texte_source = "abc";
+    const char *curseur = texte_source;
+    avancer(&curseur);
+    printf("%c\n", *curseur);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+b
+\end{sortie}
+
+\far{4. Des fonctions récursives}
+Une fonction qui s'appelle elle-même suit naturellement une structure imbriquée.
+
+Au chapitre 5, chaque non-terminal de la grammaire deviendra \textbf{une fonction C}.
+
+\py{E()} appellera \py{T()}, qui appellera \py{F()}, qui pourra rappeler \py{E()} pour une parenthèse.
+
+\begin{intabih}
+Compilez toujours avec \py{gcc -Wall} : vous verrez les erreurs probables.
+
+Par exemple : variable non initialisée, \py{switch} incomplet…
+
+C'est un premier exemple concret d'\textbf{analyse} faite par un compilateur.
+\end{intabih}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[les étapes de gcc]
+Pour chaque commande, dites quelle étape s'arrête et quel fichier est produit.
+
+Commandes : \py{gcc -E a.c}, \py{gcc -S a.c}, \py{gcc -c a.c}, \py{gcc a.c -o a}.
+\end{tamrin}
+\begin{hall}
+\py{-E} : préprocesseur seul, le texte développé s'affiche à l'écran.
+
+\py{-S} : jusqu'à la compilation, produit \py{a.s} (assembleur).
+
+\py{-c} : jusqu'à l'assemblage, produit \py{a.o} (objet).
+
+Sans option : les quatre étapes, produit l'exécutable \py{a}.
+\end{hall}
+
+\begin{tamrin}[expressions régulières]
+(a) Les entiers sans zéro inutile en tête : \texttt{0}, \texttt{7}, \texttt{120}, mais pas \texttt{007}.
+
+(b) Les identificateurs C : lettre ou \texttt{\_}, puis lettres, chiffres ou \texttt{\_}.
+\end{tamrin}
+\begin{hall}
+(a) $0 \mid [1\!-\!9][0\!-\!9]^*$
+
+(b) $[a\!-\!zA\!-\!Z\_]\,[a\!-\!zA\!-\!Z0\!-\!9\_]^*$
+\end{hall}
+
+\begin{tamrin}[compter les classes de caractères]
+Modifiez le programme « parcourir un texte » pour compter les caractères de \py{"somme = a1 + 250;"}.
+
+Affichez le nombre de lettres, de chiffres et d'autres symboles (espaces non comptés).
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    const char *texte = "somme = a1 + 250;";
+    int nb_lettres = 0, nb_chiffres = 0, nb_autres = 0;
+    for (int position = 0; texte[position] != '\0'; position++) {
+        char caractere = texte[position];
+        if (isalpha(caractere))       nb_lettres++;
+        else if (isdigit(caractere))  nb_chiffres++;
+        else if (caractere != ' ')    nb_autres++;
+    }
+    printf("%d lettres, %d chiffres, %d autres\n", nb_lettres, nb_chiffres, nb_autres);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+6 lettres, 4 chiffres, 3 autres
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Le préprocesseur vérifie que le programme C est correct.
+  \item Un fichier \py{.o} peut être exécuté directement.
+  \item Une expression régulière peut décrire les parenthèses bien équilibrées.
+  \item Un interpréteur retraduit le programme à chaque exécution.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux, il ne fait que remplacer du texte \quad
+2) faux, il manque l'édition de liens
+
+3) faux, il faut une grammaire \quad 4) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Compilateur} : traduit une fois. \textbf{Interpréteur} : traduit et exécute à chaque fois.
+  \item \py{gcc} : préprocesseur (\py{-E}), compilation (\py{-S}), assemblage (\py{-c}), liens.
+  \item Expressions régulières $\to$ mots ; grammaires hors contexte $\to$ phrases.
+  \item En C : \py{char}, \py{enum}, \py{struct}, \py{switch} et fonctions récursives.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

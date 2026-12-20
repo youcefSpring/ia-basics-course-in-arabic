@@ -1,0 +1,1485 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+% Macros locales à ce chapitre
+% Variante non sécable de « grammaire », pour l'intérieur des minipages
+\newtcblisting{grammaireM}{enhanced, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only, before upper={\codeLTR},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, mathescape=true,
+    extendedchars=true, literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+\tikzset{
+  bloc/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    align=left, font=\ttfamily\scriptsize, inner sep=5pt},
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{10}{Génération de code}{De l'arbre abstrait aux instructions de la machine}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer à quoi sert un \textbf{code intermédiaire} ;
+  \item écrire du \textbf{code à trois adresses} en \textbf{quadruplets} ou en \textbf{triplets} ;
+  \item traduire expressions, \py{if}, \py{while} et tableaux avec \py{newtemp} et \py{newlabel} ;
+  \item comprendre la \textbf{reprise arrière} des sauts ;
+  \item produire du code pour une \textbf{machine à pile} et une machine à \textbf{registres} ;
+  \item découper un programme en \textbf{blocs de base} et dessiner son \textbf{graphe de flot} ;
+  \item appliquer des optimisations simples et les reconnaître dans le code de \py{gcc}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Où en est-on ?}
+%================================================
+
+Après les analyses lexicale, syntaxique et sémantique, le compilateur possède un \textbf{arbre abstrait} correct et bien typé.
+
+Il reste à produire les instructions que la machine exécutera. On le fait en plusieurs étapes :
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 4mm,
+  khatwa/.append style={text width=2.2cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris] (a) {Arbre abstrait\\(typé)};
+  \node[khatwa=prune, right=of a] (i) {Code\\intermédiaire};
+  \node[khatwa=menthe, right=of i] (o) {Optimisation};
+  \node[khatwa=rose, right=of o] (c) {Code cible\\(assembleur)};
+  \draw[sahm] (a) -- (i); \draw[sahm] (i) -- (o); \draw[sahm] (o) -- (c);
+  \node[below=1mm of i, font=\scriptsize\sffamily, text=gris] {sections 2 à 6};
+  \node[below=1mm of o, font=\scriptsize\sffamily, text=gris] {section 9};
+  \node[below=1mm of c, font=\scriptsize\sffamily, text=gris] {sections 7 et 8};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Génération de code]
+La \kalima{génération de code} transforme la représentation interne du programme en un programme \textbf{équivalent} dans le langage cible.
+
+« Équivalent » veut dire : il calcule exactement les mêmes résultats.
+\end{taarif}
+
+%================================================
+\qism{Pourquoi un code intermédiaire ?}
+%================================================
+
+On pourrait traduire directement l'arbre en assembleur x86.
+
+Mais pour compiler $m$ langages vers $n$ processeurs, il faudrait alors écrire $m \times n$ compilateurs.
+
+Avec un langage intermédiaire commun, il suffit de $m$ \textbf{frontaux} et de $n$ \textbf{dorsaux} : $m + n$ pièces.
+
+\begin{center}
+\begin{tikzpicture}[node distance=3mm and 14mm,
+  khatwa/.append style={text width=1.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=prune] (c) {langage 1};
+  \node[khatwa=prune, below=of c] (cpp) {langage 2};
+  \node[khatwa=prune, below=of cpp] (f) {langage 3};
+  \node[khatwa=menthe, right=of cpp, text width=2.4cm, minimum height=2.6cm] (ir) {Code\\intermédiaire};
+  \node[khatwa=rose, right=of ir] (arm) {ARM};
+  \node[khatwa=rose, above=of arm] (x86) {x86};
+  \node[khatwa=rose, below=of arm] (rv) {RISC-V};
+  \foreach \s in {c,cpp,f} \draw[sahm] (\s.east) -- (ir.west);
+  \foreach \t in {x86,arm,rv} \draw[sahm] (ir.east) -- (\t.west);
+  \node[above=1mm of c, font=\scriptsize\sffamily, text=gris] {frontaux};
+  \node[above=1mm of x86, font=\scriptsize\sffamily, text=gris] {dorsaux};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+C'est l'organisation de \py{gcc} (code intermédiaire GIMPLE) et de \py{clang} (LLVM IR).
+
+Les optimisations écrites une fois sur le code intermédiaire profitent à tous les langages.
+\end{nasiha}
+
+%================================================
+\qism{Le code à trois adresses}
+%================================================
+
+\begin{taarif}[Code à trois adresses]
+Le \kalima{code à trois adresses} est une suite d'instructions à \textbf{un opérateur} et \textbf{trois adresses} au plus.
+
+Exemple : \py{x = y + z}. Deux opérandes, un résultat.
+
+Une « adresse » est une variable, une constante ou un \kalima{temporaire} du compilateur (\py{t1}, \py{t2}…).
+\end{taarif}
+
+Une expression compliquée est donc \textbf{découpée} en petites étapes.
+
+L'expression \py{a + b * c} devient :
+
+\begin{grammaire}
+t1 = b * c
+t2 = a + t1
+\end{grammaire}
+
+\far{Les formes d'instructions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.0cm}|m{9.6cm}|}
+\hline
+\ras{Forme} & \ras{Sens} \\ \hline
+\py{x = y op z} & opération binaire (\py{+}, \py{-}, \py{*}, \py{<}…) \\ \hline
+\py{x = op y} & opération unaire (moins unaire, \py{!}) \\ \hline
+\py{x = y} & copie \\ \hline
+\py{goto L} & saut inconditionnel vers l'étiquette \py{L} \\ \hline
+\py{if x goto L} & saut si \py{x} est vrai (non nul) \\ \hline
+\py{ifFalse x goto L} & saut si \py{x} est faux (nul) \\ \hline
+\py{param x} / \py{call f, n} & passer un paramètre / appeler \py{f} avec $n$ paramètres \\ \hline
+\py{x = y[i]} / \py{x[i] = y} & lire / écrire dans un tableau (\py{i} en octets) \\ \hline
+\py{x = \&y}, \py{x = *y}, \py{*x = y} & adresse, lecture et écriture par pointeur \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Pourquoi « trois adresses » ?]
+Une instruction \py{t1 = b * c} correspond presque à une instruction machine.
+
+Mais on garde deux libertés : des temporaires en nombre \textbf{illimité}, et pas encore de registres.
+\end{mithal}
+
+\far{Les quadruplets}
+Chaque instruction est rangée dans une \py{struct} à quatre champs.
+
+Ces champs sont : \textbf{opérateur}, \textbf{argument 1}, \textbf{argument 2}, \textbf{résultat}.
+
+Voici l'affectation \py{a = b * -c + b * -c} :
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Un quadruplet : (operateur, argument1, argument2, resultat) */
+typedef struct {
+    char operateur[8];
+    char argument1[8], argument2[8], resultat[8];
+} Quadruplet;
+
+Quadruplet code[100];
+int nb_quads = 0;
+
+void emettre(const char *operateur, const char *argument1,
+             const char *argument2, const char *resultat) {
+    snprintf(code[nb_quads].operateur, 8, "%s", operateur);
+    snprintf(code[nb_quads].argument1, 8, "%s", argument1);
+    snprintf(code[nb_quads].argument2, 8, "%s", argument2);
+    snprintf(code[nb_quads].resultat,  8, "%s", resultat);
+    nb_quads++;
+}
+
+int main(void) {
+    /* a = b * -c + b * -c */
+    emettre("moins", "c",  "",   "t1");
+    emettre("*",     "b",  "t1", "t2");
+    emettre("moins", "c",  "",   "t3");
+    emettre("*",     "b",  "t3", "t4");
+    emettre("+",     "t2", "t4", "t5");
+    emettre("=",     "t5", "",   "a");
+
+    printf("     %-6s %-5s %-5s %-5s\n", "op", "arg1", "arg2", "res");
+    for (int numero = 0; numero < nb_quads; numero++)
+        printf("(%d)  %-6s %-5s %-5s %-5s\n", numero, code[numero].operateur,
+               code[numero].argument1, code[numero].argument2, code[numero].resultat);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+     op     arg1  arg2  res
+(0)  moins  c           t1
+(1)  *      b     t1    t2
+(2)  moins  c           t3
+(3)  *      b     t3    t4
+(4)  +      t2    t4    t5
+(5)  =      t5          a
+\end{sortie}
+
+\far{Les triplets}
+Les \kalima{triplets} n'ont pas de champ résultat.
+
+Le résultat d'une instruction est désigné par son \textbf{numéro}. On économise les temporaires.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|}
+\hline
+\ras{n°} & \ras{op} & \ras{arg1} & \ras{arg2} \\ \hline
+(0) & moins & c & \\ \hline
+(1) & * & b & (0) \\ \hline
+(2) & moins & c & \\ \hline
+(3) & * & b & (2) \\ \hline
+(4) & + & (1) & (3) \\ \hline
+(5) & = & a & (4) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Avec les triplets, \textbf{déplacer} une instruction oblige à renuméroter toutes les références \py{(k)}.
+
+Avec les quadruplets, le nom \py{t2} reste valable partout : les compilateurs les préfèrent.
+\end{intabih}
+
+%================================================
+\qism{Traduire les expressions et les affectations}
+%================================================
+
+On parcourt l'arbre abstrait \textbf{récursivement}, comme au chapitre 7.
+
+Deux petites fonctions fabriquent des noms neufs :
+\begin{itemize}
+  \item \kalima{newtemp()} renvoie un nouveau temporaire : \py{t1}, \py{t2}, \py{t3}… ;
+  \item \kalima{newlabel()} renvoie une nouvelle étiquette : \py{L1}, \py{L2}… (section 5).
+\end{itemize}
+
+\begin{algo}[gen\_expr(expr) : renvoie le nom qui contient la valeur de expr]
+\kw{Si} expr est un nombre ou une variable \kw{Alors}\\
+\ind \kw{retourner} son texte (\py{5}, \py{x}) \hfill \textit{aucune instruction}\\
+\kw{Sinon} \textit{(expr = gauche op droite)}\\
+\ind nom\_gauche $\leftarrow$ gen\_expr(gauche) ; \quad nom\_droit $\leftarrow$ gen\_expr(droite)\\
+\ind temp $\leftarrow$ newtemp()\\
+\ind émettre « temp = nom\_gauche op nom\_droit »\\
+\ind \kw{retourner} temp\\
+\kw{FinSi}
+\end{algo}
+
+\begin{mithal}[\texttt{x = a + b * c} pas à pas]
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=14mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {=}
+    child {node[noeud] {x}}
+    child {node[noeud] {+}
+      child {node[noeud] {a}}
+      child {node[noeud] {*}
+        child {node[noeud] {b}}
+        child {node[noeud] {c}}}};
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+  \item On visite \py{+} : il faut d'abord ses deux fils.
+  \item Le fils gauche \py{a} est une feuille : on renvoie « \py{a} ».
+  \item Le fils droit \py{*} a deux feuilles : on crée \py{t1} et on émet \py{t1 = b * c}.
+  \item Retour au \py{+} : on crée \py{t2} et on émet \py{t2 = a + t1}.
+  \item L'affectation émet enfin \py{x = t2}.
+\end{enumerate}
+\end{mithal}
+
+\begin{nasiha}
+L'ordre des instructions est celui d'un \textbf{parcours postfixe} : fils gauche, fils droit, puis le nœud.
+
+On ne peut calculer une opération qu'une fois ses opérandes connus.
+\end{nasiha}
+
+%================================================
+\qism{Traduire les conditions et les boucles}
+%================================================
+
+Le code à trois adresses n'a ni \py{if...else} ni \py{while}.
+
+Il n'a que des \textbf{étiquettes} et des \textbf{sauts}. Chaque structure suit un \kalima{schéma} fixe.
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\texttt{if (C) S1 else S2}}
+\begin{grammaireM}
+    code de C, résultat dans t
+    ifFalse t goto Lsinon
+    code de S1
+    goto Lfin
+Lsinon:
+    code de S2
+Lfin:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\texttt{while (C) S}}
+\begin{grammaireM}
+Ldebut:
+    code de C, résultat dans t
+    ifFalse t goto Lfin
+    code de S
+    goto Ldebut
+Lfin:
+\end{grammaireM}
+\end{minipage}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 10mm,
+  khatwa/.append style={text width=2.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=corail] (c) {Ldebut : tester C};
+  \node[khatwa=prune, below=of c] (s) {exécuter S};
+  \node[khatwa=menthe, right=18mm of s] (f) {Lfin : la suite};
+  \draw[sahm] (c) -- node[left, font=\scriptsize\sffamily] {vrai} (s);
+  \draw[sahm] (c.east) -| node[above, near start, font=\scriptsize\sffamily] {faux : ifFalse} (f.north);
+  \draw[sahm] (s.west) -- ++(-8mm,0) |- node[left, near start, font=\scriptsize\sffamily] {goto Ldebut} (c.west);
+\end{tikzpicture}
+\end{center}
+
+\far{Un générateur complet en C}
+Le programme construit à la main un arbre abstrait, puis génère son code à trois adresses.
+
+Dans un vrai compilateur, l'arbre viendrait de l'analyseur syntaxique (chapitres 5 et 6).
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+/* ---------- L'arbre abstrait (AST) ---------- */
+typedef enum { NUM, VAR, OP, AFF, SI, TANTQUE, SEQ } Genre;
+
+typedef struct Noeud {
+    Genre genre;
+    int valeur;                   /* NUM                          */
+    const char *nom;              /* VAR, AFF : nom de variable   */
+    char operateur;               /* OP : '+', '-', '*', '<', '>' */
+    struct Noeud *gauche, *droite;
+    struct Noeud *sinon;          /* SI : branche sinon (ou NULL) */
+} Noeud;
+
+Noeud *nouveau(Genre genre) {
+    Noeud *noeud = calloc(1, sizeof(Noeud));
+    noeud->genre = genre;
+    return noeud;
+}
+Noeud *num(int valeur) {
+    Noeud *noeud = nouveau(NUM); noeud->valeur = valeur; return noeud;
+}
+Noeud *var(const char *nom) {
+    Noeud *noeud = nouveau(VAR); noeud->nom = nom; return noeud;
+}
+Noeud *operation(char operateur, Noeud *gauche, Noeud *droite) {
+    Noeud *noeud = nouveau(OP);
+    noeud->operateur = operateur; noeud->gauche = gauche; noeud->droite = droite;
+    return noeud;
+}
+Noeud *affectation(const char *nom, Noeud *expression) {
+    Noeud *noeud = nouveau(AFF); noeud->nom = nom; noeud->droite = expression;
+    return noeud;
+}
+Noeud *si(Noeud *condition, Noeud *alors, Noeud *sinon) {
+    Noeud *noeud = nouveau(SI);
+    noeud->gauche = condition; noeud->droite = alors; noeud->sinon = sinon;
+    return noeud;
+}
+Noeud *tantque(Noeud *condition, Noeud *corps) {
+    Noeud *noeud = nouveau(TANTQUE); noeud->gauche = condition; noeud->droite = corps;
+    return noeud;
+}
+Noeud *sequence(Noeud *premiere, Noeud *seconde) {
+    Noeud *noeud = nouveau(SEQ); noeud->gauche = premiere; noeud->droite = seconde;
+    return noeud;
+}
+
+/* ---------- Generation du code a trois adresses ---------- */
+int nb_temporaires = 0, nb_etiquettes = 0;
+
+/* newtemp : fabrique un nouveau nom t1, t2, ... */
+void newtemp(char *nom) { sprintf(nom, "t%d", ++nb_temporaires); }
+/* newlabel : fabrique une nouvelle etiquette L1, L2, ... */
+int newlabel(void) { return ++nb_etiquettes; }
+
+/* gen_expr ecrit dans 'resultat' le nom qui contient la valeur de expr */
+void gen_expr(Noeud *expr, char *resultat) {
+    char nom_gauche[16], nom_droit[16];
+    switch (expr->genre) {
+    case NUM: sprintf(resultat, "%d", expr->valeur); break;
+    case VAR: sprintf(resultat, "%s", expr->nom);    break;
+    case OP:
+        gen_expr(expr->gauche, nom_gauche);
+        gen_expr(expr->droite, nom_droit);
+        newtemp(resultat);
+        printf("    %s = %s %c %s\n", resultat, nom_gauche, expr->operateur, nom_droit);
+        break;
+    default: break;
+    }
+}
+
+void gen_instr(Noeud *instr) {
+    char valeur[16];
+    switch (instr->genre) {
+    case AFF:
+        gen_expr(instr->droite, valeur);
+        printf("    %s = %s\n", instr->nom, valeur);
+        break;
+    case SEQ:
+        gen_instr(instr->gauche);
+        gen_instr(instr->droite);
+        break;
+    case SI: {
+        int etiq_sinon = newlabel(), etiq_fin = newlabel();
+        gen_expr(instr->gauche, valeur);
+        printf("    ifFalse %s goto L%d\n", valeur, etiq_sinon);
+        gen_instr(instr->droite);
+        printf("    goto L%d\n", etiq_fin);
+        printf("L%d:\n", etiq_sinon);
+        if (instr->sinon) gen_instr(instr->sinon);
+        printf("L%d:\n", etiq_fin);
+        break;
+    }
+    case TANTQUE: {
+        int etiq_debut = newlabel(), etiq_fin = newlabel();
+        printf("L%d:\n", etiq_debut);
+        gen_expr(instr->gauche, valeur);
+        printf("    ifFalse %s goto L%d\n", valeur, etiq_fin);
+        gen_instr(instr->droite);
+        printf("    goto L%d\n", etiq_debut);
+        printf("L%d:\n", etiq_fin);
+        break;
+    }
+    default: break;
+    }
+}
+
+int main(void) {
+    /* x = a + b * c;
+       if (x > 10) y = x - 1; else y = 0;
+       while (i < n) { somme = somme + i; i = i + 1; }          */
+    Noeud *programme =
+      sequence(affectation("x", operation('+', var("a"),
+                                 operation('*', var("b"), var("c")))),
+      sequence(si(operation('>', var("x"), num(10)),
+                  affectation("y", operation('-', var("x"), num(1))),
+                  affectation("y", num(0))),
+               tantque(operation('<', var("i"), var("n")),
+                       sequence(affectation("somme", operation('+', var("somme"), var("i"))),
+                                affectation("i", operation('+', var("i"), num(1)))))));
+    gen_instr(programme);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+    t1 = b * c
+    t2 = a + t1
+    x = t2
+    t3 = x > 10
+    ifFalse t3 goto L1
+    t4 = x - 1
+    y = t4
+    goto L2
+L1:
+    y = 0
+L2:
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+L3:
+    t5 = i < n
+    ifFalse t5 goto L4
+    t6 = somme + i
+    somme = t6
+    t7 = i + 1
+    i = t7
+    goto L3
+L4:
+\end{sortie}
+\end{minipage}
+
+\begin{intabih}
+Ce code n'est pas le plus court : \py{t2 = a + t1} puis \py{x = t2} pourrait s'écrire \py{x = a + t1}.
+
+Le générateur reste \textbf{simple} et \textbf{systématique} ; l'\textbf{optimiseur} (section 9) nettoiera ensuite.
+\end{intabih}
+
+\far{Les opérateurs \texttt{\&\&} et \texttt{||} : l'évaluation court-circuit}
+En C, dans \py{A \&\& B}, la condition \py{B} n'est \textbf{pas évaluée} si \py{A} est fausse.
+
+C'est ce qui permet d'écrire sans danger \py{if (ptr\_note != NULL \&\& *ptr\_note > 0)}.
+
+Le compilateur traduit donc \py{\&\&} par des \textbf{sauts}, et non par une opération :
+
+\begin{grammaire}
+    // if (a < b && c < d) x = 1;
+    t1 = a < b
+    ifFalse t1 goto Lfin      // A fausse : on ne teste pas B
+    t2 = c < d
+    ifFalse t2 goto Lfin
+    x = 1
+Lfin:
+\end{grammaire}
+
+\far{La reprise arrière (\emph{backpatching})}
+Quand on émet \py{ifFalse t goto Lfin}, on ne connaît pas encore \textbf{l'adresse} de \py{Lfin}.
+
+Elle dépend de la longueur du code de \py{S}, qui n'est pas encore produit.
+
+Si les instructions sont rangées dans un tableau, on procède ainsi :
+\begin{enumerate}
+  \item émettre le saut avec une cible \textbf{vide} et retenir son indice ;
+  \item générer le code de \py{S} ;
+  \item revenir \textbf{compléter} le saut avec l'indice courant.
+\end{enumerate}
+
+\Needspace*{8\baselineskip}En C, cela tient en trois lignes (voir la machine à pile, section 7) :
+\begin{ccode}
+int saut = emettre(JZ, -1);         /* cible encore inconnue */
+generer(noeud->droite);             /* le corps de la boucle  */
+programme[saut].argument = nb_instructions;   /* reprise arriere */
+\end{ccode}
+
+%================================================
+\qism{Les tableaux}
+%================================================
+
+Un tableau C est rangé en mémoire en cases \textbf{contiguës}.
+
+Si chaque élément occupe $w$ octets (\py{sizeof}), l'élément \py{t[i]} se trouve à l'adresse :
+\[
+\text{adresse}(t[i]) = \text{base} + i \times w
+\]
+
+Pour un tableau \py{m[L][C]} à deux dimensions, rangé ligne par ligne :
+\[
+\text{adresse}(m[i][j]) = \text{base} + (i \times C + j) \times w
+\]
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int tableau[4] = {10, 20, 30, 40};
+    int matrice[2][3] = { {1, 2, 3}, {4, 5, 6} };
+    char *debut = (char *)tableau;
+    for (int i = 0; i < 4; i++)
+        printf("tableau[%d] = %d  a  debut + %ld\n",
+               i, tableau[i], (char *)&tableau[i] - debut);
+    /* matrice[i][j] est a debut + (i * 3 + j) * 4 */
+    char *debut_matrice = (char *)matrice;
+    printf("matrice[1][2] = %d  a  debut + %ld\n",
+           matrice[1][2], (char *)&matrice[1][2] - debut_matrice);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+tableau[0] = 10  a  debut + 0
+tableau[1] = 20  a  debut + 4
+tableau[2] = 30  a  debut + 8
+tableau[3] = 40  a  debut + 12
+matrice[1][2] = 6  a  debut + 20
+\end{sortie}
+
+Vérification : $(1 \times 3 + 2) \times 4 = 20$.
+
+\Needspace*{9\baselineskip}Le compilateur traduit donc un accès à un tableau en un \textbf{calcul d'adresse} explicite :
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = t[i];     (int : w = 4)
+t1 = i * 4
+x = t[t1]
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// m[i][j] = y;  (m[2][3] d'int)
+t1 = i * 3
+t2 = t1 + j
+t3 = t2 * 4
+m[t3] = y
+\end{grammaireM}
+\end{minipage}
+
+%================================================
+\qism{Une machine à pile}
+%================================================
+
+Voyons d'abord une cible très simple : la \kalima{machine à pile}.
+
+Les opérandes ne sont pas nommés : toute opération prend ses arguments \textbf{au sommet de la pile}.
+
+Elle y remet ensuite son résultat.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{10.2cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\py{PUSH n} & empiler la constante $n$ \\ \hline
+\py{LOAD x} / \py{STORE x} & empiler la valeur de \py{x} / dépiler dans \py{x} \\ \hline
+\py{ADD}, \py{SUB}, \py{MUL}, \py{LT} & dépiler deux valeurs, empiler le résultat \\ \hline
+\py{JZ k} & dépiler ; si la valeur est 0 (faux), sauter à l'instruction $k$ \\ \hline
+\py{JMP k} & sauter à l'instruction $k$ \\ \hline
+\py{HALT} & arrêter la machine \\ \hline
+\end{tabular}
+\end{center}
+
+Générer ce code est facile : on parcourt l'arbre en \textbf{postfixe}, chaque nœud émet une instruction.
+
+Le programme contient \textbf{les deux moitiés} d'un compilateur miniature : \py{generer} et \py{executer}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ===== 1. Le jeu d'instructions de la machine a pile ===== */
+typedef enum { PUSH, LOAD, STORE, ADD, SUB, MUL, LT, JZ, JMP, HALT } CodeOp;
+const char *mnemoniques[] = { "PUSH", "LOAD", "STORE", "ADD", "SUB", "MUL",
+                              "LT", "JZ", "JMP", "HALT" };
+
+typedef struct { CodeOp code; int argument; } Instruction;
+
+Instruction programme[200];
+int nb_instructions = 0;
+
+int emettre(CodeOp code, int argument) {   /* renvoie l'indice de l'instruction */
+    programme[nb_instructions].code = code;
+    programme[nb_instructions].argument = argument;
+    return nb_instructions++;
+}
+
+/* ===== 2. La table des variables : nom -> case memoire ===== */
+const char *variables[26];
+int nb_variables = 0;
+
+int case_de(const char *nom) {
+    for (int k = 0; k < nb_variables; k++)
+        if (strcmp(variables[k], nom) == 0) return k;
+    variables[nb_variables] = nom;
+    return nb_variables++;
+}
+
+/* ===== 3. Un petit AST ===== */
+typedef enum { NUM, VAR, OP, AFF, TANTQUE, SEQ } Genre;
+typedef struct Noeud {
+    Genre genre; int valeur; const char *nom; char operateur;
+    struct Noeud *gauche, *droite;
+} Noeud;
+
+Noeud *creer(Genre genre, int valeur, const char *nom, char operateur,
+             Noeud *gauche, Noeud *droite) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->genre = genre; noeud->valeur = valeur; noeud->nom = nom;
+    noeud->operateur = operateur; noeud->gauche = gauche; noeud->droite = droite;
+    return noeud;
+}
+#define NOMBRE(v)          creer(NUM, v, NULL, 0, NULL, NULL)
+#define VARIABLE(nom)      creer(VAR, 0, nom, 0, NULL, NULL)
+#define OPER(op, g, d)     creer(OP, 0, NULL, op, g, d)
+#define AFFECTER(nom, e)   creer(AFF, 0, nom, 0, NULL, e)
+#define TANT_QUE(c, corps) creer(TANTQUE, 0, NULL, 0, c, corps)
+#define SUITE(i1, i2)      creer(SEQ, 0, NULL, 0, i1, i2)
+
+/* ===== 4. Le generateur : AST -> code de la machine a pile ===== */
+void generer(Noeud *noeud) {
+    switch (noeud->genre) {
+    case NUM: emettre(PUSH, noeud->valeur); break;
+    case VAR: emettre(LOAD, case_de(noeud->nom)); break;
+    case OP:
+        generer(noeud->gauche);              /* les deux operandes sur la pile */
+        generer(noeud->droite);
+        emettre(noeud->operateur == '+' ? ADD : noeud->operateur == '-' ? SUB :
+                noeud->operateur == '*' ? MUL : LT, 0);
+        break;
+    case AFF: generer(noeud->droite); emettre(STORE, case_de(noeud->nom)); break;
+    case SEQ: generer(noeud->gauche); generer(noeud->droite); break;
+    case TANTQUE: {
+        int debut = nb_instructions;
+        generer(noeud->gauche);
+        int saut = emettre(JZ, -1);          /* cible encore inconnue */
+        generer(noeud->droite);
+        emettre(JMP, debut);
+        programme[saut].argument = nb_instructions;   /* reprise arriere */
+        break;
+    }
+    }
+}
+
+/* ===== 5. L'interpreteur de la machine ===== */
+void executer(int *memoire) {
+    int pile[100], sommet = 0, compteur = 0;   /* compteur = instruction suivante */
+    for (;;) {
+        Instruction instr = programme[compteur++];
+        switch (instr.code) {
+        case PUSH:  pile[sommet++] = instr.argument; break;
+        case LOAD:  pile[sommet++] = memoire[instr.argument]; break;
+        case STORE: memoire[instr.argument] = pile[--sommet]; break;
+        case ADD:   sommet--; pile[sommet-1] = pile[sommet-1] + pile[sommet]; break;
+        case SUB:   sommet--; pile[sommet-1] = pile[sommet-1] - pile[sommet]; break;
+        case MUL:   sommet--; pile[sommet-1] = pile[sommet-1] * pile[sommet]; break;
+        case LT:    sommet--; pile[sommet-1] = pile[sommet-1] < pile[sommet]; break;
+        case JZ:    if (pile[--sommet] == 0) compteur = instr.argument; break;
+        case JMP:   compteur = instr.argument; break;
+        case HALT:  return;
+        }
+    }
+}
+
+void lister(void) {
+    for (int k = 0; k < nb_instructions; k++) {
+        Instruction instr = programme[k];
+        printf("%2d  %-5s", k, mnemoniques[instr.code]);
+        if (instr.code == LOAD || instr.code == STORE)
+            printf(" %s", variables[instr.argument]);
+        else if (instr.code == PUSH || instr.code == JZ || instr.code == JMP)
+            printf(" %d", instr.argument);
+        printf("\n");
+    }
+}
+
+int main(void) {
+    /* somme = 0; i = 1; while (i < 6) { somme = somme + i * i; i = i + 1; } */
+    Noeud *source =
+        SUITE(AFFECTER("somme", NOMBRE(0)),
+        SUITE(AFFECTER("i", NOMBRE(1)),
+              TANT_QUE(OPER('<', VARIABLE("i"), NOMBRE(6)),
+                       SUITE(AFFECTER("somme", OPER('+', VARIABLE("somme"),
+                                        OPER('*', VARIABLE("i"), VARIABLE("i")))),
+                             AFFECTER("i", OPER('+', VARIABLE("i"), NOMBRE(1)))))));
+    generer(source);
+    emettre(HALT, 0);
+    lister();
+
+    int memoire[26] = {0};
+    executer(memoire);
+    printf("somme = %d\n", memoire[case_de("somme")]);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+ 0  PUSH  0
+ 1  STORE somme
+ 2  PUSH  1
+ 3  STORE i
+ 4  LOAD  i
+ 5  PUSH  6
+ 6  LT
+ 7  JZ    19
+ 8  LOAD  somme
+ 9  LOAD  i
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+10  LOAD  i
+11  MUL
+12  ADD
+13  STORE somme
+14  LOAD  i
+15  PUSH  1
+16  ADD
+17  STORE i
+18  JMP   4
+19  HALT
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+somme = 55
+\end{sortie}
+\small Le calcul est juste : $1 + 4 + 9 + 16 + 25 = 55$.
+
+\smallskip
+L'instruction 7 est d'abord émise avec la cible $-1$.
+
+Elle est complétée par \textbf{19} grâce à la reprise arrière.
+\end{minipage}
+
+\begin{mithal}[La pile pendant \texttt{somme + i * i} (avec somme = 1, i = 2)]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt,
+  c/.style={draw=prune, fill=lavande, thick, minimum width=1.0cm, minimum height=0.55cm, font=\ttfamily\scriptsize}]
+  \foreach \ins/\cont [count=\k] in {LOAD somme/{1}, LOAD i/{1,2}, LOAD i/{1,2,2}, MUL/{1,4}, ADD/{5}} {
+    \node[font=\ttfamily\scriptsize\bfseries, text=prune] (h\k) at (\k*2.4, 0) {\ins};
+    \foreach \v [count=\j] in \cont
+      \node[c] at (\k*2.4, -0.2-\j*0.55) {\v};
+  }
+\end{tikzpicture}
+
+{\small\color{gris} Chaque colonne montre la pile après l'instruction ; le sommet est la case du bas.}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{Le code cible pour une machine à registres}
+%================================================
+
+Les vrais processeurs (x86, ARM) calculent dans des \kalima{registres}.
+
+Ce sont de petites mémoires très rapides, en nombre \textbf{limité} : 16 registres généraux sur x86-64.
+
+On utilise un modèle de machine simple :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.0cm}|}
+\hline
+\ras{Instruction} & \ras{Effet} \\ \hline
+\py{LD R, x} & charger : \py{R} $\leftarrow$ valeur de la variable \py{x} (mémoire) \\ \hline
+\py{ST x, R} & ranger : \py{x} $\leftarrow$ \py{R} \\ \hline
+\py{ADD R1, R2, R3} & \py{R1} $\leftarrow$ \py{R2 + R3} (de même \py{SUB}, \py{MUL}) \\ \hline
+\py{BR L} & sauter à \py{L} \\ \hline
+\py{BLTZ R, L} & sauter à \py{L} si \py{R} $<$ 0 \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{9\baselineskip}\far{1. La sélection d'instructions}
+Chaque forme de code à trois adresses correspond à un \textbf{patron} d'instructions machine :
+
+\noindent
+\begin{minipage}[t]{0.31\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y + z
+LD  R1, y
+LD  R2, z
+ADD R1, R1, R2
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y
+LD  R1, y
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// if x < y goto L
+LD   R1, x
+LD   R2, y
+SUB  R1, R1, R2
+BLTZ R1, L
+\end{grammaireM}
+\end{minipage}
+
+\far{2. L'allocation des registres}
+Appliquer les patrons un par un donne un code correct mais lent : on range puis on recharge sans cesse.
+
+L'idée : tenir un \kalima{descripteur de registres}, qui retient \textbf{quelle valeur} contient chaque registre.
+
+Avant un \py{LD}, on vérifie si la valeur est déjà dans un registre.
+
+Les temporaires restent dans les registres et ne vont jamais en mémoire.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* resultat = operande1 operateur operande2  (code a trois adresses) */
+typedef struct {
+    char resultat[4], operande1[4];
+    char operateur;
+    char operande2[4];
+} Quadruplet;
+
+const char *mnemonique(char operateur) {
+    return operateur == '+' ? "ADD" : operateur == '-' ? "SUB" : "MUL";
+}
+
+/* ---- Version 1 : naive, tout passe par la memoire ---- */
+void generer_naif(Quadruplet *code, int nb_quads) {
+    for (int k = 0; k < nb_quads; k++) {
+        printf("    LD  R1, %s\n", code[k].operande1);
+        printf("    LD  R2, %s\n", code[k].operande2);
+        printf("    %s R1, R1, R2\n", mnemonique(code[k].operateur));
+        printf("    ST  %s, R1\n", code[k].resultat);
+    }
+}
+
+/* ---- Version 2 : descripteur de registres ---- */
+#define NB_REGISTRES 8
+char contenu_registre[NB_REGISTRES + 1][4];   /* nom de la valeur dans Rr */
+int  registre_libre = 1;            /* prochain registre libre (pas de vidage ici) */
+
+int registre_contenant(const char *nom) {     /* Rr contient-il deja nom ? */
+    for (int r = 1; r < registre_libre; r++)
+        if (strcmp(contenu_registre[r], nom) == 0) return r;
+    return 0;
+}
+
+int registre_pour(const char *nom) {          /* trouve ou charge nom */
+    int reg = registre_contenant(nom);
+    if (reg == 0) {
+        reg = registre_libre++;
+        printf("    LD  R%d, %s\n", reg, nom);
+        strcpy(contenu_registre[reg], nom);
+    }
+    return reg;
+}
+
+void generer_avec_descripteur(Quadruplet *code, int nb_quads) {
+    for (int k = 0; k < nb_quads; k++) {
+        int reg_op1 = registre_pour(code[k].operande1);
+        int reg_op2 = registre_pour(code[k].operande2);
+        int reg_res = registre_libre++;
+        printf("    %s R%d, R%d, R%d\n", mnemonique(code[k].operateur),
+               reg_res, reg_op1, reg_op2);
+        strcpy(contenu_registre[reg_res], code[k].resultat);
+        if (code[k].resultat[0] != 't')   /* une vraie variable : on la range */
+            printf("    ST  %s, R%d\n", code[k].resultat, reg_res);
+    }
+}
+
+int main(void) {
+    /* d = (a - b) + (a - c) + (a - c) */
+    Quadruplet code[] = {
+        {"t1", "a",  '-', "b"},
+        {"t2", "a",  '-', "c"},
+        {"t3", "t1", '+', "t2"},
+        {"d",  "t3", '+', "t2"},
+    };
+    printf("naif :\n");             generer_naif(code, 4);
+    printf("avec descripteur :\n"); generer_avec_descripteur(code, 4);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+naif :
+    LD  R1, a
+    LD  R2, b
+    SUB R1, R1, R2
+    ST  t1, R1
+    LD  R1, a
+    LD  R2, c
+    SUB R1, R1, R2
+    ST  t2, R1
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+    LD  R1, t1
+    LD  R2, t2
+    ADD R1, R1, R2
+    ST  t3, R1
+    LD  R1, t3
+    LD  R2, t2
+    ADD R1, R1, R2
+    ST  d, R1
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+avec descripteur :
+    LD  R1, a
+    LD  R2, b
+    SUB R3, R1, R2
+    LD  R4, c
+    SUB R5, R1, R4
+    ADD R6, R3, R5
+    ADD R7, R6, R5
+    ST  d, R7
+\end{sortie}
+\end{minipage}
+
+\smallskip
+On passe de \textbf{16} à \textbf{8} instructions, et de 12 accès mémoire à 4.
+
+\py{a} n'est chargé qu'une fois, et \py{t2} est réutilisé directement depuis \py{R5}.
+
+\begin{intabih}
+Ce programme suppose qu'il reste toujours un registre libre. En réalité, les registres manquent vite.
+
+Il faut alors ranger une valeur en mémoire pour libérer son registre : c'est un \kalima{vidage} (\emph{spill}).
+
+Les compilateurs modernes utilisent la \textbf{coloration de graphe} pour choisir les registres.
+
+Deux valeurs vivantes en même temps doivent recevoir des « couleurs » (registres) différentes.
+\end{intabih}
+
+%================================================
+\qism{Blocs de base et graphe de flot}
+%================================================
+
+Pour optimiser, on découpe le code en morceaux que l'on exécute toujours en entier.
+
+\begin{taarif}[Bloc de base]
+Un \kalima{bloc de base} est une suite d'instructions consécutives.
+
+On n'y \textbf{entre} que par la première instruction, on n'en \textbf{sort} que par la dernière.
+
+Aucun saut n'arrive au milieu, aucun saut ne part du milieu.
+\end{taarif}
+
+\begin{algo}[Découpage en blocs de base]
+1. Trouver les \kw{chefs} (premières instructions des blocs) :\\
+\ind a) la première instruction du programme ;\\
+\ind b) toute instruction \textbf{cible} d'un saut (une étiquette) ;\\
+\ind c) toute instruction qui \textbf{suit} un saut.\\
+2. Chaque bloc va d'un chef jusqu'à l'instruction avant le chef suivant.
+\end{algo}
+
+\begin{mithal}[Le programme $\text{somme} = 1^2 + \dots + 5^2$]
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+(1)      somme = 0
+(2)      i = 1
+(3) L1:  t1 = i < 6
+(4)      ifFalse t1 goto L2
+(5)      t2 = i * i
+(6)      somme = somme + t2
+(7)      i = i + 1
+(8)      goto L1
+(9) L2:  x = somme
+\end{grammaireM}
+\small Chefs : (1) règle a ; (3) cible de \py{goto L1} ; (5) suit un saut.
+
+(9) : cible de \py{goto L2} et suit un saut.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\centering
+\begin{tikzpicture}[node distance=6mm]
+  \node[bloc] (b1) {B1\quad somme = 0\\\phantom{B1}\quad i = 1};
+  \node[bloc, below=of b1] (b2) {B2\quad t1 = i < 6\\\phantom{B2}\quad ifFalse t1 goto B4};
+  \node[bloc, below=of b2] (b3) {B3\quad t2 = i * i\\\phantom{B3}\quad somme = somme + t2\\\phantom{B3}\quad i = i + 1\\\phantom{B3}\quad goto B2};
+  \node[bloc, right=8mm of b3, fill=brume, draw=menthe] (b4) {B4\quad x = somme};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b2) -- node[left, font=\scriptsize\sffamily] {vrai} (b3);
+  \draw[sahm] (b2.east) -| node[above, near start, font=\scriptsize\sffamily] {faux} (b4.north);
+  \coordinate (xg) at ([xshift=-6mm]b2.west);
+  \draw[sahm] (b3.west) -- (b3.west -| xg) -- (b2.west -| xg) -- (b2.west);
+\end{tikzpicture}
+\end{minipage}
+\end{mithal}
+
+\begin{taarif}[Graphe de flot]
+Le \kalima{graphe de flot} a pour nœuds les blocs de base.
+
+On trace un arc de $B_i$ vers $B_j$ si l'exécution peut passer de la fin de $B_i$ au début de $B_j$.
+
+Une \textbf{boucle} apparaît comme un cycle (ici B2 $\to$ B3 $\to$ B2).
+\end{taarif}
+
+%================================================
+\qism{Optimisations simples}
+%================================================
+
+Une \kalima{optimisation} rend le code plus rapide ou plus court, \textbf{sans changer le résultat}.
+
+Voici les plus classiques.
+
+\far{1. Pliage des constantes}
+Une opération dont tous les opérandes sont des constantes est calculée \textbf{à la compilation}.
+
+On l'applique directement sur l'arbre :
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef enum { NUM, VAR, OP } Genre;
+typedef struct Noeud {
+    Genre genre; int valeur; char nom, operateur;
+    struct Noeud *gauche, *droite;
+} Noeud;
+
+Noeud *num(int valeur) {
+    Noeud *noeud = calloc(1, sizeof *noeud);
+    noeud->genre = NUM; noeud->valeur = valeur; return noeud;
+}
+Noeud *var(char nom) {
+    Noeud *noeud = calloc(1, sizeof *noeud);
+    noeud->genre = VAR; noeud->nom = nom; return noeud;
+}
+Noeud *operation(char operateur, Noeud *gauche, Noeud *droite) {
+    Noeud *noeud = calloc(1, sizeof *noeud);
+    noeud->genre = OP; noeud->operateur = operateur;
+    noeud->gauche = gauche; noeud->droite = droite;
+    return noeud;
+}
+
+void afficher(Noeud *noeud) {
+    if (noeud->genre == NUM)      printf("%d", noeud->valeur);
+    else if (noeud->genre == VAR) printf("%c", noeud->nom);
+    else {
+        printf("("); afficher(noeud->gauche);
+        printf(" %c ", noeud->operateur);
+        afficher(noeud->droite); printf(")");
+    }
+}
+
+/* Pliage des constantes : si les deux fils sont des nombres, on calcule */
+Noeud *plier(Noeud *noeud) {
+    if (noeud->genre != OP) return noeud;
+    noeud->gauche = plier(noeud->gauche);
+    noeud->droite = plier(noeud->droite);
+    Noeud *gauche = noeud->gauche, *droite = noeud->droite;
+    if (gauche->genre == NUM && droite->genre == NUM) {
+        int valeur_gauche = gauche->valeur, valeur_droite = droite->valeur;
+        int resultat = noeud->operateur == '+' ? valeur_gauche + valeur_droite
+                     : noeud->operateur == '-' ? valeur_gauche - valeur_droite
+                     :                           valeur_gauche * valeur_droite;
+        return num(resultat);
+    }
+    /* simplifications algebriques : x * 1 = x, x + 0 = x */
+    if (noeud->operateur == '*' && droite->genre == NUM && droite->valeur == 1) return gauche;
+    if (noeud->operateur == '+' && droite->genre == NUM && droite->valeur == 0) return gauche;
+    return noeud;
+}
+
+int main(void) {
+    /* x * (2 + 3) + (4 - 4) * 7   puis   y * (5 - 4) */
+    Noeud *expr1 = operation('+', operation('*', var('x'), operation('+', num(2), num(3))),
+                                  operation('*', operation('-', num(4), num(4)), num(7)));
+    Noeud *expr2 = operation('*', var('y'), operation('-', num(5), num(4)));
+    afficher(expr1); printf("   devient   "); afficher(plier(expr1)); printf("\n");
+    afficher(expr2); printf("   devient   "); afficher(plier(expr2)); printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+((x * (2 + 3)) + ((4 - 4) * 7))   devient   (x * 5)
+(y * (5 - 4))   devient   y
+\end{sortie}
+
+Remarquez l'enchaînement : $(4-4)\times 7$ devient \py{0}.
+
+Puis \py{(x * 5) + 0} devient \py{x * 5} grâce à la règle $x + 0 = x$.
+
+\far{2. Propagation des copies et des constantes}
+Après \py{x = y}, on peut remplacer les utilisations suivantes de \py{x} par \py{y}.
+
+C'est permis tant que ni \py{x} ni \py{y} ne changent.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// avant
+n = 10
+t1 = n * 4
+x = t1
+y = x + 1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// après propagation puis pliage
+n = 10
+t1 = 40
+x = 40
+y = 41
+\end{grammaireM}
+\end{minipage}
+
+\far{3. Élimination des sous-expressions communes}
+Si la même expression est calculée deux fois, sans que ses opérandes changent, on réutilise le premier résultat.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// avant : a[i] = b[i] + 1
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+t4 = 4 * i
+a[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// après
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+a[t1] = t3
+\end{grammaireM}
+\end{minipage}
+
+\far{4. Élimination du code mort}
+Une instruction dont le résultat n'est \textbf{jamais utilisé} peut être supprimée.
+
+De même pour un code jamais atteint : après un \py{return}, ou dans un \py{if (0)}.
+
+\far{5. Déplacement des invariants de boucle}
+Un calcul qui donne le même résultat à chaque tour est sorti de la boucle.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// avant
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t2 = k * k   // invariant
+    t3 = i * t2
+    somme = somme + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// après
+    t2 = k * k   // sorti
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t3 = i * t2
+    somme = somme + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}
+
+\far{Ce que fait \texttt{gcc}}
+\begin{ccode}
+int calcul(int x) {
+    int facteur = 4 * 2;      /* constante calculable a la compilation */
+    int inutile = x + 1;      /* jamais utilisee : code mort */
+    int produit = x * facteur;
+    return produit;
+}
+\end{ccode}
+
+\begin{sortie}
+$ gcc -S -O0 opt.c
+calcul:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    movl    %edi, -20(%rbp)   # x
+    movl    $8, -12(%rbp)     # facteur = 8 (deja plie)
+    movl    -20(%rbp), %eax
+    addl    $1, %eax
+    movl    %eax, -8(%rbp)    # inutile = x + 1
+    movl    -20(%rbp), %eax
+    imull   -12(%rbp), %eax   # x * facteur
+    movl    %eax, -4(%rbp)    # produit
+    movl    -4(%rbp), %eax
+    popq    %rbp
+    ret
+\end{sortie}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+$ gcc -S -O2 opt.c
+calcul:
+    leal    0(,%rdi,8), %eax
+    ret
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\small
+Avec \py{-O2} :
+\begin{itemize}
+  \item \py{4 * 2} est plié en 8 ;
+  \item \py{inutile} est supprimée (code mort) ;
+  \item \py{facteur} et \py{produit} restent dans des registres ;
+  \item \py{x * 8} devient une seule instruction \py{leal} ($0 + x \times 8$).
+\end{itemize}
+\end{minipage}
+
+\begin{nasiha}
+Même avec \py{-O0}, \py{gcc} a déjà plié \py{4 * 2} en \py{\$8} : ce pliage est simple et sûr.
+
+Essayez \py{gcc -S -O0} puis \py{-O2} sur vos programmes : c'est la meilleure façon de voir un compilateur travailler.
+\end{nasiha}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[code à trois adresses d'une expression]
+Traduisez \py{a = (b + c) * (b - d)} en code à trois adresses.
+
+Donnez ensuite la table des quadruplets et celle des triplets.
+\end{tamrin}
+\begin{hall}
+Sortie du générateur du cours appliqué à cette affectation :
+\begin{sortie}
+    t1 = b + c
+    t2 = b - d
+    t3 = t1 * t2
+    a = t3
+\end{sortie}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{n°} & \ras{op} & \ras{arg1} & \ras{arg2} & \ras{res} & \ras{triplet} \\ \hline
+(0) & + & b & c & t1 & (+, b, c) \\ \hline
+(1) & - & b & d & t2 & (-, b, d) \\ \hline
+(2) & * & t1 & t2 & t3 & (*, (0), (1)) \\ \hline
+(3) & = & t3 & & a & (=, a, (2)) \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[boucle et condition]
+Traduisez en code à trois adresses, avec les schémas du cours :
+\begin{ccode}
+while (i < n) {
+    if (i > 5) somme = somme - i; else somme = somme + i;
+    i = i + 1;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+L1:
+    t1 = i < n
+    ifFalse t1 goto L2
+    t2 = i > 5
+    ifFalse t2 goto L3
+    t3 = somme - i
+    somme = t3
+    goto L4
+L3:
+    t4 = somme + i
+    somme = t4
+L4:
+    t5 = i + 1
+    i = t5
+    goto L1
+L2:
+\end{sortie}
+C'est la sortie exacte du générateur du cours.
+
+Le \py{while} crée L1 et L2 avant que le \py{if} ne crée L3 et L4.
+\end{hall}
+
+\begin{tamrin}[tableaux]
+Les \py{int} occupent 4 octets. Traduisez \py{t[i] = t[i] + 1}, puis \py{x = m[i][j]} avec \py{int m[10][20]}.
+
+Optimisez le premier en éliminant la sous-expression commune.
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.32\linewidth}\vspace{0pt}
+\begin{grammaireM}
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t4 = i * 4
+t[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// optimisé
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t[t1] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = m[i][j]
+t1 = i * 20
+t2 = t1 + j
+t3 = t2 * 4
+x = m[t3]
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[machine à pile]
+Donnez le code pour la machine à pile de \py{x = (a + 2) * b}.
+
+Donnez l'état de la pile après chaque instruction si \py{a = 3} et \py{b = 4}.
+\end{tamrin}
+\begin{hall}
+Sortie du générateur du cours, avec l'état de la pile ajouté à droite :
+\begin{sortie}
+ 0  LOAD  a          pile : 3
+ 1  PUSH  2          pile : 3 2
+ 2  ADD              pile : 5
+ 3  LOAD  b          pile : 5 4
+ 4  MUL              pile : 20
+ 5  STORE x          pile : (vide)     x = 20
+ 6  HALT
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[blocs de base]
+Découpez en blocs de base le code de l'exercice 2 et dessinez le graphe de flot.
+\end{tamrin}
+\begin{hall}
+Chefs : \py{L1} (première instruction et cible), \py{t2 = i > 5} et \py{t3 = somme - i} (suivent un saut).
+
+Puis \py{L3} (cible), \py{L4} (cible, suit \py{goto L4}) et \py{L2} (cible, suit \py{goto L1}).
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[bloc] (b1) {B1\quad t1 = i < n ; ifFalse t1 goto L2};
+  \node[bloc, below=of b1] (b2) {B2\quad t2 = i > 5 ; ifFalse t2 goto L3};
+  \node[bloc, below left=of b2, xshift=14mm] (b3) {B3\quad somme = somme - i ; goto L4};
+  \node[bloc, below right=of b2, xshift=-14mm] (b4) {B4 (L3)\quad somme = somme + i};
+  \node[bloc, below=16mm of b2] (b5) {B5 (L4)\quad i = i + 1 ; goto L1};
+  \node[bloc, right=10mm of b1, fill=brume, draw=menthe] (b6) {B6 (L2)};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b1) -- node[above, font=\scriptsize\sffamily] {faux} (b6);
+  \draw[sahm] (b2) -- node[pos=0.45, below right=1pt, font=\scriptsize\sffamily] {vrai} (b3);
+  \draw[sahm] (b2) -- node[pos=0.45, below left=1pt, font=\scriptsize\sffamily] {faux} (b4);
+  \draw[sahm] (b3) -- (b5); \draw[sahm] (b4) -- (b5);
+  \coordinate (xl) at ([xshift=-5mm]b3.west);
+  \draw[sahm] (b5.west) -- (b5.west -| xl) -- (b1.west -| xl) -- (b1.west);
+\end{tikzpicture}
+\end{center}
+Pour alléger, \py{somme = t3} et \py{i = t5} ont été fusionnés dans les blocs.
+\end{hall}
+
+\begin{tamrin}[optimiser]
+Optimisez ce bloc de base : propagation, pliage, sous-expressions communes, code mort.
+
+Seuls \py{x} et \py{y} sont utilisés ensuite :
+\begin{grammaire}
+a = 3
+b = a * 2
+c = x + b
+d = x + b
+e = c * 0
+y = d + c
+\end{grammaire}
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+\begin{enumerate}
+  \item propagation \py{b = 3 * 2}, puis pliage \py{b = 6} ;
+  \item \py{c = x + 6} et \py{d = x + 6} : sous-expression commune, \py{d = c} ;
+  \item \py{e} n'est jamais utilisée : code mort ;
+  \item \py{a}, \py{b}, \py{d} ne servent plus : code mort.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// résultat
+c = x + 6
+y = c + c
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Une instruction de code à trois adresses contient au plus un opérateur.
+  \item Les triplets sont plus faciles à réordonner que les quadruplets.
+  \item La reprise arrière sert à compléter des sauts dont la cible était inconnue.
+  \item Un saut peut arriver au milieu d'un bloc de base.
+  \item Une optimisation peut changer le résultat du programme si elle le rend plus rapide.
+  \item Dans \py{A \&\& B}, le code généré n'évalue pas \py{B} si \py{A} est fausse.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) vrai \quad 2) faux, c'est l'inverse \quad
+3) vrai \quad 4) faux, par définition \quad 5) faux, jamais \quad 6) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un \textbf{code intermédiaire} sépare langages et machines : $m + n$ pièces au lieu de $m \times n$.
+  \item Le \textbf{code à trois adresses} découpe tout en \py{x = y op z}, rangé en \textbf{quadruplets} ou \textbf{triplets}.
+  \item \py{newtemp} crée les temporaires, \py{newlabel} les étiquettes.
+  \item \py{if} et \py{while} deviennent des \py{ifFalse ... goto} ; les cibles inconnues sont complétées par \textbf{reprise arrière}.
+  \item \py{t[i]} devient un calcul d'adresse : base $+ \; i \times w$.
+  \item Sélection par patrons, puis \textbf{allocation des registres} avec un descripteur.
+  \item \textbf{Blocs de base} et \textbf{graphe de flot} servent à optimiser : pliage, propagation, sous-expressions communes, code mort, invariants.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,1165 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+% Solutions longues : la boite peut se couper entre deux pages (local a ce chapitre)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{6\baselineskip}\noindent}}
+
+% Boîte locale pour les sources Yacc (pas de mathescape : $$ et $1 restent du texte)
+\newtcblisting{yacc}{enhanced, breakable, before={\par\Needspace*{5\baselineskip}\noindent}, arc=2.5mm,
+  boxrule=0pt, frame hidden, colback=blush,
+  borderline \cote={2.5pt}{0pt}{rose!70},
+  listing only, before upper={\codeLTR},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, upquote=true,
+    literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1},
+  left=12pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=rose, text=white, rounded corners=1.5mm, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-5pt]frame.north east) {Yacc};},
+  before skip=8pt, after skip=8pt}
+% Nœuds d'arbre décoré
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+  att/.style={font=\scriptsize\bfseries\sffamily, text=menthe!70!black},
+}
+
+\begin{document}
+
+\unwan{7}{Traduction dirigée par la syntaxe}{Donner un sens à l'arbre : calculer pendant qu'on analyse}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item attacher des \textbf{attributs} aux symboles d'une grammaire et des
+        \textbf{règles sémantiques} aux productions ;
+  \item distinguer attributs \textbf{synthétisés} et \textbf{hérités} ;
+  \item dessiner un \textbf{arbre décoré} et un \textbf{graphe de dépendance} ;
+  \item reconnaître une définition \textbf{S-attribuée} ou \textbf{L-attribuée} ;
+  \item écrire un \textbf{schéma de traduction} (actions sémantiques) ;
+  \item programmer en C une calculatrice, un traducteur infixe $\to$ postfixe
+        et la construction d'un \textbf{arbre abstrait}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Le problème : un analyseur qui ne dit que « oui » ou « non »}
+%================================================
+
+Aux chapitres 4 à 6, nos analyseurs syntaxiques répondaient à une seule question :
+\textit{la phrase est-elle correcte ?} Pour \texttt{2+3*4}, ils disent « oui ».
+
+Mais un compilateur doit aller plus loin : il doit \textbf{traduire}.
+
+Il veut savoir que \texttt{2+3*4} vaut \texttt{14}, ou produire le code
+\texttt{2 3 4 * +}, ou construire un arbre en mémoire.
+
+\begin{taarif}
+La \kalima{traduction dirigée par la syntaxe} consiste à faire ce travail de
+traduction \textbf{en suivant la structure syntaxique} : à chaque règle de la
+grammaire, on associe un petit calcul.
+
+L'analyseur, en reconnaissant la règle,
+déclenche le calcul.
+\end{taarif}
+
+\begin{mithal}[L'idée en une image]
+La grammaire dit \emph{comment} la phrase est construite :
+« une somme est une expression, puis \tok{+}, puis un terme ».
+
+La traduction ajoute \emph{ce que cela signifie} :
+« la valeur de la somme est la valeur de l'expression \textbf{plus} la valeur du terme ».
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 9mm, khatwa/.append style={text width=3.1cm}]
+  \node[khatwa=gris] (s) {Texte source\\\ltr{2+3*4}};
+  \node[khatwa=prune, right=of s] (a) {Analyseur\\syntaxique};
+  \node[khatwa=rose, below=of a, text width=4.2cm] (r) {Règles sémantiques\\attachées aux productions};
+  \node[khatwa=menthe, right=of a] (t) {Traduction :\\\ltr{14} ou \ltr{234*+} ou un arbre};
+  \draw[sahm] (s) -- (a); \draw[sahm] (a) -- (t); \draw[sahm] (r) -- (a);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Attributs et règles sémantiques}
+%================================================
+
+\begin{taarif}[Attribut]
+Un \kalima{attribut} est une information attachée à un symbole de la grammaire,
+comme un champ attaché à une \py{struct} en C.
+
+On écrit \texttt{X.a} pour
+« l'attribut \texttt{a} du symbole \texttt{X} ».
+
+Exemples : \texttt{E.val} (la valeur d'une expression), \texttt{T.type}
+(un type), \texttt{E.code} (du code produit), \texttt{nb.valeur}
+(la valeur donnée par l'analyseur lexical).
+\end{taarif}
+
+\begin{taarif}[Définition dirigée par la syntaxe (DDS)]
+Une \kalima{définition dirigée par la syntaxe} est une grammaire dans laquelle
+chaque production $A \fl \alpha$ est accompagnée de \kalima{règles sémantiques}
+qui calculent des attributs des symboles de cette production.
+\end{taarif}
+
+\far{Premier exemple : la calculatrice}
+On reprend la grammaire des expressions du chapitre 1.
+
+Quand un même symbole
+apparaît deux fois dans une règle, on numérote le second : \texttt{E}$_1$.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{6.4cm}|}\hline
+\ras{Production} & \ras{Règle sémantique} \\ \hline
+$L \fl E\ \tok{\textbackslash n}$ & \texttt{afficher(E.val)} \\ \hline
+$E \fl E_1 + T$ & \texttt{E.val = E$_1$.val + T.val} \\ \hline
+$E \fl T$ & \texttt{E.val = T.val} \\ \hline
+$T \fl T_1 * F$ & \texttt{T.val = T$_1$.val * F.val} \\ \hline
+$T \fl F$ & \texttt{T.val = F.val} \\ \hline
+$F \fl ( E )$ & \texttt{F.val = E.val} \\ \hline
+$F \fl \tok{nb}$ & \texttt{F.val = nb.valeur} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Lisez chaque ligne comme une phrase : « si je reconnais \texttt{E + T},
+alors la valeur du tout est la somme des valeurs des morceaux ».
+
+La valeur de \tok{nb} vient de l'\textbf{analyseur lexical} (chapitre 3) :
+c'est lui qui a transformé les caractères \texttt{'4'}, \texttt{'2'} en
+l'entier \texttt{42}.
+\end{nasiha}
+
+%================================================
+\qism{L'arbre décoré}
+%================================================
+
+\begin{taarif}[Arbre décoré]
+Un \kalima{arbre décoré} (ou \emph{annoté}) est un arbre de dérivation où l'on
+a écrit, à côté de chaque nœud, la valeur de ses attributs.
+\end{taarif}
+
+Voici l'arbre décoré de \texttt{3*5+4} avec la calculatrice.
+
+On le lit \textbf{de bas en haut} : les feuilles donnent les nombres, puis
+chaque nœud calcule sa valeur à partir de ses fils.
+
+\begin{center}
+\begin{tikzpicture}[level distance=11mm,
+  level 1/.style={sibling distance=40mm},
+  level 2/.style={sibling distance=22mm},
+  level 3/.style={sibling distance=18mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {E.val = 19}
+  child { node[nt] {E.val = 15}
+    child { node[nt] {T.val = 15}
+      child { node[nt] {T.val = 3}
+        child { node[nt] {F.val = 3}
+          child { node[te] {nb.valeur = 3} } } }
+      child { node[te] {*} }
+      child { node[nt] {F.val = 5}
+        child { node[te] {nb.valeur = 5} } } } }
+  child { node[te] {+} }
+  child { node[nt] {T.val = 4}
+    child { node[nt] {F.val = 4}
+      child { node[te] {nb.valeur = 4} } } };
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Lecture pas à pas]
+\begin{enumerate}
+  \item Les trois feuilles \tok{nb} ont les valeurs 3, 5 et 4 (données par le lexique).
+  \item $F \fl \tok{nb}$ recopie : \texttt{F.val} = 3, 5 et 4.
+  \item $T \fl F$ recopie : le premier \texttt{T.val} = 3.
+  \item $T \fl T_1 * F$ calcule : $3 \times 5 = 15$.
+  \item $E \fl T$ recopie 15 ; $T \fl F$ donne 4 à droite.
+  \item $E \fl E_1 + T$ calcule : $15 + 4 = 19$.
+
+C'est la valeur de la racine.
+\end{enumerate}
+\end{mithal}
+
+%================================================
+\qism{Attributs synthétisés et attributs hérités}
+%================================================
+
+Dans la calculatrice, l'information \textbf{monte} toujours : un nœud calcule
+sa valeur à partir de ses fils.
+
+Mais parfois l'information doit
+\textbf{descendre} ou aller \textbf{de gauche à droite}.
+
+\begin{taarif}[Synthétisé / hérité]
+\begin{itemize}
+  \item Un attribut est \kalima{synthétisé} s'il est calculé à partir des
+        attributs des \textbf{fils} du nœud (l'information monte $\uparrow$).
+  \item Un attribut est \kalima{hérité} s'il est calculé à partir des attributs
+        du \textbf{père} et/ou des \textbf{frères} du nœud (l'information descend
+        $\downarrow$ ou va de côté $\rightarrow$).
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Pourquoi a-t-on besoin d'attributs hérités ?]
+Dans la déclaration C \py{float a, b, c;}, le mot \py{float} est écrit
+\textbf{une seule fois}, tout à gauche.
+
+Pourtant, chacune des trois variables
+doit recevoir ce type.
+
+L'information « type » doit donc \textbf{voyager}
+de \py{float} vers la liste \py{a, b, c} : c'est un attribut hérité.
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.0cm}|m{8.2cm}|}\hline
+\ras{Production} & \ras{Règles sémantiques} \\ \hline
+$D \fl T\ L$ & \texttt{L.her = T.type} \hfill {\color{gris}\small hérité} \\ \hline
+$T \fl \tok{int}$ & \texttt{T.type = entier} \hfill {\color{gris}\small synthétisé} \\ \hline
+$T \fl \tok{float}$ & \texttt{T.type = reel} \hfill {\color{gris}\small synthétisé} \\ \hline
+$L \fl L_1\ ,\ \tok{id}$ & \texttt{L$_1$.her = L.her ; ajouter(id.nom, L.her)} \\ \hline
+$L \fl \tok{id}$ & \texttt{ajouter(id.nom, L.her)} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{En C : hérité = paramètre, synthétisé = valeur de retour}
+
+C'est \textbf{la} remarque la plus utile de ce chapitre.
+
+Quand on programme un
+analyseur par des fonctions récursives (chapitre 5) :
+\begin{itemize}
+  \item un attribut \textbf{hérité} devient un \textbf{paramètre} de la fonction :
+        le père le donne à son fils en l'appelant ;
+  \item un attribut \textbf{synthétisé} devient la \textbf{valeur de retour} :
+        le fils le rend à son père.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* D -> T L      L.type = T.type      (attribut herite)
+   L -> L , id   ajouter(id, L.type)
+   L -> id       ajouter(id, L.type)                   */
+
+void ajouter(const char *nom, const char *type) {
+    printf("table : %-3s de type %s\n", nom, type);
+}
+
+/* L recoit son type en PARAMETRE : c'est l'attribut herite */
+void liste_identificateurs(char noms[][8], int nb_noms, const char *type_herite) {
+    for (int i = 0; i < nb_noms; i++)
+        ajouter(noms[i], type_herite);
+}
+
+int main(void) {
+    /* declaration analysee :  float a, b, c ; */
+    const char *type_de_T = "float";  /* T.type (synthetise) */
+    char noms[3][8] = { "a", "b", "c" };
+    liste_identificateurs(noms, 3, type_de_T);  /* L.type = T.type */
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+table : a   de type float
+table : b   de type float
+table : c   de type float
+\end{sortie}
+
+\begin{intabih}
+Pour rester court, ce programme ne lit pas vraiment le texte : la liste
+\py{a, b, c} est déjà rangée dans un tableau.
+
+L'important est le
+\textbf{chemin de l'information} : \py{type\_de\_T} est produit à gauche, puis
+\textbf{passé en paramètre} à \py{liste\_identificateurs}.
+
+Un vrai analyseur ferait exactement pareil.
+\end{intabih}
+
+%================================================
+\qism{Le graphe de dépendance}
+%================================================
+
+Avant de calculer un attribut, il faut que les attributs dont il dépend soient
+\textbf{déjà} calculés.
+
+Pour le voir, on dessine un graphe.
+
+\begin{taarif}[Graphe de dépendance]
+Le \kalima{graphe de dépendance} d'un arbre a un sommet par attribut et une
+flèche $b \to c$ chaque fois que le calcul de $c$ \textbf{utilise} $b$.
+
+Un \kalima{ordre d'évaluation} valable est un ordre où chaque attribut est
+calculé \textbf{après} tous ceux qui pointent vers lui (tri topologique).
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+Pour \py{float a, b} (flèches vertes = dépendances, traits gris = arbre) :
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % arbre (traits gris)
+  \node[nt] (D)  at (4,4.4) {D};
+  \node[nt] (T)  at (1.4,2.8) {T \ \textbf{\color{menthe!70!black}type}};
+  \node[nt] (L)  at (6.4,2.8) {\textbf{\color{menthe!70!black}her} \ L};
+  \node[te] (f)  at (1.4,1.0) {float};
+  \node[nt] (L1) at (5.0,1.0) {\textbf{\color{menthe!70!black}her} \ L$_1$};
+  \node[te] (v)  at (6.6,1.0) {,};
+  \node[te] (b)  at (8.0,1.0) {id (b)};
+  \node[te] (a)  at (5.0,-0.6) {id (a)};
+  \draw[gris, thick] (D)--(T) (D)--(L) (T)--(f) (L.south)--(L1.north) (L)--(v) (L)--(b) (L1)--(a);
+  % dependances (fleches vertes)
+  \draw[sahm, menthe, very thick] (T.east) to[bend right=12] node[att, below]{1} (L.west);
+  \draw[sahm, menthe, very thick] (L.west) to[bend right=35] node[att, left]{2} (L1.west);
+  % actions (rouge)
+  \node[att, text=corail] (aj2) at (9.6,2.8) {ajouter(b, reel)};
+  \node[att, text=corail] (aj1) at (2.4,-0.6) {ajouter(a, reel)};
+  \draw[sahm, corail] (L.east) -- (aj2.west);
+  \draw[sahm, corail] (L1.south west) -- (aj1.east);
+\end{tikzpicture}
+\end{center}
+
+Ordre valable : \texttt{T.type} $\to$ \texttt{L.her} $\to$ \texttt{L$_1$.her},
+puis les deux \texttt{ajouter}.
+
+Calculer \texttt{L.her} \textbf{avant}
+\texttt{T.type} serait impossible.
+
+\begin{intabih}
+Si le graphe contient un \textbf{cycle} (\texttt{a} dépend de \texttt{b} qui
+dépend de \texttt{a}), aucun ordre n'existe : la définition est incorrecte.
+
+Les deux familles qui suivent garantissent qu'il n'y a jamais de cycle.
+\end{intabih}
+
+%================================================
+\qism{Définitions S-attribuées et L-attribuées}
+%================================================
+
+\far{Les définitions S-attribuées}
+\begin{taarif}[S-attribuée]
+Une DDS est \kalima{S-attribuée} si \textbf{tous} ses attributs sont synthétisés.
+\end{taarif}
+
+On peut alors tout calculer \textbf{de bas en haut}, en un seul parcours
+\emph{postfixe} (les fils avant le père).
+
+C'est exactement l'ordre dans lequel
+un analyseur \textbf{ascendant} LR (chapitre 6) fait ses réductions.
+
+L'analyseur garde une \textbf{pile de valeurs} à côté de sa pile d'états :
+à chaque réduction, il dépile les valeurs des fils et empile celle du père.
+
+\begin{mithal}[Pile de valeurs pendant l'analyse LR de \texttt{3*5+4}]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{2.0cm}|m{4.4cm}|m{3.4cm}|}\hline
+\ras{Pile (symboles)} & \ras{Entrée} & \ras{Action} & \ras{Pile de valeurs} \\ \hline
+ & \texttt{3*5+4} & décaler \tok{nb} & 3 \\ \hline
+\tok{nb} & \texttt{*5+4} & réduire $F \fl \tok{nb}$ & 3 \\ \hline
+F & \texttt{*5+4} & réduire $T \fl F$ & 3 \\ \hline
+T & \texttt{*5+4} & décaler \tok{*}, puis \tok{nb} & 3 \ \_ \ 5 \\ \hline
+T * \tok{nb} & \texttt{+4} & réduire $F \fl \tok{nb}$ & 3 \ \_ \ 5 \\ \hline
+T * F & \texttt{+4} & réduire $T \fl T * F$ & \textbf{15} \\ \hline
+T & \texttt{+4} & réduire $E \fl T$ & 15 \\ \hline
+E & \texttt{+4} & décaler \tok{+}, puis \tok{nb} & 15 \ \_ \ 4 \\ \hline
+E + \tok{nb} & & réduire $F \fl \tok{nb}$, $T \fl F$ & 15 \ \_ \ 4 \\ \hline
+E + T & & réduire $E \fl E + T$ & \textbf{19} \\ \hline
+\end{tabular}
+\end{center}
+Le symbole \_ marque la case d'un opérateur, qui n'a pas de valeur.
+\end{mithal}
+
+\far{Les définitions L-attribuées}
+\begin{taarif}[L-attribuée]
+Une DDS est \kalima{L-attribuée} si, dans chaque production
+$A \fl X_1 X_2 \dots X_n$, chaque attribut hérité de $X_i$ ne dépend que :
+\begin{itemize}
+  \item des attributs \textbf{hérités} du père $A$ ;
+  \item des attributs des frères situés \textbf{à gauche} : $X_1, \dots, X_{i-1}$.
+\end{itemize}
+(Le « L » vient de \emph{Left} : l'information va de gauche à droite.)
+\end{taarif}
+
+Toute définition S-attribuée est aussi L-attribuée.
+
+Une définition L-attribuée
+se calcule en un seul parcours \textbf{en profondeur, de gauche à droite} :
+c'est exactement l'ordre d'un analyseur \textbf{descendant récursif}
+(chapitre 5).
+
+La déclaration \py{float a, b} ci-dessus est L-attribuée :
+\texttt{L.her} dépend de \texttt{T.type}, et \texttt{T} est à gauche de \texttt{L}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{4.6cm}|m{5.8cm}|}\hline
+\ras{Famille} & \ras{Attributs permis} & \ras{Analyseur naturel} \\ \hline
+S-attribuée & synthétisés seulement & ascendant LR : calcul à chaque réduction \\ \hline
+L-attribuée & synthétisés + hérités venant du père ou de la gauche &
+  descendant LL / récursif : hérité = paramètre, synthétisé = retour \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Un cas classique : la récursivité à gauche supprimée}
+Au chapitre 5, on a remplacé $E \fl E - T \mid T$ (récursive à gauche,
+interdite en LL) par :
+\[ E \fl T\,R \qquad R \fl -\,T\,R_1 \mid \eps \]
+Le problème : $20-5-3$ doit valoir $(20-5)-3 = 12$, mais l'arbre penche
+maintenant à droite.
+
+La solution : un attribut hérité \texttt{R.her} qui
+transporte « le résultat calculé jusqu'ici ».
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{8.6cm}|}\hline
+\ras{Production} & \ras{Règles sémantiques} \\ \hline
+$E \fl T\ R$ & \texttt{R.her = T.val ; E.val = R.syn} \\ \hline
+$R \fl -\ T\ R_1$ & \texttt{R$_1$.her = R.her - T.val ; R.syn = R$_1$.syn} \\ \hline
+$R \fl \eps$ & \texttt{R.syn = R.her} \\ \hline
+$T \fl \tok{nb}$ & \texttt{T.val = nb.valeur} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+const char *curseur;
+
+/* T -> nb            T.val = nb.valeur                         */
+int terme(void) {
+    int nombre = 0;
+    while (isdigit(*curseur)) {
+        nombre = nombre * 10 + (*curseur - '0');
+        curseur++;
+    }
+    return nombre;
+}
+
+/* R -> - T R1        R1.her = R.her - T.val ;  R.syn = R1.syn
+   R -> epsilon       R.syn  = R.her                            */
+int reste(int valeur_heritee) {  /* her : attribut herite */
+    if (*curseur == '-') {
+        curseur++;
+        int valeur_terme = terme();
+        printf("   R.her = %d, T.val = %d\n", valeur_heritee, valeur_terme);
+        return reste(valeur_heritee - valeur_terme);  /* R1.her = R.her - T.val */
+    }
+    return valeur_heritee;  /* epsilon : syn = her */
+}
+
+/* E -> T R           R.her = T.val ;  E.val = R.syn            */
+int expression(void) {
+    int valeur_terme = terme();
+    return reste(valeur_terme);
+}
+
+int main(void) {
+    curseur = "20-5-3";
+    printf("20-5-3 :\n");
+    int resultat = expression();
+    printf("valeur = %d\n", resultat);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+20-5-3 :
+   R.her = 20, T.val = 5
+   R.her = 15, T.val = 3
+valeur = 12
+\end{sortie}
+
+\begin{nasiha}
+Regardez la signature \py{int reste(int valeur\_heritee)} : tout est dit.
+
+\py{valeur\_heritee} est l'attribut \textbf{hérité} (il entre), la valeur rendue par
+\py{return} est l'attribut \textbf{synthétisé} (il sort).
+\end{nasiha}
+
+%================================================
+\qism{Une calculatrice complète en C}
+%================================================
+
+Assemblons tout.
+
+On écrit un analyseur descendant récursif pour
+\[ E \fl T\ \{\ +\ T\ \}\qquad T \fl F\ \{\ *\ F\ \} \qquad F \fl (\ E\ ) \mid \tok{nb} \]
+où les accolades \texttt{\{ \}} signifient « répété zéro ou plusieurs fois »
+(une boucle \py{while} en C).
+
+Chaque fonction \textbf{rend} la valeur
+synthétisée de son non-terminal.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+const char *curseur;  /* curseur sur le caractere courant */
+
+int expression(void);  /* declaration en avance (recursivite) */
+
+/* F -> ( E ) | nb     ;   F.val = E.val  ou  nb.valeur */
+int facteur(void) {
+    if (*curseur == '(') {
+        curseur++;  /* consommer '(' */
+        int valeur = expression();
+        if (*curseur != ')') { printf("erreur : ')' attendue\n"); exit(1); }
+        curseur++;  /* consommer ')' */
+        return valeur;
+    }
+    if (isdigit(*curseur)) {
+        int valeur = 0;
+        while (isdigit(*curseur)) {
+            valeur = valeur * 10 + (*curseur - '0');
+            curseur++;
+        }
+        return valeur;  /* attribut synthetise du nombre */
+    }
+    printf("erreur : caractere '%c' inattendu\n", *curseur);
+    exit(1);
+}
+
+/* T -> F { * F }      ;   T.val = produit des F.val */
+int terme(void) {
+    int valeur = facteur();
+    while (*curseur == '*') { curseur++; valeur = valeur * facteur(); }
+    return valeur;
+}
+
+/* E -> T { + T }      ;   E.val = somme des T.val */
+int expression(void) {
+    int valeur = terme();
+    while (*curseur == '+') { curseur++; valeur = valeur + terme(); }
+    return valeur;
+}
+
+int main(void) {
+    const char *exemples[] = { "2+3*4", "(2+3)*4", "7", "10*(1+2)*3" };
+    for (int i = 0; i < 4; i++) {
+        curseur = exemples[i];
+        printf("%-12s = %d\n", exemples[i], expression());
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+2+3*4        = 14
+(2+3)*4      = 20
+7            = 7
+10*(1+2)*3   = 90
+\end{sortie}
+
+\begin{mithal}[Pourquoi \texttt{2+3*4} donne bien 14 ?]
+\py{expression} appelle \py{terme}, qui lit \py{2} et rend 2 (pas de \py{*} derrière).
+
+\py{expression} voit \py{+}, et appelle \py{terme} à nouveau.
+
+Ce \py{terme} lit \py{3}, voit \py{*},
+lit \py{4} et rend $3\times4=12$.
+
+\py{expression} calcule $2+12=14$.
+
+La \textbf{priorité} de \py{*} sur \py{+} vient de la grammaire :
+c'est \py{terme}, plus profond, qui traite les multiplications en premier.
+\end{mithal}
+
+%================================================
+\qism{Schémas de traduction}
+%================================================
+
+Une DDS dit \emph{quoi} calculer, sans dire \emph{quand}.
+
+Un schéma de
+traduction précise aussi le \textbf{moment}.
+
+\begin{taarif}[Schéma de traduction]
+Un \kalima{schéma de traduction} est une grammaire dans laquelle on insère des
+\kalima{actions sémantiques}, écrites entre accolades, \textbf{à l'intérieur}
+des membres droits des productions.
+
+Une action est exécutée au moment précis
+où l'analyse passe à cet endroit de la règle.
+\end{taarif}
+
+\far{Traduction infixe $\to$ postfixe}
+En notation \kalima{postfixe} (ou \emph{polonaise inverse}), l'opérateur est
+écrit \textbf{après} ses deux opérandes : \texttt{9-5} devient \texttt{95-}.
+
+Il n'y a plus besoin de parenthèses, et c'est très facile à exécuter avec une
+pile ; c'est pourquoi de nombreuses machines virtuelles l'utilisent.
+
+\begin{grammaire}
+expr  $\fl$ terme reste
+reste $\fl$ + terme { print('+') } reste
+      |  - terme { print('-') } reste
+      |  $\eps$
+terme $\fl$ chiffre { print(chiffre) }
+\end{grammaire}
+
+\begin{mithal}[Trace sur \texttt{9-5+2}]
+\begin{enumerate}
+  \item \texttt{terme} lit 9 et exécute \texttt{print('9')} $\to$ sortie : \texttt{9}
+  \item \texttt{reste} lit \tok{-}, puis \texttt{terme} lit 5 $\to$ \texttt{95}
+  \item l'action \texttt{print('-')} arrive \textbf{après} le terme $\to$ \texttt{95-}
+  \item \texttt{reste} lit \tok{+}, \texttt{terme} lit 2 $\to$ \texttt{95-2}
+  \item action \texttt{print('+')} $\to$ \texttt{95-2+}
+  \item \texttt{reste} $\fl \eps$ : fin.
+\end{enumerate}
+\end{mithal}
+
+En C, la règle « \texttt{reste} récursive à droite » devient simplement une
+boucle, et chaque action devient une instruction placée \textbf{au même endroit} :
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+const char *curseur;
+
+void erreur(void) { printf("\nerreur de syntaxe\n"); exit(1); }
+
+/* terme -> chiffre   { print(chiffre) } */
+void terme(void) {
+    if (isdigit(*curseur)) { putchar(*curseur); curseur++; }
+    else erreur();
+}
+
+/* expr -> terme reste
+   reste -> + terme { print('+') } reste
+          | - terme { print('-') } reste
+          | epsilon                          */
+void expr(void) {
+    terme();
+    while (*curseur == '+' || *curseur == '-') {
+        char operateur = *curseur;
+        curseur++;
+        terme();
+        putchar(operateur);  /* action semantique APRES le 2e terme */
+    }
+}
+
+int main(void) {
+    const char *exemples[] = { "9-5+2", "1+2+3", "8", "4-1-1" };
+    for (int i = 0; i < 4; i++) {
+        curseur = exemples[i];
+        printf("%-7s -> ", exemples[i]);
+        expr();
+        if (*curseur != '\0') erreur();
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+9-5+2   -> 95-2+
+1+2+3   -> 12+3+
+8       -> 8
+4-1-1   -> 41-1-
+\end{sortie}
+
+\begin{intabih}
+La \textbf{place} de l'action change tout.
+
+Si l'on déplace \py{putchar(operateur)}
+\textbf{avant} l'appel \py{terme()}, l'opérateur est écrit entre ses deux
+opérandes : \texttt{9-5+2} donne de nouveau \texttt{9-5+2}, c'est-à-dire de
+l'infixe.
+
+Retenez : action \textbf{après} les opérandes $\Rightarrow$ postfixe.
+\end{intabih}
+
+%================================================
+\qism{Construire un arbre abstrait}
+%================================================
+
+L'arbre de dérivation contient beaucoup de nœuds inutiles pour la suite
+(\NT{T} $\to$ \NT{F} $\to$ \tok{nb} pour un simple nombre, les parenthèses…).
+
+Les phases suivantes (types, génération de code) préfèrent un arbre
+\textbf{épuré}.
+
+\begin{taarif}[Arbre abstrait]
+Un \kalima{arbre syntaxique abstrait} (\emph{AST}, \emph{Abstract Syntax Tree})
+ne garde que l'essentiel : chaque \textbf{opérateur} est un nœud interne, ses
+\textbf{opérandes} sont ses fils, les nombres et les variables sont les feuilles.
+
+Les parenthèses et les non-terminaux de passage disparaissent.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=16mm},
+  level 3/.style={sibling distance=12mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {+}
+  child { node[te] {2} }
+  child { node[nt] {*}
+    child { node[te] {3} }
+    child { node[nt] {+}
+      child { node[te] {4} }
+      child { node[te] {1} } } };
+\end{tikzpicture}
+\hspace{1.2cm}
+\begin{minipage}{6cm}
+\small AST de \texttt{2+3*(4+1)} : 7 nœuds seulement.\\
+L'arbre de dérivation complet en aurait plus de 20.
+\end{minipage}
+\end{center}
+
+La traduction est encore une DDS S-attribuée : l'attribut synthétisé
+\texttt{E.arbre} est un \textbf{pointeur} vers un nœud.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{8.8cm}|}\hline
+\ras{Production} & \ras{Règle sémantique} \\ \hline
+$E \fl E_1 + T$ & \texttt{E.arbre = noeud\_binaire('+', E$_1$.arbre, T.arbre)} \\ \hline
+$T \fl T_1 * F$ & \texttt{T.arbre = noeud\_binaire('*', T$_1$.arbre, F.arbre)} \\ \hline
+$F \fl ( E )$ & \texttt{F.arbre = E.arbre} \hfill {\color{gris}\small les parenthèses disparaissent} \\ \hline
+$F \fl \tok{nb}$ & \texttt{F.arbre = feuille(nb.valeur)} \\ \hline
+\end{tabular}
+\end{center}
+
+En C, un nœud est une \py{struct} créée avec \py{malloc} ; ses fils sont des
+\textbf{pointeurs} vers d'autres nœuds.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+/* Un noeud de l'arbre abstrait */
+typedef struct Noeud {
+    char operateur;                /* '+', '*' ou 'n' pour un nombre */
+    int  valeur;                   /* utilise si operateur == 'n' */
+    struct Noeud *gauche, *droit;  /* fils gauche et droit */
+} Noeud;
+
+Noeud *feuille(int nombre) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->operateur = 'n';
+    noeud->valeur = nombre;
+    noeud->gauche = noeud->droit = NULL;
+    return noeud;
+}
+
+Noeud *noeud_binaire(char operateur, Noeud *gauche, Noeud *droit) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->operateur = operateur;
+    noeud->valeur = 0;
+    noeud->gauche = gauche;
+    noeud->droit = droit;
+    return noeud;
+}
+
+const char *curseur;
+Noeud *expression(void);
+
+Noeud *facteur(void) {  /* F.arbre */
+    if (*curseur == '(') {
+        curseur++;
+        Noeud *arbre = expression();
+        curseur++;
+        return arbre;
+    }
+    int nombre = 0;
+    while (isdigit(*curseur)) {
+        nombre = nombre * 10 + (*curseur - '0');
+        curseur++;
+    }
+    return feuille(nombre);
+}
+Noeud *terme(void) {
+    Noeud *arbre = facteur();
+    while (*curseur == '*') {
+        curseur++;
+        arbre = noeud_binaire('*', arbre, facteur());
+    }
+    return arbre;
+}
+Noeud *expression(void) {
+    Noeud *arbre = terme();
+    while (*curseur == '+') {
+        curseur++;
+        arbre = noeud_binaire('+', arbre, terme());
+    }
+    return arbre;
+}
+
+/* Affichage indente : la profondeur est un attribut herite */
+void afficher(Noeud *noeud, int profondeur) {
+    for (int i = 0; i < profondeur; i++) printf("   ");
+    if (noeud->operateur == 'n') printf("%d\n", noeud->valeur);
+    else {
+        printf("%c\n", noeud->operateur);
+        afficher(noeud->gauche, profondeur + 1);
+        afficher(noeud->droit, profondeur + 1);
+    }
+}
+
+int evaluer(Noeud *noeud) {  /* attribut synthetise val */
+    if (noeud->operateur == 'n') return noeud->valeur;
+    int valeur_gauche = evaluer(noeud->gauche);
+    int valeur_droite = evaluer(noeud->droit);
+    if (noeud->operateur == '+') return valeur_gauche + valeur_droite;
+    return valeur_gauche * valeur_droite;
+}
+
+void liberer(Noeud *noeud) {
+    if (noeud == NULL) return;
+    liberer(noeud->gauche); liberer(noeud->droit); free(noeud);
+}
+
+int main(void) {
+    curseur = "2+3*(4+1)";
+    Noeud *arbre = expression();
+    afficher(arbre, 0);
+    printf("valeur = %d\n", evaluer(arbre));
+    liberer(arbre);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
++
+   2
+   *
+      3
+      +
+         4
+         1
+valeur = 17
+\end{sortie}
+
+\begin{nasiha}
+Remarquez les deux sortes d'attributs dans le même programme :
+\py{profondeur} dans \py{afficher} \textbf{descend} de père en fils (hérité),
+la valeur rendue par \py{evaluer} \textbf{remonte} (synthétisé).
+
+Une fois l'AST construit, toutes les phases suivantes du compilateur sont
+de simples \textbf{parcours récursifs} de cet arbre.
+\end{nasiha}
+
+%================================================
+\qism{En pratique : les actions de Yacc}
+%================================================
+
+L'outil \textbf{Yacc} (ou sa version GNU, \textbf{Bison}), vu au chapitre 4,
+produit un analyseur LALR(1).
+
+On lui donne la grammaire \textbf{et} les actions
+sémantiques en C.
+
+Chaque symbole a une valeur :
+\py{\$\$} désigne l'attribut du membre gauche, \py{\$1}, \py{\$2}, \py{\$3}…
+ceux des symboles du membre droit, dans l'ordre.
+
+\begin{yacc}
+%token NB
+%left '+'
+%left '*'
+%%
+ligne : expr '\n'          { printf("%d\n", $1); }
+      ;
+expr  : expr '+' expr      { $$ = $1 + $3; }
+      | expr '*' expr      { $$ = $1 * $3; }
+      | '(' expr ')'       { $$ = $2; }
+      | NB                 { $$ = $1; }   /* valeur fournie par Lex */
+      ;
+%%
+\end{yacc}
+
+\begin{mithal}[Lire \texttt{\$\$ = \$1 + \$3}]
+Dans \texttt{expr : expr '+' expr}, \py{\$1} est la valeur de la première
+\texttt{expr}, \py{\$2} est le \texttt{'+'} et \py{\$3} la valeur de la
+seconde \texttt{expr}.
+
+C'est mot pour mot la règle
+\texttt{E.val = E$_1$.val + T.val}.
+
+L'action s'exécute au moment de la
+\textbf{réduction}, et \py{\$\$} est empilé sur la pile de valeurs : Yacc
+réalise exactement le tableau « pile de valeurs » vu plus haut.
+\end{mithal}
+
+\begin{intabih}
+Yacc est un analyseur ascendant : il est fait pour les définitions
+\textbf{S-attribuées}.
+
+Les attributs hérités y sont possibles mais
+délicats.
+
+Les directives \py{\%left} règlent l'ambiguïté de la grammaire
+(priorité et associativité, voir chapitre 4).
+
+Ce fichier n'a pas été exécuté ici (Bison n'est pas installé sur la machine
+de préparation) ; il se compile avec \py{bison -d calc.y} puis \py{gcc}.
+\end{intabih}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[arbre décoré]
+Avec la DDS de la calculatrice, dessinez l'arbre décoré de \texttt{(2+4)*3}
+et donnez la valeur de chaque nœud.
+\end{tamrin}
+\begin{hall}
+Feuilles : 2, 4, 3.
+
+Dans la parenthèse : \texttt{T.val}=2 donne \texttt{E.val}=2,
+puis \texttt{E.val} $= 2 + 4 = 6$.
+
+Ensuite \texttt{F.val} $=$ \texttt{E.val} $= 6$
+(règle $F \fl (E)$), puis \texttt{T.val}=6.
+
+Puis $T \fl T_1 * F$ : $6 \times 3 = 18$ ; enfin $E \fl T$ : la racine vaut \textbf{18}.
+\end{hall}
+
+\begin{tamrin}[nombres binaires]
+Écrivez une DDS qui calcule la valeur décimale d'un nombre binaire avec la
+grammaire $N \fl N\,b \mid b$, $b \fl 0 \mid 1$.
+
+L'attribut est-il synthétisé
+ou hérité ?
+
+Programmez-la en C.
+\end{tamrin}
+\begin{hall}
+\texttt{b.val} = 0 ou 1 ; $N \fl b$ : \texttt{N.val = b.val} ;
+$N \fl N_1\,b$ : \texttt{N.val = 2 * N$_1$.val + b.val}.
+
+L'attribut est \textbf{synthétisé} (définition S-attribuée).
+
+Comme la grammaire est récursive à gauche, on la lit de gauche à droite
+avec une boucle :
+\begin{ccode}
+#include <stdio.h>
+
+/* N -> N b    N.val = 2 * N1.val + b.val
+   N -> b      N.val = b.val                */
+int valeur_binaire(const char *chiffres) {
+    int resultat = 0;
+    for (int i = 0; chiffres[i] != '\0'; i++)
+        resultat = 2 * resultat + (chiffres[i] - '0');
+    return resultat;
+}
+
+int main(void) {
+    const char *exemples[] = { "101", "1101", "0", "11111111" };
+    for (int i = 0; i < 4; i++)
+        printf("%-9s -> %d\n", exemples[i], valeur_binaire(exemples[i]));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+101       -> 5
+1101      -> 13
+0         -> 0
+11111111  -> 255
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[S ou L ?]
+Pour chaque définition, dites si elle est S-attribuée, L-attribuée ou ni l'une
+ni l'autre :
+
+(a) la calculatrice ;
+
+(b) la déclaration \py{float a, b} ;
+
+(c) $A \fl B\,C$ avec \texttt{B.h = C.s}.
+\end{tamrin}
+\begin{hall}
+(a) S-attribuée (donc aussi L-attribuée).
+
+(b) L-attribuée mais pas S : \texttt{L.her} est hérité, il vient de \texttt{T}
+qui est à gauche.
+
+(c) Ni l'une ni l'autre : l'attribut hérité de \texttt{B} dépend de \texttt{C},
+qui est à sa \textbf{droite}.
+
+Un parcours gauche-droite ne connaît pas encore
+\texttt{C.s} quand il visite \texttt{B}.
+\end{hall}
+
+\begin{tamrin}[postfixe avec priorités]
+Étendez le traducteur infixe $\to$ postfixe aux opérateurs \py{*} et \py{/}
+(prioritaires) et aux parenthèses.
+
+Testez \texttt{2+3*4}, \texttt{(2+3)*4},
+\texttt{9-8/2*3}.
+\end{tamrin}
+\begin{hall}
+On ajoute un niveau \py{facteur}, comme dans la calculatrice ;
+chaque \py{putchar(operateur)} reste placé \textbf{après} le second opérande.
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+const char *curseur;
+void expr(void);
+
+void facteur(void) {
+    if (*curseur == '(') { curseur++; expr(); curseur++; }  /* ( expr ) */
+    else { putchar(*curseur); curseur++; }                  /* chiffre */
+}
+void terme(void) {
+    facteur();
+    while (*curseur == '*' || *curseur == '/') {
+        char operateur = *curseur++;
+        facteur();
+        putchar(operateur);
+    }
+}
+void expr(void) {
+    terme();
+    while (*curseur == '+' || *curseur == '-') {
+        char operateur = *curseur++;
+        terme();
+        putchar(operateur);
+    }
+}
+
+int main(void) {
+    const char *exemples[] = { "2+3*4", "(2+3)*4", "9-8/2*3" };
+    for (int i = 0; i < 3; i++) {
+        curseur = exemples[i];
+        printf("%-8s -> ", exemples[i]);
+        expr();
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+2+3*4    -> 234*+
+(2+3)*4  -> 23+4*
+9-8/2*3  -> 982/3*-
+\end{sortie}
+Les parenthèses ont disparu dans la sortie : la notation postfixe n'en a pas besoin.
+\end{hall}
+
+\begin{tamrin}[attributs sur l'AST]
+Écrivez deux fonctions récursives sur l'AST : \py{feuilles} (nombre de feuilles)
+et \py{hauteur} (0 pour une feuille).
+
+Quelles sont leurs règles sémantiques ?
+
+Testez sur l'arbre de \texttt{2+3*(4+1)}.
+\end{tamrin}
+\begin{hall}
+Règles (synthétisées) : feuille $\to$ \texttt{f = 1, h = 0} ;
+nœud $\to$ \texttt{f = f$_g$ + f$_d$, h = 1 + max(h$_g$, h$_d$)}.
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Noeud {
+    char operateur;
+    int  valeur;
+    struct Noeud *gauche, *droit;
+} Noeud;
+
+Noeud *creer_noeud(char operateur, int nombre, Noeud *gauche, Noeud *droit) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->operateur = operateur;
+    noeud->valeur = nombre;
+    noeud->gauche = gauche;
+    noeud->droit = droit;
+    return noeud;
+}
+
+/* nb.feuilles = 1 pour une feuille, somme des fils sinon */
+int feuilles(Noeud *noeud) {
+    if (noeud->operateur == 'n') return 1;
+    return feuilles(noeud->gauche) + feuilles(noeud->droit);
+}
+/* hauteur = 0 pour une feuille, 1 + max des fils sinon */
+int hauteur(Noeud *noeud) {
+    if (noeud->operateur == 'n') return 0;
+    int hauteur_gauche = hauteur(noeud->gauche);
+    int hauteur_droite = hauteur(noeud->droit);
+    if (hauteur_gauche > hauteur_droite) return 1 + hauteur_gauche;
+    return 1 + hauteur_droite;
+}
+
+int main(void) {
+    /* arbre de 2+3*(4+1) construit a la main */
+    Noeud *quatre_plus_un = creer_noeud('+', 0, creer_noeud('n', 4, NULL, NULL),
+                                              creer_noeud('n', 1, NULL, NULL));
+    Noeud *produit = creer_noeud('*', 0, creer_noeud('n', 3, NULL, NULL),
+                                       quatre_plus_un);
+    Noeud *arbre = creer_noeud('+', 0, creer_noeud('n', 2, NULL, NULL), produit);
+    printf("feuilles = %d, hauteur = %d\n", feuilles(arbre), hauteur(arbre));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+feuilles = 4, hauteur = 3
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[Yacc]
+Ajoutez à la source Yacc les règles de la soustraction et de la division,
+avec la bonne priorité.
+
+Que faut-il faire pour la division par zéro ?
+\end{tamrin}
+\begin{hall}
+On écrit \py{\%left '+' '-'} puis \py{\%left '*' '/'} (la ligne du bas est la
+plus prioritaire), et on ajoute :
+\begin{yacc}
+expr : expr '-' expr   { $$ = $1 - $3; }
+     | expr '/' expr   { if ($3 == 0) { yyerror("division par zero"); $$ = 0; }
+                         else $$ = $1 / $3; }
+\end{yacc}
+Le test de la division par zéro est une \textbf{vérification sémantique} :
+la syntaxe est correcte, c'est le sens qui pose problème.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Un attribut synthétisé est calculé à partir des attributs des fils.
+  \item Une définition L-attribuée ne contient que des attributs hérités.
+  \item Dans un analyseur récursif en C, un attribut hérité devient un paramètre.
+  \item Dans Yacc, \py{\$\$} désigne la valeur du premier symbole du membre droit.
+  \item L'AST de \texttt{(7)} contient un nœud pour chaque parenthèse.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) vrai \quad 2) faux, elle peut contenir
+des synthétisés \quad 3) vrai \quad 4) faux, c'est \py{\$1} ; \py{\$\$} est le
+membre gauche \quad 5) faux, l'AST est une seule feuille 7}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{DDS} attache des règles aux productions ; l'\textbf{arbre décoré} montre les valeurs.
+  \item \textbf{Synthétisé} : vient des fils (monte) ; \textbf{hérité} : vient du
+        père ou des frères (descend).
+  \item Le \textbf{graphe de dépendance} donne un ordre de calcul ; il ne doit
+        pas avoir de cycle.
+  \item \textbf{S-attribuée} $\to$ analyse ascendante (pile de valeurs, Yacc) ;
+        \textbf{L-attribuée} $\to$ analyse descendante
+        (hérité = paramètre, synthétisé = \py{return}).
+  \item \textbf{Schéma de traduction} : la place d'une action fixe son moment d'exécution.
+  \item L'\textbf{AST} se construit avec \py{struct} + \py{malloc}, puis se parcourt récursivement.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

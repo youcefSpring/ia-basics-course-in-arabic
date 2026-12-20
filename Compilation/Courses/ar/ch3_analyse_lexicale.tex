@@ -1,0 +1,1096 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+\usetikzlibrary{automata}
+\tikzset{
+  etat/.style={state, draw=prune, fill=lavande, thick, minimum size=8mm,
+    inner sep=1pt, font=\small\sffamily\bfseries},
+  final/.style={accepting, draw=rose, fill=blush},
+  fleche/.style={->, >={Stealth[length=2.4mm]}, thick, color=gris,
+    every node/.append style={font=\small, lawn=encre}},
+}
+
+\begin{document}
+
+\unwan{3}{التحليل المعجمي}{تقطيع نص البرنامج إلى كلمات}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح دور المحلل المعجمي وحواره مع المحلل النحوي؛
+  \item تميّز بين \textbf{الوحدة المعجمية} و\textbf{الوحدة الصرفية} و\textbf{النمط} و\textbf{الصفة}؛
+  \item تصف الوحدات المعجمية بواسطة \textbf{التعابير النمطية}؛
+  \item تنتقل من تعبير نمطي إلى \textbf{آلي} (غير حتمي ثم حتمي)؛
+  \item تبرمج آليًا بلغة \LR{C} باستعمال \py{switch} أو جدول انتقالات؛
+  \item تكتب بلغة \LR{C} \textbf{محللًا معجميًا كاملًا} (كلمات مفتاحية، أعداد، عوامل، تعليقات، أسطر، أخطاء)؛
+  \item تقرأ ملفًا من نوع \textbf{\LR{Lex/Flex}}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{دور المحلل المعجمي}
+%================================================
+
+بالنسبة للمترجم، الملف المصدر في البداية ليس إلا سلسلة طويلة من الحروف.
+
+مثلًا: \py{i}، \py{n}، \py{t}، فراغ، \py{a}، \py{g}، \py{e}، فراغ، \py{=}، إلخ.
+
+إنه لا «يرى» الكلمات ولا الأسطر.
+
+لذلك يجب على المرحلة الأولى أن \textbf{تجمع الحروف في كلمات}.
+
+\begin{taarif}
+\kalima{المحلل المعجمي} \LR{(scanner)} يقرأ البرنامج المصدر حرفًا بحرف، وينتج تتابعًا من \kalima{الوحدات المعجمية} \LR{(tokens)}.
+
+وفي الطريق، \textbf{يحذف} الفراغات والجدولات ونهايات الأسطر والتعليقات.
+
+كما \textbf{يعدّ الأسطر} من أجل رسائل الخطأ.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 24mm]
+  \node[khatwa=gris, text width=2.2cm] (s) {البرنامج المصدر};
+  \node[khatwa=prune, left=of s, text width=2.4cm] (l) {المحلل المعجمي};
+  \node[khatwa=rose, left=of l, text width=2.6cm] (p) {المحلل النحوي};
+  \node[khatwa=menthe, below=of l, xshift=-26mm, text width=3.2cm] (t) {جدول الرموز};
+  \draw[sahm] (s) -- (l);
+  \draw[sahm] ([yshift=2mm]l.west) -- node[above, font=\scriptsize, lawn=gris] {وحدة معجمية} ([yshift=2mm]p.east);
+  \draw[sahm] ([yshift=-2mm]p.east) -- node[below, font=\scriptsize, lawn=gris] {«التالية؟»} ([yshift=-2mm]l.west);
+  \draw[sahm, dashed] (l) -- (t); \draw[sahm, dashed] (p) -- (t);
+\end{tikzpicture}
+\end{center}
+
+المحلل المعجمي في العادة \textbf{دالة} يستدعيها المحلل النحوي كلما احتاج إلى الكلمة التالية.
+
+بلغة \LR{C} سنسميها \py{next\_token()}، وهي تُرجع \py{Token}.
+
+\begin{nasiha}[لماذا مرحلة مستقلة؟]
+\begin{itemize}
+  \item \textbf{البساطة}: لا يحتاج النحو إلى الحديث عن الفراغات والتعليقات.
+  \item \textbf{الفعالية}: قراءة الحروف هي المهمة الأكثر تكرارًا، والآلي المنتهي سريع جدًا.
+  \item \textbf{قابلية النقل}: تفاصيل مجموعة الحروف تبقى في مرحلة واحدة.
+\end{itemize}
+\end{nasiha}
+
+%================================================
+\qism{الوحدة المعجمية، الوحدة الصرفية، النمط، الصفة}
+%================================================
+
+هذه الكلمات الأربع تتكرر باستمرار.
+
+لنأخذ التعليمة \py{if (mark <= 20) average = mark;}
+
+\begin{taarif}[المفاهيم الأربعة]
+\begin{itemize}
+  \item \kalima{الوحدة المعجمية} \LR{(token)} \textbf{صنف} من الكلمات:
+        \LR{\tok{ID}, \tok{NUM}, \tok{LE}, \tok{KW\_IF}}. وهي بلغة \LR{C} قيمة من \py{enum}.
+  \item \kalima{الوحدة الصرفية} \LR{(lexème)} هي \textbf{قطعة النص} المقروءة فعلًا:
+        \py{mark}، \py{20}، \py{<=}، \py{if}.
+  \item \kalima{النمط} \LR{(pattern)} هو \textbf{القاعدة} التي تحدد أي الوحدات الصرفية تنتمي إلى وحدة معجمية؛ ويُكتب بتعبير نمطي.
+  \item \kalima{الصفة} هي \textbf{المعلومة الإضافية} التي تحملها الوحدة:
+        قيمة العدد، أو مدخل المعرّف في جدول الرموز.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tabular}{|m{2.2cm}|m{2.6cm}|m{5.0cm}|m{3.6cm}|}
+\hline
+\ras{الوحدة الصرفية} & \ras{الوحدة المعجمية} & \ras{النمط} & \ras{الصفة} \\ \hline
+\py{if}   & \LR{\tok{KW\_IF}} & الكلمة \LR{\texttt{if}} & \LR{--} \\ \hline
+\py{(}    & \LR{\tok{LPAREN}}   & الحرف \textenglish{\texttt{(}} & \LR{--} \\ \hline
+\py{mark} & \LR{\tok{ID}}     & حرف (حرف أو رقم)\LR{$^*$} & المدخل \textenglish{1} في الجدول \\ \hline
+\py{<=}   & \LR{\tok{LE}}  & الحرفان \LR{\texttt{<=}} & \LR{--} \\ \hline
+\py{20}   & \LR{\tok{NUM}}     & رقم\LR{$^+$} & القيمة \textenglish{20} \\ \hline
+\py{)}    & \LR{\tok{RPAREN}}   & الحرف \textenglish{\texttt{)}} & \LR{--} \\ \hline
+\py{average} & \LR{\tok{ID}}     & حرف (حرف أو رقم)\LR{$^*$} & المدخل \textenglish{2} في الجدول \\ \hline
+\py{=}    & \LR{\tok{ASSIGN}} & الحرف \LR{\texttt{=}} & \LR{--} \\ \hline
+\py{mark} & \LR{\tok{ID}}     & حرف (حرف أو رقم)\LR{$^*$} & المدخل \textenglish{1} (معروف سابقًا) \\ \hline
+\py{;}    & \LR{\tok{SEMI}}     & الحرف \LR{\texttt{;}} & \LR{--} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تشبيه باللغة العربية]
+في جملة «نام القطّ»، الوحدات الصرفية هي \textit{نام} و\textit{القطّ}.
+
+والوحدات المعجمية هي: \textbf{فعل}، \textbf{فاعل}.
+
+بالنسبة للنحو، الوحدة وحدها هي المهمة («فعل فاعل» جملة صحيحة).
+
+أما الكلمة الدقيقة (\textit{القطّ} أو \textit{الكلب}) فهي الصفة.
+\end{mithal}
+
+إذن الوحدة بلغة \LR{C} تجمع النوع والوحدة الصرفية (ونضيف السطر، المفيد للأخطاء):
+
+\begin{ccode}
+typedef struct {
+    TokenType type;       /* the category: ID, NUM, PLUS, ...  */
+    char      lexeme[64]; /* the text read: "mark", "20", "+"  */
+    int       line;       /* where it was found                */
+} Token;
+\end{ccode}
+
+%================================================
+\qism{وصف الوحدات: التعابير النمطية}
+%================================================
+
+لنتذكر عمليات الفصل الأول:
+\begin{itemize}
+  \item الوصل \LR{$rs$}، الاتحاد \LR{$r \mid s$}، النجمة \LR{$r^*$} (صفر مرة أو أكثر)؛
+  \item \LR{$r^+ = r\,r^*$} (مرة على الأقل)، \LR{$r? = r \mid \eps$} (اختياري)؛
+  \item \LR{$[a\!-\!z]$}: حرف واحد من المجال.
+\end{itemize}
+
+\begin{taarif}[التعريفات النمطية]
+لتسهيل القراءة، \textbf{نعطي أسماء} للتعابير ونعيد استعمالها:
+\begin{grammaire}
+letter  $\fl$ [a-zA-Z_]
+digit   $\fl$ [0-9]
+id      $\fl$ letter ( letter | digit )$^*$
+integer $\fl$ digit$^+$
+real    $\fl$ digit$^+$ . digit$^+$ ( E ( + | - )? digit$^+$ )?
+blank   $\fl$ ( space | tab | newline )$^+$
+\end{grammaire}
+\end{taarif}
+
+\begin{mithal}[ماذا يتعرف عليه \LR{real}؟]
+\py{3.14} نعم؛ \py{6.02E23} نعم؛ \py{1.5E-3} نعم.
+
+\py{7.} لا (يلزم رقم بعد النقطة)؛ \py{.5} لا (يلزم رقم قبلها).
+\end{mithal}
+
+\far{قاعدتان لرفع الغموض}
+النص \py{ifmark <= 3} يطرح سؤالين: هل \py{ifmark} هو الكلمة المفتاحية \py{if} متبوعة بـ\py{mark}، أم معرّف؟
+
+وهل \py{<=} هو \py{<} ثم \py{=}؟
+
+كل المحللات المعجمية تطبق القاعدتين نفسيهما:
+
+\begin{enumerate}
+  \item \kalima{أطول وحدة صرفية} \LR{(longest match)}: نقرأ أبعد ما يمكن.
+        \py{ifmark} معرّف واحد، و\py{<=} عامل واحد؛
+  \item \kalima{القاعدة الأولى}: إذا تعرّف نمطان على الوحدة الصرفية نفسها وبالطول نفسه، نأخذ المكتوب أولًا.
+        \py{if} يتعرف عليها نمط «الكلمة المفتاحية» \emph{و}نمط \LR{\tok{id}}، لذلك نضع الكلمات المفتاحية أولًا.
+\end{enumerate}
+
+\begin{intabih}
+التعابير النمطية لا تستطيع \emph{العدّ}: لا يمكنها التحقق من توازن الأقواس.
+
+هذا ليس مشكلة: هذا العمل من اختصاص التحليل \textbf{النحوي} (الفصل الرابع).
+\end{intabih}
+
+%================================================
+\qism{من التعابير إلى الآليات}
+%================================================
+
+التعبير النمطي \emph{يصف} لغة؛ ولكي \emph{تتعرف} عليها، تستعمل الآلة \kalima{آليًا منتهيًا}.
+
+\begin{taarif}[الآلي المنتهي]
+يتكون الآلي المنتهي من:
+\begin{itemize}
+  \item مجموعة منتهية من \textbf{الحالات}، منها \textbf{حالة ابتدائية}؛
+  \item \textbf{حالات نهائية} (حالات قبول)؛
+  \item \textbf{انتقالات}: «في الحالة \LR{$p$}، إذا قرأت \LR{$a$}، أذهب إلى الحالة \LR{$q$}».
+\end{itemize}
+
+تكون الكلمة \textbf{مقبولة} إذا انطلقنا من الحالة الابتدائية وتتبعنا حروفها فانتهينا في حالة نهائية.
+\begin{itemize}
+  \item \kalima{الآلي المنتهي غير الحتمي} \LR{(AFN)}: من حالة واحدة، قد يؤدي الحرف نفسه إلى \emph{عدة} حالات (وقد توجد انتقالات \LR{$\eps$})؛
+  \item \kalima{الآلي المنتهي الحتمي} \LR{(AFD)}: من كل حالة، يؤدي كل حرف إلى حالة \emph{واحدة على الأكثر}. وهو الذي نبرمجه.
+\end{itemize}
+\end{taarif}
+
+\far{مخطط الانتقالات لعدد}
+هذا هو الآلي الحتمي للتعبير \LR{$\textit{digit}^+ (\,.\,\textit{digit}^+)?$}:
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, final, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge node {رقم} (1)
+              (1) edge[loop above] (1)
+              (1) edge node {نقطة} (2)
+              (2) edge node {رقم} (3)
+              (3) edge[loop above] (3);
+  \node[font=\small, lawn=encre] at ([yshift=12mm]1) {رقم};
+  \node[font=\small, lawn=encre] at ([yshift=12mm]3) {رقم};
+\end{tikzpicture}
+\end{center}
+
+الحالة \textenglish{0}: لم يُقرأ شيء؛ الحالة \textenglish{1}: الجزء الصحيح (نهائية).
+
+الحالة \textenglish{2}: قرأنا النقطة للتو؛ الحالة \textenglish{3}: الجزء العشري (نهائية).
+
+لا يوجد سهم «نقطة» من الحالة \textenglish{0}: يُرفض \py{.5} منذ الحرف الأول.
+
+\far{برمجة الآلي بلغة \LR{C}: \LR{switch} لكل حالة}
+الترجمة شبه آلية: متغير \py{state}، وحلقة على الحروف، و\py{case} لكل حالة.
+
+الحرف الذي ليس له سهم يعني «رفض».
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Recognises a number: digit+ ( '.' digit+ )?
+   States: 0 = start, 1 = integer part, 2 = point read, 3 = decimal part */
+int is_number(const char *word) {
+    int state = 0;
+    for (int position = 0; word[position] != '\0'; position++) {
+        char character = word[position];
+        switch (state) {
+            case 0:
+                if (isdigit(character)) state = 1;
+                else return 0;                  /* no transition: reject */
+                break;
+            case 1:
+                if (isdigit(character)) state = 1;
+                else if (character == '.') state = 2;
+                else return 0;
+                break;
+            case 2:
+                if (isdigit(character)) state = 3;
+                else return 0;
+                break;
+            case 3:
+                if (isdigit(character)) state = 3;
+                else return 0;
+                break;
+        }
+    }
+    return state == 1 || state == 3;            /* accepting states */
+}
+
+int main(void) {
+    const char *tests[] = { "42", "3.14", "7.", ".5", "12a", "2026" };
+    for (int test_number = 0; test_number < 6; test_number++)
+        printf("%-5s -> %s\n", tests[test_number],
+               is_number(tests[test_number]) ? "accepted" : "rejected");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+42    -> accepted
+3.14  -> accepted
+7.    -> rejected
+.5    -> rejected
+12a   -> rejected
+2026  -> accepted
+\end{sortie}
+
+\begin{nasiha}
+للتحقق من برنامج كهذا، قم بـ\textbf{تتبّع}.
+
+مع \py{"3.14"} تمر الحالة بـ \LR{$0 \xrightarrow{3} 1 \xrightarrow{.} 2 \xrightarrow{1} 3 \xrightarrow{4} 3$}.
+
+تنتهي الكلمة في الحالة \textenglish{3}، وهي نهائية: مقبولة.
+
+مع \py{"7."} ننتهي في الحالة \textenglish{2}، غير النهائية: مرفوضة.
+\end{nasiha}
+
+%================================================
+\qism{من الآلي غير الحتمي إلى الحتمي: بناء المجموعات الجزئية}
+%================================================
+
+لنأخذ \LR{$(a\mid b)^*abb$}: الكلمات على \LR{$\{a,b\}$} التي تنتهي بـ\LR{\texttt{abb}}.
+
+رسم آلي غير حتمي سهل: «نخمّن» متى يبدأ \LR{\texttt{abb}} الأخير.
+
+\begin{center}
+\begin{tikzpicture}[node distance=22mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge[loop above] node {\ltr{a, b}} (0)
+              (0) edge node {\ltr{a}} (1)
+              (1) edge node {\ltr{b}} (2)
+              (2) edge node {\ltr{b}} (3);
+\end{tikzpicture}
+\end{center}
+
+إنه غير حتمي: من الحالة \textenglish{0}، يؤدي الحرف \LR{\texttt{a}} إلى \textenglish{0} \emph{و}إلى \textenglish{1}.
+
+الآلة لا تستطيع أن «تخمّن».
+
+فكرة \kalima{بناء المجموعات الجزئية} بسيطة: كل حالة في الآلي الحتمي تمثل \textbf{مجموعة كل الحالات التي يمكن أن يكون فيها الآلي غير الحتمي}.
+
+\begin{enumerate}
+  \item ننطلق من المجموعة \LR{$\{0\}$} (الحالة الابتدائية، مع الحالات التي نصل إليها بانتقالات \LR{$\eps$} إن وُجدت).
+  \item لكل مجموعة جديدة \LR{$E$} ولكل حرف \LR{$x$}، نحسب مجموعة الحالات التي نصل إليها من حالة في \LR{$E$} بقراءة \LR{$x$}.
+  \item نكرر حتى لا تظهر مجموعة جديدة.
+  \item تكون المجموعة نهائية إذا احتوت على حالة نهائية للآلي غير الحتمي.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.6cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{حالة الحتمي} & \ras{المجموعة} & \ras{مع \LR{\texttt{a}}} & \ras{مع \LR{\texttt{b}}} \\ \hline
+\LR{A} & \LR{$\{0\}$}   & \LR{$\{0,1\}$ = B} & \LR{$\{0\}$ = A} \\ \hline
+\LR{B} & \LR{$\{0,1\}$} & \LR{$\{0,1\}$ = B} & \LR{$\{0,2\}$ = C} \\ \hline
+\LR{C} & \LR{$\{0,2\}$} & \LR{$\{0,1\}$ = B} & \LR{$\{0,3\}$ = D} \\ \hline
+\LR{D} (نهائية) & \LR{$\{0,3\}$} & \LR{$\{0,1\}$ = B} & \LR{$\{0\}$ = A} \\ \hline
+\end{tabular}
+\end{center}
+
+مثلًا، من \LR{$B=\{0,1\}$} مع \LR{\texttt{b}}: الحالة \textenglish{0} تذهب إلى \textenglish{0}، والحالة \textenglish{1} تذهب إلى \textenglish{2}، فنحصل على \LR{$\{0,2\}$}.
+
+المجموعة \LR{D} تحتوي على \textenglish{3}، الحالة النهائية للآلي غير الحتمي، إذن \LR{D} نهائية.
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm]
+  \node[etat, initial, initial text={}] (A) {A};
+  \node[etat, right=of A] (B) {B};
+  \node[etat, right=of B] (C) {C};
+  \node[etat, final, right=of C] (D) {D};
+  \path[fleche, auto] (A) edge node {\ltr{a}} (B)
+              (A) edge[loop above] node {\ltr{b}} (A)
+              (B) edge[loop above] node {\ltr{a}} (B)
+              (B) edge node {\ltr{b}} (C)
+              (C) edge[bend right=50] node[swap] {\ltr{a}} (B)
+              (C) edge node {\ltr{b}} (D)
+              (D) edge[bend left=28] node[pos=0.35] {\ltr{a}} (B)
+              (D) edge[bend left=38] node {\ltr{b}} (A);
+\end{tikzpicture}
+\end{center}
+
+\far{برمجة آلي حتمي بجدول}
+بدل \py{switch}، يمكن تخزين الانتقالات في \textbf{جدول ذي بعدين}.
+
+الخانة \py{TRANSITIONS[state][letter]} تحتوي على الحالة التالية.
+
+هذا ما تفعله أدوات مثل \LR{Lex}: يبقى البرنامج نفسه، والجدول وحده يتغير.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* DFA of (a|b)*abb given by its transition table.
+   Rows = states A,B,C,D ; columns = 'a', 'b'. */
+int TRANSITIONS[4][2] = {
+    /*        a  b  */
+    /* A */ { 1, 0 },
+    /* B */ { 1, 2 },
+    /* C */ { 1, 3 },
+    /* D */ { 1, 0 },
+};
+
+int accepts(const char *word) {
+    int state = 0;                            /* start in A */
+    for (int position = 0; word[position] != '\0'; position++) {
+        if (word[position] != 'a' && word[position] != 'b') return 0;
+        state = TRANSITIONS[state][word[position] - 'a'];  /* 'a'->0, 'b'->1 */
+    }
+    return state == 3;                        /* D is accepting */
+}
+
+int main(void) {
+    const char *tests[] = { "abb", "aabb", "babb", "ab", "abba", "bbabb" };
+    for (int test_number = 0; test_number < 6; test_number++)
+        printf("%-6s -> %s\n", tests[test_number],
+               accepts(tests[test_number]) ? "yes" : "no");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+abb    -> yes
+aabb   -> yes
+babb   -> yes
+ab     -> no
+abba   -> no
+bbabb  -> yes
+\end{sortie}
+
+\begin{nasiha}[وماذا عن انتقالات \LR{$\eps$}؟]
+طريقة \textbf{طومسون} \LR{(Thompson)} تبني آليًا غير حتمي من أي تعبير نمطي بشكل تلقائي.
+
+إنها تلصق قطعًا صغيرة مربوطة بانتقالات \LR{$\eps$} (قطعة لكل من \LR{$a$}، \LR{$r\mid s$}، \LR{$rs$}، \LR{$r^*$}).
+
+ثم يُطبَّق بناء المجموعات الجزئية بالطريقة نفسها.
+
+نضيف فقط إلى كل مجموعة كل الحالات التي نصل إليها بـ\LR{$\eps$} (\emph{إغلاق \LR{$\eps$}}).
+
+هذه بالضبط السلسلة التي تستعملها \LR{Lex}: \textbf{تعبير نمطي، ثم آلي غير حتمي، ثم آلي حتمي، ثم جدول بلغة \LR{C}}.
+\end{nasiha}
+
+%================================================
+\qism{أطول وحدة صرفية بلغة \LR{C}}
+%================================================
+
+في النص الحقيقي، الكلمات غير مفصولة: في \py{3.14+rate} يتوقف العدد قبل \py{+} مباشرة.
+
+إذن يجب على المحلل أن يقرأ ما دام هناك انتقال.
+
+ويجب أيضًا أن \textbf{يتذكر آخر موضع كان فيه في حالة نهائية}.
+
+هذا ضروري مع \py{12.;}: بعد \py{12.} يكون الآلي في الحالة \textenglish{2} (غير نهائية) ويتوقف عند \py{;}.
+
+يجب عندئذ \textbf{الرجوع} إلى \py{12}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Longest number prefix of text: digit+ ('.' digit+)?
+   Returns the length of the recognised lexeme (0 if none). */
+int longest_number(const char *text) {
+    int position = 0, last_accepted = 0, state = 0;
+    while (text[position] != '\0') {
+        char character = text[position];
+        if      (state == 0 && isdigit(character)) state = 1;
+        else if (state == 1 && isdigit(character)) state = 1;
+        else if (state == 1 && character == '.')   state = 2;
+        else if (state == 2 && isdigit(character)) state = 3;
+        else if (state == 3 && isdigit(character)) state = 3;
+        else break;                          /* no more transition */
+        position++;
+        if (state == 1 || state == 3) last_accepted = position;
+    }
+    return last_accepted;
+}
+
+int main(void) {
+    const char *tests[] = { "3.14+rate", "12.;", "007)", "price1" };
+    for (int test_number = 0; test_number < 4; test_number++)
+        printf("%-10s -> lexeme of length %d\n", tests[test_number],
+               longest_number(tests[test_number]));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+3.14+rate  -> lexeme of length 4
+12.;       -> lexeme of length 2
+007)       -> lexeme of length 3
+price1     -> lexeme of length 0
+\end{sortie}
+
+مع \py{12.;} الوحدة الصرفية هي \py{12} (طولها \textenglish{2}): ستُقرأ النقطة لاحقًا كرمز آخر.
+
+هذه قاعدة أطول وحدة صرفية مع \textbf{الرجوع إلى الخلف}.
+
+%================================================
+\qism{محلل معجمي كامل بلغة \LR{C}}
+%================================================
+
+لنجمع كل هذا من أجل جزء صغير من لغة \LR{C}:
+\begin{itemize}
+  \item الكلمات المفتاحية \py{int if else while return}، والمعرّفات، والأعداد الصحيحة؛
+  \item العوامل \py{= == != < <= > >= + - * /} وعلامات الترقيم \py{( ) \{ \} ;}؛
+  \item التعليقات \py{//} و\py{/* */}.
+\end{itemize}
+
+يتكون البرنامج من نحو \textenglish{150} سطرًا؛ لنقرأه قطعة قطعة.
+
+\far{\textenglish{1.} أنواع الوحدات والوحدات}
+\py{enum} يعطي قائمة أنواع الوحدات.
+
+وجدول السلاسل \py{NAMES} يسمح بطباعتها (\py{NAMES[ID]} قيمته \py{"ID"}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+
+/* ---------- 1. The token types ---------- */
+typedef enum {
+    KW_INT, KW_IF, KW_ELSE, KW_WHILE, KW_RETURN,   /* keywords      */
+    ID, NUM,                                       /* ids, numbers  */
+    ASSIGN, EQ, NEQ, LT, LE, GT, GE,               /* = == != < <= > >= */
+    PLUS, MINUS, TIMES, DIV,
+    LPAREN, RPAREN, LBRACE, RBRACE, SEMI,          /* ( ) { } ;     */
+    END, ERROR
+} TokenType;
+
+const char *NAMES[] = {
+    "KW_INT", "KW_IF", "KW_ELSE", "KW_WHILE", "KW_RETURN",
+    "ID", "NUM",
+    "ASSIGN", "EQ", "NEQ", "LT", "LE", "GT", "GE",
+    "PLUS", "MINUS", "TIMES", "DIV",
+    "LPAREN", "RPAREN", "LBRACE", "RBRACE", "SEMI",
+    "END", "ERROR"
+};
+
+typedef struct {
+    TokenType type;
+    char      lexeme[64];
+    int       line;
+} Token;
+\end{ccode}
+
+\far{\textenglish{2.} الكلمات المفتاحية: جدول صغير}
+بدل كتابة آلي لكل كلمة مفتاحية، نتعرف \emph{أولًا} على معرّف.
+
+ثم ننظر هل هو موجود في جدول الكلمات المفتاحية.
+
+هذا أبسط، وهو ما تفعله أغلب المترجمات.
+
+\begin{ccode}
+/* ---------- 2. Keyword table ---------- */
+struct { const char *word; TokenType type; } KEYWORDS[] = {
+    {"int", KW_INT}, {"if", KW_IF}, {"else", KW_ELSE},
+    {"while", KW_WHILE}, {"return", KW_RETURN}
+};
+
+TokenType keyword_or_id(const char *lexeme) {
+    for (int i = 0; i < 5; i++)
+        if (strcmp(KEYWORDS[i].word, lexeme) == 0) return KEYWORDS[i].type;
+    return ID;
+}
+\end{ccode}
+
+\far{\textenglish{3.} تخطي الفراغات والتعليقات}
+المتغير العام \py{cursor} يدل على موضع القراءة.
+
+\py{*cursor} هو الحرف الحالي، و\py{cursor[1]} الحرف التالي.
+
+ندور ما دمنا نرى فراغًا أو بداية تعليق.
+
+كل \py{'\textbackslash n'} يزيد عدّاد الأسطر، \emph{حتى} داخل التعليق.
+
+\begin{ccode}
+/* ---------- 3. The scanner ---------- */
+const char *cursor;      /* cursor in the source text */
+int line = 1;
+
+Token next_token(void) {
+    Token token;
+    /* a) skip white space and comments */
+    for (;;) {
+        if (*cursor == '\n') { line++; cursor++; }
+        else if (isspace(*cursor)) cursor++;
+        else if (cursor[0] == '/' && cursor[1] == '/') {            /* // ...   */
+            while (*cursor != '\n' && *cursor != '\0') cursor++;
+        }
+        else if (cursor[0] == '/' && cursor[1] == '*') {            /* ... */
+            cursor += 2;
+            while (*cursor != '\0' && !(cursor[0] == '*' && cursor[1] == '/')) {
+                if (*cursor == '\n') line++;
+                cursor++;
+            }
+            if (*cursor != '\0') cursor += 2;
+        }
+        else break;
+    }
+    token.line = line;
+    const char *start = cursor;
+
+\end{ccode}
+
+\far{\textenglish{4.} المعرّفات والكلمات المفتاحية والأعداد}
+نحفظ بداية الوحدة الصرفية \py{start}، ونتقدم ما دام النمط مستمرًا.
+
+ثم ننسخ الحروف التي عددها \py{cursor - start} بواسطة \py{strncpy}.
+
+\begin{ccode}
+    /* b) end of the text */
+    if (*cursor == '\0') {
+        token.type = END; strcpy(token.lexeme, "EOF");
+        return token;
+    }
+
+    /* c) identifier or keyword: letter (letter|digit|_)* */
+    if (isalpha(*cursor) || *cursor == '_') {
+        while (isalnum(*cursor) || *cursor == '_') cursor++;
+        int length = cursor - start;
+        strncpy(token.lexeme, start, length); token.lexeme[length] = '\0';
+        token.type = keyword_or_id(token.lexeme);
+        return token;
+    }
+
+    /* d) integer number: digit+ */
+    if (isdigit(*cursor)) {
+        while (isdigit(*cursor)) cursor++;
+        int length = cursor - start;
+        strncpy(token.lexeme, start, length); token.lexeme[length] = '\0';
+        token.type = NUM;
+        return token;
+    }
+
+\end{ccode}
+
+\far{\textenglish{5.} العوامل: النظر إلى حرف إضافي}
+بعد \py{<} لا نعرف بعد هل لدينا \py{<} أم \py{<=}.
+
+فننظر إلى الحرف التالي: إنها \kalima{القراءة المسبقة} \LR{(lookahead)}.
+
+إذا كان \py{=} نستهلكه؛ وإلا نتركه للوحدة التالية.
+
+\begin{ccode}
+    /* e) operators: sometimes we look at the next character */
+    char character = *cursor++;
+    token.lexeme[0] = character; token.lexeme[1] = '\0';
+    switch (character) {
+        case '=': if (*cursor == '=') {
+                      cursor++; strcpy(token.lexeme, "=="); token.type = EQ;
+                  }
+                  else token.type = ASSIGN;
+                  break;
+        case '<': if (*cursor == '=') {
+                      cursor++; strcpy(token.lexeme, "<="); token.type = LE;
+                  }
+                  else token.type = LT;
+                  break;
+        case '>': if (*cursor == '=') {
+                      cursor++; strcpy(token.lexeme, ">="); token.type = GE;
+                  }
+                  else token.type = GT;
+                  break;
+        case '!': if (*cursor == '=') {
+                      cursor++; strcpy(token.lexeme, "!="); token.type = NEQ;
+                  }
+                  else token.type = ERROR;
+                  break;
+        case '+': token.type = PLUS;   break;
+        case '-': token.type = MINUS;  break;
+        case '*': token.type = TIMES;  break;
+        case '/': token.type = DIV;    break;
+        case '(': token.type = LPAREN; break;
+        case ')': token.type = RPAREN; break;
+        case '{': token.type = LBRACE; break;
+        case '}': token.type = RBRACE; break;
+        case ';': token.type = SEMI;   break;
+        default:  token.type = ERROR;
+    }
+    return token;
+}
+\end{ccode}
+
+\far{\textenglish{6.} برنامج الاختبار}
+\begin{ccode}
+/* ---------- 4. Test program ---------- */
+int main(void) {
+    cursor = "int counter = 10;   // starting value\n"
+             "while (counter >= 1) {\n"
+             "    /* count down */ counter = counter - 1;\n"
+             "}\n"
+             "if (counter == 0) return counter @ 2;\n";
+    Token token;
+    do {
+        token = next_token();
+        if (token.type == ERROR)
+            printf("line %d : ERROR     unknown %s\n",
+                   token.line, token.lexeme);
+        else
+            printf("line %d : %-9s %s\n",
+                   token.line, NAMES[token.type], token.lexeme);
+    } while (token.type != END);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+line 1 : KW_INT    int
+line 1 : ID        counter
+line 1 : ASSIGN    =
+line 1 : NUM       10
+line 1 : SEMI      ;
+line 2 : KW_WHILE  while
+line 2 : LPAREN    (
+line 2 : ID        counter
+line 2 : GE        >=
+line 2 : NUM       1
+line 2 : RPAREN    )
+line 2 : LBRACE    {
+line 3 : ID        counter
+line 3 : ASSIGN    =
+line 3 : ID        counter
+line 3 : MINUS     -
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+line 3 : NUM       1
+line 3 : SEMI      ;
+line 4 : RBRACE    }
+line 5 : KW_IF     if
+line 5 : LPAREN    (
+line 5 : ID        counter
+line 5 : EQ        ==
+line 5 : NUM       0
+line 5 : RPAREN    )
+line 5 : KW_RETURN return
+line 5 : ID        counter
+line 5 : ERROR     unknown @
+line 5 : NUM       2
+line 5 : SEMI      ;
+line 6 : END       EOF
+\end{sortie}
+\end{minipage}
+
+لاحظ:
+\begin{itemize}
+  \item التعليقان \py{// starting value} و\py{/* count down */} اختفيا؛
+  \item \py{>=} و\py{==} يُتعرف عليهما كوحدة \textbf{واحدة} (القراءة المسبقة)؛
+  \item أرقام الأسطر صحيحة، حتى بعد تعليق؛
+  \item عند \py{@} يُبلّغ المحلل عن الخطأ (السطر \textenglish{5}) \textbf{ويواصل}.
+\end{itemize}
+
+ثم يجد \py{2} و\py{;}.
+
+هذه أبسط طريقة للاستدراك: \emph{تجاهل الحرف الخاطئ}.
+
+\begin{intabih}
+التعليق \py{/*} الذي لا يُغلق أبدًا خطأ معجمي كلاسيكي آخر: محللنا يتوقف عندئذ ببساطة في نهاية النص.
+
+المترجم الحقيقي يطبع \py{unterminated comment}.
+
+حاول أن تضيف ذلك (التمرين السادس).
+\end{intabih}
+
+%================================================
+\qism{المعجم وجدول الرموز}
+%================================================
+
+في المترجم، صفة المعرّف ليست اسمه بل \textbf{رقمه في جدول الرموز}.
+
+لنضف إلى محللنا جدولًا بسيطًا جدًا، ونعوّض برنامج الاختبار:
+
+\begin{ccode}
+/* ---------- 4. Symbol table ---------- */
+char SYMBOLS[100][64];
+int symbol_count = 0;
+
+int insert(const char *name) {           /* returns the number (1, 2, ...) */
+    for (int i = 0; i < symbol_count; i++)
+        if (strcmp(SYMBOLS[i], name) == 0) return i + 1;
+    strcpy(SYMBOLS[symbol_count], name);
+    return ++symbol_count;
+}
+
+int main(void) {
+    cursor = "sum = 0; index = 1;\n"
+             "while (index <= limit) {\n"
+             "    sum = sum + index; index = index + 1; }\n";
+    Token token;
+    for (token = next_token(); token.type != END; token = next_token()) {
+        if (token.type == ID)       printf("<ID,%d> ", insert(token.lexeme));
+        else if (token.type == NUM) printf("<NUM,%s> ", token.lexeme);
+        else                        printf("<%s> ", token.lexeme);
+        if (token.type == SEMI || token.type == LBRACE) printf("\n");
+    }
+    printf("\nSymbol table:\n");
+    for (int i = 0; i < symbol_count; i++)
+        printf("  %d : %s\n", i + 1, SYMBOLS[i]);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+<ID,1> <=> <NUM,0> <;>
+<ID,2> <=> <NUM,1> <;>
+<while> <(> <ID,2> <<=> <ID,3> <)> <{>
+<ID,1> <=> <ID,1> <+> <ID,2> <;>
+<ID,2> <=> <ID,2> <+> <NUM,1> <;>
+<}>
+Symbol table:
+  1 : sum
+  2 : index
+  3 : limit
+\end{sortie}
+
+احتوى النص على \py{sum} أو \py{index} أو \py{limit} تسع مرات، لكن الجدول لا يحتوي إلا على \textbf{ثلاثة} مداخل.
+
+لن يرى المحلل النحوي إلا \py{<ID,1>}، \py{<ID,2>}، إلخ.
+
+إنها أعداد صحيحة، مقارنتها أسهل بكثير من مقارنة السلاسل.
+
+%================================================
+\qism{الأدوات: \LR{Lex} و\LR{Flex}}
+%================================================
+
+كتابة محلل معجمي باليد مفيدة للتعلم، لكنها طويلة.
+
+الأداة \kalima{\LR{Lex}} (ونسختها الحرة \kalima{\LR{Flex}}) تصنعه تلقائيًا.
+
+نعطيها \textbf{تعابير نمطية}، ولكل واحد منها \textbf{إجراءً بلغة \LR{C}}.
+
+فتبني الآلي الحتمي وجدوله والدالة \py{yylex()}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune, text width=2.4cm] (l) {\ltr{scanner.l}\\(القواعد)};
+  \node[khatwa=rose, left=of l, text width=1.8cm] (f) {\ltr{flex}};
+  \node[khatwa=prune, left=of f, text width=2.2cm] (c) {\ltr{lex.yy.c}\\(شفرة \ltr{C})};
+  \node[khatwa=rose, left=of c, text width=1.8cm] (g) {\ltr{gcc}};
+  \node[khatwa=menthe, left=of g, text width=2.2cm] (e) {محلل قابل للتنفيذ};
+  \draw[sahm] (l) -- (f); \draw[sahm] (f) -- (c); \draw[sahm] (c) -- (g); \draw[sahm] (g) -- (e);
+\end{tikzpicture}
+\end{center}
+
+ملف \LR{Lex} له ثلاثة أجزاء مفصولة بـ\py{\%\%}:
+\begin{enumerate}
+  \item \textbf{التصريحات}: شفرة \LR{C} وتعريفات نمطية؛
+  \item \textbf{القواعد}: \emph{النمط} \quad \LR{\{} \emph{الإجراء} \LR{\}}؛
+  \item \textbf{شفرة المستعمل}: مثلًا \py{main}.
+\end{enumerate}
+
+\begin{grammaire}
+%{
+#include <stdio.h>
+int line = 1;
+%}
+letter   [a-zA-Z_]
+digit    [0-9]
+
+%%
+"int"|"if"|"else"|"while"|"return"   { printf("KEYWORD   %s\n", yytext); }
+{letter}({letter}|{digit})*           { printf("ID        %s\n", yytext); }
+{digit}+                              { printf("NUM       %s\n", yytext); }
+"<="                                  { printf("LE        %s\n", yytext); }
+"=="                                  { printf("EQ        %s\n", yytext); }
+[-+*/=<>(){};]                        { printf("SYMBOL    %s\n", yytext); }
+"//".*                                { /* comment: nothing */ }
+\n                                    { line++; }
+[ \t]+                                { /* blanks: nothing */ }
+.                                     { printf("line %d : error '%s'\n",
+                                               line, yytext); }
+%%
+
+int yywrap(void) { return 1; }
+int main(void)   { yylex(); return 0; }
+\end{grammaire}
+
+\begin{itemize}
+  \item \py{yytext} يحتوي على الوحدة الصرفية المتعرَّف عليها (سلسلة \LR{C})؛
+  \item تُطبَّق قاعدتا رفع الغموض: \textbf{أطول وحدة صرفية}، ثم \textbf{القاعدة الأولى}؛
+  \item لهذا تُكتب الكلمات المفتاحية \emph{قبل} \py{\{letter\}...}: \py{if} كلمة مفتاحية، لكن \py{ifmark} (الأطول) معرّف \py{ID}؛
+  \item القاعدة الأخيرة \py{.} («أي حرف») تلتقط الأخطاء.
+\end{itemize}
+
+لاستعماله (إذا كانت \LR{Flex} مثبتة: \py{sudo apt install flex}):
+\begin{sortie}
+$ flex scanner.l          # produces lex.yy.c
+$ gcc lex.yy.c -o scanner
+$ echo "if (mark <= 20) average = mark;" | ./scanner
+\end{sortie}
+
+\begin{mithal}[تتبّع يدوي لهذا الملف]
+على المُدخل \py{if (mark <= 20) average = mark;} نطبق القواعد:
+\begin{itemize}
+  \item \py{if}: \py{KEYWORD}، بطول \py{ID} نفسه، لكن قاعدتها مكتوبة أولًا؛
+  \item \py{<=}: \py{LE}، أطول من \py{<} وحده؛
+  \item \py{mark} و\py{average}: \py{ID}؛ و\py{20}: \py{NUM}؛
+  \item \py{(} و\py{)} و\py{=} و\py{;}: \py{SYMBOL}.
+\end{itemize}
+
+تمتص القاعدة \py{[ \textbackslash t]+} الفراغات.
+\end{mithal}
+
+\begin{nasiha}
+محللنا المكتوب باليد وملف \LR{Flex} يقومان \textbf{بالعمل نفسه}.
+
+كتابة محللك باليد أولًا تساعدك على فهم ما تولّده \LR{Flex}، وعلى قراءة رسائل الخطأ.
+\end{nasiha}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[الوحدات الصرفية والمعجمية]
+كم وحدة صرفية في \py{while (index<limit) index = index+1; // end}؟
+
+أعط الوحدة المعجمية لكل واحدة.
+\end{tamrin}
+\begin{hall}
+\textenglish{12} وحدة صرفية (التعليق ليس منها):
+
+\py{while} \LR{\tok{KW\_WHILE}}، \py{(} \LR{\tok{LPAREN}}، \py{index} \LR{\tok{ID}}، \py{<} \LR{\tok{LT}}، \py{limit} \LR{\tok{ID}}، \py{)} \LR{\tok{RPAREN}}،
+
+\py{index} \LR{\tok{ID}}، \py{=} \LR{\tok{ASSIGN}}، \py{index} \LR{\tok{ID}}، \py{+} \LR{\tok{PLUS}}، \py{1} \LR{\tok{NUM}}، \py{;} \LR{\tok{SEMI}}.
+
+انتبه: \py{index<limit} و\py{index+1} يعطي كل منهما ثلاث وحدات صرفية، حتى دون فراغات.
+\end{hall}
+
+\begin{tamrin}[التعابير النمطية]
+اكتب تعريفًا نمطيًا لـ:
+
+(أ) الثوابت الست عشرية في لغة \LR{C} (\py{0x1F}، \py{0XAB})؛
+
+(ب) السلاسل بين علامتي تنصيص دون علامة تنصيص في داخلها (\py{"hello"}).
+\end{tamrin}
+\begin{hall}
+(أ) \LR{\texttt{0 ( x | X ) [0-9a-fA-F]$^+$}}
+
+(ب) \LR{\texttt{" [\textasciicircum"\textbackslash n]$^*$ "}}: علامة تنصيص، ثم أي حروف ما عدا علامة التنصيص ونهاية السطر، ثم علامة تنصيص.
+\end{hall}
+
+\begin{tamrin}[المجموعات الجزئية]
+ابنِ الآلي الحتمي المكافئ للآلي غير الحتمي لـ\LR{$(a\mid b)^*ab$}.
+
+الآلي غير الحتمي: الحالة \textenglish{0} مع حلقة على \LR{$a,b$}، \LR{$0 \xrightarrow{a} 1$}، \LR{$1 \xrightarrow{b} 2$}، والحالة \textenglish{2} نهائية.
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.8cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{المجموعة} & \ras{مع \LR{\texttt{a}}} & \ras{مع \LR{\texttt{b}}} \\ \hline
+\LR{A = $\{0\}$} & \LR{$\{0,1\}$ = B} & \LR{$\{0\}$ = A} \\ \hline
+\LR{B = $\{0,1\}$} & \LR{$\{0,1\}$ = B} & \LR{$\{0,2\}$ = C} \\ \hline
+\LR{C = $\{0,2\}$} (نهائية) & \LR{$\{0,1\}$ = B} & \LR{$\{0\}$ = A} \\ \hline
+\end{tabular}
+\end{center}
+ثلاث حالات فقط.
+
+تحقق على \LR{\texttt{bab}}: \LR{A $\to$ A $\to$ B $\to$ C}: مقبولة.
+\end{hall}
+
+\begin{tamrin}[آلي المعرّفات]
+ارسم الآلي الحتمي لمعرّفات لغة \LR{C} وبرمجه بـ\py{switch}.
+
+اختبره على \py{price1}، \py{\_total}، \py{2price}، \py{word\_count}، \py{price-tax} والكلمة الفارغة.
+\end{tamrin}
+\begin{hall}
+حالتان: \textenglish{0} (ابتدائية) تنتقل بحرف أو \LR{\_} إلى \textenglish{1} (نهائية)، مع حلقة على \textenglish{1} لحرف أو رقم أو \LR{\_}.
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* State 0: start; state 1: a valid identifier has been read */
+int is_identifier(const char *word) {
+    int state = 0;
+    for (int position = 0; word[position] != '\0'; position++) {
+        char character = word[position];
+        switch (state) {
+            case 0:
+                if (isalpha(character) || character == '_') state = 1;
+                else return 0;
+                break;
+            case 1:
+                if (isalnum(character) || character == '_') state = 1;
+                else return 0;
+                break;
+        }
+    }
+    return state == 1;
+}
+
+int main(void) {
+    const char *tests[] = { "price1", "_total", "2price",
+                            "word_count", "price-tax", "" };
+    for (int test_number = 0; test_number < 6; test_number++)
+        printf("\"%s\" -> %s\n", tests[test_number],
+               is_identifier(tests[test_number]) ? "id" : "no");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+"price1" -> id
+"_total" -> id
+"2price" -> no
+"word_count" -> id
+"price-tax" -> no
+"" -> no
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[عوامل جديدة]
+أضف إلى المحلل الكامل العوامل \py{\%} و\py{\&\&} و\py{||}.
+
+العلامة \py{\&} وحدها خطأ.
+
+اختبر على \py{if (age \% 2 == 0 \&\& adult || enrolled \& active)}.
+\end{tamrin}
+\begin{hall}
+نضيف \py{MOD, AND, OR} إلى \py{enum} وأسماءها إلى \py{NAMES}.
+
+ثم ثلاث حالات \py{case} مع قراءة مسبقة، على نموذج \py{'<'}:
+\begin{ccode}
+        case '%': token.type = MOD; break;
+        case '&': if (*cursor == '&') {
+                      cursor++; strcpy(token.lexeme, "&&"); token.type = AND;
+                  }
+                  else token.type = ERROR;
+                  break;
+        case '|': if (*cursor == '|') {
+                      cursor++; strcpy(token.lexeme, "||"); token.type = OR;
+                  }
+                  else token.type = ERROR;
+                  break;
+\end{ccode}
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+line 1 : KW_IF     if
+line 1 : LPAREN    (
+line 1 : ID        age
+line 1 : MOD       %
+line 1 : NUM       2
+line 1 : EQ        ==
+line 1 : NUM       0
+line 1 : AND       &&
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+line 1 : ID        adult
+line 1 : OR        ||
+line 1 : ID        enrolled
+line 1 : ERROR     unknown &
+line 1 : ID        active
+line 1 : RPAREN    )
+line 1 : END       EOF
+\end{sortie}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[تعليق غير مغلق]
+عدّل الجزء \LR{a)} من \py{next\_token()} لكي يطبع \py{/*} دون \py{*/} الرسالة \py{line N : unclosed comment}.
+
+\LR{N} هو سطر \py{/*}.
+\end{tamrin}
+\begin{hall}
+نحفظ سطر البداية، ونختبر هل وصلنا إلى \py{'\textbackslash 0'}:
+\begin{ccode}
+        else if (cursor[0] == '/' && cursor[1] == '*') {
+            int start_line = line;
+            cursor += 2;
+            while (*cursor != '\0' && !(cursor[0] == '*' && cursor[1] == '/')) {
+                if (*cursor == '\n') line++;
+                cursor++;
+            }
+            if (*cursor == '\0')
+                printf("line %d : unclosed comment\n", start_line);
+            else
+                cursor += 2;
+        }
+\end{ccode}
+على النص \py{"total = 1;\textbackslash n/* forgotten\textbackslash n price = 2;\textbackslash n"}:
+\begin{sortie}
+line 1 : ID        total
+line 1 : ASSIGN    =
+line 1 : NUM       1
+line 1 : SEMI      ;
+line 2 : unclosed comment
+line 4 : END       EOF
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item المحلل المعجمي يتحقق من توازن الأقواس.
+  \item للوحدتين الصرفيتين \py{counter} و\py{total} الوحدة المعجمية نفسها.
+  \item مع قاعدة أطول وحدة صرفية، \py{whilemark} هي الكلمة المفتاحية \py{while} متبوعة بـ\py{mark}.
+  \item كل آلي غير حتمي يمكن تحويله إلى آلي حتمي يتعرف على اللغة نفسها.
+  \item للتمييز بين \py{<} و\py{<=} يجب قراءة حرف إضافي.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ، هذا عمل النحو \quad \textenglish{2)} صحيح، \LR{\tok{ID}}
+\quad \textenglish{3)} خطأ، إنها معرّف
+
+\textenglish{4)} صحيح (المجموعات الجزئية) \quad \textenglish{5)} صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item المحلل المعجمي يحوّل الحروف إلى \textbf{وحدات معجمية}، ويحذف الفراغات والتعليقات، ويعدّ الأسطر.
+  \item \textbf{الوحدة المعجمية} صنف؛ \textbf{الوحدة الصرفية} نص مقروء؛ \textbf{النمط} تعبير نمطي؛ \textbf{الصفة} معلومة إضافية.
+  \item تعبير نمطي، ثم آلي غير حتمي، ثم آلي حتمي، ثم برنامج \LR{C} (\py{switch} أو جدول انتقالات).
+  \item قاعدتان: \textbf{أطول وحدة صرفية}، ثم \textbf{القاعدة الأولى}.
+  \item الكلمات المفتاحية: نتعرف عليها كمعرّفات، ثم بجدول؛ و\textbf{\LR{Flex}} تولّد كل هذا.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

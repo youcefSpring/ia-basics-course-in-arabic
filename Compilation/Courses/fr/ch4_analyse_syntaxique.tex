@@ -1,0 +1,1024 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+% Arbres (locaux à ce chapitre)
+\tikzset{
+  noeud/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm,
+    inner sep=1pt, font=\small\ttfamily},
+  feuille/.style={rectangle, rounded corners=2pt, draw=rose, fill=blush, thick,
+    minimum height=6mm, inner sep=3pt, font=\small\ttfamily},
+  arbre/.style={level distance=10mm, edge from parent/.style={draw=gris, thick}},
+}
+% Fichier Yacc/Bison : comme « grammaire », mais sans mode math ($$, $1...)
+\newtcblisting{bison}{enhanced, breakable, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only,
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+
+\begin{document}
+
+\unwan{4}{Analyse syntaxique}{Vérifier que les mots forment des phrases correctes}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item faire une \textbf{dérivation la plus à gauche} (et à droite) ;
+  \item dessiner un \textbf{arbre de dérivation} ;
+  \item reconnaître une \textbf{grammaire ambiguë} et la rendre non ambiguë ;
+  \item décrire des instructions du C avec une grammaire (BNF, EBNF) ;
+  \item distinguer les analyseurs \textbf{descendants} et \textbf{ascendants} ;
+  \item traiter une erreur de syntaxe sans s'arrêter (mode panique) ;
+  \item lire un fichier \textbf{Yacc/Bison}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Le rôle de l'analyseur syntaxique}
+%================================================
+
+L'analyseur lexical fournit une suite d'unités lexicales.
+
+L'analyseur syntaxique vérifie que cette suite forme une \textbf{phrase correcte} du langage.
+
+\begin{taarif}
+L'\kalima{analyseur syntaxique} (\emph{parser}) reçoit les unités lexicales une par une.
+
+Il vérifie qu'elles respectent la \textbf{grammaire} du langage.
+
+Il construit un \kalima{arbre syntaxique}, ou signale une erreur.
+\end{taarif}
+
+\begin{mithal}[Des mots corrects, une phrase fausse]
+Dans \py{total = (3 + ;}, chaque mot est correct pour le lexique.
+
+Mais la phrase est fausse : après \py{+}, il manque un opérande et une parenthèse.
+
+C'est l'analyseur \textbf{syntaxique} qui le voit.
+\end{mithal}
+
+Pourquoi pas un automate, comme au chapitre 3 ?
+
+Parce qu'un automate fini ne sait pas \textbf{compter} : il ne peut pas vérifier que chaque \py{(} a son \py{)}.
+
+Pour cela, il faut une \kalima{pile}.
+
+\far{Une pile en C pour les parenthèses}
+On empile chaque ouvrante ; chaque fermante doit retrouver sa paire au sommet.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Verifie que ( ) [ ] { } sont bien equilibres, avec une pile */
+int equilibre(const char *texte) {
+    char pile[100];
+    int sommet = 0;                             /* nombre d'elements */
+    for (int position = 0; texte[position] != '\0'; position++) {
+        char caractere = texte[position];
+        if (caractere == '(' || caractere == '[' || caractere == '{')
+            pile[sommet++] = caractere;         /* empiler */
+        else if (caractere == ')' || caractere == ']' || caractere == '}') {
+            if (sommet == 0) return 0;          /* fermante sans ouvrante */
+            char ouvrante = pile[--sommet];     /* depiler */
+            if ((caractere == ')' && ouvrante != '(') ||
+                (caractere == ']' && ouvrante != '[') ||
+                (caractere == '}' && ouvrante != '{'))
+                return 0;                       /* mauvaise paire */
+        }
+    }
+    return sommet == 0;                         /* tout a ete ferme ? */
+}
+
+int main(void) {
+    const char *essais[] = { "notes[(i+1)*2]", "{ afficher(note); }",
+                             "(prix+taxe))", "([)]", "((total)" };
+    for (int num_essai = 0; num_essai < 5; num_essai++)
+        printf("%-20s -> %s\n", essais[num_essai],
+               equilibre(essais[num_essai]) ? "correct" : "incorrect");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+notes[(i+1)*2]       -> correct
+{ afficher(note); }  -> correct
+(prix+taxe))         -> incorrect
+([)]                 -> incorrect
+((total)             -> incorrect
+\end{sortie}
+
+\begin{nasiha}
+Retenez cette idée : \textbf{grammaire hors contexte = automate + pile}.
+
+Nos analyseurs utilisent une pile : un tableau, ou la pile cachée des appels récursifs en C.
+\end{nasiha}
+
+%================================================
+\qism{Rappel : grammaire hors contexte}
+%================================================
+
+\begin{taarif}[Grammaire hors contexte]
+Une grammaire $G = (V_T, V_N, S, P)$ est formée de :
+\begin{itemize}
+  \item $V_T$ : les \textbf{terminaux}, c'est-à-dire les unités lexicales (\tok{id}, \tok{+}, \tok{(}…) ;
+  \item $V_N$ : les \textbf{non-terminaux}, des catégories (\NT{E} = expression…) ;
+  \item $S$ : l'\textbf{axiome}, le non-terminal de départ ;
+  \item $P$ : les \textbf{règles} $A \fl \alpha$ ($\alpha$ : suite de terminaux et non-terminaux).
+\end{itemize}
+\end{taarif}
+
+Dans tout ce chapitre, on utilise la grammaire des expressions suivante.
+
+On écrit \tok{i} pour un identificateur :
+
+\begin{grammaire}
+(1) E $\fl$ E + T        (2) E $\fl$ T
+(3) T $\fl$ T * F        (4) T $\fl$ F
+(5) F $\fl$ ( E )        (6) F $\fl$ i
+\end{grammaire}
+
+\begin{itemize}
+  \item \NT{E} = expression : une somme de termes ;
+  \item \NT{T} = terme : un produit de facteurs ;
+  \item \NT{F} = facteur : un identificateur ou une expression entre parenthèses.
+\end{itemize}
+
+%================================================
+\qism{Dérivations}
+%================================================
+
+\begin{taarif}[Dérivation]
+Un \kalima{pas de dérivation} remplace \textbf{un} non-terminal par la partie droite d'une de ses règles.
+
+On écrit $\alpha A \beta \der \alpha \gamma \beta$ si $A \fl \gamma$ est une règle.
+
+Une \kalima{dérivation} est une suite de pas, de l'axiome jusqu'au mot.
+
+Chaque étape intermédiaire s'appelle une \kalima{forme sentencielle}.
+\end{taarif}
+
+À chaque pas, on peut avoir plusieurs non-terminaux à remplacer.
+
+Pour avoir une méthode fixe, on choisit toujours le même :
+\begin{itemize}
+  \item \kalima{dérivation la plus à gauche} : on remplace toujours le non-terminal \textbf{le plus à gauche} ;
+  \item \kalima{dérivation la plus à droite} : on remplace toujours celui \textbf{le plus à droite}.
+\end{itemize}
+
+\begin{mithal}[Le mot \texttt{i + i * i}]
+Dérivation la plus à gauche (le non-terminal remplacé est souligné) :
+\[
+\begin{aligned}
+\underline{E} &\der \underline{E}+T \der \underline{T}+T \der \underline{F}+T \der i+\underline{T}\\
+&\der i+\underline{T}*F \der i+\underline{F}*F \der i+i*\underline{F} \der i+i*i
+\end{aligned}
+\]
+
+Dérivation la plus à droite :
+\[
+\begin{aligned}
+\underline{E} &\der E+\underline{T} \der E+T*\underline{F} \der E+\underline{T}*i \der E+\underline{F}*i\\
+&\der \underline{E}+i*i \der \underline{T}+i*i \der \underline{F}+i*i \der i+i*i
+\end{aligned}
+\]
+\end{mithal}
+
+\far{Faire une dérivation en C}
+Une forme sentencielle n'est qu'une \textbf{chaîne de caractères}.
+
+Un pas de dérivation est donc un \textbf{remplacement dans une chaîne}.
+
+Ici, les non-terminaux sont les lettres majuscules (\py{isupper}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+/* Grammaire des expressions (i = identificateur) :
+     regle 1 : E -> E+T     regle 2 : E -> T
+     regle 3 : T -> T*F     regle 4 : T -> F
+     regle 5 : F -> (E)     regle 6 : F -> i
+   Les non-terminaux sont les majuscules. */
+const char  GAUCHE[] = { 0, 'E', 'E', 'T', 'T', 'F', 'F' };
+const char *DROITE[] = { "", "E+T", "T", "T*F", "F", "(E)", "i" };
+
+/* Remplace le non-terminal le plus a gauche (ou le plus a droite)
+   par la partie droite de la regle r. */
+void appliquer(char *forme, int num_regle, int a_gauche) {
+    int longueur = strlen(forme), position_nt = -1;
+    for (int k = 0; k < longueur; k++)
+        if (isupper(forme[k])) { position_nt = k; if (a_gauche) break; }
+    if (position_nt < 0 || forme[position_nt] != GAUCHE[num_regle]) {
+        printf("  regle %d impossible ici !\n", num_regle);
+        return;
+    }
+    char reste[100];
+    strcpy(reste, forme + position_nt + 1);   /* ce qui suit le non-terminal */
+    strcpy(forme + position_nt, DROITE[num_regle]);  /* on ecrit la partie droite */
+    strcat(forme, reste);                     /* puis on recolle la suite */
+}
+
+void deriver(const int *liste_regles, int nb_etapes, int a_gauche) {
+    char forme[100] = "E";
+    printf("   %s\n", forme);
+    for (int k = 0; k < nb_etapes; k++) {
+        appliquer(forme, liste_regles[k], a_gauche);
+        printf("=> %-8s (regle %d)\n", forme, liste_regles[k]);
+    }
+}
+
+int main(void) {
+    int regles_gauche[] = { 1, 2, 4, 6, 3, 4, 6, 6 };   /* pour i+i*i */
+    int regles_droite[] = { 1, 3, 6, 4, 6, 2, 4, 6 };
+    printf("Plus a gauche :\n");
+    deriver(regles_gauche, 8, 1);
+    printf("Plus a droite :\n");
+    deriver(regles_droite, 8, 0);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+Plus a gauche :
+   E
+=> E+T      (regle 1)
+=> T+T      (regle 2)
+=> F+T      (regle 4)
+=> i+T      (regle 6)
+=> i+T*F    (regle 3)
+=> i+F*F    (regle 4)
+=> i+i*F    (regle 6)
+=> i+i*i    (regle 6)
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+Plus a droite :
+   E
+=> E+T      (regle 1)
+=> E+T*F    (regle 3)
+=> E+T*i    (regle 6)
+=> E+F*i    (regle 4)
+=> E+i*i    (regle 6)
+=> T+i*i    (regle 2)
+=> F+i*i    (regle 4)
+=> i+i*i    (regle 6)
+\end{sortie}
+\end{minipage}
+
+\begin{itemize}
+  \item \py{appliquer} cherche le premier (ou le dernier) caractère majuscule ;
+  \item elle vérifie que la règle commence bien par ce non-terminal ;
+  \item elle découpe la chaîne : avant, partie droite, reste (\py{strcpy}, \py{strcat}).
+\end{itemize}
+
+Les deux dérivations utilisent les \textbf{mêmes règles}, mais dans un ordre différent.
+
+\begin{intabih}
+Dans ce programme, c'est nous qui donnons la liste des règles.
+
+Le vrai travail d'un analyseur est justement de \textbf{trouver} ces règles tout seul.
+
+Ce sera l'objet des chapitres 5 et 6.
+\end{intabih}
+
+%================================================
+\qism{Arbre de dérivation}
+%================================================
+
+\begin{taarif}[Arbre de dérivation]
+Un \kalima{arbre de dérivation} représente une dérivation, sans l'ordre des pas :
+\begin{itemize}
+  \item la racine est l'axiome ;
+  \item chaque nœud interne est un non-terminal $A$ ; ses fils forment la partie droite d'une règle $A \fl \alpha$ ;
+  \item les feuilles, lues de gauche à droite, donnent le mot.
+\end{itemize}
+\end{taarif}
+
+Voici l'arbre de \py{i + i * i}.
+
+Les deux dérivations précédentes donnent \textbf{le même arbre}.
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=30mm},
+  level 2/.style={sibling distance=14mm}, level 3/.style={sibling distance=12mm}]
+  \node[noeud] {E}
+    child {node[noeud] {E}
+      child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+    child {node[feuille] {+}}
+    child {node[noeud] {T}
+      child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}
+      child {node[feuille] {*}}
+      child {node[noeud] {F} child {node[feuille] {i}}}};
+\end{tikzpicture}
+\end{center}
+
+Lisez-le de bas en haut : \py{i * i} est regroupé \textbf{d'abord} (sous \NT{T}).
+
+L'arbre dit donc que \py{*} est prioritaire sur \py{+}.
+
+\begin{nasiha}[Arbre de dérivation et arbre abstrait]
+L'arbre de dérivation contient tous les \NT{E}, \NT{T}, \NT{F} intermédiaires.
+
+Le compilateur garde souvent un arbre plus petit : l'\kalima{arbre abstrait}.
+
+Il ne contient que les opérateurs et les opérandes, comme la \py{struct Noeud} du chapitre 2.
+\end{nasiha}
+
+%================================================
+\qism{Grammaires ambiguës}
+%================================================
+
+\begin{taarif}[Grammaire ambiguë]
+Une grammaire est \kalima{ambiguë} si un même mot possède \textbf{deux arbres de dérivation différents}.
+
+De façon équivalente : deux dérivations les plus à gauche différentes.
+\end{taarif}
+
+Prenons une grammaire plus courte pour les expressions :
+
+\begin{grammaire}
+E $\fl$ E + E  |  E * E  |  ( E )  |  i
+\end{grammaire}
+
+Le mot \py{i + i * i} a deux arbres :
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=13mm},
+  level 2/.style={sibling distance=10mm}]
+  \node[noeud] at (0,0) {E}
+    child {node[noeud] {E} child {node[feuille] {i}}}
+    child {node[feuille] {+}}
+    child {node[noeud] {E}
+      child {node[noeud] {E} child {node[feuille] {i}}}
+      child {node[feuille] {*}}
+      child {node[noeud] {E} child {node[feuille] {i}}}};
+  \node[font=\small\khatt, text=prune] at (0,-4.0) {arbre 1 : \texttt{+} à la racine};
+  \node[noeud] at (7,0) {E}
+    child {node[noeud] {E}
+      child {node[noeud] {E} child {node[feuille] {i}}}
+      child {node[feuille] {+}}
+      child {node[noeud] {E} child {node[feuille] {i}}}}
+    child {node[feuille] {*}}
+    child {node[noeud] {E} child {node[feuille] {i}}};
+  \node[font=\small\khatt, text=prune] at (7,-4.0) {arbre 2 : \texttt{*} à la racine};
+\end{tikzpicture}
+\end{center}
+
+Est-ce grave ? Oui, car \textbf{l'arbre donne le sens} du programme.
+
+Calculons les deux arbres en C, avec \py{i} remplacé par 2, 3 et 4 :
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Noeud {
+    char operateur;           /* '+', '*', '-' ou 0 pour un nombre */
+    int  valeur;
+    struct Noeud *gauche, *droit;
+} Noeud;
+
+Noeud *nombre(int valeur) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->operateur = 0; noeud->valeur = valeur;
+    noeud->gauche = noeud->droit = NULL;
+    return noeud;
+}
+Noeud *operation(char operateur, Noeud *gauche, Noeud *droit) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->operateur = operateur; noeud->valeur = 0;
+    noeud->gauche = gauche;       noeud->droit = droit;
+    return noeud;
+}
+
+/* Le sens d'un arbre : on evalue les fils, puis le noeud */
+int evaluer(Noeud *noeud) {
+    switch (noeud->operateur) {
+        case '+': return evaluer(noeud->gauche) + evaluer(noeud->droit);
+        case '-': return evaluer(noeud->gauche) - evaluer(noeud->droit);
+        case '*': return evaluer(noeud->gauche) * evaluer(noeud->droit);
+        default:  return noeud->valeur;
+    }
+}
+
+int main(void) {
+    /* deux arbres pour le meme mot 2 + 3 * 4 */
+    /* arbre 1 : + a la racine ; arbre 2 : * a la racine */
+    Noeud *arbre1 = operation('+', nombre(2), operation('*', nombre(3), nombre(4)));
+    Noeud *arbre2 = operation('*', operation('+', nombre(2), nombre(3)), nombre(4));
+    printf("arbre 1 : 2 + 3 * 4 = %d\n", evaluer(arbre1));
+    printf("arbre 2 : 2 + 3 * 4 = %d\n", evaluer(arbre2));
+    /* deux arbres pour 8 - 4 - 2 : associatif a gauche, puis a droite */
+    Noeud *arbre3 = operation('-', operation('-', nombre(8), nombre(4)), nombre(2));
+    Noeud *arbre4 = operation('-', nombre(8), operation('-', nombre(4), nombre(2)));
+    printf("arbre 3 : 8 - 4 - 2 = %d\n", evaluer(arbre3));
+    printf("arbre 4 : 8 - 4 - 2 = %d\n", evaluer(arbre4));
+    printf("C calcule : 2 + 3 * 4 = %d et 8 - 4 - 2 = %d\n", 2 + 3 * 4, 8 - 4 - 2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+arbre 1 : 2 + 3 * 4 = 14
+arbre 2 : 2 + 3 * 4 = 20
+arbre 3 : 8 - 4 - 2 = 2
+arbre 4 : 8 - 4 - 2 = 6
+C calcule : 2 + 3 * 4 = 14 et 8 - 4 - 2 = 2
+\end{sortie}
+
+Le même texte donne 14 ou 20 selon l'arbre choisi.
+
+Un compilateur ne peut pas laisser ce choix au hasard.
+
+\far{Lever l'ambiguïté : priorités et associativité}
+On réécrit la grammaire avec \textbf{un non-terminal par niveau de priorité} :
+
+\begin{grammaire}
+E $\fl$ E + T | T        le + est le moins prioritaire : il est en haut
+T $\fl$ T * F | F        le * est plus prioritaire : un niveau plus bas
+F $\fl$ ( E ) | i        les parenthèses et les opérandes : tout en bas
+\end{grammaire}
+
+C'est exactement notre grammaire du début du chapitre.
+\begin{itemize}
+  \item \textbf{Priorité} : un \py{*} n'apparaît que sous un \NT{T}, donc plus bas que le \py{+} ;
+  \item \textbf{Associativité à gauche} : dans $E \fl E + T$, la récursion est à \textbf{gauche}.
+\end{itemize}
+
+Ainsi \py{8 - 4 - 2} se lit $(8-4)-2 = 2$, comme en C (arbre 3 du programme).
+
+Une règle $E \fl T - E$ (récursion à droite) donnerait $8-(4-2) = 6$ : c'est faux.
+
+\far{Le « sinon pendant » (\emph{dangling else})}
+Voici la grammaire naturelle du \py{if} en C :
+
+\begin{grammaire}
+instr $\fl$ if ( expr ) instr
+       |  if ( expr ) instr else instr
+       |  autre
+\end{grammaire}
+
+Elle est ambiguë. Dans \py{if (majeur) if (inscrit) X; else Y;}, à quel \py{if} va le \py{else} ?
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{6.6cm}|m{6.6cm}|}
+\hline
+\ras{Lecture 1 : \texttt{else} du \texttt{if} intérieur} & \ras{Lecture 2 : \texttt{else} du \texttt{if} extérieur} \\ \hline
+\py{if (majeur) \{} \py{if (inscrit) X; else Y; \}} & \py{if (majeur) \{ if (inscrit) X; \}} \py{else Y;} \\ \hline
+\end{tabular}
+\end{center}
+
+Le C choisit la \textbf{lecture 1} : le \py{else} va au \py{if} le plus proche sans \py{else}.
+
+L'indentation ne compte pas ! Le programme suivant est trompeur :
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int majeur = 1, inscrit = 0;
+    if (majeur)
+        if (inscrit)
+            printf("majeur et inscrit\n");
+    else
+        printf("majeur mais pas inscrit ?\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall sinon.c -o sinon
+sinon.c:5:8: warning: suggest explicit braces to avoid ambiguous 'else'
+$ ./sinon
+majeur mais pas inscrit ?
+\end{sortie}
+
+Le \py{else} appartient à \py{if (inscrit)} : comme \py{inscrit} est faux, la ligne s'affiche.
+
+\py{gcc -Wall} connaît ce piège et vous prévient.
+
+\begin{intabih}
+On peut lever cette ambiguïté en réécrivant la grammaire (instructions « fermées » et « ouvertes »).
+
+En pratique, on garde la grammaire simple et on donne une \textbf{règle de choix} : « \py{else} au plus proche ».
+
+Dans vos programmes, mettez toujours des accolades.
+\end{intabih}
+
+%================================================
+\qism{Grammaires et langages de programmation}
+%================================================
+
+Tout langage de programmation est décrit par une grammaire.
+
+La norme du C (ISO C, annexe A) en contient plusieurs centaines de règles.
+
+Voici, presque mot pour mot, la règle des instructions de sélection :
+
+\begin{grammaire}
+selection-statement:
+        if ( expression ) statement
+        if ( expression ) statement else statement
+        switch ( expression ) statement
+\end{grammaire}
+
+\far{La notation BNF}
+La \kalima{BNF} (\emph{Backus-Naur Form}) est la notation la plus courante :
+\begin{itemize}
+  \item les non-terminaux s'écrivent entre chevrons : \texttt{<instr>} ;
+  \item \texttt{::=} remplace la flèche, \texttt{|} sépare les choix.
+\end{itemize}
+
+Un petit sous-ensemble du C en BNF :
+
+\begin{grammaire}
+<programme> ::= <liste>
+<liste>     ::= <instr> <liste> | $\eps$
+<instr>     ::= id = <expr> ;
+             |  if ( <expr> ) <instr>
+             |  if ( <expr> ) <instr> else <instr>
+             |  while ( <expr> ) <instr>
+             |  { <liste> }
+<expr>      ::= <expr> + <terme> | <terme>
+<terme>     ::= <terme> * <fact> | <fact>
+<fact>      ::= ( <expr> ) | id | nb
+\end{grammaire}
+
+\far{La notation EBNF}
+L'\kalima{EBNF} (BNF étendue) ajoute deux abréviations :
+\begin{itemize}
+  \item \texttt{\{ x \}} : $x$ répété zéro, une ou plusieurs fois ;
+  \item \texttt{[ x ]} : $x$ facultatif.
+\end{itemize}
+
+Les mêmes règles deviennent plus courtes :
+
+\begin{grammaire}
+<liste> ::= { <instr> }
+<instr> ::= if ( <expr> ) <instr> [ else <instr> ]  | ...
+<expr>  ::= <terme> { + <terme> }
+\end{grammaire}
+
+\begin{nasiha}
+L'EBNF se traduit très bien en C : \texttt{\{ x \}} devient un \py{while}, \texttt{[ x ]} devient un \py{if}.
+
+Nous l'utiliserons au chapitre 5 pour écrire un analyseur à la main.
+\end{nasiha}
+
+\far{Ce qu'une grammaire ne peut pas dire}
+Certaines règles du C ne sont \textbf{pas} hors contexte :
+\begin{itemize}
+  \item « une variable doit être déclarée avant d'être utilisée » ;
+  \item « une fonction est appelée avec le bon nombre d'arguments ».
+\end{itemize}
+
+La grammaire accepte \py{total = prix + 1;} même si \py{prix} n'existe pas.
+
+Ces vérifications sont laissées à l'analyse \textbf{sémantique} (chapitre 8).
+
+%================================================
+\qism{Les types d'analyseurs syntaxiques}
+%================================================
+
+Construire l'arbre, c'est retrouver la dérivation.
+
+Il y a deux grandes façons de faire.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[khatwa=prune, text width=6.2cm, minimum height=1.6cm] (d)
+     {Descendant (\emph{top-down})\\de la racine vers les feuilles\\dérivation la plus à gauche};
+  \node[khatwa=rose, right=of d, text width=6.2cm, minimum height=1.6cm] (a)
+     {Ascendant (\emph{bottom-up})\\des feuilles vers la racine\\dérivation la plus à droite, à l'envers};
+\end{tikzpicture}
+\end{center}
+
+\far{Analyse descendante}
+On part de l'axiome \NT{E} et on \textbf{devine} la règle à appliquer, en regardant le prochain mot.
+
+On développe l'arbre jusqu'à retrouver le texte.
+
+Méthodes : \textbf{descente récursive} (une fonction C par non-terminal) et \textbf{LL(1)} (chapitre 5).
+
+\far{Analyse ascendante}
+On part du texte \py{i + i * i} et on \textbf{réduit} des morceaux : \py{i} devient \NT{F}, puis \NT{T}…
+
+On s'arrête quand il ne reste que l'axiome.
+
+Méthodes : \textbf{LR(0)}, \textbf{SLR(1)}, \textbf{LR(1)}, \textbf{LALR(1)} (chapitre 6).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{4.9cm}|m{4.9cm}|}
+\hline
+\ras{Critère} & \ras{Descendant (LL)} & \ras{Ascendant (LR)} \\ \hline
+Sens de construction & racine $\to$ feuilles & feuilles $\to$ racine \\ \hline
+Dérivation retrouvée & la plus à gauche & la plus à droite (à l'envers) \\ \hline
+Lecture du texte & de gauche à droite & de gauche à droite \\ \hline
+Écrit à la main ? & oui, facile & rarement : on utilise un outil \\ \hline
+Grammaires acceptées & moins nombreuses (pas de récursion à gauche) & plus nombreuses \\ \hline
+Exemples réels & \py{gcc}, \py{clang} (descente récursive) & Bison (LALR(1)) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[Que veulent dire LL(1) et LR(1) ?]
+\begin{itemize}
+  \item première lettre \textbf{L} : on lit le texte de gauche à droite (\emph{Left to right}) ;
+  \item deuxième lettre : la dérivation retrouvée, \textbf{L} (\emph{Leftmost}) ou \textbf{R} (\emph{Rightmost}) ;
+  \item le nombre $(k)$ : combien de mots on regarde à l'avance pour décider (en général 1).
+\end{itemize}
+\end{taarif}
+
+\far{Traiter les erreurs}
+Un analyseur doit signaler l'erreur, puis \textbf{continuer} pour trouver les suivantes.
+
+Les stratégies classiques :
+\begin{itemize}
+  \item \kalima{mode panique} : on saute des mots jusqu'à un mot sûr (\py{;} ou \py{\}}), puis on repart ;
+  \item \kalima{correction locale} : on insère ou supprime un mot (par exemple un \py{;} oublié) ;
+  \item \kalima{règles d'erreur} : on ajoute à la grammaire des règles pour les erreurs fréquentes.
+\end{itemize}
+
+\begin{mithal}[Le mode panique en C]
+Grammaire des déclarations : $D \fl \tok{int}\ L\ \tok{;}$ et $L \fl \tok{id} \mid \tok{id}\ \tok{,}\ L$.
+
+Chaque non-terminal devient une fonction C : \py{declaration()} pour $D$, \py{liste\_variables()} pour $L$.
+
+En cas d'erreur, \py{erreur()} saute jusqu'au \py{;} suivant.
+\end{mithal}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+
+/* Grammaire :  D -> int L ;      L -> id | id , L
+   Mini-lexique : mots en lettres, et les symboles , ; */
+const char *curseur;
+char lexeme[32];                       /* lexeme courant */
+
+void lire_suivant(void) {                   /* lit le lexeme suivant dans lex */
+    while (*curseur == ' ') curseur++;
+    int longueur = 0;
+    if (isalpha(*curseur)) while (isalpha(*curseur)) lexeme[longueur++] = *curseur++;
+    else if (*curseur != '\0') lexeme[longueur++] = *curseur++;
+    lexeme[longueur] = '\0';                  /* "" = fin du texte */
+}
+
+int est_id(void) { return isalpha(lexeme[0]) && strcmp(lexeme, "int") != 0; }
+
+int erreur(const char *attendu) {
+    printf("  erreur : %s attendu, trouve '%s'\n", attendu, lexeme);
+    /* mode panique : on saute jusqu'au ';' puis on repart */
+    while (strcmp(lexeme, ";") != 0 && lexeme[0] != '\0') lire_suivant();
+    if (lexeme[0] != '\0') lire_suivant();
+    return 0;
+}
+
+int liste_variables(void) {                       /* L -> id | id , L */
+    if (!est_id()) return erreur("identificateur");
+    printf("  variable %s\n", lexeme);
+    lire_suivant();
+    if (strcmp(lexeme, ",") == 0) { lire_suivant(); return liste_variables(); }
+    return 1;
+}
+
+void declaration(void) {                      /* D -> int L ; */
+    if (strcmp(lexeme, "int") != 0) { erreur("int"); return; }
+    lire_suivant();
+    if (!liste_variables()) return;
+    if (strcmp(lexeme, ";") != 0) { erreur("';'"); return; }
+    lire_suivant();
+    printf("  declaration correcte\n");
+}
+
+int main(void) {
+    curseur = "int age, note; int , total; int prix taxe; int compteur;";
+    lire_suivant();
+    while (lexeme[0] != '\0') declaration();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+  variable age
+  variable note
+  declaration correcte
+  erreur : identificateur attendu, trouve ','
+  variable prix
+  erreur : ';' attendu, trouve 'taxe'
+  variable compteur
+  declaration correcte
+\end{sortie}
+
+Les deux erreurs sont signalées.
+
+Les déclarations suivantes sont quand même analysées.
+
+%================================================
+\qism{Outils en pratique : Yacc et Bison}
+%================================================
+
+Écrire un analyseur ascendant à la main est long.
+
+L'outil \kalima{Yacc} (et sa version libre \kalima{Bison}) le fabrique à partir d'une grammaire.
+
+Il produit un fichier C qui contient la fonction \py{yyparse()}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 7mm]
+  \node[khatwa=prune, text width=2.2cm] (y) {\ltr{calc.y}\\(grammaire)};
+  \node[khatwa=rose, right=of y, text width=1.6cm] (b) {\ltr{bison}};
+  \node[khatwa=prune, right=of b, text width=2.3cm] (c) {\ltr{calc.tab.c}\\(code C)};
+  \node[khatwa=rose, right=of c, text width=1.4cm] (g) {\ltr{gcc}};
+  \node[khatwa=menthe, right=of g, text width=2.0cm] (e) {calculatrice};
+  \draw[sahm] (y) -- (b); \draw[sahm] (b) -- (c); \draw[sahm] (c) -- (g); \draw[sahm] (g) -- (e);
+\end{tikzpicture}
+\end{center}
+
+Comme Lex, un fichier Yacc a trois parties séparées par \py{\%\%}.
+
+Voici une calculatrice complète.
+
+Son analyseur lexical \py{yylex()} est écrit à la main, en C :
+
+\begin{bison}
+%{
+#include <stdio.h>
+#include <ctype.h>
+int yylex(void);
+void yyerror(const char *message) { printf("erreur : %s\n", message); }
+%}
+%token NB
+%left '+' '-'          /* priorite la plus faible  */
+%left '*' '/'          /* priorite plus forte      */
+%%
+ligne : expr '\n'          { printf("= %d\n", $1); }
+      ;
+expr  : expr '+' expr      { $$ = $1 + $3; }
+      | expr '-' expr      { $$ = $1 - $3; }
+      | expr '*' expr      { $$ = $1 * $3; }
+      | expr '/' expr      { $$ = $1 / $3; }
+      | '(' expr ')'       { $$ = $2; }
+      | NB                 { $$ = $1; }
+      ;
+%%
+int yylex(void) {
+    int caractere = getchar();
+    while (caractere == ' ') caractere = getchar();
+    if (isdigit(caractere)) {          /* un nombre : sa valeur dans yylval */
+        yylval = 0;
+        while (isdigit(caractere)) {
+            yylval = yylval * 10 + (caractere - '0');
+            caractere = getchar();
+        }
+        ungetc(caractere, stdin);      /* on rend le caractere en trop */
+        return NB;
+    }
+    if (caractere == EOF) return 0;    /* 0 = fin du texte */
+    return caractere;                  /* '+', '(', '\n'... : le caractere lui-meme */
+}
+
+int main(void) { return yyparse(); }
+\end{bison}
+
+Lisons-le pas à pas :
+\begin{itemize}
+  \item chaque règle a une \textbf{action en C} entre accolades, exécutée quand la règle est reconnue ;
+  \item \py{\$1}, \py{\$2}, \py{\$3} : valeurs des symboles de la partie droite ; \py{\$\$} : valeur du résultat ;
+  \item la grammaire \py{expr '+' expr} est \textbf{ambiguë} ! Les lignes \py{\%left} la rendent utilisable ;
+  \item \py{\%left} veut dire « associatif à gauche » ; la ligne écrite \textbf{plus bas} est \textbf{plus prioritaire}.
+\end{itemize}
+
+Pour la compiler (si Bison est installé : \py{sudo apt install bison}) :
+\begin{sortie}
+$ bison calc.y              # produit calc.tab.c
+$ gcc calc.tab.c -o calc
+$ ./calc
+\end{sortie}
+
+\begin{mithal}[Ce que calcule cette calculatrice]
+Sur la ligne \py{2+3*4}, les priorités choisissent l'arbre 1 : on obtient \py{= 14}.
+
+Sur \py{8-4-2}, \py{\%left} choisit $(8-4)-2$ : on obtient \py{= 2}.
+
+Sur \py{2+*3}, aucune règle ne s'applique : \py{yyerror} affiche un message d'erreur.
+\end{mithal}
+
+\begin{nasiha}
+On combine souvent les deux outils : \textbf{Flex} écrit \py{yylex()}, \textbf{Bison} écrit \py{yyparse()}.
+
+\py{yyparse()} appelle \py{yylex()} chaque fois qu'il a besoin du mot suivant.
+\end{nasiha}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[dérivation et arbre]
+Avec la grammaire (1) à (6), donnez la dérivation la plus à gauche de \py{(i + i) * i}.
+
+Dessinez son arbre de dérivation.
+\end{tamrin}
+\begin{hall}
+Règles utilisées dans l'ordre : 2, 3, 4, 5, 1, 2, 4, 6, 4, 6, 6.
+
+On le vérifie avec \py{derivation.c}, en changeant seulement \py{main} :
+\begin{ccode}
+int main(void) {
+    /* regles de la derivation la plus a gauche de (i+i)*i */
+    int liste_regles[] = { 2, 3, 4, 5, 1, 2, 4, 6, 4, 6, 6 };
+    deriver(liste_regles, 11, 1);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+   E
+=> T        (regle 2)
+=> T*F      (regle 3)
+=> F*F      (regle 4)
+=> (E)*F    (regle 5)
+=> (E+T)*F  (regle 1)
+=> (T+T)*F  (regle 2)
+=> (F+T)*F  (regle 4)
+=> (i+T)*F  (regle 6)
+=> (i+F)*F  (regle 4)
+=> (i+i)*F  (regle 6)
+=> (i+i)*i  (regle 6)
+\end{sortie}
+\end{hall}
+
+\Needspace*{16\baselineskip}
+L'arbre de dérivation de \py{(i + i) * i} :
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=24mm},
+  level 2/.style={sibling distance=24mm}, level 3/.style={sibling distance=14mm},
+  level 4/.style={sibling distance=14mm}, level 5/.style={sibling distance=10mm}]
+  \node[noeud] {E} child {node[noeud] {T}
+    child {node[noeud] {T} child {node[noeud] {F}
+      child {node[feuille] {(}}
+      child {node[noeud] {E}
+        child {node[noeud] {E} child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+        child {node[feuille] {+}}
+        child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+      child {node[feuille] {)}}}}
+    child {node[feuille] {*}}
+    child {node[noeud] {F} child {node[feuille] {i}}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{tamrin}[une grammaire ambiguë]
+Montrez que la grammaire $S \fl a\,S \mid S\,a \mid a$ est ambiguë.
+
+Quel langage engendre-t-elle ? Donnez une grammaire non ambiguë du même langage.
+\end{tamrin}
+\begin{hall}
+Le mot \texttt{aa} a deux dérivations les plus à gauche :
+
+$S \der aS \der aa$ \quad et \quad $S \der Sa \der aa$.
+
+Ce sont deux arbres différents : la grammaire est ambiguë.
+
+Le langage est $a^+$ (au moins un $a$).
+
+Grammaire non ambiguë : $S \fl a\,S \mid a$.
+\end{hall}
+
+\begin{tamrin}[EBNF vers BNF]
+Réécrivez en BNF (sans \texttt{\{ \}} ni \texttt{[ ]}) la règle EBNF des déclarations :
+
+\texttt{<decl> ::= int id [ = nb ] \{ , id [ = nb ] \} ;}
+\end{tamrin}
+\begin{hall}
+On introduit un non-terminal pour chaque abréviation :
+\begin{grammaire}
+<decl>  ::= int <var> <suite> ;
+<var>   ::= id | id = nb
+<suite> ::= , <var> <suite> | $\eps$
+\end{grammaire}
+Par exemple \py{int age = 1, note, total = 3;} est accepté.
+\end{hall}
+
+\begin{tamrin}[le sinon pendant]
+Corrigez \py{sinon.c} avec des accolades pour que le \py{else} appartienne à \py{if (majeur)}.
+
+Qu'affiche alors le programme ?
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int majeur = 1, inscrit = 0;
+    if (majeur) {
+        if (inscrit)
+            printf("majeur et inscrit\n");
+    } else
+        printf("pas majeur\n");
+    printf("fin\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+fin
+\end{sortie}
+\py{majeur} est vrai et \py{inscrit} est faux : aucun \py{if} n'affiche rien, puis on voit \py{fin}.
+
+Il n'y a plus d'avertissement de \py{gcc}.
+\end{hall}
+
+\begin{tamrin}[position de l'erreur]
+Modifiez \py{equilibre()} : elle renvoie $-1$ si le texte est correct, sinon la \textbf{position} de l'erreur.
+
+Si une ouvrante n'est jamais fermée, l'erreur est à la fin du texte.
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Renvoie -1 si tout est equilibre, sinon la position de l'erreur */
+int equilibre(const char *texte) {
+    char pile[100];
+    int sommet = 0;                             /* nombre d'elements */
+    for (int position = 0; texte[position] != '\0'; position++) {
+        char caractere = texte[position];
+        if (caractere == '(' || caractere == '[' || caractere == '{')
+            pile[sommet++] = caractere;         /* empiler */
+        else if (caractere == ')' || caractere == ']' || caractere == '}') {
+            if (sommet == 0) return position;   /* fermante seule */
+            char ouvrante = pile[--sommet];     /* depiler */
+            if ((caractere == ')' && ouvrante != '(') ||
+                (caractere == ']' && ouvrante != '[') ||
+                (caractere == '}' && ouvrante != '{'))
+                return position;                /* mauvaise paire */
+        }
+    }
+    /* une ouvrante non fermee : erreur a la fin du texte */
+    return sommet == 0 ? -1 : (int) strlen(texte);
+}
+
+int main(void) {
+    const char *essais[] = { "notes[(i+1)*2]", "{ afficher(note); }",
+                             "(prix+taxe))", "([)]", "((total)" };
+    for (int num_essai = 0; num_essai < 5; num_essai++) {
+        int position_erreur = equilibre(essais[num_essai]);
+        if (position_erreur < 0)
+            printf("%-20s -> correct\n", essais[num_essai]);
+        else
+            printf("%-20s -> erreur en position %d\n",
+                   essais[num_essai], position_erreur);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+notes[(i+1)*2]       -> correct
+{ afficher(note); }  -> correct
+(prix+taxe))         -> erreur en position 11
+([)]                 -> erreur en position 2
+((total)             -> erreur en position 8
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[priorités dans Bison]
+Dans la calculatrice, on échange les deux lignes \py{\%left}.
+
+Que donne alors \py{2+3*4} ? Pourquoi ?
+\end{tamrin}
+\begin{hall}
+La ligne écrite plus bas est la plus prioritaire : \py{+} deviendrait plus prioritaire que \py{*}.
+
+Bison choisirait l'arbre 2, et afficherait \py{= 20} au lieu de \py{= 14}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Un automate fini suffit pour vérifier les parenthèses.
+  \item Deux dérivations différentes d'un mot prouvent que la grammaire est ambiguë.
+  \item Dans $E \fl E + T$, l'opérateur \py{+} est associatif à gauche.
+  \item En C, le \py{else} appartient au \py{if} le plus proche sans \py{else}.
+  \item Un analyseur LR retrouve la dérivation la plus à gauche.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux, il faut une pile \quad
+2) faux, il faut deux dérivations \emph{les plus à gauche} \quad
+3) vrai \quad 4) vrai \quad 5) faux, la plus à droite}
+
+\begin{khulasa}
+\begin{itemize}
+  \item L'analyseur syntaxique vérifie la grammaire et construit l'arbre ; il a besoin d'une \textbf{pile}.
+  \item Dérivation \textbf{la plus à gauche} / \textbf{la plus à droite} : même arbre, ordre différent.
+  \item \textbf{Ambiguë} = un mot, deux arbres ; on la lève par niveaux de priorité et récursion à gauche.
+  \item Les langages se décrivent en \textbf{BNF} / \textbf{EBNF}.
+  \item \textbf{Descendant} (LL) : racine $\to$ feuilles ; \textbf{ascendant} (LR) : feuilles $\to$ racine.
+  \item \textbf{Bison} fabrique un analyseur LALR(1) en C à partir d'une grammaire.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

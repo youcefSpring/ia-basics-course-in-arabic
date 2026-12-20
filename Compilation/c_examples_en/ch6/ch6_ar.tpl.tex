@@ -1,0 +1,859 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% اختصارات خاصة بهذا الفصل
+\renewcommand{\Premier}{\ifmmode\textsc{First}\else\LR{\textsc{First}}\fi}
+\renewcommand{\Suivant}{\ifmmode\textsc{Follow}\else\LR{\textsc{Follow}}\fi}
+\newcommand{\pt}{\,{\color{rose}\bullet}\,}        % نقطة العنصر
+\newcommand{\ens}[1]{\{\,#1\,\}}
+\newcommand{\lat}[1]{\textenglish{#1}}
+\renewcommand{\ltr}[1]{\textenglish{#1}}  % \LR inverse les parentheses seules
+\newcommand{\Ferm}{\ifmmode\textsc{Closure}\else\LR{\textsc{Closure}}\fi}
+\newcommand{\Aller}{\ifmmode\textsc{Goto}\else\LR{\textsc{Goto}}\fi}
+\newcommand{\dec}[1]{\ifmmode\textbf{\color{prune}s#1}\else\textenglish{\textbf{\color{prune}s#1}}\fi}    % إزاحة
+\newcommand{\red}[1]{\ifmmode\textbf{\color{rose!85!black}r#1}\else\textenglish{\textbf{\color{rose!85!black}r#1}}\fi} % اختزال
+\newcommand{\acc}{\ifmmode\textbf{\color{menthe}acc}\else\textenglish{\textbf{\color{menthe}acc}}\fi}
+\tikzset{
+  etat/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\scriptsize, align=left, inner sep=3pt},
+  final/.style={draw=rose, fill=blush},
+  nometat/.style={font=\scriptsize\sffamily\bfseries, text=prune},
+  tr/.style={-{Stealth[length=2.2mm]}, thick, color=gris},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt, text=encre},
+}
+
+\begin{document}
+
+\unwan{6}{التحليل التصاعدي}{بناء الشجرة من الأوراق نحو الجذر: \lat{LR(0)} و\lat{SLR(1)} و\lat{LR(1)} و\lat{LALR(1)}}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح مبدأ \textbf{الإزاحة / الاختزال} ومفهوم \textbf{المقبض}؛
+  \item تشغّل محللًا من نوع \textbf{\textenglish{LR}} بجدوليه \textbf{\textenglish{ACTION}} و\textbf{\textenglish{GOTO}}؛
+  \item تبني \textbf{عناصر \lat{LR(0)}} و\textbf{إغلاقها} و\textbf{الآلي} الموافق؛
+  \item تبني جدول \textbf{\lat{SLR(1)}} بالاستعانة بالمجموعات \Suivant{}؛
+  \item تفهم لماذا نحتاج إلى \textbf{\lat{LR(1)}} و\textbf{\lat{LALR(1)}}؛
+  \item تبرمج بلغة \textenglish{C} محللًا من نوع \textenglish{LR} يقوده جدول.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{الفكرة: الصعود من الأوراق نحو الجذر}
+%================================================
+
+في الفصل الخامس، كان المحلل \emph{يخمّن} القاعدة \textbf{قبل} أن يقرأ ما تنتجه.
+
+هنا نفعل العكس: نقرأ الرموز أولًا.
+
+عندما نتعرّف على طرف أيمن كامل، \textbf{نعوّضه} بطرفه الأيسر.
+
+\begin{taarif}[التحليل التصاعدي]
+المحلل \kalima{التصاعدي} يبني الشجرة \textbf{من الأوراق نحو الجذر}.
+
+كل خطوة هي \kalima{اختزال}: نعوّض الطرف الأيمن $\alpha$ للقاعدة $A \fl \alpha$ بالرمز $A$.
+
+تُقبل الكلمة إذا وصلنا إلى رمز البداية.
+\end{taarif}
+
+\begin{mithal}[اختزالات متتالية لـ\textenglish{\texttt{id + id * id}}]
+نحتفظ بالنحو الأصلي: العودية اليسارية \textbf{لا} تزعج التحليل التصاعدي.
+\begin{grammaire}
+(1) E $\fl$ E + T      (2) E $\fl$ T
+(3) T $\fl$ T * F      (4) T $\fl$ F
+(5) F $\fl$ ( E )      (6) F $\fl$ id
+\end{grammaire}
+\[
+\underline{\tok{id}} + \tok{id} * \tok{id}
+\;\to\; \underline{F} + \tok{id} * \tok{id}
+\;\to\; \underline{T} + \tok{id} * \tok{id}
+\;\to\; E + \underline{\tok{id}} * \tok{id}
+\;\to\; E + \underline{F} * \tok{id}
+\]
+\[
+\;\to\; E + T * \underline{\tok{id}}
+\;\to\; E + \underline{T * F}
+\;\to\; \underline{E + T}
+\;\to\; E
+\]
+الجزء المسطَّر تحته هو الذي نختزله.
+
+إذا قرأنا هذه السلسلة \textbf{من اليمين إلى اليسار}، نحصل على \textbf{الاشتقاق الأيمن} للكلمة.
+\end{mithal}
+
+\begin{taarif}[المقبض]
+الجزء الذي نختزله يُسمّى \kalima{المقبض} \textenglish{(\emph{handle})}.
+
+إنه طرف أيمن يجعلنا اختزاله \textbf{نرجع خطوة واحدة} في الاشتقاق الأيمن.
+\end{taarif}
+
+\begin{intabih}
+ليس كل طرف أيمن نتعرّف عليه مقبضًا!
+
+في $E + T * \tok{id}$، اختزال $T$ إلى $E$ يعطي $E + E * \tok{id}$: طريق مسدود.
+
+الصعوبة كلها هي \textbf{التعرّف على المقبض}.
+\end{intabih}
+
+%================================================
+\qism{محلل الإزاحة / الاختزال}
+%================================================
+
+نستعمل \textbf{مكدسًا} والمدخل منتهيًا بـ\tok{\$}.
+
+للمحلل أربع عمليات ممكنة فقط:
+
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{11.0cm}|}
+\hline
+\ras{العملية} & \ras{الأثر} \\ \hline
+\textbf{إزاحة} & نقرأ الرمز الحالي و\textbf{نضعه} في المكدس \\ \hline
+\textbf{اختزال} \textenglish{$A \fl \alpha$} & المقبض $\alpha$ في القمة: \textbf{نسحب} $\alpha$ و\textbf{نضع} $A$ \\ \hline
+\textbf{قبول} & المكدس يحتوي رمز البداية وحده والمدخل فارغ (\tok{\$}) \\ \hline
+\textbf{خطأ} & لا توجد عملية ممكنة: الكلمة غير صحيحة \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[الإزاحة / الاختزال على \textenglish{\texttt{id * id}}]
+\begin{center}
+\small
+\begin{tabular}{|m{2.6cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{6.4cm}|}
+\hline
+\ras{المكدس} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{\$}             & \ltr{id * id \$} & إزاحة \\ \hline
+\textenglish{\$ id}          & \ltr{* id \$}    & اختزال \textenglish{$F \fl \tok{id}$} \\ \hline
+\textenglish{\$ $F$}         & \ltr{* id \$}    & اختزال \textenglish{$T \fl F$} \\ \hline
+\textenglish{\$ $T$}         & \ltr{* id \$}    & إزاحة (\textbf{وليس} اختزال \textenglish{$E \fl T$}!) \\ \hline
+\textenglish{\$ $T$ *}       & \ltr{id \$}      & إزاحة \\ \hline
+\textenglish{\$ $T$ * id}    & \ltr{\$}         & اختزال \textenglish{$F \fl \tok{id}$} \\ \hline
+\textenglish{\$ $T$ * $F$}   & \ltr{\$}         & اختزال \textenglish{$T \fl T * F$} \\ \hline
+\textenglish{\$ $T$}         & \ltr{\$}         & اختزال \textenglish{$E \fl T$} \\ \hline
+\textenglish{\$ $E$}         & \ltr{\$}         & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+في السطر الرابع، تبدو عمليتان ممكنتين: اختزال $T$ إلى $E$، أو إزاحة \tok{*}.
+
+هذا التردد يُسمّى \kalima{تعارضًا}:
+
+\begin{itemize}
+  \item تعارض \kalima{إزاحة / اختزال}: يمكننا الإزاحة \emph{أو} الاختزال؛
+  \item تعارض \kalima{اختزال / اختزال}: قاعدتان مختلفتان يمكنهما الاختزال.
+\end{itemize}
+
+طرق \textenglish{LR} تجيب عن السؤال: \textbf{كيف نقرر دون تردد؟}
+
+%================================================
+\qism{التحليل \textenglish{LR}: المبدأ}
+%================================================
+
+\begin{taarif}[التحليل \lat{LR(k)}]
+\textbf{L}: القراءة من اليسار إلى اليمين.
+
+\textbf{R}: نبني الاشتقاق الأيمن \textenglish{(\emph{Rightmost})}، بالعكس.
+
+\textbf{\lat{(k)}}: ننظر إلى $k$ رموز مسبقًا (عمليًا $k=0$ أو $1$).
+\end{taarif}
+
+حيلة محللات \textenglish{LR}: لا نضع في المكدس رموزًا، بل \kalima{حالات}.
+
+الحالة تلخّص \textbf{كل ما قُرئ}، مثل حالة الآلي المنتهي.
+
+جدولان يقودان التحليل:
+
+\begin{itemize}
+  \item $\mathrm{ACTION}[s, a]$، لرمز \textbf{نهائي} $a$: \dec{$n$} (إزاحة نحو $n$)،
+        \red{$k$} (اختزال بالقاعدة $k$)، \acc{} أو فارغة (خطأ)؛
+  \item $\mathrm{GOTO}[s, A]$، لرمز \textbf{غير نهائي} $A$: الحالة التي نذهب إليها بعد اختزال نحو $A$.
+\end{itemize}
+
+\begin{algo}[محلل \textenglish{LR} (هو نفسه لـ\lat{LR(0)} و\textenglish{SLR} و\textenglish{LALR} و\lat{LR(1)})]
+ضع الحالة $0$ في المكدس؛ $a \leftarrow$ أول رمز في المدخل\\
+\kw{كرّر}\\
+\ind $s \leftarrow$ الحالة في قمة المكدس\\
+\ind \kw{حسب} $\mathrm{ACTION}[s, a]$:\\
+\ind\ind \dec{$n$}: ضع $n$؛ $a \leftarrow$ الرمز الموالي\\
+\ind\ind \red{$k$} (القاعدة $A \fl \alpha$): اسحب $|\alpha|$ حالة؛
+          $t \leftarrow$ القمة الجديدة؛ ضع $\mathrm{GOTO}[t, A]$\\
+\ind\ind \acc{}: \textbf{اقبل} وتوقف\\
+\ind\ind فارغة: \textbf{خطأ} وتوقف\\
+\kw{حتى} التوقف
+\end{algo}
+
+\begin{nasiha}
+البرنامج هو \textbf{نفسه دائمًا}.
+
+\lat{LR(0)} و\lat{SLR(1)} و\lat{LALR(1)} و\lat{LR(1)} لا تختلف إلا في \textbf{طريقة بناء الجداول}.
+\end{nasiha}
+
+%================================================
+\qism{\lat{LR(0)}: العناصر}
+%================================================
+
+لنعرف أين وصلنا في القاعدة، نضع فيها \textbf{نقطة}.
+
+\begin{taarif}[عنصر \lat{LR(0)}]
+\kalima{العنصر} قاعدة بها نقطة في طرفها الأيمن.
+
+على يسار النقطة: \textbf{ما تعرّفنا عليه}. على يمينها: \textbf{ما بقي للقراءة}.
+\end{taarif}
+
+\begin{mithal}[العناصر الأربعة للقاعدة \textenglish{$F \fl (\,E\,)$}]
+\begin{center}
+\begin{tabular}{|m{3.2cm}|m{9.6cm}|}
+\hline
+\ras{العنصر} & \ras{المعنى} \\ \hline
+\textenglish{$F \fl \pt (\,E\,)$} & نأمل أن نرى $F$، ولم نقرأ شيئًا بعد \\ \hline
+\textenglish{$F \fl (\pt E\,)$}   & قرأنا \tok{(}، وننتظر تعبيرًا \\ \hline
+\textenglish{$F \fl (\,E \pt )$}  & قرأنا \tok{(} ثم $E$، وننتظر \tok{)} \\ \hline
+\textenglish{$F \fl (\,E\,) \pt$} & قرأنا كل شيء: يمكننا \textbf{الاختزال} (عنصر \textbf{مكتمل}) \\ \hline
+\end{tabular}
+\end{center}
+القاعدة الفارغة $A \fl \eps$ تعطي عنصرًا واحدًا مكتملًا من البداية: $A \fl \pt$.
+\end{mithal}
+
+في لغة \textenglish{C}، يكفي العنصرَ بنيةٌ صغيرة:
+\begin{ccode}
+typedef struct {
+    int rule;    /* number of the rule A -> alpha            */
+    int dot;     /* number of symbols already read (0..|alpha|) */
+} Item;
+\end{ccode}
+
+\far{النحو الموسَّع}
+نضيف قاعدة $S' \fl S$، حيث $S$ هو رمز البداية القديم.
+
+يصبح القبول موافقًا لعنصر واحد: $S' \fl S \pt$.
+
+\far{الإغلاق}
+في $A \fl \alpha \pt B \beta$، نحن على وشك قراءة $B$.
+
+قراءة $B$ تعني بدء قاعدة من قواعد $B$: نضيف كل العناصر $B \fl \pt \gamma$.
+
+\begin{algo}[\textenglish{$\Ferm(I)$}]
+\kw{كرّر}\\
+\ind \kw{من أجل} كل عنصر $A \fl \alpha \pt B \beta$ من $I$ ($B$ رمز غير نهائي) \kw{افعل}\\
+\ind\ind \kw{من أجل} كل قاعدة $B \fl \gamma$ \kw{افعل} أضف $B \fl \pt \gamma$ إلى $I$\\
+\kw{حتى} لا تتغير $I$
+\end{algo}
+
+\far{الانتقال}
+$\Aller(I, X)$: نأخذ عناصر $I$ التي تكون فيها النقطة \textbf{مباشرة قبل} $X$.
+
+\textbf{نقدّم النقطة} فوق $X$، ثم نحسب الإغلاق.
+\[ \Aller(I, X) = \Ferm\big(\ens{A \fl \alpha X \pt \beta \;:\; A \fl \alpha \pt X \beta \in I}\big) \]
+
+\far{الآلي القانوني}
+ننطلق من $I_0 = \Ferm(\ens{S' \fl \pt S})$.
+
+نحسب $\Aller(I, X)$ لكل حالة ولكل رمز، حتى لا نجد حالة جديدة.
+
+كل مجموعة عناصر نحصل عليها هي \textbf{حالة} من حالات الآلي.
+
+%================================================
+\qism{\lat{LR(0)}: مثال أول كامل}
+%================================================
+
+نحو الأقواس المتداخلة، موسَّعًا:
+\begin{grammaire}
+(0) S' $\fl$ S        (1) S $\fl$ ( S )        (2) S $\fl$ x
+\end{grammaire}
+
+\far{بناء الحالات}
+\begin{itemize}
+  \item $I_0 = \Ferm(\ens{S' \fl \pt S})$: النقطة أمام $S$، فنضيف $S \fl \pt(S)$ و$S \fl \pt x$.
+  \item $\Aller(I_0, S) = \ens{S' \fl S \pt} = I_1$ (القبول).
+  \item $\Aller(I_0, \tok{(})$: نحصل على $S \fl (\pt S)$، ثم إغلاقه. إنها $I_2$.
+  \item $\Aller(I_0, x) = \ens{S \fl x \pt} = I_3$.
+  \item $\Aller(I_2, S) = \ens{S \fl (S \pt)} = I_4$؛ \ $\Aller(I_2, \tok{(}) = I_2$؛ \ $\Aller(I_2, x) = I_3$.
+  \item $\Aller(I_4, \tok{)}) = \ens{S \fl (S) \pt} = I_5$. انتهينا: \textenglish{6} حالات.
+\end{itemize}
+
+@@INC ch6/automaton_parens_ar.tex@@
+
+{\small\color{gris} الحالات الوردية تحتوي عنصرًا مكتملًا: فيها نختزل.}
+
+\far{جدول \lat{LR(0)}}
+\begin{itemize}
+  \item انتقال على رمز \textbf{نهائي} $a$ من $I_i$ إلى $I_j$: $\mathrm{ACTION}[i, a] = \dec{$j$}$؛
+  \item انتقال على رمز \textbf{غير نهائي} $A$: $\mathrm{GOTO}[i, A] = j$؛
+  \item عنصر مكتمل $A \fl \alpha \pt$ في $I_i$: \red{$k$} في \textbf{كل} أعمدة الرموز النهائية؛
+  \item $S' \fl S \pt$ في $I_i$: $\mathrm{ACTION}[i, \tok{\$}] = \acc$.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|}
+\hline
+\ras{الحالة} & \ras{(} & \ras{)} & \ras{x} & \ras{\$} & \ras{\textenglish{GOTO $S$}} \\ \hline
+\textenglish{0} & \dec2 &       & \dec3 &       & \textenglish{1} \\ \hline
+\textenglish{1} &       &       &       & \acc  &   \\ \hline
+\textenglish{2} & \dec2 &       & \dec3 &       & \textenglish{4} \\ \hline
+\textenglish{3} & \red2 & \red2 & \red2 & \red2 &   \\ \hline
+\textenglish{4} &       & \dec5 &       &       &   \\ \hline
+\textenglish{5} & \red1 & \red1 & \red1 & \red1 &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تحليل \textenglish{\texttt{((x))}}]
+\begin{center}
+\small
+\begin{tabular}{|m{2.2cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{1.8cm}|m{5.8cm}|}
+\hline
+\ras{مكدس الحالات} & \ras{الرموز} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{0}         &           & \ltr{((x))\$} & \dec2 \\ \hline
+\textenglish{0 2}       & \textenglish{(}         & \ltr{(x))\$}  & \dec2 \\ \hline
+\textenglish{0 2 2}     & \textenglish{( (}       & \ltr{x))\$}   & \dec3 \\ \hline
+\textenglish{0 2 2 3}   & \textenglish{( ( x}     & \ltr{))\$}    & \textenglish{\red2: $S \fl x$; GOTO$[2,S] = 4$} \\ \hline
+\textenglish{0 2 2 4}   & \textenglish{( ( $S$}   & \ltr{))\$}    & \dec5 \\ \hline
+\textenglish{0 2 2 4 5} & \textenglish{( ( $S$ )} & \ltr{)\$}     & \red1: نسحب \textenglish{3} حالات؛ \textenglish{GOTO$[2,S] = 4$} \\ \hline
+\textenglish{0 2 4}     & \textenglish{( $S$}     & \ltr{)\$}     & \dec5 \\ \hline
+\textenglish{0 2 4 5}   & \textenglish{( $S$ )}   & \ltr{\$}      & \red1: نسحب \textenglish{3} حالات؛ \textenglish{GOTO$[0,S] = 1$} \\ \hline
+\textenglish{0 1}       & \textenglish{$S$}       & \ltr{\$}      & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+عمود «الرموز» لا يُخزَّن: هو هنا لمساعدتك فقط.
+
+كل حالة «تعرف» الرمز الذي أدخلنا إليها.
+\end{mithal}
+
+\begin{taarif}[نحو \lat{LR(0)}]
+يكون النحو \kalima{\lat{LR(0)}} إذا لم تحتوِ أي حالة من حالات آليه على:
+\begin{itemize}
+  \item عنصر مكتمل \textbf{و}رمز نهائي بعد نقطة (تعارض \textbf{إزاحة / اختزال})؛
+  \item أو عنصرين مكتملين مختلفين (تعارض \textbf{اختزال / اختزال}).
+\end{itemize}
+\end{taarif}
+
+%================================================
+\qism{\lat{LR(0)} على نحو التعابير}
+%================================================
+
+لنطبّق البناء نفسه على نحو التعابير، موسَّعًا بالقاعدة (\textenglish{0}) $E' \fl E$.
+
+نحصل على \textbf{\textenglish{12} حالة}:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|}
+\hline
+\ras{الحالة} & \ras{العناصر} & \ras{الحالة} & \ras{العناصر} \\ \hline
+$I_0$ & \textenglish{$E' \fl \pt E$, \ $E \fl \pt E+T$, \ $E \fl \pt T$,} \textenglish{$T \fl \pt T*F$, \ $T \fl \pt F$,} \textenglish{$F \fl \pt (E)$, \ $F \fl \pt \tok{id}$}
+  & $I_6$ & \textenglish{$E \fl E+\pt T$, \ $T \fl \pt T*F$,} \textenglish{$T \fl \pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$} \\ \hline
+$I_1$ & \textenglish{$E' \fl E \pt$, \ $E \fl E \pt +T$}
+  & $I_7$ & \textenglish{$T \fl T*\pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$} \\ \hline
+$I_2$ & \textenglish{$E \fl T \pt$, \ $T \fl T \pt *F$}
+  & $I_8$ & \textenglish{$F \fl (E \pt)$, \ $E \fl E \pt +T$} \\ \hline
+$I_3$ & \textenglish{$T \fl F \pt$}
+  & $I_9$ & \textenglish{$E \fl E+T \pt$, \ $T \fl T \pt *F$} \\ \hline
+$I_4$ & \textenglish{$F \fl (\pt E)$, \ $E \fl \pt E+T$, \ $E \fl \pt T$,} \textenglish{$T \fl \pt T*F$, \ $T \fl \pt F$,} \textenglish{$F \fl \pt(E)$, \ $F \fl \pt\tok{id}$}
+  & $I_{10}$ & \textenglish{$T \fl T*F \pt$} \\ \hline
+$I_5$ & \textenglish{$F \fl \tok{id} \pt$}
+  & $I_{11}$ & \textenglish{$F \fl (E) \pt$} \\ \hline
+\end{tabular}
+\end{center}
+
+في الرسم، لا تُظهر كل حالة إلا \textbf{نواتها} (العناصر التي لا تأتي من الإغلاق).
+
+الإغلاق الكامل لكل حالة موجود في الجدول أعلاه.
+
+@@INC ch6/automaton_expr_ar.tex@@
+
+{\small\color{gris} الإطار المنقّط $I_k$ \textbf{إحالة}: السهم يقود إلى الحالة $I_k$ المرسومة في مكان آخر. الانتقالات الـ\textenglish{22} كلها موجودة، كما في جدول \Aller{} أدناه.}
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|}
+\hline
+\ras{$\Aller$} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+$I_0$ & \textenglish{5} &   &   & \textenglish{4} &    & \textenglish{1} & \textenglish{2} & \textenglish{3} \\ \hline
+$I_1$ &   & \textenglish{6} &   &   &    &   &   &   \\ \hline
+$I_2$ &   &   & \textenglish{7} &   &    &   &   &   \\ \hline
+$I_4$ & \textenglish{5} &   &   & \textenglish{4} &    & \textenglish{8} & \textenglish{2} & \textenglish{3} \\ \hline
+$I_6$ & \textenglish{5} &   &   & \textenglish{4} &    &   & \textenglish{9} & \textenglish{3} \\ \hline
+$I_7$ & \textenglish{5} &   &   & \textenglish{4} &    &   &   & \textenglish{10} \\ \hline
+$I_8$ &   & \textenglish{6} &   &   & \textenglish{11} &   &   &   \\ \hline
+$I_9$ &   &   & \textenglish{7} &   &    &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[تعارضان في \lat{LR(0)}!]
+في $I_2 = \ens{E \fl T\pt,\ T \fl T\pt *F}$، العنصر الأول يريد \textbf{الاختزال} على كل الرموز.
+
+والثاني يريد \textbf{إزاحة} \tok{*}: تعارض إزاحة/اختزال على \tok{*}.
+
+المشكلة نفسها في $I_9$. هذا النحو \textbf{ليس \lat{LR(0)}}.
+\end{intabih}
+
+%================================================
+\qism{\lat{SLR(1)}: لا نختزل إلا عندما يكون ذلك ممكنًا}
+%================================================
+
+في $I_2$، هل يجب اختزال $T$ إلى $E$ عندما يكون الرمز الموالي \tok{*}؟
+
+لا: $E$ لا يتبعه \tok{*} أبدًا. نعرف ذلك بفضل $\Suivant(E)$!
+
+\begin{taarif}[قاعدة \lat{SLR(1)}]
+\textbf{\textenglish{SLR}} \textenglish{(\emph{Simple LR})} يحتفظ بآلي \lat{LR(0)}.
+
+لعنصر مكتمل $A \fl \alpha \pt$ في $I_i$، نضع \red{$k$} في أعمدة $\Suivant(A)$ فقط.
+\end{taarif}
+
+بالنسبة لنحو التعابير (غير المحوَّل):
+\[ \Suivant(E) = \ens{\tok{+},\ \tok{)},\ \tok{\$}} \qquad
+   \Suivant(T) = \Suivant(F) = \ens{\tok{+},\ \tok{*},\ \tok{)},\ \tok{\$}} \]
+
+في $I_2$: نختزل $E \fl T$ على \tok{+} و\tok{)} و\tok{\$}، ونزيح على \tok{*}.
+
+\textbf{لا تعارض بعد الآن!} والأمر نفسه في $I_9$.
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\multicolumn{1}{|>{\columncolor{prune}}c|}{} & \multicolumn{6}{>{\columncolor{prune}}c|}{\color{white}\bfseries ACTION} & \multicolumn{3}{>{\columncolor{prune}}c|}{\color{white}\bfseries GOTO} \\ \hline
+\ras{الحالة} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+\textenglish{0}  & \dec5 &       &        & \dec4 &        &       & \textenglish{1} & \textenglish{2} & \textenglish{3} \\ \hline
+\textenglish{1}  &       & \dec6 &        &       &        & \acc  &   &   &   \\ \hline
+\textenglish{2}  &       & \red2 & \dec7  &       & \red2  & \red2 &   &   &   \\ \hline
+\textenglish{3}  &       & \red4 & \red4  &       & \red4  & \red4 &   &   &   \\ \hline
+\textenglish{4}  & \dec5 &       &        & \dec4 &        &       & \textenglish{8} & \textenglish{2} & \textenglish{3} \\ \hline
+\textenglish{5}  &       & \red6 & \red6  &       & \red6  & \red6 &   &   &   \\ \hline
+\textenglish{6}  & \dec5 &       &        & \dec4 &        &       &   & \textenglish{9} & \textenglish{3} \\ \hline
+\textenglish{7}  & \dec5 &       &        & \dec4 &        &       &   &   & \textenglish{10} \\ \hline
+\textenglish{8}  &       & \dec6 &        &       & \dec{11} &     &   &   &   \\ \hline
+\textenglish{9}  &       & \red1 & \dec7  &       & \red1  & \red1 &   &   &   \\ \hline
+\textenglish{10} &       & \red3 & \red3  &       & \red3  & \red3 &   &   &   \\ \hline
+\textenglish{11} &       & \red5 & \red5  &       & \red5  & \red5 &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+{\small\color{gris} القواعد: \textenglish{(1) $E \fl E+T$ \ (2) $E \fl T$ \ (3) $T \fl T*F$
+\ (4) $T \fl F$ \ (5) $F \fl (E)$ \ (6) $F \fl \tok{id}$}.}
+
+\begin{mithal}[تحليل \textenglish{SLR} لـ\textenglish{\texttt{id + id * id}}]
+\begin{center}
+\small
+\begin{tabular}{|m{2.2cm}|m{2.3cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{5.4cm}|}
+\hline
+\ras{مكدس الحالات} & \ras{الرموز} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{0}            &               & \ltr{id + id * id \$} & \dec5 \\ \hline
+\textenglish{0 5}          & \textenglish{id}            & \ltr{+ id * id \$}    & \textenglish{\red6 \ $F \fl \tok{id}$; GOTO$[0,F]=3$} \\ \hline
+\textenglish{0 3}          & \textenglish{$F$}           & \ltr{+ id * id \$}    & \textenglish{\red4 \ $T \fl F$; GOTO$[0,T]=2$} \\ \hline
+\textenglish{0 2}          & \textenglish{$T$}           & \ltr{+ id * id \$}    & \textenglish{\red2 \ $E \fl T$} (لأن \textenglish{\tok{+} $\in \Suivant(E)$}) \\ \hline
+\textenglish{0 1}          & \textenglish{$E$}           & \ltr{+ id * id \$}    & \dec6 \\ \hline
+\textenglish{0 1 6}        & \textenglish{$E$ +}         & \ltr{id * id \$}      & \dec5 \\ \hline
+\textenglish{0 1 6 5}      & \textenglish{$E$ + id}      & \ltr{* id \$}         & \textenglish{\red6 \ $F \fl \tok{id}$; GOTO$[6,F]=3$} \\ \hline
+\textenglish{0 1 6 3}      & \textenglish{$E$ + $F$}     & \ltr{* id \$}         & \textenglish{\red4 \ $T \fl F$; GOTO$[6,T]=9$} \\ \hline
+\textenglish{0 1 6 9}      & \textenglish{$E$ + $T$}     & \ltr{* id \$}         & \dec7 \ (\textenglish{\tok{*} $\notin \Suivant(E)$}) \\ \hline
+\textenglish{0 1 6 9 7}    & \textenglish{$E$ + $T$ *}   & \ltr{id \$}           & \dec5 \\ \hline
+\textenglish{0 1 6 9 7 5}  & \textenglish{$E$ + $T$ * id} & \ltr{\$}             & \textenglish{\red6 \ $F \fl \tok{id}$; GOTO$[7,F]=10$} \\ \hline
+\textenglish{0 1 6 9 7 10} & \textenglish{$E$ + $T$ * $F$} & \ltr{\$}            & \textenglish{\red3 \ $T \fl T*F$; GOTO$[6,T]=9$} \\ \hline
+\textenglish{0 1 6 9}      & \textenglish{$E$ + $T$}     & \ltr{\$}              & \textenglish{\red1 \ $E \fl E+T$; GOTO$[0,E]=1$} \\ \hline
+\textenglish{0 1}          & \textenglish{$E$}           & \ltr{\$}              & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{nasiha}
+السطر التاسع: المحلل \textbf{يرفض} اختزال $E+T$ لأن \tok{*} قادم؛ فهو يُنهي أولًا $T*F$.
+
+هكذا تظهر \textbf{أولوية} \tok{*} على \tok{+} في الجداول.
+\end{nasiha}
+
+%================================================
+\qism{محلل \textenglish{SLR} بلغة \textenglish{C}}
+%================================================
+
+نرمّز الجدول بأعداد صحيحة: العدد \textbf{الموجب} $n$ يعني \dec{$n$}، والعدد \textbf{السالب} $-k$ يعني \red{$k$}.
+
+القيمة \py{0} تعني خطأ، و\py{ACC} القبول. المكدس يحتوي \textbf{حالات فقط}.
+
+\begin{ccode}
+@@CODE ch6/slr.c@@
+\end{ccode}
+
+\begin{sortie}
+@@OUT ch6/slr@@
+\end{sortie}
+
+\far{كيف نقرأ هذا البرنامج}
+\begin{itemize}
+  \item \py{\#define r(n) (-(n))} يجعل الجدول مقروءًا: \py{r(2)} هو ببساطة العدد $-2$.
+  \item عند \textbf{الاختزال}، لا يهم إلا \textbf{طول} الطرف الأيمن (\py{length[rule\_number]}).
+  \item نسحب هذا العدد من الحالات، ثم نبحث في \py{GOTO}: لا نقارن أي رمز!
+\end{itemize}
+
+مع المدخل \py{\{ ID, PLUS, RPAREN, END \}} (\textenglish{\texttt{id + )}})، نحصل على:
+\begin{sortie}
+...
+0 1           | + ) $          | shift 6
+0 1 6         | ) $            | ERROR
+\end{sortie}
+
+يُكتشف الخطأ \textbf{بمجرد} ظهور أول رمز مستحيل: هذه نقطة قوة محللات \textenglish{LR}.
+
+%================================================
+\qism{\lat{LR(1)}: عندما لا يكفي \textenglish{SLR}}
+%================================================
+
+\begin{mithal}[الإسناد بالمؤشرات (على طريقة \textenglish{C})]
+هذا نحو لتعليمات الإسناد \textenglish{\texttt{*p = q}}:
+\begin{grammaire}
+(0) S' $\fl$ S
+(1) S $\fl$ L = R     (2) S $\fl$ R
+(3) L $\fl$ * R       (4) L $\fl$ id
+(5) R $\fl$ L
+\end{grammaire}
+$L$ هو ما نضعه \textbf{على يسار} \tok{=} (\textenglish{\emph{l-value}} في لغة \textenglish{C})، و$R$ قيمة \textbf{على اليمين}.
+
+نحسب: $\Suivant(S) = \ens{\tok{\$}}$ و$\Suivant(L) = \Suivant(R) = \ens{\tok{=},\ \tok{\$}}$.
+\end{mithal}
+
+يحتوي آلي \lat{LR(0)} على الحالة
+\[ I_2 = \ens{\ S \fl L \pt = R,\quad R \fl L \pt\ }. \]
+\begin{itemize}
+  \item العنصر الأول يطلب \textbf{إزاحة} \tok{=}.
+  \item العنصر الثاني يطلب \textbf{اختزال} $R \fl L$ على $\Suivant(R) = \ens{\tok{=}, \tok{\$}}$.
+\end{itemize}
+
+تعارض على \tok{=}: النحو \textbf{ليس \lat{SLR(1)}}. ومع ذلك فهو ليس غامضًا!
+
+\begin{intabih}
+$\Suivant(R)$ تجمع كل ما يمكن أن يتبع $R$ \emph{في أي مكان} من البرنامج.
+
+لكن بعد $L$ \textbf{في بداية} التعليمة، لا معنى للاختزال إلى $R$ إلا أمام \tok{\$}.
+
+يجب إذن أن يحمل كل عنصر \textbf{الرمز الذي يمكن أن يتبع فعلًا}.
+\end{intabih}
+
+\begin{taarif}[عنصر \lat{LR(1)}]
+\kalima{عنصر \lat{LR(1)}} هو زوج $[A \fl \alpha \pt \beta,\ a]$؛ و$a$ هو \kalima{رمز الاستباق}.
+
+معناه: «نقرأ $A \fl \alpha\beta$، وبعد هذا $A$ سيأتي $a$».
+
+العنصر المكتمل $[A \fl \alpha\pt,\ a]$ يختزل \textbf{فقط} إذا كان الرمز الحالي هو $a$.
+\end{taarif}
+
+في لغة \textenglish{C}، يكفي أن نضيف حقلًا إلى البنية \py{Item}:
+\begin{ccode}
+typedef struct {
+    int rule;       /* number of the rule                */
+    int dot;        /* position of the dot               */
+    int lookahead;  /* terminal expected after the rule  */
+} ItemLR1;
+\end{ccode}
+
+\far{الإغلاق في \lat{LR(1)}}
+\begin{algo}[\textenglish{$\Ferm(I)$} في \lat{LR(1)}]
+\kw{كرّر}\\
+\ind \kw{من أجل} كل عنصر $[A \fl \alpha \pt B \beta,\ a]$ من $I$ \kw{افعل}\\
+\ind\ind \kw{من أجل} كل قاعدة $B \fl \gamma$ \kw{و}كل رمز نهائي $b \in \Premier(\beta\,a)$ \kw{افعل}\\
+\ind\ind\ind أضف $[B \fl \pt \gamma,\ b]$ إلى $I$\\
+\kw{حتى} لا تتغير $I$
+\end{algo}
+
+الفكرة: ما سيتبع $B$ هو $\beta$.
+
+وإذا كان $\beta$ يمكن أن يكون فارغًا، فهو ما كان يتبع $A$، أي $a$.
+
+\begin{mithal}[حساب $I_0$ خطوة بخطوة]
+\begin{enumerate}
+  \item البداية: $[S' \fl \pt S,\ \tok{\$}]$. نضيف $[S \fl \pt L=R,\ \tok{\$}]$ و$[S \fl \pt R,\ \tok{\$}]$.
+  \item $[S \fl \pt L=R,\ \tok{\$}]$: $L$ متبوع بـ${=}R$، و$\Premier({=}R\,\tok{\$}) = \ens{\tok{=}}$.
+  \item نضيف إذن $[L \fl \pt {*}R,\ \tok{=}]$ و$[L \fl \pt \tok{id},\ \tok{=}]$.
+  \item $[S \fl \pt R,\ \tok{\$}]$: نضيف $[R \fl \pt L,\ \tok{\$}]$.
+  \item $[R \fl \pt L,\ \tok{\$}]$: نضيف $[L \fl \pt {*}R,\ \tok{\$}]$ و$[L \fl \pt \tok{id},\ \tok{\$}]$.
+\end{enumerate}
+نكتب $[L \fl \pt {*}R,\ \tok{=}/\tok{\$}]$ لعنصرين لا يختلفان إلا في رمز الاستباق.
+\end{mithal}
+
+\far{مجموعة \lat{LR(1)} الكاملة}
+تُحسب الانتقالات كما في \lat{LR(0)}: تتقدم النقطة، ويُنسخ رمز الاستباق.
+
+ثم نُغلق كل حالة. نحصل على \textbf{\textenglish{14} حالة}:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{8.0cm}|m{4.4cm}|}
+\hline
+\ras{الحالة} & \ras{عناصر \lat{LR(1)}} & \ras{الانتقالات} \\ \hline
+$I_0$ & \textenglish{$[S' \fl \pt S, \tok{\$}]$, $[S \fl \pt L{=}R, \tok{\$}]$, $[S \fl \pt R, \tok{\$}]$,} \textenglish{$[L \fl \pt {*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$, $[R \fl \pt L, \tok{\$}]$}
+      & \textenglish{$S{:}1$ \ $L{:}2$ \ $R{:}3$ \ ${*}{:}4$ \ $\tok{id}{:}5$} \\ \hline
+$I_1$ & \textenglish{$[S' \fl S\pt, \tok{\$}]$} & \\ \hline
+$I_2$ & \textenglish{$[S \fl L \pt {=}R, \tok{\$}]$, \ $[R \fl L\pt, \tok{\$}]$} & \textenglish{${=}{:}6$} \\ \hline
+$I_3$ & \textenglish{$[S \fl R\pt, \tok{\$}]$} & \\ \hline
+$I_4$ & \textenglish{$[L \fl {*}\pt R, {=}/\tok{\$}]$, $[R \fl \pt L, {=}/\tok{\$}]$,} \textenglish{$[L \fl \pt{*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$}
+      & \textenglish{$R{:}8$ \ $L{:}7$ \ ${*}{:}4$ \ $\tok{id}{:}5$} \\ \hline
+$I_5$ & \textenglish{$[L \fl \tok{id}\pt, {=}/\tok{\$}]$} & \\ \hline
+$I_6$ & \textenglish{$[S \fl L{=}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$,} \textenglish{$[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$}
+      & \textenglish{$R{:}10$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$} \\ \hline
+$I_7$ & \textenglish{$[R \fl L\pt, {=}/\tok{\$}]$} & \\ \hline
+$I_8$ & \textenglish{$[L \fl {*}R\pt, {=}/\tok{\$}]$} & \\ \hline
+$I_9$ & \textenglish{$[R \fl L\pt, \tok{\$}]$} & \\ \hline
+$I_{10}$ & \textenglish{$[S \fl L{=}R\pt, \tok{\$}]$} & \\ \hline
+$I_{11}$ & \textenglish{$[L \fl {*}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$,} \textenglish{$[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$}
+      & \textenglish{$R{:}13$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$} \\ \hline
+$I_{12}$ & \textenglish{$[L \fl \tok{id}\pt, \tok{\$}]$} & \\ \hline
+$I_{13}$ & \textenglish{$[L \fl {*}R\pt, \tok{\$}]$} & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{جدول \lat{LR(1)}}
+الفرق الوحيد مع \textenglish{SLR}: العنصر $[A \fl \alpha\pt,\ a]$ يضع \red{$k$} \textbf{في العمود $a$ وحده}.
+
+في $I_2$ لدينا $[R \fl L\pt, \tok{\$}]$: اختزال على \tok{\$}، وإزاحة على \tok{=}. \textbf{لا تعارض بعد الآن}.
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\ras{الحالة} & \ras{=} & \ras{*} & \ras{\ltr{id}} & \ras{\$} & \ras{$S$} & \ras{$L$} & \ras{$R$} \\ \hline
+\textenglish{0}  &        & \dec4    & \dec5    &        & \textenglish{1} & \textenglish{2} & \textenglish{3} \\ \hline
+\textenglish{1}  &        &          &          & \acc   &   &   &   \\ \hline
+\textenglish{2}  & \dec6  &          &          & \red5  &   &   &   \\ \hline
+\textenglish{3}  &        &          &          & \red2  &   &   &   \\ \hline
+\textenglish{4}  &        & \dec4    & \dec5    &        &   & \textenglish{7} & \textenglish{8} \\ \hline
+\textenglish{5}  & \red4  &          &          & \red4  &   &   &   \\ \hline
+\textenglish{6}  &        & \dec{11} & \dec{12} &        &   & \textenglish{9} & \textenglish{10} \\ \hline
+\textenglish{7}  & \red5  &          &          & \red5  &   &   &   \\ \hline
+\textenglish{8}  & \red3  &          &          & \red3  &   &   &   \\ \hline
+\textenglish{9}  &        &          &          & \red5  &   &   &   \\ \hline
+\textenglish{10} &        &          &          & \red1  &   &   &   \\ \hline
+\textenglish{11} &        & \dec{11} & \dec{12} &        &   & \textenglish{9} & \textenglish{13} \\ \hline
+\textenglish{12} &        &          &          & \red4  &   &   &   \\ \hline
+\textenglish{13} &        &          &          & \red3  &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تحليل \lat{LR(1)} لـ\textenglish{\texttt{id = * id}}]
+\begin{center}
+\small
+\begin{tabular}{|m{2.4cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{5.4cm}|}
+\hline
+\ras{مكدس الحالات} & \ras{الرموز} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{0}              &            & \ltr{id = * id \$} & \dec5 \\ \hline
+\textenglish{0 5}            & \textenglish{id}         & \ltr{= * id \$}    & \textenglish{\red4 \ $L \fl \tok{id}$; GOTO$[0,L]=2$} \\ \hline
+\textenglish{0 2}            & \textenglish{$L$}        & \ltr{= * id \$}    & \dec6 \ (لا تعارض بعد الآن!) \\ \hline
+\textenglish{0 2 6}          & \textenglish{$L$ =}      & \ltr{* id \$}      & \dec{11} \\ \hline
+\textenglish{0 2 6 11}       & \textenglish{$L$ = *}    & \ltr{id \$}        & \dec{12} \\ \hline
+\textenglish{0 2 6 11 12}    & \textenglish{$L$ = * id} & \ltr{\$}           & \textenglish{\red4 \ $L \fl \tok{id}$; GOTO$[11,L]=9$} \\ \hline
+\textenglish{0 2 6 11 9}     & \textenglish{$L$ = * $L$} & \ltr{\$}          & \textenglish{\red5 \ $R \fl L$; GOTO$[11,R]=13$} \\ \hline
+\textenglish{0 2 6 11 13}    & \textenglish{$L$ = * $R$} & \ltr{\$}          & \textenglish{\red3 \ $L \fl {*}R$; GOTO$[6,L]=9$} \\ \hline
+\textenglish{0 2 6 9}        & \textenglish{$L$ = $L$}  & \ltr{\$}           & \textenglish{\red5 \ $R \fl L$; GOTO$[6,R]=10$} \\ \hline
+\textenglish{0 2 6 10}       & \textenglish{$L$ = $R$}  & \ltr{\$}           & \textenglish{\red1 \ $S \fl L=R$; GOTO$[0,S]=1$} \\ \hline
+\textenglish{0 1}            & \textenglish{$S$}        & \ltr{\$}           & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{\lat{LALR(1)}: الحل الوسط المستعمل عمليًا}
+%================================================
+
+\lat{LR(1)} أقوى طريقة، لكنها تنتج حالات \textbf{كثيرة جدًا}.
+
+بالنسبة للغة \textenglish{C}، يعطي \textenglish{SLR} بضع مئات من الحالات، و\lat{LR(1)} عدة آلاف.
+
+في مثالنا، للحالتين $I_4$ و$I_{11}$ \textbf{العناصر نفسها}: لا تختلف إلا رموز الاستباق.
+
+\begin{taarif}[اللبّ و\lat{LALR(1)}]
+\kalima{لبّ} حالة \lat{LR(1)} هو مجموعة عناصرها \textbf{دون} رموز الاستباق.
+
+\kalima{\lat{LALR(1)}} \textenglish{(\emph{Look-Ahead LR})} \textbf{يدمج الحالات التي لها اللبّ نفسه} ويجمع رموز استباقها.
+
+نحصل على \textbf{عدد حالات \lat{LR(0)} نفسه}، مع اختزالات دقيقة تقريبًا مثل \lat{LR(1)}.
+\end{taarif}
+
+\begin{mithal}[الدمج على نحو الإسناد]
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.6cm}|m{4.6cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{الحالتان المدمجتان} & \ras{اللبّ المشترك} & \ras{رموز الاستباق المجمَّعة} \\ \hline
+$I_4$ و$I_{11}$ & \textenglish{$L \fl {*}\pt R$, \dots} & \textenglish{${=}/\tok{\$}$} \\ \hline
+$I_5$ و$I_{12}$ & \textenglish{$L \fl \tok{id}\pt$} & \textenglish{${=}/\tok{\$}$} \\ \hline
+$I_7$ و$I_9$    & \textenglish{$R \fl L\pt$} & \textenglish{${=}/\tok{\$}$} \\ \hline
+$I_8$ و$I_{13}$ & \textenglish{$L \fl {*}R\pt$} & \textenglish{${=}/\tok{\$}$} \\ \hline
+\end{tabular}
+\end{center}
+ننتقل من \textenglish{14} إلى \textbf{\textenglish{10} حالات}، كما في \lat{LR(0)}.
+
+الحالة $I_2$ لا تتأثر: تحتفظ بـ$[R \fl L\pt, \tok{\$}]$، إذن \textbf{لا تعارض}.
+
+النحو \lat{LALR(1)}، لكنه ليس \lat{SLR(1)}.
+\end{mithal}
+
+\begin{intabih}
+الدمج لا يُحدث أبدًا تعارض إزاحة/اختزال جديدًا.
+
+لكنه قد يُحدث تعارض \textbf{اختزال/اختزال} (انظر التمرين الرابع).
+\end{intabih}
+
+\far{مقارنة الطرق الأربع}
+\begin{center}
+\begin{tabular}{|m{2.0cm}|m{3.4cm}|m{3.6cm}|m{4.6cm}|}
+\hline
+\ras{الطريقة} & \ras{العناصر} & \ras{اختزال \textenglish{$A \fl \alpha$}} & \ras{الحصيلة} \\ \hline
+\lat{LR(0)}   & \textenglish{$A \fl \alpha \pt \beta$} & على \textbf{كل} الرموز النهائية & بسيطة جدًا، وأنحاء قليلة جدًا \\ \hline
+\lat{SLR(1)}  & حالات \lat{LR(0)} نفسها & على $\Suivant(A)$ & بسيطة، وتفشل على \textenglish{$L = R$} \\ \hline
+\lat{LALR(1)} & حالات \lat{LR(1)} مدمجة & على رموز الاستباق المجمَّعة & بحجم \textenglish{SLR} وبقوة \lat{LR(1)} تقريبًا: \textbf{الاختيار العملي} \\ \hline
+\lat{LR(1)}   & \textenglish{$[A \fl \alpha \pt \beta, a]$} & على رمز الاستباق $a$ وحده & الأقوى، وجداول ضخمة \\ \hline
+\end{tabular}
+\end{center}
+\[ \text{LR(0)} \ \subset\ \text{SLR(1)} \ \subset\ \text{LALR(1)} \ \subset\ \text{LR(1)} \]
+
+\begin{nasiha}[عمليًا: \textenglish{Yacc} و\textenglish{Bison}]
+الأداتان \textbf{\textenglish{Yacc}} و\textbf{\textenglish{Bison}} تقرآن نحوًا وتنتجان \textbf{ملفًا بلغة \textenglish{C}}.
+
+يحتوي هذا الملف جداول \textbf{\lat{LALR(1)}} والحلقة التي كتبناها أعلاه.
+
+مقتطف من ملف \py{.y}:
+\begin{grammaire}
+%token ID
+%left '+'
+%left '*'
+%%
+e : e '+' e | e '*' e | '(' e ')' | ID ;
+\end{grammaire}
+\py{\%left} تحلّ تعارضات نحو غامض (الأولوية والتجميع).
+
+عندما تُعلن \textenglish{Bison} عن \textenglish{\emph{«shift/reduce conflict»}}، فهو بالضبط تعارض هذا الفصل.
+\end{nasiha}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[تنفيذ تحليل \textenglish{SLR}]
+باستعمال جدول \textenglish{SLR} للتعابير، حلّل \textenglish{\texttt{( id ) * id}}.
+\end{tamrin}
+\begin{hall}
+مخرج برنامج \textenglish{C} مع المدخل \py{\{ LPAREN, ID, RPAREN, TIMES, ID, END \}}:
+\begin{sortie}
+@@OUT ch6/slr2@@
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[آلي \lat{LR(0)}]
+ليكن (\textenglish{1}) $S \fl C\,C$، (\textenglish{2}) $C \fl c\,C$، (\textenglish{3}) $C \fl d$.
+
+ابنِ آلي \lat{LR(0)} والجدول، ثم حلّل \textenglish{\texttt{cdd}}.
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt CC,\ C \fl \pt cC,\ C \fl \pt d}$؛ \ $I_1 = \ens{S' \fl S\pt}$.
+
+$I_2 = \ens{S \fl C\pt C,\ C \fl \pt cC,\ C \fl \pt d}$؛ \ $I_3 = \ens{C \fl c\pt C,\ C \fl \pt cC,\ C \fl \pt d}$.
+
+$I_4 = \ens{C \fl d\pt}$؛ \ $I_5 = \ens{S \fl CC\pt}$؛ \ $I_6 = \ens{C \fl cC\pt}$.
+
+الانتقالات: \textenglish{$I_0 \xrightarrow{S} I_1$, $I_0 \xrightarrow{C} I_2$, $I_2 \xrightarrow{C} I_5$, $I_3 \xrightarrow{C} I_6$}.
+
+من $I_0$ و$I_2$ و$I_3$: يقود $c$ إلى $I_3$ ويقود $d$ إلى $I_4$.
+
+لا توجد حالة تخلط عنصرًا مكتملًا وإزاحة: النحو \textbf{\lat{LR(0)}}.
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.6cm}|>{\centering\arraybackslash}m{0.6cm}|}
+\hline
+\ras{الحالة} & \ras{c} & \ras{d} & \ras{\$} & \ras{$S$} & \ras{$C$} \\ \hline
+\textenglish{0} & \dec3 & \dec4 &       & \textenglish{1} & \textenglish{2} \\ \hline
+\textenglish{1} &       &       & \acc  &   &   \\ \hline
+\textenglish{2} & \dec3 & \dec4 &       &   & \textenglish{5} \\ \hline
+\textenglish{3} & \dec3 & \dec4 &       &   & \textenglish{6} \\ \hline
+\textenglish{4} & \red3 & \red3 & \red3 &   &   \\ \hline
+\textenglish{5} & \red1 & \red1 & \red1 &   &   \\ \hline
+\textenglish{6} & \red2 & \red2 & \red2 &   &   \\ \hline
+\end{tabular}
+\hspace{6mm}
+\begin{tabular}{|m{1.4cm}|>{\raggedleft\arraybackslash}m{1.1cm}|m{2.6cm}|}
+\hline
+\ras{المكدس} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{0}       & \ltr{cdd\$} & \dec3 \\ \hline
+\textenglish{0 3}     & \ltr{dd\$}  & \dec4 \\ \hline
+\textenglish{0 3 4}   & \ltr{d\$}   & \textenglish{\red3 \ $C \fl d$} \\ \hline
+\textenglish{0 3 6}   & \ltr{d\$}   & \textenglish{\red2 \ $C \fl cC$} \\ \hline
+\textenglish{0 2}     & \ltr{d\$}   & \dec4 \\ \hline
+\textenglish{0 2 4}   & \ltr{\$}    & \textenglish{\red3 \ $C \fl d$} \\ \hline
+\textenglish{0 2 5}   & \ltr{\$}    & \textenglish{\red1 \ $S \fl CC$} \\ \hline
+\textenglish{0 1}     & \ltr{\$}    & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[\lat{LR(0)} أم \lat{SLR(1)}؟]
+ليكن (\textenglish{1}) $S \fl A\,a$، (\textenglish{2}) $S \fl b$، (\textenglish{3}) $A \fl c$، (\textenglish{4}) $A \fl \eps$.
+
+بيّن أنه ليس \lat{LR(0)}، لكنه \lat{SLR(1)}.
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt Aa,\ S \fl \pt b,\ A \fl \pt c,\ A \fl \pt}$.
+
+$A \fl \pt$ مكتمل: \lat{LR(0)} يختزل في كل مكان، بينما يجب إزاحة \tok{b} و\tok{c}. تعارضان.
+
+في \textenglish{SLR}، نختزل $A \fl \eps$ فقط على $\Suivant(A) = \ens{a}$.
+
+السطر \textenglish{0}: \textenglish{$a{:}\ \red4$, \ $b{:}\ \dec3$, \ $c{:}\ \dec4$}. للحالات الأخرى عنصر واحد فقط: النحو \textbf{\lat{SLR(1)}}.
+
+تحليل \textenglish{\texttt{a}}: \red4 (نضع \textenglish{GOTO$[0,A]=2$} دون سحب أي شيء)، ثم \dec5، ثم \red1، ثم القبول.
+\end{hall}
+
+\begin{tamrin}[\lat{LR(1)} لكن ليس \lat{LALR(1)}]
+ليكن (\textenglish{1}) $S \fl aAd$، (\textenglish{2}) $S \fl bBd$، (\textenglish{3}) $S \fl aBe$، (\textenglish{4}) $S \fl bAe$، (\textenglish{5}) $A \fl c$، (\textenglish{6}) $B \fl c$.
+
+احسب حالات \lat{LR(1)} التي نصل إليها بعد \textenglish{\texttt{ac}} وبعد \textenglish{\texttt{bc}}. وماذا يحدث في \lat{LALR(1)}؟
+\end{tamrin}
+\begin{hall}
+بعد \textenglish{\texttt{a}}، يضيف الإغلاق $[A \fl \pt c, d]$ و$[B \fl \pt c, e]$.
+
+بعد \textenglish{\texttt{ac}}: $J_1 = \ens{[A \fl c\pt,\ d],\ [B \fl c\pt,\ e]}$.
+
+بعد \textenglish{\texttt{bc}}: $J_2 = \ens{[A \fl c\pt,\ e],\ [B \fl c\pt,\ d]}$.
+
+في \lat{LR(1)} لا تعارض: في $J_1$ نختزل إلى $A$ على $d$ وإلى $B$ على $e$.
+
+لكن $J_1$ و$J_2$ لهما \textbf{اللبّ نفسه}: يدمجهما \textenglish{LALR} في \textenglish{$[A \fl c\pt, d/e]$, $[B \fl c\pt, d/e]$}.
+
+تعارض \textbf{اختزال/اختزال} على $d$ وعلى $e$: النحو \lat{LR(1)}، لكنه \textbf{ليس} \lat{LALR(1)}.
+\end{hall}
+
+\begin{tamrin}[تعديل برنامج \textenglish{C}]
+عدّل محلل \textenglish{SLR} المكتوب بلغة \textenglish{C} ليطبع أيضًا \textbf{رقم} القاعدة في كل اختزال.
+
+على \textenglish{\texttt{id + id * id}}، ما سلسلة الأرقام التي نحصل عليها؟ وماذا تمثّل؟
+\end{tamrin}
+\begin{hall}
+يكفي أن نضيف \py{printf("\%d ", rule\_number);} في فرع «الاختزال».
+
+الاختزالات هي (حسب التنفيذ): \textbf{\textenglish{6 4 2 6 4 6 3 1}}.
+
+إذا قرأناها بالعكس (\textenglish{1 3 6 4 6 2 4 6})، فهي \textbf{الاشتقاق الأيمن} للكلمة.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item التحليل التصاعدي يقبل الأنحاء العودية اليسارية.
+  \item محلل \textenglish{LR} يضع في المكدس حالات، وليس رموزًا فقط.
+  \item كل نحو \lat{SLR(1)} هو \lat{LR(0)}.
+  \item لـ\lat{LALR(1)} عادة عدد حالات \lat{LR(0)} نفسه.
+  \item دمج حالات \lat{LR(1)} قد يُحدث تعارض اختزال/اختزال.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} صحيح \quad \textenglish{2)} صحيح \quad \textenglish{3)} خطأ، العكس هو الصحيح \quad \textenglish{4)} صحيح \quad \textenglish{5)} صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item التحليل \textbf{التصاعدي} يختزل \textbf{المقابض} حتى رمز البداية (الاشتقاق الأيمن بالعكس).
+  \item العمليات: \textbf{إزاحة}، \textbf{اختزال}، \textbf{قبول}، \textbf{خطأ}؛ الجداول وحدها تتغير.
+  \item \textbf{\lat{LR(0)}}: العناصر \textenglish{$A \fl \alpha\pt\beta$}، والإغلاق، و\Aller، والآلي القانوني.
+  \item \textbf{\lat{SLR(1)}}: نختزل $A \fl \alpha$ فقط على $\Suivant(A)$.
+  \item \textbf{\lat{LR(1)}}: عناصر برمز استباق \textenglish{$[A \fl \alpha\pt\beta, a]$}، دقيقة جدًا لكنها ضخمة.
+  \item \textbf{\lat{LALR(1)}}: دمج الحالات ذات اللبّ نفسه؛ وهو ما تستعمله \textenglish{Yacc} و\textenglish{Bison}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

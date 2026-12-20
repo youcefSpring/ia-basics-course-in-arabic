@@ -1,0 +1,697 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+\usetikzlibrary{automata}
+\tikzset{
+  etat/.style={state, draw=prune, fill=lavande, thick, minimum size=8mm,
+    inner sep=1pt, font=\small\sffamily\bfseries},
+  final/.style={accepting, draw=rose, fill=blush},
+  fleche/.style={->, >={Stealth[length=2.4mm]}, thick, color=gris,
+    every node/.append style={font=\small\ttfamily, text=encre}},
+}
+
+\begin{document}
+
+\unwan{3}{Analyse lexicale}{Découper le texte du programme en mots}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer le rôle de l'analyseur lexical et son dialogue avec l'analyseur syntaxique ;
+  \item distinguer \textbf{unité lexicale}, \textbf{lexème}, \textbf{modèle} et \textbf{attribut} ;
+  \item décrire les unités lexicales avec des \textbf{expressions régulières} ;
+  \item passer d'une expression régulière à un \textbf{automate} (AFN puis AFD) ;
+  \item programmer un automate en C avec un \py{switch} ou une table de transitions ;
+  \item écrire en C un \textbf{analyseur lexical complet} (mots-clés, nombres,
+        opérateurs, commentaires, lignes, erreurs) ;
+  \item lire un fichier \textbf{Lex/Flex}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Le rôle de l'analyseur lexical}
+%================================================
+
+Pour le compilateur, un fichier source n'est au départ qu'une longue suite de caractères.
+
+Par exemple : \py{i}, \py{n}, \py{t}, espace, \py{a}, \py{g}, \py{e}, espace, \py{=}…
+
+Il ne « voit » ni les mots, ni les lignes.
+
+La première phase doit donc \textbf{regrouper les caractères en mots}.
+
+\begin{taarif}
+L'\kalima{analyseur lexical} (ou \emph{scanner}) lit le programme source caractère par caractère et produit une suite d'\kalima{unités lexicales} (\emph{tokens}).
+
+Au passage, il \textbf{supprime} les espaces, les tabulations, les retours à la ligne et les commentaires, et il \textbf{compte les lignes} pour les messages d'erreur.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 24mm]
+  \node[khatwa=gris, text width=2.2cm] (s) {Programme source};
+  \node[khatwa=prune, right=of s, text width=2.4cm] (l) {Analyseur lexical};
+  \node[khatwa=rose, right=of l, text width=2.6cm] (p) {Analyseur syntaxique};
+  \node[khatwa=menthe, below=of l, xshift=26mm, text width=3.2cm] (t) {Table des symboles};
+  \draw[sahm] (s) -- (l);
+  \draw[sahm] ([yshift=2mm]l.east) -- node[above, font=\scriptsize, text=gris] {unité lexicale} ([yshift=2mm]p.west);
+  \draw[sahm] ([yshift=-2mm]p.west) -- node[below, font=\scriptsize, text=gris] {« suivante ? »} ([yshift=-2mm]l.east);
+  \draw[sahm, dashed] (l) -- (t); \draw[sahm, dashed] (p) -- (t);
+\end{tikzpicture}
+\end{center}
+
+L'analyseur lexical est en général une \textbf{fonction} que l'analyseur syntaxique appelle chaque fois qu'il a besoin du mot suivant.
+
+En C, nous l'appellerons \py{suivant()} : elle renvoie un \py{Jeton}.
+
+\begin{nasiha}[Pourquoi une phase à part ?]
+\begin{itemize}
+  \item \textbf{Simplicité} : la grammaire n'a pas à parler d'espaces ni de commentaires.
+  \item \textbf{Efficacité} : lire les caractères est la tâche la plus fréquente ;
+        un automate fini est très rapide.
+  \item \textbf{Portabilité} : les détails du jeu de caractères restent dans une seule phase.
+\end{itemize}
+\end{nasiha}
+
+%================================================
+\qism{Unité lexicale, lexème, modèle, attribut}
+%================================================
+
+Ces quatre mots reviennent sans cesse.
+
+Prenons l'instruction \py{if (note <= 20) moyenne = note;}
+
+\begin{taarif}[Les quatre notions]
+\begin{itemize}
+  \item Une \kalima{unité lexicale} (\emph{token}) est une \textbf{catégorie} de mots :
+        \tok{ID}, \tok{NB}, \tok{INFEG}, \tok{MC\_IF}… En C, c'est une valeur d'un \py{enum}.
+  \item Un \kalima{lexème} est le \textbf{morceau de texte} réellement lu :
+        \py{note}, \py{20}, \py{<=}, \py{if}.
+  \item Un \kalima{modèle} (\emph{pattern}) est la \textbf{règle} qui dit quels lexèmes
+        appartiennent à une unité ; on l'écrit avec une expression régulière.
+  \item Un \kalima{attribut} est l'\textbf{information en plus} que transporte l'unité :
+        la valeur d'un nombre, ou l'entrée de la table des symboles d'un identificateur.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.6cm}|m{5.0cm}|m{3.6cm}|}
+\hline
+\ras{Lexème} & \ras{Unité} & \ras{Modèle} & \ras{Attribut} \\ \hline
+\py{if}   & \tok{MC\_IF} & le mot \texttt{if} & -- \\ \hline
+\py{(}    & \tok{PARG}   & le caractère \texttt{(} & -- \\ \hline
+\py{note} & \tok{ID}     & lettre (lettre $\mid$ chiffre)$^*$ & entrée 1 de la table \\ \hline
+\py{<=}   & \tok{INFEG}  & les deux caractères \texttt{<=} & -- \\ \hline
+\py{20}   & \tok{NB}     & chiffre$^+$ & valeur 20 \\ \hline
+\py{)}    & \tok{PARD}   & le caractère \texttt{)} & -- \\ \hline
+\py{moyenne} & \tok{ID}     & lettre (lettre $\mid$ chiffre)$^*$ & entrée 2 de la table \\ \hline
+\py{=}    & \tok{AFFECT} & le caractère \texttt{=} & -- \\ \hline
+\py{note} & \tok{ID}     & lettre (lettre $\mid$ chiffre)$^*$ & entrée 1 (déjà connue) \\ \hline
+\py{;}    & \tok{PV}     & le caractère \texttt{;} & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[L'analogie de la langue française]
+Dans « Le chat dort », les \emph{lexèmes} sont \textit{Le}, \textit{chat}, \textit{dort}.
+
+Les \emph{unités lexicales} sont \textsc{article}, \textsc{nom}, \textsc{verbe}.
+
+Pour la grammaire, seule l'unité compte (« article nom verbe » est une phrase correcte) ; le lexème précis (\textit{chat} ou \textit{chien}) est l'attribut.
+\end{mithal}
+
+En C, un jeton regroupe donc l'unité et le lexème (nous ajoutons la ligne, utile pour les erreurs) :
+
+\begin{ccode}
+typedef struct {
+    Unite unite;        /* la categorie : ID, NB, PLUS, ...   */
+    char  lexeme[64];   /* le texte lu : "note", "20", "+"    */
+    int   ligne;        /* ou on l'a trouve                   */
+} Jeton;
+\end{ccode}
+
+%================================================
+\qism{Décrire les unités : expressions régulières}
+%================================================
+
+Rappelons les opérations du chapitre 1 :
+\begin{itemize}
+  \item la concaténation $rs$, l'union $r \mid s$, l'étoile $r^*$ (zéro ou plusieurs fois) ;
+  \item $r^+ = r\,r^*$ (au moins une fois), $r? = r \mid \eps$ (facultatif) ;
+  \item $[a\!-\!z]$ : un caractère de l'intervalle.
+\end{itemize}
+
+\begin{taarif}[Définitions régulières]
+Pour lisibilité, on \textbf{donne des noms} aux expressions et on les réutilise :
+\begin{grammaire}
+lettre  $\fl$ [a-zA-Z_]
+chiffre $\fl$ [0-9]
+id      $\fl$ lettre ( lettre | chiffre )$^*$
+entier  $\fl$ chiffre$^+$
+reel    $\fl$ chiffre$^+$ . chiffre$^+$ ( E ( + | - )? chiffre$^+$ )?
+blanc   $\fl$ ( espace | tabulation | fin_de_ligne )$^+$
+\end{grammaire}
+\end{taarif}
+
+\begin{mithal}[Que reconnaît \texttt{reel} ?]
+\py{3.14} oui ; \py{6.02E23} oui ; \py{1.5E-3} oui ; \py{7.} non (il faut un chiffre après le point) ; \py{.5} non (il faut un chiffre avant).
+\end{mithal}
+
+\far{Deux règles pour lever les ambiguïtés}
+Le texte \py{ifnote <= 3} pose deux questions : \py{ifnote} est-il le mot-clé \py{if} suivi de \py{note}, ou un identificateur ?
+
+Et \py{<=} est-il \py{<} puis \py{=} ?
+
+Tous les analyseurs lexicaux appliquent les deux mêmes règles :
+
+\begin{enumerate}
+  \item \kalima{le plus long lexème} (\emph{longest match}) : on lit aussi loin que
+        possible. \py{ifnote} est un seul identificateur, \py{<=} un seul opérateur ;
+  \item \kalima{la première règle} : si deux modèles reconnaissent le même lexème
+        de même longueur, on prend celui qui est écrit en premier.
+        \py{if} est reconnu par « mot-clé » \emph{et} par \tok{id} :
+        on place les mots-clés avant.
+\end{enumerate}
+
+\begin{intabih}
+Les expressions régulières ne savent pas \emph{compter} : elles ne peuvent pas vérifier que les parenthèses sont équilibrées.
+
+Ce n'est pas grave : ce travail appartient à l'analyse \textbf{syntaxique} (chapitre 4).
+\end{intabih}
+
+%================================================
+\qism{Des expressions aux automates}
+%================================================
+
+Une expression régulière \emph{décrit} un langage ; pour le \emph{reconnaître}, la machine utilise un \kalima{automate fini}.
+
+\begin{taarif}[Automate fini]
+Un automate fini est formé de :
+\begin{itemize}
+  \item un ensemble fini d'\textbf{états}, dont un \textbf{état initial} ;
+  \item des \textbf{états finals} (ou d'acceptation) ;
+  \item des \textbf{transitions} : « dans l'état $p$, si je lis $a$, je vais dans l'état $q$ ».
+\end{itemize}
+
+Un mot est \textbf{accepté} si, en partant de l'état initial et en suivant ses lettres, on termine dans un état final.
+\begin{itemize}
+  \item \kalima{AFN} (non déterministe) : depuis un état, une même lettre peut
+        mener à \emph{plusieurs} états (et il peut y avoir des $\eps$-transitions) ;
+  \item \kalima{AFD} (déterministe) : depuis chaque état, chaque lettre mène à
+        \emph{au plus un} état. C'est lui qu'on programme.
+\end{itemize}
+\end{taarif}
+
+\far{Le diagramme de transition d'un nombre}
+Voici l'AFD de $\textit{chiffre}^+ (\,.\,\textit{chiffre}^+)?$ :
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, final, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge node {chiffre} (1)
+              (1) edge[loop above] node {chiffre} (1)
+              (1) edge node {point} (2)
+              (2) edge node {chiffre} (3)
+              (3) edge[loop above] node {chiffre} (3);
+\end{tikzpicture}
+\end{center}
+
+État 0 : rien lu ; état 1 : partie entière (final) ; état 2 : on vient de lire le point ; état 3 : partie décimale (final).
+
+Il n'y a pas de flèche « point » depuis 0 : \py{.5} est rejeté dès le premier caractère.
+
+\far{Programmer l'automate en C : un \texttt{switch} par état}
+La traduction est presque mécanique : une variable \py{etat}, une boucle sur les caractères, et un \py{case} par état.
+
+Une lettre sans flèche signifie « rejet ».
+
+\begin{ccode}
+@@CODE automate.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN automate.c@@
+\end{sortie}
+
+\begin{nasiha}
+Pour vérifier un tel programme, faites une \textbf{trace} : pour \py{"3.14"}, l'état passe par $0 \xrightarrow{3} 1 \xrightarrow{.} 2 \xrightarrow{1} 3
+\xrightarrow{4} 3$. Fin du mot dans l'état 3, qui est final : accepté.
+Pour \py{"7."}, on finit dans l'état 2, non final : rejeté.
+\end{nasiha}
+
+%================================================
+\qism{De l'AFN à l'AFD : la construction des sous-ensembles}
+%================================================
+
+Prenons $(a\mid b)^*abb$ : les mots sur $\{a,b\}$ qui finissent par \texttt{abb}.
+
+Il est facile de dessiner un AFN : on « devine » à quel moment commence le \texttt{abb} final.
+
+\begin{center}
+\begin{tikzpicture}[node distance=22mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge[loop above] node {a, b} (0)
+              (0) edge node {a} (1)
+              (1) edge node {b} (2)
+              (2) edge node {b} (3);
+\end{tikzpicture}
+\end{center}
+
+Il n'est pas déterministe : depuis 0, la lettre \texttt{a} mène à 0 \emph{et} à 1.
+
+Une machine ne peut pas « deviner ».
+
+L'idée de la \kalima{construction des sous-ensembles} est simple : un état de l'AFD représente \textbf{l'ensemble de tous les états où l'AFN pourrait être}.
+
+\begin{enumerate}
+  \item On part de l'ensemble $\{0\}$ (l'état initial, plus les états atteints
+        par des $\eps$-transitions s'il y en a).
+  \item Pour chaque nouvel ensemble $E$ et chaque lettre $x$, on calcule
+        l'ensemble des états atteints depuis un état de $E$ en lisant $x$.
+  \item On recommence jusqu'à ne plus créer d'ensemble nouveau.
+  \item Un ensemble est final s'il contient un état final de l'AFN.
+\end{enumerate}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.6cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{État AFD} & \ras{Ensemble} & \ras{avec \texttt{a}} & \ras{avec \texttt{b}} \\ \hline
+A & $\{0\}$   & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+B & $\{0,1\}$ & $\{0,1\}$ = B & $\{0,2\}$ = C \\ \hline
+C & $\{0,2\}$ & $\{0,1\}$ = B & $\{0,3\}$ = D \\ \hline
+D (final) & $\{0,3\}$ & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+\end{tabular}
+\end{center}
+
+Par exemple, depuis $B=\{0,1\}$ avec \texttt{b} : l'état 0 va en 0, l'état 1 va en 2, donc on obtient $\{0,2\}$.
+
+D contient 3, l'état final de l'AFN, donc D est final.
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm]
+  \node[etat, initial, initial text={}] (A) {A};
+  \node[etat, right=of A] (B) {B};
+  \node[etat, right=of B] (C) {C};
+  \node[etat, final, right=of C] (D) {D};
+  \path[fleche, auto] (A) edge node {a} (B)
+              (A) edge[loop above] node {b} (A)
+              (B) edge[loop above] node {a} (B)
+              (B) edge node {b} (C)
+              (C) edge[bend right=50] node[swap] {a} (B)
+              (C) edge node {b} (D)
+              (D) edge[bend left=28] node[pos=0.35] {a} (B)
+              (D) edge[bend left=38] node {b} (A);
+\end{tikzpicture}
+\end{center}
+
+\far{Programmer un AFD avec une table}
+Au lieu d'un \py{switch}, on peut ranger les transitions dans un \textbf{tableau à deux dimensions}.
+
+La case \py{TRANSITIONS[etat][lettre]} contient l'état suivant.
+
+C'est ce que font les outils comme Lex : le programme reste le même, seule la table change.
+
+\begin{ccode}
+@@CODE table.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN table.c@@
+\end{sortie}
+
+\begin{nasiha}[Et les $\eps$-transitions ?]
+La méthode de \textbf{Thompson} fabrique automatiquement un AFN à partir de n'importe quelle expression régulière.
+
+Elle recolle de petits morceaux reliés par des $\eps$-transitions (un pour $a$, $r\mid s$, $rs$, $r^*$).
+
+La construction des sous-ensembles s'applique alors de la même façon, en ajoutant à chaque ensemble tous les états atteints par des $\eps$ (la \emph{$\eps$-fermeture}).
+
+C'est exactement la chaîne utilisée par Lex : \textbf{expression régulière $\to$ AFN $\to$ AFD $\to$ table en C}.
+\end{nasiha}
+
+%================================================
+\qism{Le plus long lexème en C}
+%================================================
+
+Dans un vrai texte, les mots ne sont pas séparés : dans \py{3.14+taux}, le nombre s'arrête juste avant \py{+}.
+
+L'analyseur doit donc lire tant qu'une transition existe, et \textbf{retenir la dernière position où il était dans un état final}.
+
+C'est indispensable pour \py{12.;} : après \py{12.}, l'automate est dans l'état 2 (non final) et bloque sur \py{;} ; il faut \textbf{revenir} à \py{12}.
+
+\begin{ccode}
+@@CODE exo_reel.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN exo_reel.c@@
+\end{sortie}
+
+Pour \py{12.;}, le lexème est \py{12} (longueur 2) : le point sera relu ensuite comme un autre symbole.
+
+C'est la règle du plus long lexème avec \textbf{retour arrière}.
+
+%================================================
+\qism{Un analyseur lexical complet en C}
+%================================================
+
+Assemblons tout cela pour un petit sous-ensemble du C :
+\begin{itemize}
+  \item mots-clés \py{int if else while return}, identificateurs, entiers ;
+  \item opérateurs \py{= == != < <= > >= + - * /} et ponctuation \py{( ) \{ \} ;} ;
+  \item commentaires \py{//} et \py{/* */}.
+\end{itemize}
+
+Le programme fait environ 150 lignes ; lisons-le morceau par morceau.
+
+\far{1. Les unités lexicales et les jetons}
+Un \py{enum} donne la liste des unités ; un tableau de chaînes \py{NOMS} permet de les afficher (\py{NOMS[ID]} vaut \py{"ID"}).
+
+\begin{ccode}
+@@CODE lexer.c 1-28@@
+\end{ccode}
+
+\far{2. Les mots-clés : une petite table}
+Plutôt que d'écrire un automate pour chaque mot-clé, on reconnaît \emph{d'abord} un identificateur, puis on regarde s'il est dans la table des mots-clés.
+
+C'est plus simple et c'est ce que font la plupart des compilateurs.
+
+\begin{ccode}
+@@CODE lexer.c 30-40@@
+\end{ccode}
+
+\far{3. Sauter les blancs et les commentaires}
+La variable globale \py{curseur} indique la position de lecture (\py{*curseur} est le caractère courant, \py{curseur[1]} le suivant).
+
+On boucle tant qu'on voit un blanc ou le début d'un commentaire ; chaque \py{'\textbackslash n'} augmente le compteur de lignes, \emph{même} à l'intérieur d'un commentaire.
+
+\begin{ccode}
+@@CODE lexer.c 42-67@@
+\end{ccode}
+
+\far{4. Identificateurs, mots-clés et nombres}
+On mémorise le \py{debut} du lexème, on avance tant que le modèle continue, puis on recopie les \py{curseur - debut} caractères avec \py{strncpy}.
+
+\begin{ccode}
+@@CODE lexer.c 68-91@@
+\end{ccode}
+
+\far{5. Les opérateurs : regarder un caractère plus loin}
+Après un \py{<}, on ne sait pas encore si l'on a \py{<} ou \py{<=} : on regarde le caractère suivant (\kalima{pré-lecture}, \emph{lookahead}).
+
+S'il vaut \py{=}, on le consomme ; sinon on le laisse pour le jeton suivant.
+
+\begin{ccode}
+@@CODE lexer.c 92-128@@
+\end{ccode}
+
+\far{6. Le programme de test}
+\begin{ccode}
+@@CODE lexer.c 130-148@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN lexer.c 1-16@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN lexer.c 17-31@@
+\end{sortie}
+\end{minipage}
+
+Observez :
+\begin{itemize}
+  \item le commentaire \py{// valeur de depart} et \py{/* on descend */} ont disparu ;
+  \item \py{>=} et \py{==} sont reconnus comme \textbf{un seul} jeton (pré-lecture) ;
+  \item les numéros de ligne sont justes, même après un commentaire ;
+  \item sur \py{@}, l'analyseur signale l'erreur (ligne 5) \textbf{et continue} : il trouve
+        ensuite \py{2} et \py{;}. C'est la récupération la plus simple :
+        \emph{ignorer le caractère fautif}.
+\end{itemize}
+
+\begin{intabih}
+Un commentaire \py{/*} jamais fermé est une autre erreur lexicale classique : notre analyseur s'arrête alors simplement à la fin du texte.
+
+Un vrai compilateur afficherait \py{unterminated comment}.
+
+Essayez de l'ajouter (exercice 6).
+\end{intabih}
+
+%================================================
+\qism{Lexique et table des symboles}
+%================================================
+
+Dans un compilateur, l'attribut d'un identificateur n'est pas son nom mais son \textbf{numéro dans la table des symboles}.
+
+Ajoutons à notre analyseur une table très simple, et remplaçons le programme de test :
+
+\begin{ccode}
+@@CODE lexer_tds.c 130-156@@
+\end{ccode}
+\begin{sortie}
+@@RUN lexer_tds.c@@
+\end{sortie}
+
+Le texte contenait neuf fois \py{somme}, \py{indice} ou \py{limite}, mais la table ne contient que \textbf{trois} entrées.
+
+L'analyseur syntaxique ne verra plus que \py{<ID,1>}, \py{<ID,2>}… : des entiers, beaucoup plus faciles à comparer que des chaînes.
+
+%================================================
+\qism{Les outils : Lex et Flex}
+%================================================
+
+Écrire un analyseur lexical à la main est instructif, mais long.
+
+L'outil \kalima{Lex} (et sa version libre \kalima{Flex}) le fabrique automatiquement : on lui donne des \textbf{expressions régulières} et, pour chacune, une \textbf{action en C}.
+
+Il construit l'AFD, sa table, et la fonction \py{yylex()}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune, text width=2.4cm] (l) {\ltr{lexique.l}\\(règles)};
+  \node[khatwa=rose, right=of l, text width=1.8cm] (f) {\ltr{flex}};
+  \node[khatwa=prune, right=of f, text width=2.2cm] (c) {\ltr{lex.yy.c}\\(code C)};
+  \node[khatwa=rose, right=of c, text width=1.8cm] (g) {\ltr{gcc}};
+  \node[khatwa=menthe, right=of g, text width=2.2cm] (e) {analyseur exécutable};
+  \draw[sahm] (l) -- (f); \draw[sahm] (f) -- (c); \draw[sahm] (c) -- (g); \draw[sahm] (g) -- (e);
+\end{tikzpicture}
+\end{center}
+
+Un fichier Lex a trois parties séparées par \py{\%\%} :
+\begin{enumerate}
+  \item les \textbf{déclarations} : code C et définitions régulières ;
+  \item les \textbf{règles} : \emph{modèle} \quad \{ \emph{action} \} ;
+  \item le \textbf{code utilisateur} : par exemple \py{main}.
+\end{enumerate}
+
+\begin{grammaire}
+%{
+#include <stdio.h>
+int ligne = 1;
+%}
+lettre   [a-zA-Z_]
+chiffre  [0-9]
+
+%%
+"int"|"if"|"else"|"while"|"return"   { printf("MOT_CLE   %s\n", yytext); }
+{lettre}({lettre}|{chiffre})*         { printf("ID        %s\n", yytext); }
+{chiffre}+                            { printf("NB        %s\n", yytext); }
+"<="                                  { printf("INFEG     %s\n", yytext); }
+"=="                                  { printf("EGAL      %s\n", yytext); }
+[-+*/=<>(){};]                        { printf("SYMBOLE   %s\n", yytext); }
+"//".*                                { /* commentaire : rien */ }
+\n                                    { ligne++; }
+[ \t]+                                { /* blancs : rien */ }
+.                                     { printf("ligne %d : erreur '%s'\n",
+                                               ligne, yytext); }
+%%
+
+int yywrap(void) { return 1; }
+int main(void)   { yylex(); return 0; }
+\end{grammaire}
+
+\begin{itemize}
+  \item \py{yytext} contient le lexème reconnu (une chaîne C) ;
+  \item les deux règles d'ambiguïté s'appliquent : \textbf{le plus long lexème},
+        puis \textbf{la première règle}. C'est pourquoi les mots-clés sont écrits
+        \emph{avant} \py{\{lettre\}...} : \py{if} est un mot-clé, mais \py{ifnote}
+        (plus long) est un \py{ID} ;
+  \item la dernière règle \py{.} (« n'importe quel caractère ») attrape les erreurs.
+\end{itemize}
+
+Pour l'utiliser (si Flex est installé : \py{sudo apt install flex}) :
+\begin{sortie}
+$ flex lexique.l          # produit lex.yy.c
+$ gcc lex.yy.c -o lexique
+$ echo "if (note <= 20) moyenne = note;" | ./lexique
+\end{sortie}
+
+\begin{mithal}[Trace à la main de ce fichier Lex]
+Sur l'entrée \py{if (note <= 20) moyenne = note;}, appliquons les règles :
+\begin{itemize}
+  \item \py{if} $\to$ \py{MOT\_CLE} : même longueur que \py{ID}, mais règle écrite avant ;
+  \item \py{<=} $\to$ \py{INFEG} : plus long que \py{<} seul ;
+  \item \py{note}, \py{moyenne} $\to$ \py{ID} ; \py{20} $\to$ \py{NB} ;
+  \item \py{(}, \py{)}, \py{=}, \py{;} $\to$ \py{SYMBOLE}.
+\end{itemize}
+
+Les espaces sont absorbés par \py{[ \textbackslash t]+}.
+\end{mithal}
+
+\begin{nasiha}
+Notre analyseur écrit à la main et le fichier Flex font le \textbf{même travail}.
+
+Écrire d'abord le vôtre à la main vous permet de comprendre ce que Flex génère, et de lire ses messages d'erreur.
+\end{nasiha}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[lexèmes et unités]
+Combien de lexèmes contient \py{while (indice<limite) indice = indice+1; // fin} ?
+
+Donnez l'unité lexicale de chacun.
+\end{tamrin}
+\begin{hall}
+12 lexèmes (le commentaire n'en est pas un) : \py{while} \tok{MC\_WHILE}, \py{(} \tok{PARG}, \py{indice} \tok{ID}, \py{<} \tok{INF}, \py{limite} \tok{ID}, \py{)} \tok{PARD}, \py{indice} \tok{ID}, \py{=} \tok{AFFECT}, \py{indice} \tok{ID}, \py{+} \tok{PLUS}, \py{1} \tok{NB}, \py{;} \tok{PV}.
+
+Attention : \py{indice<limite} et \py{indice+1} donnent chacun trois lexèmes, même sans espaces.
+\end{hall}
+
+\begin{tamrin}[expressions régulières]
+Écrivez une définition régulière pour :
+
+(a) les constantes hexadécimales du C (\py{0x1F}, \py{0XAB}) ;
+
+(b) les chaînes entre guillemets sans guillemet à l'intérieur (\py{"bonjour"}).
+\end{tamrin}
+\begin{hall}
+(a) \texttt{0 ( x | X ) [0-9a-fA-F]$^+$} \qquad (b) \texttt{" [\textasciicircum"\textbackslash n]$^*$ "} : un guillemet, puis n'importe quels caractères sauf guillemet et fin de ligne, puis un guillemet.
+\end{hall}
+
+\begin{tamrin}[sous-ensembles]
+Construisez l'AFD équivalent à l'AFN de $(a\mid b)^*ab$ : état 0 avec boucle sur $a,b$, $0 \xrightarrow{a} 1$, $1 \xrightarrow{b} 2$, 2 final.
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.4cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{Ensemble} & \ras{avec \texttt{a}} & \ras{avec \texttt{b}} \\ \hline
+A = $\{0\}$ & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+B = $\{0,1\}$ & $\{0,1\}$ = B & $\{0,2\}$ = C \\ \hline
+C = $\{0,2\}$ (final) & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+\end{tabular}
+\end{center}
+Trois états seulement.
+
+Vérification sur \texttt{bab} : A $\to$ A $\to$ B $\to$ C : accepté.
+\end{hall}
+
+\begin{tamrin}[automate des identificateurs]
+Dessinez l'AFD des identificateurs C et programmez-le avec un \py{switch}.
+
+Testez-le sur \py{prix1}, \py{\_total}, \py{2prix}, \py{nb\_mots}, \py{prix-taxe} et le mot vide.
+\end{tamrin}
+\begin{hall}
+Deux états : 0 (initial) $\xrightarrow{\text{lettre}, \_}$ 1 (final), et une boucle sur 1 pour lettre, chiffre ou \py{\_}.
+\begin{ccode}
+@@CODE exo_id.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN exo_id.c@@
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[nouveaux opérateurs]
+Ajoutez à l'analyseur complet les opérateurs \py{\%}, \py{\&\&} et \py{||}.
+
+Un \py{\&} seul est une erreur.
+
+Testez sur \py{if (age \% 2 == 0 \&\& majeur || inscrit \& actif)}.
+\end{tamrin}
+\begin{hall}
+On ajoute \py{MODULO, ET, OU} dans l'\py{enum} et leurs noms dans \py{NOMS}, puis trois \py{case} avec pré-lecture, sur le modèle de \py{'<'} :
+\begin{ccode}
+        case '%': jeton.unite = MODULO; break;
+        case '&': if (*curseur == '&') {
+                      curseur++; strcpy(jeton.lexeme, "&&"); jeton.unite = ET;
+                  }
+                  else jeton.unite = ERREUR;
+                  break;
+        case '|': if (*curseur == '|') {
+                      curseur++; strcpy(jeton.lexeme, "||"); jeton.unite = OU;
+                  }
+                  else jeton.unite = ERREUR;
+                  break;
+\end{ccode}
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN exo_et.c 1-8@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN exo_et.c 9-15@@
+\end{sortie}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[commentaire non fermé]
+Modifiez la partie a) de \py{suivant()} pour qu'un \py{/*} sans \py{*/} affiche \py{ligne N : commentaire non ferme}, où N est la ligne du \py{/*}.
+\end{tamrin}
+\begin{hall}
+On mémorise la ligne de départ, et on teste si l'on est arrivé à \py{'\textbackslash 0'} :
+\begin{ccode}
+        else if (curseur[0] == '/' && curseur[1] == '*') {
+            int depart = ligne;
+            curseur += 2;
+            while (*curseur != '\0' && !(curseur[0] == '*' && curseur[1] == '/')) {
+                if (*curseur == '\n') ligne++;
+                curseur++;
+            }
+            if (*curseur == '\0')
+                printf("ligne %d : commentaire non ferme\n", depart);
+            else
+                curseur += 2;
+        }
+\end{ccode}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item L'analyseur lexical vérifie que les parenthèses sont équilibrées.
+  \item Le lexème \py{compteur} et le lexème \py{total} ont la même unité lexicale.
+  \item Avec la règle du plus long lexème, \py{whilenote} est le mot-clé \py{while} suivi de \py{note}.
+  \item Tout AFN peut être transformé en un AFD qui reconnaît le même langage.
+  \item Pour distinguer \py{<} de \py{<=}, il faut lire un caractère de plus.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux, c'est la syntaxe \quad 2) vrai, \tok{ID}
+\quad 3) faux, c'est un identificateur \quad 4) vrai (sous-ensembles) \quad 5) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item L'analyseur lexical transforme les caractères en \textbf{unités lexicales},
+        supprime blancs et commentaires, compte les lignes.
+  \item \textbf{Unité} = catégorie ; \textbf{lexème} = texte lu ;
+        \textbf{modèle} = expression régulière ; \textbf{attribut} = information en plus.
+  \item Expression régulière $\to$ AFN $\to$ AFD (sous-ensembles) $\to$ programme C
+        (\py{switch} ou table \py{TRANSITIONS[etat][car]}).
+  \item Deux règles : \textbf{le plus long lexème}, puis \textbf{la première règle}.
+  \item Mots-clés : reconnus comme des identificateurs, puis par une table ; \textbf{Flex} génère tout cela.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,651 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% الأشجار (خاصة بهذا الفصل)
+\tikzset{
+  noeud/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm,
+    inner sep=1pt, font=\small\ttfamily},
+  feuille/.style={rectangle, rounded corners=2pt, draw=rose, fill=blush, thick,
+    minimum height=6mm, inner sep=3pt, font=\small\ttfamily},
+  arbre/.style={level distance=11mm, edge from parent/.style={draw=gris, thick}},
+}
+
+\begin{document}
+
+\unwan{2}{الترجمة}{تعريف المترجم وأجزاؤه الكبرى}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تعطي تعريفًا دقيقًا للمترجم (المصدر، الهدف، الأخطاء)؛
+  \item تميّز بين \textbf{الواجهة الأمامية} (التحليل) و\textbf{الواجهة الخلفية} (التركيب)؛
+  \item تسمّي \textbf{المراحل الست} للمترجم وتشرحها؛
+  \item تشرح دور \textbf{جدول الرموز} و\textbf{معالج الأخطاء}؛
+  \item تتبع تعليمة بلغة \LR{C} عبر \textbf{كل} المراحل حتى لغة التجميع.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{تعريف المترجم}
+%================================================
+
+\begin{taarif}
+\kalima{المترجم} برنامج يقرأ برنامجًا مكتوبًا بـ\kalima{لغة مصدر}.
+
+ويترجمه إلى برنامج \textbf{مكافئ} مكتوب بـ\kalima{لغة هدف}.
+
+وفي الطريق، \textbf{يُبلّغ عن الأخطاء} التي يجدها في البرنامج المصدر.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 10mm]
+  \node[khatwa=prune, text width=2.8cm] (s) {البرنامج المصدر\\(بلغة \ltr{C})};
+  \node[khatwa=rose, left=of s, text width=2.6cm] (c) {المترجم};
+  \node[khatwa=menthe, left=of c, text width=2.8cm] (t) {البرنامج الهدف\\(لغة التجميع)};
+  \node[khatwa=corail, below=of c, text width=2.8cm] (e) {رسائل الخطأ};
+  \draw[sahm] (s) -- (c); \draw[sahm] (c) -- (t); \draw[sahm] (c) -- (e);
+\end{tikzpicture}
+\end{center}
+
+ثلاث كلمات مهمة في هذا التعريف:
+\begin{itemize}
+  \item \textbf{يترجم}: المترجم لا ينفذ البرنامج، بل يصنع برنامجًا آخر؛
+  \item \textbf{مكافئ}: يجب أن يفعل البرنامج الهدف \emph{بالضبط} ما يطلبه المصدر (نفس النتيجة، نفس المخرجات)؛
+  \item \textbf{الأخطاء}: المترجم الجيد يشرح أين ولماذا المصدر خاطئ.
+\end{itemize}
+
+\begin{mithal}[عدة مترجمات حول لغة \LR{C}]
+\begin{center}
+\begin{tabular}{|m{4.6cm}|m{3.8cm}|m{4.8cm}|}
+\hline
+\ras{الأداة} & \ras{المصدر والهدف} & \ras{ملاحظة} \\ \hline
+\py{gcc} & \LR{C $\to$} تجميع \textenglish{x86-64} & الحالة المدروسة في هذا الدرس \\ \hline
+\py{arm-linux-gnueabi-gcc} & \LR{C $\to$} تجميع \LR{ARM} & نفس المصدر، وآلة هدف أخرى \\ \hline
+\py{cpp} & \LR{C} مع \py{\#define} \LR{$\to$ C} & المصدر والهدف بنفس اللغة \\ \hline
+\py{flex} & قواعد \LR{Lex $\to$ C} & مترجم ينتج شفرة \LR{C} (الفصل الثالث) \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{الواجهة الأمامية والواجهة الخلفية}
+ينقسم المترجم إلى نصفين كبيرين:
+
+\begin{itemize}
+  \item \kalima{الواجهة الأمامية} \LR{(front-end)} أو \textbf{التحليل}:
+        تقرأ المصدر وتقطّعه وتتحقق من صحته، ثم تبني \textbf{تمثيلًا وسيطًا}. وهي تتعلق بـ\emph{اللغة المصدر}؛
+  \item \kalima{الواجهة الخلفية} \LR{(back-end)} أو \textbf{التركيب}:
+        تنطلق من هذا التمثيل لتصنع البرنامج الهدف. وهي تتعلق بـ\emph{الآلة الهدف}.
+\end{itemize}
+
+\begin{nasiha}[لماذا نقسمه إلى نصفين؟]
+مع \LR{$m$} لغة مصدر و\LR{$n$} آلة، نحتاج إلى \LR{$m \times n$} مترجمًا.
+
+مع تمثيل وسيط مشترك، تكفي \LR{$m$} واجهة أمامية و\LR{$n$} واجهة خلفية، أي \LR{$m + n$} قطعة.
+
+هكذا تعمل \py{gcc}: واجهة أمامية للغة \LR{C}، وواجهة خلفية لكل معالج \textenglish{(x86, ARM, RISC-V)}.
+\end{nasiha}
+
+\far{المرحلة والمرور}
+\begin{taarif}[المرحلة، المرور]
+\kalima{المرحلة} خطوة \emph{منطقية} من الترجمة (التحليل المعجمي، التحليل النحوي، إلخ).
+
+\kalima{المرور} قراءة \emph{كاملة} للبرنامج (أو لتمثيله).
+
+يمكن جمع عدة مراحل في مرور واحد.
+\end{taarif}
+
+مثلًا، المحلل المعجمي لا يقرأ الملف كله مسبقًا.
+
+بل المحلل النحوي هو الذي يطلب منه «أعطني الكلمة التالية» كلما احتاج إليها.
+
+إذن تعمل المرحلتان في \textbf{مرور واحد}.
+
+%================================================
+\qism{بنية المترجم: المراحل الست}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.2mm,
+  khatwa/.append style={text width=5.2cm, minimum height=0.8cm}]
+  \node[khatwa=gris] (src) {تدفق الحروف};
+  \node[khatwa=prune, below=of src] (l) {أولًا: التحليل المعجمي};
+  \node[khatwa=prune, below=of l] (s) {ثانيًا: التحليل النحوي};
+  \node[khatwa=prune, below=of s] (m) {ثالثًا: التحليل الدلالي};
+  \node[khatwa=rose, below=of m] (i) {رابعًا: توليد الشفرة الوسيطة};
+  \node[khatwa=rose, below=of i] (o) {خامسًا: تحسين الشفرة};
+  \node[khatwa=rose, below=of o] (g) {سادسًا: توليد الشفرة الهدف};
+  \node[khatwa=gris, below=of g] (cib) {البرنامج الهدف};
+  \foreach \a/\b in {src/l,l/s,s/m,m/i,i/o,o/g,g/cib} \draw[sahm] (\a) -- (\b);
+  \node[khatwa=menthe, text width=2.6cm, minimum height=2.4cm, right=12mm of i]
+     (tds) {جدول الرموز};
+  \node[khatwa=corail, text width=2.6cm, minimum height=2.4cm, left=12mm of i]
+     (err) {معالجة الأخطاء};
+  \foreach \x in {l,s,m,i,o,g} {
+     \draw[gris!60, dashed] (tds.west) -- (\x.east);
+     \draw[gris!60, dashed] (err.east) -- (\x.west);}
+  \node[font=\khatt\small\bfseries, lawn=prune, rotate=90] at ([xshift=80mm]s) {الواجهة الأمامية};
+  \node[font=\khatt\small\bfseries, lawn=rose, rotate=90] at ([xshift=80mm]o) {الواجهة الخلفية};
+\end{tikzpicture}
+\end{center}
+
+المراحل الثلاث الأولى تكوّن \textbf{الواجهة الأمامية} (التحليل)، والثلاث الأخيرة \textbf{الواجهة الخلفية} (التركيب).
+
+مكوّنان تشترك فيهما كل المراحل: \textbf{جدول الرموز} و\textbf{معالج الأخطاء}.
+
+\far{المرحلة الأولى: التحليل المعجمي}
+يقرأ النص \textbf{حرفًا بحرف} ويجمع الحروف في \kalima{وحدات معجمية} \LR{(tokens)}.
+
+أمثلة: المعرّفات، الأعداد، العوامل، الكلمات المفتاحية.
+
+تُحذف الفراغات والتعليقات.
+
+إنه يشبه «تقطيع جملة إلى كلمات».
+
+\far{المرحلة الثانية: التحليل النحوي}
+يتحقق من أن تتابع الوحدات المعجمية يحترم \textbf{نحو} اللغة، ويبني \kalima{شجرة نحوية}.
+
+إنه يشبه «التحقق من أن الكلمات تكوّن جملة صحيحة نحويًا».
+
+\far{المرحلة الثالثة: التحليل الدلالي}
+يتحقق من \textbf{المعنى}: هل المتغيرات معرَّفة؟
+
+هل الأنواع متوافقة؟
+
+نضيف إلى الشجرة معلومات الأنواع والتحويلات اللازمة، فنحصل على \kalima{شجرة مزخرفة}.
+
+\far{المرحلة الرابعة: توليد الشفرة الوسيطة}
+تُترجم الشجرة إلى شفرة بسيطة، قريبة من الآلة لكنها مستقلة عنها، غالبًا \kalima{الشفرة ثلاثية العناوين}.
+
+كل تعليمة فيها عامل واحد على الأكثر، مثل \py{t1 = b * c}.
+
+\far{المرحلة الخامسة: التحسين}
+تُحسَّن الشفرة الوسيطة لتصبح \textbf{أسرع} أو \textbf{أقصر}، دون تغيير النتيجة.
+
+أمثلة: حسابات تُنجز مسبقًا، وحذف المتغيرات المؤقتة غير المفيدة.
+
+\far{المرحلة السادسة: توليد الشفرة الهدف}
+نختار \textbf{السجلات} و\textbf{التعليمات} الخاصة بالآلة الحقيقية \textenglish{(x86-64, ARM)}، وننتج برنامج التجميع.
+
+\begin{intabih}
+المراحل نظرة \emph{منطقية}.
+
+في المترجم الحقيقي قد تتداخل المراحل (المعجم والنحو في مرور واحد)، وقد يتم التحسين في عدة أماكن.
+
+لكن التقسيم إلى ست مراحل يبقى أفضل طريقة \emph{لفهم} المترجم.
+\end{intabih}
+
+%================================================
+\qism{تعليمة نتتبعها من البداية إلى النهاية}
+%================================================
+
+لنتتبع تعليمة \LR{C} التالية عبر المراحل الست.
+
+المتغيرات الثلاثة صُرّح بها من النوع \py{float} في بداية البرنامج.
+
+\begin{ccode}
+float position, initial, rate;
+
+void update(void) {
+    position = initial + rate * 60;
+}
+\end{ccode}
+
+\far{المرحلة الأولى: المعجم يقطّع}
+يرى المحلل المعجمي سلسلة الحروف \py{position = initial + rate * 60;} وينتج:
+
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{4.2cm}|m{6.2cm}|}
+\hline
+\ras{الوحدة الصرفية} & \ras{الوحدة المعجمية} & \ras{الصفة} \\ \hline
+\py{position} & \LR{\tok{id}} & المدخل \textenglish{1} في جدول الرموز \\ \hline
+\py{=}        & \LR{\tok{assign}} & \LR{--} \\ \hline
+\py{initial}  & \LR{\tok{id}} & المدخل \textenglish{2} \\ \hline
+\py{+}        & \LR{\tok{plus}} & \LR{--} \\ \hline
+\py{rate}     & \LR{\tok{id}} & المدخل \textenglish{3} \\ \hline
+\py{*}        & \LR{\tok{times}} & \LR{--} \\ \hline
+\py{60}       & \LR{\tok{num}} & القيمة \textenglish{60} \\ \hline
+\py{;}        & \LR{\tok{semi}} & \LR{--} \\ \hline
+\end{tabular}
+\end{center}
+
+نكتب التتابع الناتج بشكل مختصر:
+\begin{center}
+\LR{$\langle \tok{id},1\rangle\ \langle \tok{=}\rangle\ \langle \tok{id},2\rangle\
+\langle \tok{+}\rangle\ \langle \tok{id},3\rangle\ \langle \tok{*}\rangle\
+\langle \tok{num},60\rangle\ \langle \tok{;}\rangle$}
+\end{center}
+
+أما الأسماء نفسها فتُخزَّن في \textbf{جدول الرموز}:
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|m{3cm}|m{2.4cm}|}
+\hline
+\ras{الرقم} & \ras{الاسم} & \ras{النوع} \\ \hline
+\textenglish{1} & \py{position} & \py{float} \\ \hline
+\textenglish{2} & \py{initial}  & \py{float} \\ \hline
+\textenglish{3} & \py{rate}     & \py{float} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{المرحلة الثانية: النحو يبني الشجرة}
+يعرف المحلل النحوي أن \py{*} له أولوية على \py{+}، وأن \py{=} يُنفَّذ في الأخير.
+
+فيبني الشجرة:
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=26mm},
+  level 2/.style={sibling distance=22mm}, level 3/.style={sibling distance=16mm}]
+  \node[noeud] {\ltr{=}}
+    child {node[feuille] {\ltr{id,1}}}
+    child {node[noeud] {\ltr{+}}
+      child {node[feuille] {\ltr{id,2}}}
+      child {node[noeud] {\ltr{*}}
+        child {node[feuille] {\ltr{id,3}}}
+        child {node[feuille] {\ltr{60}}}}};
+\end{tikzpicture}
+\end{center}
+
+اقرأ الشجرة من الأسفل إلى الأعلى: نضرب أولًا \py{rate} في \textenglish{60}، ثم نضيف \py{initial}، ثم نخزّن الكل في \py{position}.
+
+\far{المرحلة الثالثة: الدلالة تتحقق وتزخرف}
+يستشير المحلل الدلالي جدول الرموز: المتغيرات الثلاثة من النوع \py{float}، لكن \py{60} من النوع \py{int}.
+
+لضرب \py{float} في \py{int}، يجب أولًا \textbf{تحويل} العدد الصحيح.
+
+فيضيف عقدة \py{inttofloat}:
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=28mm},
+  level 2/.style={sibling distance=24mm}, level 3/.style={sibling distance=20mm}]
+  \node[noeud] {\ltr{=}}
+    child {node[feuille] {\ltr{id,1}}}
+    child {node[noeud] {\ltr{+}}
+      child {node[feuille] {\ltr{id,2}}}
+      child {node[noeud] {\ltr{*}}
+        child {node[feuille] {\ltr{id,3}}}
+        child {node[feuille, draw=menthe, fill=brume] {\ltr{inttofloat}}
+          child {node[feuille] {\ltr{60}}}}}};
+\end{tikzpicture}
+\end{center}
+
+\far{المرحلة الرابعة: الشفرة ثلاثية العناوين}
+نمرّ على الشجرة المزخرفة من الأوراق نحو الجذر، ونعطي اسمًا مؤقتًا (\py{t1}، \py{t2}، إلخ) لكل نتيجة وسيطة:
+
+\begin{grammaire}
+t1 = inttofloat(60)
+t2 = id3 * t1
+t3 = id2 + t2
+id1 = t3
+\end{grammaire}
+
+\far{المرحلة الخامسة: التحسين}
+تحسينان واضحان:
+\begin{itemize}
+  \item يمكن حساب \py{inttofloat(60)} \textbf{أثناء الترجمة}: إنه \py{60.0}؛
+  \item \py{t3} لا يفيد إلا في النسخ إلى \py{id1}: نكتب مباشرة في \py{id1}.
+\end{itemize}
+\begin{grammaire}
+t1 = id3 * 60.0
+id1 = id2 + t1
+\end{grammaire}
+أصبحت التعليمات الأربع تعليمتين.
+
+\far{المرحلة السادسة: الشفرة الهدف}
+هذا ما تنتجه فعلًا \py{gcc -S -O2} للدالة \py{update} (نعرض أسطر الدالة فقط):
+
+\begin{sortie}
+update:
+    movss   .LC0(%rip), %xmm0      # xmm0 <- 60.0 (constant in memory)
+    mulss   rate(%rip), %xmm0      # xmm0 <- xmm0 * rate
+    addss   initial(%rip), %xmm0   # xmm0 <- xmm0 + initial
+    movss   %xmm0, position(%rip)  # position <- xmm0
+    ret
+\end{sortie}
+
+نجد تقريبًا حرفيًا شفرتنا المحسَّنة: السجل \py{xmm0} يلعب دور المؤقت \py{t1}.
+
+دون تحسين \LR{(\texttt{-O0})}، تنتج \py{gcc} الشيء نفسه مع بعض التعليمات الإضافية.
+
+\begin{nasiha}
+جرّب بنفسك: الأمر \py{gcc -S -O2 position.c} ينشئ الملف \py{position.s}، ويمكنك فتحه بأي محرر نصوص.
+\end{nasiha}
+
+%================================================
+\qism{إنجاز المرحلة الرابعة بلغة \LR{C}}
+%================================================
+
+لنتأكد أن توليد الشفرة ليس سحرًا، لنكتبه بلغة \LR{C}.
+
+نمثّل الشجرة بـ\py{struct} عودية.
+
+التوليد \textbf{دالة عودية}: نولّد الابن الأيسر، ثم الابن الأيمن، ثم ننتج تعليمة للعقدة.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+/* A node of the abstract syntax tree */
+typedef struct Node {
+    char operator_symbol;    /* '+', '*', '=' or 0 for a leaf */
+    const char *name;        /* name of the leaf (variable or number) */
+    struct Node *left, *right; /* left and right children */
+} Node;
+
+Node *leaf(const char *name) {
+    Node *node = malloc(sizeof(Node));
+    node->operator_symbol = 0; node->name = name;
+    node->left = node->right = NULL;
+    return node;
+}
+
+Node *binary(char operator_symbol, Node *left, Node *right) {
+    Node *node = malloc(sizeof(Node));
+    node->operator_symbol = operator_symbol; node->name = NULL;
+    node->left = left;                       node->right = right;
+    return node;
+}
+
+int temp_count = 0;          /* to build t1, t2, ... */
+
+/* Generates the three-address code of the subtree node.
+   The name that holds the result is copied into result. */
+void generate(Node *node, char *result) {
+    if (node->operator_symbol == 0) {  /* leaf: nothing to compute */
+        sprintf(result, "%s", node->name);
+        return;
+    }
+    char left_name[16], right_name[16];
+    generate(node->left, left_name);
+    generate(node->right, right_name);
+    temp_count++;
+    printf("t%d = %s %c %s\n", temp_count,
+           left_name, node->operator_symbol, right_name);
+    sprintf(result, "t%d", temp_count);
+}
+
+int main(void) {
+    /* position = initial + rate * 60 */
+    Node *right_side = binary('+', leaf("initial"),
+                          binary('*', leaf("rate"), leaf("60.0")));
+    char result[16];
+    generate(right_side, result);
+    printf("position = %s\n", result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+t1 = rate * 60.0
+t2 = initial + t1
+position = t2
+\end{sortie}
+
+\begin{itemize}
+  \item \py{leaf()} و\py{binary()} تصنعان العقد بواسطة \py{malloc}؛
+  \item \py{sprintf} تكتب في سلسلة بدل الشاشة: نستعملها «لإرجاع» الاسم (\py{rate}، \py{t1}، إلخ) الذي يحمل النتيجة؛
+  \item العودية تزور الأبناء \textbf{قبل} الأب: إنه \kalima{مسح لاحق}، وهو بالضبط ترتيب الحساب المطلوب.
+\end{itemize}
+
+%================================================
+\qism{جدول الرموز}
+%================================================
+
+\begin{taarif}
+\kalima{جدول الرموز} بنية معطيات فيها مدخل لكل \textbf{اسم} في البرنامج (متغير، دالة، نوع، إلخ).
+
+كل مدخل يحتوي على \textbf{صفات}: النوع، المدى، العنوان في الذاكرة، عدد الوسائط، إلخ.
+\end{taarif}
+
+كل المراحل تستعمله:
+\begin{itemize}
+  \item التحليل المعجمي \textbf{يُدرج} فيه الأسماء التي يصادفها؛
+  \item التحليل الدلالي \textbf{يقرأ} منه الأنواع للتحقق منها؛
+  \item توليد الشفرة \textbf{يقرأ} منه عناوين المتغيرات.
+\end{itemize}
+
+العمليتان الأساسيتان إذن هما \py{insert} (الإدراج) و\py{lookup} (البحث).
+
+هذه نسخة بسيطة بلغة \LR{C}، بجدول من \py{struct}:
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char name[32];
+    char type[16];
+} Symbol;
+
+Symbol table[100];
+int symbol_count = 0;
+
+/* returns the index of the symbol, or -1 if it is missing */
+int lookup(const char *name) {
+    for (int i = 0; i < symbol_count; i++)
+        if (strcmp(table[i].name, name) == 0) return i;
+    return -1;
+}
+
+/* adds the symbol if it does not exist yet */
+int insert(const char *name, const char *type) {
+    int index = lookup(name);
+    if (index >= 0) return index;
+    strcpy(table[symbol_count].name, name);
+    strcpy(table[symbol_count].type, type);
+    return symbol_count++;
+}
+
+int main(void) {
+    insert("position", "float");
+    insert("initial",  "float");
+    insert("rate",     "float");
+    insert("rate",     "float");   /* already there: no duplicate */
+    for (int i = 0; i < symbol_count; i++)
+        printf("%d | %-8s | %s\n", i + 1, table[i].name, table[i].type);
+    printf("lookup(\"rate\") -> %d\n", lookup("rate") + 1);
+    printf("lookup(\"time\") -> %d\n", lookup("time") + 1);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+1 | position | float
+2 | initial  | float
+3 | rate     | float
+lookup("rate") -> 3
+lookup("time") -> 0
+\end{sortie}
+
+نطبع الأرقام ابتداءً من \textenglish{1}، كما في جدول القسم السابق: الجواب \textenglish{0} يعني إذن «غير موجود».
+
+\begin{nasiha}
+البحث في جدول بالمرور عليه يأخذ وقتًا يتناسب مع عدد الرموز.
+
+المترجمات الحقيقية تستعمل \textbf{جدول تجزئة}، يجد الاسم في وقت شبه ثابت، حتى مع آلاف الرموز.
+\end{nasiha}
+
+%================================================
+\qism{معالجة الأخطاء}
+%================================================
+
+يجب ألا يتوقف المترجم عند أول خطأ.
+
+بل يجب أن \textbf{يُبلّغ عنه بوضوح} (الملف، السطر، العمود)، ثم \textbf{يواصل} ليجد الأخطاء التالية.
+
+كل مرحلة تكتشف أخطاءها الخاصة.
+
+\begin{mithal}[خطأ معجمي]
+الحرف \py{@} لا ينتمي إلى أي وحدة معجمية في لغة \LR{C}.
+\begin{ccode}
+int main(void) {
+    int total = 3 @ 4;
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+err_lex.c:2:19: error: stray '@' in program
+\end{sortie}
+\end{mithal}
+
+\begin{mithal}[خطأ نحوي]
+كل الكلمات موجودة، لكن الجملة مبنية بشكل خاطئ: ينقص قوس إغلاق.
+\begin{ccode}
+int main(void) {
+    int total = (3 + 4;
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+err_syn.c:2:23: error: expected ')' before ';' token
+\end{sortie}
+\end{mithal}
+
+\begin{mithal}[خطأ دلالي]
+الجملة مبنية جيدًا لكنها بلا معنى: المتغير \py{price} لم يُصرَّح به أبدًا (جدول الرموز لا يحتويه).
+\begin{ccode}
+int main(void) {
+    int total = 5;
+    total = price + 1;
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+err_sem.c:3:13: error: 'price' undeclared (first use in this function)
+\end{sortie}
+\end{mithal}
+
+\begin{center}
+\begin{tabular}{|m{3.2cm}|m{5.4cm}|m{5.4cm}|}
+\hline
+\ras{المرحلة} & \ras{ما تكتشفه} & \ras{مثال} \\ \hline
+المعجمية & حرف ممنوع، عدد مكتوب خطأ & \py{3 @ 4}، \py{12ab} \\ \hline
+النحوية & جملة مبنية خطأ & \py{(3 + 4;}، \py{if x)} \\ \hline
+الدلالية & جملة بلا معنى & متغير غير مصرَّح به، \py{"abc" * 2} \\ \hline
+التنفيذ & (ليس المترجم!) & القسمة على صفر، تجاوز حدود جدول \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+الرسالة \py{expected ')' before ';'} تشير إلى المكان الذي \emph{انتبه} فيه المترجم للخطأ، وليس دائمًا المكان الذي ارتُكب فيه.
+
+إذا بدت لك رسالة غريبة، فانظر أيضًا إلى السطر \textbf{السابق}.
+\end{intabih}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[تسمية المراحل]
+لكل مهمة، أعط مرحلة المترجم المسؤولة عنها:
+
+(أ) حذف تعليق \py{/* ... */}؛ (ب) رفض \py{if (age > 3 \{}؛ (ج) تعويض \py{2 * 3} بـ\py{6}؛
+
+(د) اختيار السجل \py{eax}؛ (هـ) رفض \py{int marks[3]; marks = 5;}.
+\end{tamrin}
+\begin{hall}
+(أ) التحليل المعجمي \quad (ب) التحليل النحوي \quad (ج) التحسين
+
+(د) توليد الشفرة الهدف \quad (هـ) التحليل الدلالي (لا يمكن إسناد عدد صحيح إلى جدول).
+\end{hall}
+
+\begin{tamrin}[الوحدات المعجمية]
+أعط تتابع الوحدات المعجمية (مع الصفات) للتعليمة \py{sum = sum + index * 2;}.
+
+أعط أيضًا جدول الرموز، بافتراض أن \py{sum} و\py{index} من النوع \py{int}.
+\end{tamrin}
+\begin{hall}
+\LR{$\langle \tok{id},1\rangle\ \langle \tok{=}\rangle\ \langle \tok{id},1\rangle\
+\langle \tok{+}\rangle\ \langle \tok{id},2\rangle\ \langle \tok{*}\rangle\
+\langle \tok{num},2\rangle\ \langle \tok{;}\rangle$}
+
+الجدول يحتوي على سطرين فقط: \textenglish{1} = \py{sum} (\py{int})، \textenglish{2} = \py{index} (\py{int}).
+
+يظهر \py{sum} مرتين في النص لكن \textbf{مرة واحدة فقط} في الجدول.
+\end{hall}
+
+\begin{tamrin}[كل المراحل]
+تتبّع \py{total = price * quantity + price * quantity;} (متغيرات من النوع \py{int}) حتى الشفرة المحسَّنة.
+
+أعط الشجرة، ثم الشفرة ثلاثية العناوين، ثم الشفرة المحسَّنة.
+\end{tamrin}
+\begin{hall}
+الشجرة: للعقدة \py{=} ابنان \py{total} و\py{+}؛ وللعقدة \py{+} ابنان \py{*}، لكل منهما \py{price} و\py{quantity}.
+
+لا يوجد تحويل: كل شيء من النوع \py{int}.
+\begin{grammaire}
+t1 = price * quantity        t1    = price * quantity
+t2 = price * quantity  ==>   total = t1 + t1
+t3 = t1 + t2
+total = t3
+\end{grammaire}
+يلاحظ التحسين أن \py{price * quantity} يُحسب مرتين (\emph{تعبير جزئي مشترك}).
+
+ويحذف أيضًا النسخ غير المفيد لـ\py{t3}.
+\end{hall}
+
+\begin{tamrin}[تصنيف الأخطاء]
+لكل سطر، قل هل الخطأ معجمي أم نحوي أم دلالي:
+
+(أ) \py{int 2age = 4;} \quad (ب) \py{total = = 3;} \quad (ج) \py{int age; age();} \quad (د) \py{char letter = 'ab;}
+\end{tamrin}
+\begin{hall}
+(أ) \py{2age}: يقرأ المحلل المعجمي العدد \py{2} ثم المعرّف \py{age}؛ و\textbf{النحو} هو الذي يرفض «\py{int 2}».
+
+(ب) نحوي: علامتا \py{=} منفصلتان لا تكوّنان جملة.
+
+(ج) دلالي: \py{age} ليس دالة.
+
+(د) معجمي: الحرف لا يُغلق أبدًا بالعلامة \py{'}.
+\end{hall}
+
+\begin{tamrin}[تعديل المولّد]
+في برنامج القسم الرابع، ابنِ شجرة هذا الإسناد:
+
+\py{total\_price = (price + tax) * (price - discount)}
+
+ثم اطبع شفرته ثلاثية العناوين. (الحرف \py{'-'} مقبول دون أي تغيير في \py{generate}.)
+\end{tamrin}
+\begin{hall}
+يكفي تغيير \py{main}:
+\begin{ccode}
+    Node *right_side = binary('*',
+        binary('+', leaf("price"), leaf("tax")),
+        binary('-', leaf("price"), leaf("discount")));
+    char result[16];
+    generate(right_side, result);
+    printf("total_price = %s\n", result);
+\end{ccode}
+\begin{sortie}
+t1 = price + tax
+t2 = price - discount
+t3 = t1 * t2
+total_price = t3
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item الواجهة الأمامية للمترجم تتعلق بالآلة الهدف.
+  \item التحليل الدلالي يستعمل جدول الرموز.
+  \item الشفرة ثلاثية العناوين فيها عامل واحد على الأكثر في كل تعليمة.
+  \item يمكن للتحسين أن يغيّر النتيجة التي يطبعها البرنامج.
+  \item المرحلة والمرور شيء واحد.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ، تتعلق باللغة المصدر \quad \textenglish{2)} صحيح \quad \textenglish{3)} صحيح \quad \textenglish{4)} خطأ، أبدًا
+
+\textenglish{5)} خطأ، المرور قد يجمع عدة مراحل}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{المترجم} يترجم مصدرًا إلى هدف \textbf{مكافئ} ويُبلّغ عن الأخطاء.
+  \item \textbf{الواجهة الأمامية} (المعجم، النحو، الدلالة): تتعلق باللغة.
+  \item \textbf{الواجهة الخلفية} (الشفرة الوسيطة، التحسين، الشفرة الهدف): تتعلق بالآلة.
+  \item \textbf{جدول الرموز} (إدراج وبحث) و\textbf{معالج الأخطاء} يخدمان كل المراحل.
+  \item تمرّ \py{position = initial + rate * 60;} بالمراحل كلها حتى لغة التجميع.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

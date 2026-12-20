@@ -1,0 +1,942 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+% Raccourcis locaux au chapitre
+\newcommand{\Ep}{\NT{E'}}
+\newcommand{\Tp}{\NT{T'}}
+\newcommand{\ens}[1]{\{\,#1\,\}}
+
+\begin{document}
+
+\unwan{5}{Analyse descendante}{Construire l'arbre de la racine vers les feuilles : descente récursive et LL(1)}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer l'idée de l'analyse \textbf{descendante} ;
+  \item écrire en C un \textbf{analyseur par descente récursive}
+        (une fonction par non-terminal) ;
+  \item supprimer la \textbf{récursivité à gauche} et \textbf{factoriser à gauche}
+        une grammaire ;
+  \item calculer pas à pas les ensembles \Premier{} et \Suivant{} ;
+  \item construire la \textbf{table d'analyse LL(1)} et dérouler l'analyse d'un mot ;
+  \item reconnaître une grammaire \textbf{LL(1)} et programmer en C un analyseur
+        piloté par table.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{L'idée : deviner la dérivation en lisant de gauche à droite}
+%================================================
+
+Au chapitre 4 : un mot appartient au langage s'il existe une \textbf{dérivation} depuis l'axiome.
+
+L'analyseur syntaxique doit retrouver cette dérivation, c'est-à-dire l'\textbf{arbre de dérivation}.
+
+\begin{taarif}[Analyse descendante]
+Une analyse \kalima{descendante} construit l'arbre \textbf{depuis la racine} (l'axiome) \textbf{vers les feuilles}.
+
+Elle produit une \textbf{dérivation la plus à gauche}.
+
+À chaque étape, elle choisit la règle à appliquer au non-terminal le plus à gauche.
+\end{taarif}
+
+\begin{mithal}[Le jeu du « devine la règle »]
+Grammaire : $S \fl a\,S\,b \mid \eps$. Mot à analyser : \texttt{aabb}.
+\begin{itemize}
+  \item On part de $S$. Le premier caractère lu est \tok{a} : la seule règle qui
+        commence par \tok{a} est $S \fl aSb$. On obtient $aSb$.
+  \item On a reconnu le premier \tok{a}. Le caractère suivant est encore \tok{a} :
+        on rechoisit $S \fl aSb$. On obtient $aaSbb$.
+  \item Le caractère suivant est \tok{b} : aucune règle de $S$ ne commence par
+        \tok{b}, donc on choisit $S \fl \eps$. On obtient $aabb$. Gagné !
+\end{itemize}
+\[ S \der aSb \der aaSbb \der aabb \]
+\end{mithal}
+
+L'essentiel est là : l'analyseur regarde \textbf{un seul caractère d'avance}.
+
+Ce caractère s'appelle le \kalima{symbole de prévision} (\emph{lookahead}).
+
+C'est exactement ce que signifie \textbf{LL(1)} :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.6cm}|m{11.4cm}|}
+\hline
+\ras{Lettre} & \ras{Signification} \\ \hline
+\textbf{L} & on lit l'entrée de gauche à droite (\emph{Left to right}) \\ \hline
+\textbf{L} & on construit une dérivation la plus à gauche (\emph{Leftmost}) \\ \hline
+\textbf{(1)} & on regarde \textbf{1} symbole d'avance pour décider \\ \hline
+\end{tabular}
+\end{center}
+
+Il existe deux façons de programmer cette idée :
+\begin{enumerate}
+  \item la \kalima{descente récursive} : une fonction C par non-terminal ;
+  \item l'\kalima{analyse LL(1) par table} : une pile, une table, une boucle.
+\end{enumerate}
+
+%================================================
+\qism{La descente récursive en C}
+%================================================
+
+Reprenons la grammaire des expressions arithmétiques du chapitre 1
+(\tok{id} désigne un identificateur, par exemple \texttt{a}) :
+
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | id
+\end{grammaire}
+
+\far{Le principe}
+\begin{itemize}
+  \item chaque \textbf{non-terminal} $A$ devient une \textbf{fonction C} \py{A()} ;
+  \item dans le corps de la fonction, on parcourt la partie droite de la règle :
+        un \textbf{terminal} est \emph{vérifié puis consommé},
+        un \textbf{non-terminal} est \emph{appelé} ;
+  \item quand $A$ a plusieurs règles, on choisit avec un \py{if} sur le
+        caractère courant.
+\end{itemize}
+
+\far{Premier essai… et première catastrophe}
+Traduisons naïvement $E \fl E + T$ :
+
+\begin{ccode}
+void E(void) {
+    E();            /* E -> E + T : on commence par appeler E ...  */
+    accepter('+');  /* ... qui commence par appeler E ...          */
+    T();            /* ... qui commence par appeler E ... (sans fin) */
+}
+\end{ccode}
+
+\begin{intabih}
+\py{E()} s'appelle elle-même \textbf{avant d'avoir lu le moindre caractère}.
+
+Rien ne change entre deux appels : la récursion est infinie (\emph{stack overflow}).
+
+La cause : la règle $E \fl E + T$ est \kalima{récursive à gauche}. Il faut transformer la grammaire.
+\end{intabih}
+
+%================================================
+\qism{Préparer la grammaire (1) : supprimer la récursivité à gauche}
+%================================================
+
+\begin{taarif}[Récursivité à gauche]
+Une grammaire est \kalima{récursive à gauche} s'il existe une dérivation $A \der^{+} A\,\alpha$.
+
+Autrement dit, $A$ peut se réécrire en un mot qui \textbf{commence par $A$ lui-même}.
+
+Le cas le plus simple (\emph{immédiat}) est une règle $A \fl A\,\alpha$.
+\end{taarif}
+
+\far{La règle de transformation}
+Regardons ce que produisent les règles $A \fl A\alpha \mid \beta$
+(où $\beta$ ne commence pas par $A$) :
+\[ A \der A\alpha \der A\alpha\alpha \der \dots \der \beta\,\alpha\alpha\cdots\alpha \]
+Le langage est donc : \textbf{un $\beta$, suivi de zéro ou plusieurs $\alpha$}.
+
+On peut l'engendrer « par la droite » avec un nouveau non-terminal $A'$ :
+
+\begin{center}
+\begin{tikzpicture}
+  \node[khatwa=corail, text width=4.0cm] (a) {$A \fl A\,\alpha \mid \beta$\\[2pt]\footnotesize récursive à gauche};
+  \node[khatwa=menthe, text width=4.6cm, right=1.6cm of a] (b) {$A \fl \beta\,A'$\\$A' \fl \alpha\,A' \mid \eps$\\[2pt]\footnotesize récursive à droite};
+  \draw[sahm] (a) -- (b);
+\end{tikzpicture}
+\end{center}
+
+Plus généralement, si $A \fl A\alpha_1 \mid \dots \mid A\alpha_m \mid \beta_1 \mid \dots \mid \beta_n$ :
+\[ A \fl \beta_1 A' \mid \dots \mid \beta_n A' \qquad\qquad
+   A' \fl \alpha_1 A' \mid \dots \mid \alpha_m A' \mid \eps \]
+
+\begin{mithal}[Grammaire des expressions]
+Pour $E \fl E + T \mid T$ : $\alpha = {+}\,T$ et $\beta = T$.
+Pour $T \fl T * F \mid F$ : $\alpha = {*}\,F$ et $\beta = F$. On obtient :
+\begin{grammaire}
+E  $\fl$ T E'
+E' $\fl$ + T E' | $\varepsilon$
+T  $\fl$ F T'
+T' $\fl$ * F T' | $\varepsilon$
+F  $\fl$ ( E ) | id
+\end{grammaire}
+C'est \textbf{la même langue} (les mêmes mots), mais avec une grammaire que
+l'on peut analyser de façon descendante. Nous l'utiliserons dans tout le chapitre.
+\end{mithal}
+
+\begin{nasiha}
+Lisez $E' \fl {+}\,T\,E' \mid \eps$ comme une \textbf{boucle} : « tant que je vois \tok{+}, je lis un \NT{T} ».
+
+En C : \py{T(); while (jeton\_courant == '+') \{ avancer(); T(); \}}.
+\end{nasiha}
+
+%================================================
+\qism{Préparer la grammaire (2) : factoriser à gauche}
+%================================================
+
+Deuxième obstacle : deux règles d'un même non-terminal qui
+\textbf{commencent pareil}.
+
+\begin{mithal}[L'instruction conditionnelle]
+\begin{grammaire}
+I $\fl$ if C then I else I
+   | if C then I
+\end{grammaire}
+En lisant \tok{if}, impossible de choisir : les deux règles commencent par \tok{if C then I}.
+
+Il faudrait lire toute l'instruction pour savoir si un \tok{else} arrive.
+\end{mithal}
+
+\begin{taarif}[Factorisation à gauche]
+Si $A \fl \alpha\beta_1 \mid \alpha\beta_2$ (préfixe commun $\alpha \neq \eps$),
+on met $\alpha$ « en facteur » et on \textbf{retarde le choix} :
+\[ A \fl \alpha\,A' \qquad\qquad A' \fl \beta_1 \mid \beta_2 \]
+\end{taarif}
+
+\begin{mithal}[Suite]
+Ici $\alpha = $ \tok{if C then I}, $\beta_1 = $ \tok{else I}, $\beta_2 = \eps$ :
+\begin{grammaire}
+I  $\fl$ if C then I I'
+I' $\fl$ else I | $\varepsilon$
+\end{grammaire}
+Le choix entre « avec \tok{else} » et « sans \tok{else} » se fait maintenant
+\textbf{après} avoir lu \tok{if C then I}, en regardant si le symbole suivant
+est \tok{else}.
+\end{mithal}
+
+%================================================
+\qism{L'analyseur par descente récursive complet}
+%================================================
+
+Avec la grammaire transformée, chaque règle se traduit directement.
+
+Pour simplifier, un \tok{id} est une lettre, et les espaces sont ignorés.
+
+La fonction \py{trace} affiche chaque appel, décalé selon la profondeur : on voit \textbf{l'arbre se construire}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+const char *curseur;     /* position de lecture dans le texte */
+char jeton_courant;      /* caractere courant (le jeton)      */
+int niveau = 0;          /* profondeur, pour indenter la trace */
+
+void avancer(void) {                 /* passe au jeton suivant */
+    do { jeton_courant = *curseur++; } while (jeton_courant == ' ');
+}
+void erreur(const char *message) {
+    printf("Erreur : %s (lu '%c')\n", message,
+           jeton_courant ? jeton_courant : '$');
+    exit(1);
+}
+void accepter(char attendu) {        /* verifie et consomme un terminal */
+    if (jeton_courant == attendu) avancer();
+    else erreur("terminal inattendu");
+}
+void trace(const char *nom) {
+    printf("%*s%s\n", 2 * niveau, "", nom);
+}
+
+void E(void); void E_prime(void); void T(void); void T_prime(void); void F(void);
+
+void E(void) {                       /* E  -> T E'           */
+    trace("E"); niveau++;
+    T(); E_prime();
+    niveau--;
+}
+void E_prime(void) {                 /* E' -> + T E' | eps   */
+    trace("E'"); niveau++;
+    if (jeton_courant == '+') { accepter('+'); T(); E_prime(); }
+    niveau--;
+}
+void T(void) {                       /* T  -> F T'           */
+    trace("T"); niveau++;
+    F(); T_prime();
+    niveau--;
+}
+void T_prime(void) {                 /* T' -> * F T' | eps   */
+    trace("T'"); niveau++;
+    if (jeton_courant == '*') { accepter('*'); F(); T_prime(); }
+    niveau--;
+}
+void F(void) {                       /* F  -> ( E ) | id     */
+    trace("F"); niveau++;
+    if (jeton_courant == '(') { accepter('('); E(); accepter(')'); }
+    else if (isalpha(jeton_courant)) { trace("id"); avancer(); }
+    else erreur("on attend un id ou '('");
+    niveau--;
+}
+
+int main(void) {
+    curseur = "a + b * c";
+    avancer();
+    E();
+    if (jeton_courant == '\0') printf("Mot accepte.\n");
+    else erreur("caracteres en trop");
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.47\linewidth}
+Avec \py{"a + b * c"} :
+\begin{sortie}
+E
+  T
+    F
+      id
+    T'
+  E'
+    T
+      F
+        id
+      T'
+        F
+          id
+        T'
+    E'
+Mot accepte.
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+Avec \py{"a + * c"} :
+\begin{sortie}
+E
+  T
+    F
+      id
+    T'
+  E'
+    T
+      F
+Erreur : on attend un id ou '(' (lu '*')
+\end{sortie}
+\end{minipage}
+
+\far{Comment lire ce programme}
+\begin{itemize}
+  \item \py{jeton\_courant} est le \textbf{symbole de prévision} :
+        on le regarde avant de choisir une règle, sans le consommer.
+  \item \py{accepter(attendu)} est l'équivalent d'un terminal dans une règle :
+        « je dois voir \py{attendu} ici ; si oui, j'avance ».
+  \item \py{E\_prime()} et \py{T\_prime()} n'ont pas de \py{else} : si le caractère n'est pas
+        \tok{+} (ou \tok{*}), on applique la règle $\eps$, c'est-à-dire
+        \textbf{on ne fait rien}.
+  \item La \textbf{pile d'appels} du C joue le rôle de la pile de l'analyseur :
+        c'est elle qui mémorise « où on en est » dans chaque règle.
+\end{itemize}
+
+\begin{intabih}
+Dans \py{E\_prime()}, choisir $\eps$ « dès que ce n'est pas \tok{+} » marche ici.
+
+En général, il faut savoir \textbf{exactement} pour quels symboles appliquer chaque règle.
+
+C'est ce que donnent les ensembles \Premier{} et \Suivant{}.
+\end{intabih}
+
+%================================================
+\qism{L'analyse LL(1) : le principe}
+%================================================
+
+La descente récursive « cache » la pile dans les appels de fonctions.
+
+L'analyseur LL(1) la rend \textbf{explicite} : c'est un automate à pile piloté par une \textbf{table}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 10mm]
+  \node[khatwa=menthe, text width=6.0cm] (in) {Tampon d'entrée :\ \ \ltr{\texttt{id + id * id \$}}};
+  \node[khatwa=rose, below=of in, text width=3.4cm] (prog) {Programme d'analyse\\(une boucle)};
+  \node[khatwa=prune, left=18mm of prog, text width=2.2cm, minimum height=2.4cm] (pile) {Pile\\[4pt]\ltr{\texttt{T}}\\\ltr{\texttt{E'}}\\\ltr{\texttt{\$}}};
+  \node[khatwa=corail, right=14mm of prog, text width=2.8cm] (tab) {Table\\$M[X,a]$};
+  \node[khatwa=gris, below=of prog, text width=3.4cm] (out) {Sortie : règles appliquées};
+  \draw[sahm] (in) -- node[right, font=\footnotesize]{symbole courant $a$} (prog);
+  \draw[sahm, <->] (pile) -- node[above, font=\footnotesize]{sommet $X$} (prog);
+  \draw[sahm, <->] (prog) -- (tab);
+  \draw[sahm] (prog) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item le \kalima{tampon} contient le mot à analyser, terminé par \tok{\$} (fin) ;
+  \item la \kalima{pile} contient ce qu'il \emph{reste à reconnaître} ;
+        au départ : \tok{\$} au fond, l'axiome au sommet ;
+  \item la \kalima{table} $M[X, a]$ dit quelle règle appliquer quand le
+        non-terminal $X$ est au sommet et que le symbole courant est $a$.
+\end{itemize}
+
+\begin{algo}[analyseur LL(1)]
+empiler \tok{\$}, puis l'axiome $S$ ; $a \leftarrow$ premier symbole de l'entrée\\
+\kw{Répéter}\\
+\ind $X \leftarrow$ sommet de la pile\\
+\ind \kw{Si} $X = $ \tok{\$} \kw{et} $a = $ \tok{\$} \kw{Alors} \textbf{accepter} et arrêter\\
+\ind \kw{Sinon Si} $X$ est un terminal \kw{Alors}\\
+\ind\ind \kw{Si} $X = a$ \kw{Alors} dépiler $X$ ; $a \leftarrow$ symbole suivant
+           \kw{Sinon} \textbf{erreur}\\
+\ind \kw{Sinon} \quad (* $X$ est un non-terminal *)\\
+\ind\ind \kw{Si} $M[X,a] = X \fl Y_1 Y_2 \dots Y_k$ \kw{Alors}\\
+\ind\ind\ind dépiler $X$ ; empiler $Y_k, \dots, Y_2, Y_1$ \quad ($Y_1$ au sommet)\\
+\ind\ind \kw{Sinon} \textbf{erreur} (case vide)\\
+\kw{Jusqu'à} arrêt
+\end{algo}
+
+\begin{nasiha}
+Pourquoi empiler la partie droite \textbf{à l'envers} ? Parce que le symbole
+qu'il faut reconnaître \emph{en premier} ($Y_1$) doit se trouver
+\textbf{au sommet} de la pile.
+\end{nasiha}
+
+Reste à savoir \textbf{remplir la table}. Pour cela, deux outils.
+
+%================================================
+\qism{L'ensemble \Premier}
+%================================================
+
+\begin{taarif}[\Premier]
+$\Premier(\alpha)$ est l'ensemble des \textbf{terminaux par lesquels peut commencer} un mot dérivé de $\alpha$.
+
+Si $\alpha$ peut se dériver en $\eps$ (le mot vide), on ajoute aussi $\eps$.
+\end{taarif}
+
+\far{Comment le calculer}
+\begin{enumerate}
+  \item Si $a$ est un terminal : $\Premier(a) = \ens{a}$.
+  \item Si $X \fl \eps$ est une règle : on ajoute $\eps$ à $\Premier(X)$.
+  \item Si $X \fl Y_1 Y_2 \dots Y_k$ :
+    \begin{itemize}
+      \item on ajoute $\Premier(Y_1)$ sans $\eps$ ;
+      \item si $Y_1$ peut être vide ($\eps \in \Premier(Y_1)$),
+            on ajoute aussi $\Premier(Y_2)$ sans $\eps$ ; et ainsi de suite ;
+      \item si \textbf{tous} les $Y_i$ peuvent être vides, on ajoute $\eps$.
+    \end{itemize}
+  \item On recommence jusqu'à ce que plus aucun ensemble ne change.
+\end{enumerate}
+
+\begin{mithal}[Calcul pas à pas sur la grammaire des expressions]
+On commence par les non-terminaux dont les règles commencent par un terminal.
+\begin{itemize}
+  \item $F \fl (\,E\,) \mid \tok{id}$ : les deux règles commencent par un terminal.\\
+        $\Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $T' \fl *\,F\,T' \mid \eps$ : \quad $\Premier(T') = \ens{\tok{*},\ \eps}$.
+  \item $E' \fl +\,T\,E' \mid \eps$ : \quad $\Premier(E') = \ens{\tok{+},\ \eps}$.
+  \item $T \fl F\,T'$ : on prend $\Premier(F)$. $F$ ne peut pas être vide, on s'arrête.\\
+        $\Premier(T) = \Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $E \fl T\,E'$ : de même, $\Premier(E) = \Premier(T) = \ens{\tok{(},\ \tok{id}}$.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{L'ensemble \Suivant}
+%================================================
+
+\Premier{} ne suffit pas : pour une règle $A \fl \eps$, on doit savoir
+\textbf{ce qui peut venir après} $A$.
+
+\begin{taarif}[\Suivant]
+$\Suivant(A)$ contient les terminaux qui peuvent apparaître \textbf{juste à droite} de $A$ dans une dérivation.
+
+Pour l'axiome $S$, le symbole de fin \tok{\$} est dans $\Suivant(S)$.
+\end{taarif}
+
+\far{Comment le calculer}
+\begin{enumerate}
+  \item Mettre \tok{\$} dans $\Suivant(S)$.
+  \item Pour chaque règle $A \fl \alpha\,B\,\beta$ (avec $B$ non-terminal) :
+        ajouter $\Premier(\beta)$ \textbf{sans} $\eps$ à $\Suivant(B)$.
+  \item Pour chaque règle $A \fl \alpha\,B$, ou $A \fl \alpha\,B\,\beta$ avec
+        $\eps \in \Premier(\beta)$ : ajouter $\Suivant(A)$ à $\Suivant(B)$.\\
+        (\emph{ce qui suit $A$ peut suivre $B$, puisque $B$ est à la fin de $A$}).
+  \item Recommencer jusqu'à stabilité.
+\end{enumerate}
+
+\begin{intabih}
+\Suivant{} ne contient \textbf{jamais} $\eps$. En revanche, il contient souvent
+\tok{\$}.
+\end{intabih}
+
+\begin{mithal}[Calcul pas à pas]
+On parcourt les règles et on note, pour chaque non-terminal de la partie droite,
+ce qui est à sa droite.
+\begin{enumerate}
+  \item $E$ est l'axiome : \tok{\$} $\in \Suivant(E)$.
+  \item $F \fl (\,E\,)$ : $E$ est suivi de \tok{)}.
+        Donc $\Suivant(E) = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$ : $E'$ est à la fin, donc $\Suivant(E') \supseteq \Suivant(E)$ :
+        $\Suivant(E') = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$ : $T$ est suivi de $E'$.
+        On ajoute $\Premier(E') \setminus \ens{\eps} = \ens{\tok{+}}$.
+        Comme $E'$ peut être vide, on ajoute aussi $\Suivant(E)$.\\
+        $\Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$ : $T'$ est à la fin : $\Suivant(T') = \Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$ : $F$ est suivi de $T'$ : on ajoute $\ens{\tok{*}}$, puis
+        (car $T'$ peut être vide) $\Suivant(T)$.\\
+        $\Suivant(F) = \ens{\tok{*},\ \tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item Les règles $E' \fl + T E'$ et $T' \fl * F T'$ n'ajoutent rien de nouveau.
+        Stabilité atteinte.
+\end{enumerate}
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{4.4cm}|>{\centering\arraybackslash}m{4.4cm}|}
+\hline
+\ras{Non-terminal} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$E$  & \tok{(} \ \tok{id}        & \tok{)} \ \tok{\$} \\ \hline
+$E'$ & \tok{+} \ $\eps$          & \tok{)} \ \tok{\$} \\ \hline
+$T$  & \tok{(} \ \tok{id}        & \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+$T'$ & \tok{*} \ $\eps$          & \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+$F$  & \tok{(} \ \tok{id}        & \tok{*} \ \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Construire la table d'analyse}
+%================================================
+
+\begin{algo}[construction de la table LL(1)]
+\kw{Pour} chaque règle $A \fl \alpha$ \kw{Faire}\\
+\ind \kw{Pour} chaque terminal $a \in \Premier(\alpha)$ \kw{Faire}
+     \ mettre $A \fl \alpha$ dans $M[A, a]$\\
+\ind \kw{Si} $\eps \in \Premier(\alpha)$ \kw{Alors}\\
+\ind\ind \kw{Pour} chaque $b \in \Suivant(A)$ (y compris \tok{\$}) \kw{Faire}
+     \ mettre $A \fl \alpha$ dans $M[A, b]$\\
+\kw{FinPour}\\
+Toute case restée vide signifie \textbf{erreur de syntaxe}.
+\end{algo}
+
+En clair : on applique $A \fl \alpha$ quand le symbole courant \textbf{peut
+commencer} $\alpha$ ; et si $\alpha$ peut être vide, aussi quand le symbole
+courant \textbf{peut suivre} $A$.
+
+\begin{mithal}[Remplissage, règle par règle]
+\begin{itemize}
+  \item $E \fl T E'$ : $\Premier(TE') = \ens{\tok{(}, \tok{id}}$ $\to$ cases $M[E,\tok{(}]$ et $M[E,\tok{id}]$.
+  \item $E' \fl + T E'$ : $\Premier = \ens{\tok{+}}$ $\to$ case $M[E',\tok{+}]$.
+  \item $E' \fl \eps$ : on utilise $\Suivant(E') = \ens{\tok{)}, \tok{\$}}$ $\to$ $M[E',\tok{)}]$ et $M[E',\tok{\$}]$.
+  \item $T \fl F T'$ : $\to$ $M[T,\tok{(}]$ et $M[T,\tok{id}]$.
+  \item $T' \fl * F T'$ : $\to$ $M[T',\tok{*}]$.
+  \item $T' \fl \eps$ : $\Suivant(T') = \ens{\tok{+}, \tok{)}, \tok{\$}}$ $\to$ trois cases.
+  \item $F \fl (E)$ : $\to$ $M[F,\tok{(}]$ ; \quad $F \fl \tok{id}$ : $\to$ $M[F,\tok{id}]$.
+\end{itemize}
+\end{mithal}
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|}
+\hline
+\ras{} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} \\ \hline
+$E$  & $E \fl TE'$ &  &  & $E \fl TE'$ &  &  \\ \hline
+$E'$ &  & $E' \fl {+}TE'$ &  &  & $E' \fl \eps$ & $E' \fl \eps$ \\ \hline
+$T$  & $T \fl FT'$ &  &  & $T \fl FT'$ &  &  \\ \hline
+$T'$ &  & $T' \fl \eps$ & $T' \fl {*}FT'$ &  & $T' \fl \eps$ & $T' \fl \eps$ \\ \hline
+$F$  & $F \fl \tok{id}$ &  &  & $F \fl (E)$ &  &  \\ \hline
+\end{tabular}
+\end{center}
+
+Chaque case contient \textbf{au plus une} règle : l'analyseur ne doit jamais hésiter.
+
+%================================================
+\qism{Dérouler l'analyse de \texttt{id + id * id}}
+%================================================
+
+On écrit la pile avec le \textbf{sommet à droite}.
+
+Sommet non-terminal : on consulte la table. Sommet terminal : il doit égaler le symbole courant, on « le lit ».
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.7cm}|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedleft\arraybackslash}m{3.4cm}|>{\raggedright\arraybackslash}m{4.4cm}|}
+\hline
+\ras{N°} & \ras{Pile} & \ras{Entrée} & \ras{Action} \\ \hline
+1  & \$ $E$            & \ltr{id + id * id \$} & $E \fl T E'$ \\ \hline
+2  & \$ $E'$ $T$        & \ltr{id + id * id \$} & $T \fl F T'$ \\ \hline
+3  & \$ $E'$ $T'$ $F$   & \ltr{id + id * id \$} & $F \fl \tok{id}$ \\ \hline
+4  & \$ $E'$ $T'$ id    & \ltr{id + id * id \$} & lire \tok{id} \\ \hline
+5  & \$ $E'$ $T'$       & \ltr{+ id * id \$}    & $T' \fl \eps$ \\ \hline
+6  & \$ $E'$            & \ltr{+ id * id \$}    & $E' \fl + T E'$ \\ \hline
+7  & \$ $E'$ $T$ +      & \ltr{+ id * id \$}    & lire \tok{+} \\ \hline
+8  & \$ $E'$ $T$        & \ltr{id * id \$}      & $T \fl F T'$ \\ \hline
+9  & \$ $E'$ $T'$ $F$   & \ltr{id * id \$}      & $F \fl \tok{id}$ \\ \hline
+10 & \$ $E'$ $T'$ id    & \ltr{id * id \$}      & lire \tok{id} \\ \hline
+11 & \$ $E'$ $T'$       & \ltr{* id \$}         & $T' \fl * F T'$ \\ \hline
+12 & \$ $E'$ $T'$ $F$ * & \ltr{* id \$}         & lire \tok{*} \\ \hline
+13 & \$ $E'$ $T'$ $F$   & \ltr{id \$}           & $F \fl \tok{id}$ \\ \hline
+14 & \$ $E'$ $T'$ id    & \ltr{id \$}           & lire \tok{id} \\ \hline
+15 & \$ $E'$ $T'$       & \ltr{\$}              & $T' \fl \eps$ \\ \hline
+16 & \$ $E'$            & \ltr{\$}              & $E' \fl \eps$ \\ \hline
+17 & \$                 & \ltr{\$}              & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Lisez la colonne « Action » de haut en bas, en ne gardant que les règles.
+
+Vous obtenez la \textbf{dérivation la plus à gauche} : $E \der TE' \der FT'E' \der \tok{id}\,T'E' \der \dots$
+\end{nasiha}
+
+%================================================
+\qism{Grammaires LL(1)}
+%================================================
+
+\begin{taarif}[Grammaire LL(1)]
+Une grammaire est \kalima{LL(1)} si sa table d'analyse LL(1) ne contient
+\textbf{aucune case avec deux règles} (aucun \kalima{conflit}).
+\end{taarif}
+
+On peut le vérifier sans construire la table : pour chaque paire de règles
+$A \fl \alpha \mid \beta$ d'un même non-terminal,
+\begin{enumerate}
+  \item $\Premier(\alpha)$ et $\Premier(\beta)$ sont \textbf{disjoints}
+        (pas de terminal commun) ;
+  \item au plus l'une des deux peut se dériver en $\eps$ ;
+  \item si $\beta$ peut donner $\eps$, alors $\Premier(\alpha)$ et
+        $\Suivant(A)$ sont disjoints.
+\end{enumerate}
+
+\far{Trois familles de grammaires qui ne sont jamais LL(1)}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.0cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Défaut} & \ras{Exemple} & \ras{Pourquoi ça coince} \\ \hline
+récursive à gauche & $E \fl E + T \mid T$ & $\Premier(E+T) = \Premier(T)$ : même case \\ \hline
+non factorisée & $I \fl \tok{if}\,C\,\tok{then}\,I \mid \tok{if}\,C\,\tok{then}\,I\,\tok{else}\,I$ & les deux règles dans $M[I, \tok{if}]$ \\ \hline
+ambiguë & $E \fl E + E \mid \tok{id}$ & deux arbres $\Rightarrow$ deux choix possibles \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Un conflit qui résiste : le « sinon pendant »]
+Même factorisée, la grammaire du \tok{if} reste ambiguë.
+En abrégeant (\tok{i} = \tok{if}, \tok{t} = \tok{then}, \tok{e} = \tok{else}) :
+\begin{grammaire}
+S  $\fl$ i E t S S' | a
+S' $\fl$ e S | $\varepsilon$
+E  $\fl$ b
+\end{grammaire}
+$\Premier(S') = \ens{\tok{e}, \eps}$ et $\Suivant(S') = \Suivant(S) = \ens{\tok{e}, \tok{\$}}$.
+
+$M[S', \tok{e}]$ reçoit $S' \fl \tok{e}\,S$ (car \tok{e} $\in \Premier(\tok{e}S)$).
+
+Elle reçoit aussi $S' \fl \eps$ (car \tok{e} $\in \Suivant(S')$) : deux règles, la grammaire n'est pas LL(1).
+\end{mithal}
+
+\begin{nasiha}
+En pratique, on garde $S' \fl \tok{e}\,S$ : le \tok{else} va au \tok{if} \textbf{le plus proche}.
+
+C'est la règle du C, et c'est ce que fait une descente récursive avec \py{if (jeton\_courant == ELSE) \{ ... \}}.
+\end{nasiha}
+
+%================================================
+\qism{Un analyseur LL(1) piloté par table, en C}
+%================================================
+
+Traduisons l'algorithme. Les symboles sont des entiers (\py{enum}) : terminaux puis non-terminaux.
+
+La table \py{table\_ll1} (la table $M$ du cours) est un tableau à deux dimensions qui contient des \textbf{numéros de règles}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Terminaux 0..5, non-terminaux 6..10 */
+enum { ID, PLUS, FOIS, PAR_OUV, PAR_FERM, FIN,
+       E, E_PRIME, T, T_PRIME, F };
+const char *nom_symbole[] = { "id", "+", "*", "(", ")", "$",
+                              "E", "E'", "T", "T'", "F" };
+
+/* Parties droites des 8 regles (-1 marque la fin) */
+int partie_droite[9][4] = {
+    { -1 },                          /* 0 : case vide = erreur */
+    { T, E_PRIME, -1 },              /* 1 : E  -> T E'         */
+    { PLUS, T, E_PRIME, -1 },        /* 2 : E' -> + T E'       */
+    { -1 },                          /* 3 : E' -> epsilon      */
+    { F, T_PRIME, -1 },              /* 4 : T  -> F T'         */
+    { FOIS, F, T_PRIME, -1 },        /* 5 : T' -> * F T'       */
+    { -1 },                          /* 6 : T' -> epsilon      */
+    { PAR_OUV, E, PAR_FERM, -1 },    /* 7 : F  -> ( E )        */
+    { ID, -1 },                      /* 8 : F  -> id           */
+};
+
+/* Table M[non-terminal][terminal] : numero de regle, 0 = erreur */
+int table_ll1[5][6] = {
+/*            id  +  *  (  )  $  */
+/* E  */    {  1, 0, 0, 1, 0, 0 },
+/* E' */    {  0, 2, 0, 0, 3, 3 },
+/* T  */    {  4, 0, 0, 4, 0, 0 },
+/* T' */    {  0, 6, 5, 0, 6, 6 },
+/* F  */    {  8, 0, 0, 7, 0, 0 },
+};
+
+int pile[100], sommet = -1;
+void empiler(int symbole) { pile[++sommet] = symbole; }
+
+/* Affiche une ligne de la trace : pile | entree restante | action */
+void afficher(int *entree, int position, const char *libelle) {
+    char ligne[64] = "";
+    for (int rang = 0; rang <= sommet; rang++) {
+        strcat(ligne, nom_symbole[pile[rang]]); strcat(ligne, " ");
+    }
+    printf("%-16s|", ligne);
+    ligne[0] = '\0';
+    for (int rang = position; ; rang++) {
+        strcat(ligne, " "); strcat(ligne, nom_symbole[entree[rang]]);
+        if (entree[rang] == FIN) break;
+    }
+    printf("%-16s| %s\n", ligne, libelle);
+}
+
+int main(void) {
+    int entree[] = { ID, PLUS, ID, FOIS, ID, FIN };   /* id + id * id $ */
+    int position = 0;                                 /* symbole lu     */
+    char libelle[40];
+    empiler(FIN); empiler(E);
+    printf("%-16s|%-16s| %s\n", "Pile", " Entree", "Action");
+    while (1) {
+        int symbole_sommet = pile[sommet];
+        int symbole_lu = entree[position];
+        if (symbole_sommet == FIN && symbole_lu == FIN) {
+            afficher(entree, position, "ACCEPTE"); return 0;
+        }
+        if (symbole_sommet < E) {             /* sommet = terminal */
+            if (symbole_sommet != symbole_lu) {
+                afficher(entree, position, "ERREUR"); return 1;
+            }
+            sprintf(libelle, "lire %s", nom_symbole[symbole_lu]);
+            afficher(entree, position, libelle);
+            sommet--; position++;
+        } else {                              /* sommet = non-terminal */
+            int num_regle = table_ll1[symbole_sommet - E][symbole_lu];
+            if (num_regle == 0) {
+                afficher(entree, position, "ERREUR"); return 1;
+            }
+            int *droite = partie_droite[num_regle];
+            int longueur = 0;
+            strcpy(libelle, nom_symbole[symbole_sommet]);
+            strcat(libelle, " ->");
+            while (droite[longueur] != -1) {
+                strcat(libelle, " ");
+                strcat(libelle, nom_symbole[droite[longueur]]);
+                longueur++;
+            }
+            if (longueur == 0) strcat(libelle, " eps");
+            afficher(entree, position, libelle);
+            sommet--;
+            for (int rang = longueur - 1; rang >= 0; rang--)
+                empiler(droite[rang]);        /* a l'envers ! */
+        }
+    }
+}
+\end{ccode}
+
+\begin{sortie}
+Pile            | Entree         | Action
+$ E             | id + id * id $ | E -> T E'
+$ E' T          | id + id * id $ | T -> F T'
+$ E' T' F       | id + id * id $ | F -> id
+$ E' T' id      | id + id * id $ | lire id
+$ E' T'         | + id * id $    | T' -> eps
+$ E'            | + id * id $    | E' -> + T E'
+$ E' T +        | + id * id $    | lire +
+$ E' T          | id * id $      | T -> F T'
+$ E' T' F       | id * id $      | F -> id
+$ E' T' id      | id * id $      | lire id
+$ E' T'         | * id $         | T' -> * F T'
+$ E' T' F *     | * id $         | lire *
+$ E' T' F       | id $           | F -> id
+$ E' T' id      | id $           | lire id
+$ E' T'         | $              | T' -> eps
+$ E'            | $              | E' -> eps
+$               | $              | ACCEPTE
+\end{sortie}
+
+C'est \textbf{exactement} la trace calculée à la main. Avec l'entrée erronée
+\py{\{ ID, PLUS, FOIS, ID, FIN \}} (\texttt{id + * id}), l'analyse s'arrête
+sur une case vide :
+\begin{sortie}
+...
+$ E' T +        | + * id $       | lire +
+$ E' T          | * id $         | ERREUR
+\end{sortie}
+
+\begin{nasiha}
+\textbf{Le programme ne dépend pas de la grammaire} : seules les données \py{partie\_droite} et \py{table\_ll1} changent.
+
+On peut donc \emph{générer} automatiquement ces tableaux C à partir d'une grammaire.
+\end{nasiha}
+
+\far{Descente récursive ou table ?}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{} & \ras{Descente récursive} & \ras{LL(1) par table} \\ \hline
+Pile & cachée (pile d'appels C) & explicite (tableau \py{pile}) \\ \hline
+Écriture & à la main, très lisible & générée à partir de la grammaire \\ \hline
+Ajout d'actions & facile (code dans chaque fonction) & moins naturel \\ \hline
+Utilisé par & compilateurs C (GCC) & générateurs d'analyseurs \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[récursivité à gauche]
+Supprimez la récursivité à gauche de : (a) $S \fl S\,a \mid b$ ;
+(b) $L \fl L\,,\,S \mid S$.
+\end{tamrin}
+\begin{hall}
+(a) $\alpha = a$, $\beta = b$ : \quad $S \fl b\,S'$, \quad $S' \fl a\,S' \mid \eps$.
+Le langage est $b\,a^*$.\\
+(b) $\alpha = {,}\,S$, $\beta = S$ : \quad $L \fl S\,L'$, \quad $L' \fl {,}\,S\,L' \mid \eps$.
+\end{hall}
+
+\begin{tamrin}[factorisation]
+Factorisez à gauche : $A \fl a\,b\,c \mid a\,b\,d \mid e$.
+\end{tamrin}
+\begin{hall}
+Préfixe commun $ab$ : \quad $A \fl a\,b\,A' \mid e$, \quad $A' \fl c \mid d$.
+\end{hall}
+
+\begin{tamrin}[une petite grammaire LL(1)]
+Pour $S \fl a\,S\,b \mid \eps$ : calculez \Premier{} et \Suivant{}, construisez
+la table, puis analysez le mot \texttt{aabb}.
+\end{tamrin}
+\begin{hall}
+$\Premier(S) = \ens{a, \eps}$ ; \quad $\Suivant(S) = \ens{b, \tok{\$}}$ (\tok{\$} : axiome ; $b$ : règle $aSb$).
+
+Table : $M[S,a] = S \fl aSb$ ; \quad $M[S,b] = M[S,\tok{\$}] = S \fl \eps$. Pas de conflit : LL(1).
+
+\begin{center}
+\small
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|m{2.4cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{3.0cm}|}
+\hline
+\ras{Pile} & \ras{Entrée} & \ras{Action} \\ \hline
+\$ $S$       & \ltr{aabb\$} & $S \fl aSb$ \\ \hline
+\$ $b\,S\,a$ & \ltr{aabb\$} & lire $a$ \\ \hline
+\$ $b\,S$    & \ltr{abb\$}  & $S \fl aSb$ \\ \hline
+\$ $b\,b\,S\,a$ & \ltr{abb\$} & lire $a$ \\ \hline
+\$ $b\,b\,S$ & \ltr{bb\$}   & $S \fl \eps$ \\ \hline
+\$ $b\,b$    & \ltr{bb\$}   & lire $b$ \\ \hline
+\$ $b$       & \ltr{b\$}    & lire $b$ \\ \hline
+\$           & \ltr{\$}     & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[déclarations C]
+Voici une grammaire simplifiée des déclarations C
+(\texttt{int a, b, c;}) :
+\begin{grammaire}
+D  $\fl$ T L ;
+T  $\fl$ int | char
+L  $\fl$ id L'
+L' $\fl$ , id L' | $\varepsilon$
+\end{grammaire}
+Calculez \Premier{} et \Suivant{}, puis la table LL(1). Est-elle LL(1) ?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2cm}|>{\centering\arraybackslash}m{3.4cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$D$  & \tok{int} \tok{char} & \tok{\$} \\ \hline
+$T$  & \tok{int} \tok{char} & \tok{id} \\ \hline
+$L$  & \tok{id}             & \tok{;} \\ \hline
+$L'$ & \tok{,} \ $\eps$     & \tok{;} \\ \hline
+\end{tabular}
+\end{center}
+Table : $M[D,\tok{int}] = M[D,\tok{char}] = D \fl TL;$
+
+$M[T,\tok{int}] = T \fl \tok{int}$ \quad $M[T,\tok{char}] = T \fl \tok{char}$ \quad $M[L,\tok{id}] = L \fl \tok{id}\,L'$
+
+$M[L',\tok{,}] = L' \fl {,}\,\tok{id}\,L'$ \quad $M[L',\tok{;}] = L' \fl \eps$.
+
+Une seule règle par case : la grammaire est \textbf{LL(1)}.
+\end{hall}
+
+\begin{tamrin}[listes parenthésées]
+Soit $S \fl (\,L\,) \mid a$ et $L \fl L\,,\,S \mid S$.
+
+(a) Pourquoi n'est-elle pas LL(1) ?
+
+(b) Transformez-la, puis calculez \Premier{}, \Suivant{} et la table.
+\end{tamrin}
+\begin{hall}
+(a) $L \fl L,S$ est récursive à gauche : $\Premier(L,S) = \Premier(S) = \ens{\tok{(}, a}$, d'où un conflit.
+
+(b) $S \fl (\,L\,) \mid a$, \quad $L \fl S\,L'$, \quad $L' \fl {,}\,S\,L' \mid \eps$.
+
+$\Premier(S) = \Premier(L) = \ens{\tok{(}, a}$, \ $\Premier(L') = \ens{\tok{,}, \eps}$.
+
+$\Suivant(S) = \ens{\tok{,}, \tok{)}, \tok{\$}}$, \ $\Suivant(L) = \Suivant(L') = \ens{\tok{)}}$.
+
+Table : $M[S,\tok{(}] = S \fl (L)$, \ $M[S,a] = S \fl a$, \ $M[L,\tok{(}] = M[L,a] = L \fl SL'$.
+
+$M[L',\tok{,}] = L' \fl {,}SL'$, \ $M[L',\tok{)}] = L' \fl \eps$. Elle est LL(1).
+\end{hall}
+
+\begin{tamrin}[descente récursive en C]
+Écrivez en C les fonctions \py{S()}, \py{L()} et \py{L\_prime()} de la grammaire
+transformée de l'exercice précédent, avec les fonctions \py{accepter} et
+\py{erreur} du cours.
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+void S(void);
+void L_prime(void) {                 /* L' -> , S L' | eps  */
+    if (jeton_courant == ',') { accepter(','); S(); L_prime(); }
+}
+void L(void) {                       /* L  -> S L'          */
+    S(); L_prime();
+}
+void S(void) {                       /* S  -> ( L ) | a     */
+    if (jeton_courant == '(')      { accepter('('); L(); accepter(')'); }
+    else if (jeton_courant == 'a') { accepter('a'); }
+    else erreur("on attend '(' ou 'a'");
+}
+\end{ccode}
+Avec \py{curseur = "(a,(a,a))"}, l'appel \py{S()} se termine avec \py{jeton\_courant == '\textbackslash 0'} : le mot est accepté.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Une grammaire récursive à gauche peut être LL(1).
+  \item $\Suivant(A)$ peut contenir $\eps$.
+  \item Dans l'analyseur LL(1), on empile la partie droite d'une règle à l'envers.
+  \item Une grammaire ambiguë n'est jamais LL(1).
+  \item Dans une descente récursive, une règle $A \fl \eps$ correspond à
+        « ne rien faire ».
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) faux, il ne contient que des terminaux et \tok{\$}
+\quad 3) vrai \quad 4) vrai \quad 5) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item L'analyse \textbf{descendante} part de l'axiome et produit une
+        dérivation la plus à gauche ; \textbf{LL(1)} regarde un symbole d'avance.
+  \item Avant tout : \textbf{supprimer la récursivité à gauche}
+        ($A \fl A\alpha \mid \beta$ devient $A \fl \beta A'$, $A' \fl \alpha A' \mid \eps$)
+        et \textbf{factoriser à gauche}.
+  \item \textbf{Descente récursive} : une fonction C par non-terminal,
+        un \py{if} sur le symbole courant pour choisir la règle.
+  \item \Premier$(\alpha)$ : par quoi peut commencer $\alpha$ ;
+        \Suivant$(A)$ : ce qui peut venir juste après $A$.
+  \item Table : $A \fl \alpha$ va dans les colonnes de $\Premier(\alpha)$,
+        et dans celles de $\Suivant(A)$ si $\alpha$ peut être vide.
+  \item Une grammaire est \textbf{LL(1)} si aucune case n'a deux règles.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

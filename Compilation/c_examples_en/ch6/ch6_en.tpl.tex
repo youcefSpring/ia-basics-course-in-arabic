@@ -1,0 +1,871 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+% Chapter-local shortcuts
+\newcommand{\pt}{\,{\color{rose}\bullet}\,}        % the dot of an item
+\newcommand{\ens}[1]{\{\,#1\,\}}
+\newcommand{\Ferm}{\textsc{Closure}}
+\newcommand{\Aller}{\textsc{Goto}}
+\newcommand{\dec}[1]{\textbf{\color{prune}s#1}}    % shift
+\newcommand{\red}[1]{\textbf{\color{rose!85!black}r#1}} % reduce
+\newcommand{\acc}{\textbf{\color{menthe}acc}}
+\tikzset{
+  etat/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\scriptsize, align=left, inner sep=3pt},
+  final/.style={draw=rose, fill=blush},
+  nometat/.style={font=\scriptsize\sffamily\bfseries, text=prune},
+  tr/.style={-{Stealth[length=2.2mm]}, thick, color=gris},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt, text=encre},
+}
+
+\begin{document}
+
+\unwan{6}{Bottom-Up Parsing}{Building the tree from the leaves to the root: LR(0), SLR(1), LR(1) and LALR(1)}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain the \textbf{shift / reduce} principle and the notion of \textbf{handle};
+  \item run an \textbf{LR} parser with its \textbf{ACTION} and \textbf{GOTO} tables;
+  \item build the \textbf{LR(0) items}, their \textbf{closure} and the \textbf{automaton};
+  \item build an \textbf{SLR(1)} table using the \Suivant{} sets;
+  \item understand why we need \textbf{LR(1)} and \textbf{LALR(1)};
+  \item program a table-driven LR parser in C.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The idea: going up from the leaves to the root}
+%================================================
+
+In chapter 5, the parser \emph{guessed} the rule \textbf{before} reading what it produces.
+
+Here we do the opposite: we read the symbols first.
+
+When we recognise a complete right side, we \textbf{replace} it by its left side.
+
+\begin{taarif}[Bottom-up parsing]
+A \kalima{bottom-up} parser builds the tree \textbf{from the leaves to the root}.
+
+Each step is a \kalima{reduction}: the right side $\alpha$ of $A \fl \alpha$ is replaced by $A$.
+
+The word is accepted if we reach the start symbol.
+\end{taarif}
+
+\begin{mithal}[Successive reductions of \texttt{id + id * id}]
+We keep the original grammar: left recursion is \textbf{not} a problem for bottom-up parsing.
+\begin{grammaire}
+(1) E $\fl$ E + T      (2) E $\fl$ T
+(3) T $\fl$ T * F      (4) T $\fl$ F
+(5) F $\fl$ ( E )      (6) F $\fl$ id
+\end{grammaire}
+\[
+\underline{\tok{id}} + \tok{id} * \tok{id}
+\;\to\; \underline{F} + \tok{id} * \tok{id}
+\;\to\; \underline{T} + \tok{id} * \tok{id}
+\;\to\; E + \underline{\tok{id}} * \tok{id}
+\;\to\; E + \underline{F} * \tok{id}
+\]
+\[
+\;\to\; E + T * \underline{\tok{id}}
+\;\to\; E + \underline{T * F}
+\;\to\; \underline{E + T}
+\;\to\; E
+\]
+The underlined part is the one we reduce.
+
+Read \textbf{from right to left}, this sequence is the \textbf{rightmost derivation} of the word.
+\end{mithal}
+
+\begin{taarif}[Handle]
+The part we reduce is called the \kalima{handle}.
+
+It is a right side whose reduction \textbf{goes back one step} in the rightmost derivation.
+\end{taarif}
+
+\begin{intabih}
+Not every recognised right side is a handle!
+
+In $E + T * \tok{id}$, reducing $T$ to $E$ would give $E + E * \tok{id}$: a dead end.
+
+The whole difficulty is to \textbf{recognise the handle}.
+\end{intabih}
+
+%================================================
+\qism{The shift / reduce parser}
+%================================================
+
+We use a \textbf{stack} and the input ending with \tok{\$}.
+
+The parser has only four possible actions:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{11.0cm}|}
+\hline
+\ras{Action} & \ras{Effect} \\ \hline
+\textbf{shift} & read the current symbol and \textbf{push} it \\ \hline
+\textbf{reduce} $A \fl \alpha$ & the handle $\alpha$ is on top: \textbf{pop} $\alpha$, \textbf{push} $A$ \\ \hline
+\textbf{accept} & the stack holds only the start symbol and the input is empty (\tok{\$}) \\ \hline
+\textbf{error} & no possible action: the word is incorrect \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Shift / reduce on \texttt{id * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{6.4cm}|}
+\hline
+\ras{Stack} & \ras{Input} & \ras{Action} \\ \hline
+\$             & \ltr{id * id \$} & shift \\ \hline
+\$ id          & \ltr{* id \$}    & reduce $F \fl \tok{id}$ \\ \hline
+\$ $F$         & \ltr{* id \$}    & reduce $T \fl F$ \\ \hline
+\$ $T$         & \ltr{* id \$}    & shift (\textbf{not} reduce $E \fl T$!) \\ \hline
+\$ $T$ *       & \ltr{id \$}      & shift \\ \hline
+\$ $T$ * id    & \ltr{\$}         & reduce $F \fl \tok{id}$ \\ \hline
+\$ $T$ * $F$   & \ltr{\$}         & reduce $T \fl T * F$ \\ \hline
+\$ $T$         & \ltr{\$}         & reduce $E \fl T$ \\ \hline
+\$ $E$         & \ltr{\$}         & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+On line 4, two actions seem possible: reduce $T$ to $E$, or shift \tok{*}.
+
+This hesitation is called a \kalima{conflict}:
+
+\begin{itemize}
+  \item a \kalima{shift / reduce} conflict: we can shift \emph{or} reduce;
+  \item a \kalima{reduce / reduce} conflict: two different rules can reduce.
+\end{itemize}
+
+LR methods answer the question: \textbf{how do we decide without hesitating?}
+
+%================================================
+\qism{LR parsing: the principle}
+%================================================
+
+\begin{taarif}[LR(k) parsing]
+\textbf{L}: reading from left to right.
+
+\textbf{R}: a \emph{Rightmost} derivation is built, in reverse.
+
+\textbf{(k)}: $k$ symbols of lookahead (in practice $k=0$ or $1$).
+\end{taarif}
+
+The trick of LR parsers: we do not push symbols, but \kalima{states}.
+
+A state sums up \textbf{everything read so far}, like the state of a finite automaton.
+
+Two tables drive the parse:
+
+\begin{itemize}
+  \item $\mathrm{ACTION}[s, a]$, for a \textbf{terminal} $a$: \dec{$n$} (shift to $n$),
+        \red{$k$} (reduce by rule $k$), \acc{} or empty (error);
+  \item $\mathrm{GOTO}[s, A]$, for a \textbf{non-terminal} $A$: the state to go to after a reduction to $A$.
+\end{itemize}
+
+\begin{algo}[LR parser (the same for LR(0), SLR, LALR and LR(1))]
+push state $0$; $a \leftarrow$ first input symbol\\
+\kw{Repeat}\\
+\ind $s \leftarrow$ state on top of the stack\\
+\ind \kw{Case} $\mathrm{ACTION}[s, a]$ \kw{of}:\\
+\ind\ind \dec{$n$}: push $n$; $a \leftarrow$ next symbol\\
+\ind\ind \red{$k$} (rule $A \fl \alpha$): pop $|\alpha|$ states;
+          $t \leftarrow$ new top; push $\mathrm{GOTO}[t, A]$\\
+\ind\ind \acc{}: \textbf{accept} and stop\\
+\ind\ind empty: \textbf{error} and stop\\
+\kw{Until} stop
+\end{algo}
+
+\begin{nasiha}
+The program is \textbf{always the same}.
+
+LR(0), SLR(1), LALR(1) and LR(1) only differ in how the \textbf{tables are built}.
+\end{nasiha}
+
+%================================================
+\qism{LR(0): items}
+%================================================
+
+To know where we are in a rule, we put a \textbf{dot} in it.
+
+\begin{taarif}[LR(0) item]
+An \kalima{item} is a rule with a dot in its right side.
+
+Left of the dot: \textbf{what is already recognised}. Right of the dot: \textbf{what remains to be read}.
+\end{taarif}
+
+\begin{mithal}[The four items of $F \fl (\,E\,)$]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{9.6cm}|}
+\hline
+\ras{Item} & \ras{Meaning} \\ \hline
+$F \fl \pt (\,E\,)$ & we hope to see an $F$, nothing is read yet \\ \hline
+$F \fl (\pt E\,)$   & we read \tok{(}, we expect an expression \\ \hline
+$F \fl (\,E \pt )$  & we read \tok{(} then an $E$, we expect \tok{)} \\ \hline
+$F \fl (\,E\,) \pt$ & everything is read: we can \textbf{reduce} (\textbf{complete} item) \\ \hline
+\end{tabular}
+\end{center}
+An empty rule $A \fl \eps$ gives a single item, already complete: $A \fl \pt$.
+\end{mithal}
+
+In C, an item fits in a small structure:
+\begin{ccode}
+typedef struct {
+    int rule;    /* number of the rule A -> alpha            */
+    int dot;     /* number of symbols already read (0..|alpha|) */
+} Item;
+\end{ccode}
+
+\far{The augmented grammar}
+We add a rule $S' \fl S$, where $S$ is the old start symbol.
+
+Acceptance then corresponds to a single item: $S' \fl S \pt$.
+
+\far{The closure}
+In $A \fl \alpha \pt B \beta$, we are about to read a $B$.
+
+Reading a $B$ means starting a rule of $B$: we add all the items $B \fl \pt \gamma$.
+
+\begin{algo}[$\Ferm(I)$]
+\kw{Repeat}\\
+\ind \kw{For} each item $A \fl \alpha \pt B \beta$ of $I$ ($B$ a non-terminal) \kw{Do}\\
+\ind\ind \kw{For} each rule $B \fl \gamma$ \kw{Do} add $B \fl \pt \gamma$ to $I$\\
+\kw{Until} $I$ no longer changes
+\end{algo}
+
+\far{The transition}
+$\Aller(I, X)$: we take the items of $I$ where the dot is \textbf{just before} $X$.
+
+We \textbf{move the dot} over $X$, then compute the closure.
+\[ \Aller(I, X) = \Ferm\big(\ens{A \fl \alpha X \pt \beta \;:\; A \fl \alpha \pt X \beta \in I}\big) \]
+
+\far{The canonical automaton}
+We start from $I_0 = \Ferm(\ens{S' \fl \pt S})$.
+
+We compute $\Aller(I, X)$ for every state and every symbol, until no new state appears.
+
+Each set of items obtained is a \textbf{state} of the automaton.
+
+%================================================
+\qism{LR(0): a first complete example}
+%================================================
+
+Grammar of nested parentheses, augmented:
+\begin{grammaire}
+(0) S' $\fl$ S        (1) S $\fl$ ( S )        (2) S $\fl$ x
+\end{grammaire}
+
+\far{Building the states}
+\begin{itemize}
+  \item $I_0 = \Ferm(\ens{S' \fl \pt S})$: the dot is before $S$, we add $S \fl \pt(S)$ and $S \fl \pt x$.
+  \item $\Aller(I_0, S) = \ens{S' \fl S \pt} = I_1$ (acceptance).
+  \item $\Aller(I_0, \tok{(})$: we get $S \fl (\pt S)$, then its closure. This is $I_2$.
+  \item $\Aller(I_0, x) = \ens{S \fl x \pt} = I_3$.
+  \item $\Aller(I_2, S) = \ens{S \fl (S \pt)} = I_4$; \ $\Aller(I_2, \tok{(}) = I_2$; \ $\Aller(I_2, x) = I_3$.
+  \item $\Aller(I_4, \tok{)}) = \ens{S \fl (S) \pt} = I_5$. Done: 6 states.
+\end{itemize}
+
+@@INC ch6/automaton_parens.tex@@
+
+{\small\color{gris} The pink states contain a complete item: we reduce there.}
+
+\far{The LR(0) table}
+\begin{itemize}
+  \item a transition on a \textbf{terminal} $a$ from $I_i$ to $I_j$: $\mathrm{ACTION}[i, a] = \dec{$j$}$;
+  \item a transition on a \textbf{non-terminal} $A$: $\mathrm{GOTO}[i, A] = j$;
+  \item a complete item $A \fl \alpha \pt$ in $I_i$: \red{$k$} in \textbf{all} the terminal columns;
+  \item $S' \fl S \pt$ in $I_i$: $\mathrm{ACTION}[i, \tok{\$}] = \acc$.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|}
+\hline
+\ras{State} & \ras{(} & \ras{)} & \ras{x} & \ras{\$} & \ras{GOTO $S$} \\ \hline
+0 & \dec2 &       & \dec3 &       & 1 \\ \hline
+1 &       &       &       & \acc  &   \\ \hline
+2 & \dec2 &       & \dec3 &       & 4 \\ \hline
+3 & \red2 & \red2 & \red2 & \red2 &   \\ \hline
+4 &       & \dec5 &       &       &   \\ \hline
+5 & \red1 & \red1 & \red1 & \red1 &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Parsing \texttt{((x))}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{1.8cm}|m{5.8cm}|}
+\hline
+\ras{State stack} & \ras{Symbols} & \ras{Input} & \ras{Action} \\ \hline
+0         &           & \ltr{((x))\$} & \dec2 \\ \hline
+0 2       & (         & \ltr{(x))\$}  & \dec2 \\ \hline
+0 2 2     & ( (       & \ltr{x))\$}   & \dec3 \\ \hline
+0 2 2 3   & ( ( x     & \ltr{))\$}    & \red2: $S \fl x$; GOTO$[2,S] = 4$ \\ \hline
+0 2 2 4   & ( ( $S$   & \ltr{))\$}    & \dec5 \\ \hline
+0 2 2 4 5 & ( ( $S$ ) & \ltr{)\$}     & \red1: pop 3 states; GOTO$[2,S] = 4$ \\ \hline
+0 2 4     & ( $S$     & \ltr{)\$}     & \dec5 \\ \hline
+0 2 4 5   & ( $S$ )   & \ltr{\$}      & \red1: pop 3 states; GOTO$[0,S] = 1$ \\ \hline
+0 1       & $S$       & \ltr{\$}      & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+The “Symbols” column is not stored: it is only there to help you.
+
+Each state “knows” which symbol led into it.
+\end{mithal}
+
+\begin{taarif}[LR(0) grammar]
+A grammar is \kalima{LR(0)} if no state of its automaton contains:
+\begin{itemize}
+  \item a complete item \textbf{and} a terminal after a dot (\textbf{shift / reduce} conflict);
+  \item or two different complete items (\textbf{reduce / reduce} conflict).
+\end{itemize}
+\end{taarif}
+
+%================================================
+\qism{LR(0) on the expression grammar}
+%================================================
+
+Let us apply the same construction to the expression grammar, augmented with (0) $E' \fl E$.
+
+We get \textbf{12 states}:
+
+\begin{center}
+\footnotesize
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|}
+\hline
+\ras{State} & \ras{Items} & \ras{State} & \ras{Items} \\ \hline
+$I_0$ & $E' \fl \pt E$, \ $E \fl \pt E+T$, \ $E \fl \pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt (E)$, \ $F \fl \pt \tok{id}$
+  & $I_6$ & $E \fl E+\pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$ \\ \hline
+$I_1$ & $E' \fl E \pt$, \ $E \fl E \pt +T$
+  & $I_7$ & $T \fl T*\pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$ \\ \hline
+$I_2$ & $E \fl T \pt$, \ $T \fl T \pt *F$
+  & $I_8$ & $F \fl (E \pt)$, \ $E \fl E \pt +T$ \\ \hline
+$I_3$ & $T \fl F \pt$
+  & $I_9$ & $E \fl E+T \pt$, \ $T \fl T \pt *F$ \\ \hline
+$I_4$ & $F \fl (\pt E)$, \ $E \fl \pt E+T$, \ $E \fl \pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$
+  & $I_{10}$ & $T \fl T*F \pt$ \\ \hline
+$I_5$ & $F \fl \tok{id} \pt$
+  & $I_{11}$ & $F \fl (E) \pt$ \\ \hline
+\end{tabular}
+\end{center}
+
+In the drawing, each state only shows its \textbf{kernel} (the items that do not come from the closure).
+
+The complete closure of each state is in the table above.
+
+@@INC ch6/automaton_expr.tex@@
+
+{\small\color{gris} A dashed box $I_k$ is a \textbf{reference}: the arrow leads to state $I_k$, drawn elsewhere. All 22 transitions are present, as in the \Aller{} table below.}
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|}
+\hline
+\ras{$\Aller$} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+$I_0$ & 5 &   &   & 4 &    & 1 & 2 & 3 \\ \hline
+$I_1$ &   & 6 &   &   &    &   &   &   \\ \hline
+$I_2$ &   &   & 7 &   &    &   &   &   \\ \hline
+$I_4$ & 5 &   &   & 4 &    & 8 & 2 & 3 \\ \hline
+$I_6$ & 5 &   &   & 4 &    &   & 9 & 3 \\ \hline
+$I_7$ & 5 &   &   & 4 &    &   &   & 10 \\ \hline
+$I_8$ &   & 6 &   &   & 11 &   &   &   \\ \hline
+$I_9$ &   &   & 7 &   &    &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Two LR(0) conflicts!]
+In $I_2 = \ens{E \fl T\pt,\ T \fl T\pt *F}$, the first item wants to \textbf{reduce} on every symbol.
+
+The second wants to \textbf{shift} \tok{*}: a shift/reduce conflict on \tok{*}.
+
+Same problem in $I_9$. This grammar \textbf{is not LR(0)}.
+\end{intabih}
+
+%================================================
+\qism{SLR(1): reduce only when it makes sense}
+%================================================
+
+In $I_2$, should we reduce $T$ to $E$ when the next symbol is \tok{*}?
+
+No: an $E$ is never followed by \tok{*}. We know it thanks to $\Suivant(E)$!
+
+\begin{taarif}[SLR(1) rule]
+\textbf{SLR} (\emph{Simple LR}) keeps the LR(0) automaton.
+
+For a complete item $A \fl \alpha \pt$ of $I_i$, we put \red{$k$} only in the columns of $\Suivant(A)$.
+\end{taarif}
+
+For the (untransformed) expression grammar:
+\[ \Suivant(E) = \ens{\tok{+},\ \tok{)},\ \tok{\$}} \qquad
+   \Suivant(T) = \Suivant(F) = \ens{\tok{+},\ \tok{*},\ \tok{)},\ \tok{\$}} \]
+
+In $I_2$: we reduce $E \fl T$ on \tok{+}, \tok{)}, \tok{\$}, and we shift on \tok{*}.
+
+\textbf{No more conflict!} The same holds for $I_9$.
+
+\begin{center}
+\small
+\rowcolors{3}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\multicolumn{1}{|>{\columncolor{prune}}c|}{} & \multicolumn{6}{>{\columncolor{prune}}c|}{\color{white}\bfseries ACTION} & \multicolumn{3}{>{\columncolor{prune}}c|}{\color{white}\bfseries GOTO} \\ \hline
+\ras{State} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+0  & \dec5 &       &        & \dec4 &        &       & 1 & 2 & 3 \\ \hline
+1  &       & \dec6 &        &       &        & \acc  &   &   &   \\ \hline
+2  &       & \red2 & \dec7  &       & \red2  & \red2 &   &   &   \\ \hline
+3  &       & \red4 & \red4  &       & \red4  & \red4 &   &   &   \\ \hline
+4  & \dec5 &       &        & \dec4 &        &       & 8 & 2 & 3 \\ \hline
+5  &       & \red6 & \red6  &       & \red6  & \red6 &   &   &   \\ \hline
+6  & \dec5 &       &        & \dec4 &        &       &   & 9 & 3 \\ \hline
+7  & \dec5 &       &        & \dec4 &        &       &   &   & 10 \\ \hline
+8  &       & \dec6 &        &       & \dec{11} &     &   &   &   \\ \hline
+9  &       & \red1 & \dec7  &       & \red1  & \red1 &   &   &   \\ \hline
+10 &       & \red3 & \red3  &       & \red3  & \red3 &   &   &   \\ \hline
+11 &       & \red5 & \red5  &       & \red5  & \red5 &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+{\small\color{gris} Rules: (1) $E \fl E+T$ \ (2) $E \fl T$ \ (3) $T \fl T*F$
+\ (4) $T \fl F$ \ (5) $F \fl (E)$ \ (6) $F \fl \tok{id}$.}
+
+\begin{mithal}[SLR parse of \texttt{id + id * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.3cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{5.4cm}|}
+\hline
+\ras{State stack} & \ras{Symbols} & \ras{Input} & \ras{Action} \\ \hline
+0            &               & \ltr{id + id * id \$} & \dec5 \\ \hline
+0 5          & id            & \ltr{+ id * id \$}    & \red6 \ $F \fl \tok{id}$; GOTO$[0,F]=3$ \\ \hline
+0 3          & $F$           & \ltr{+ id * id \$}    & \red4 \ $T \fl F$; GOTO$[0,T]=2$ \\ \hline
+0 2          & $T$           & \ltr{+ id * id \$}    & \red2 \ $E \fl T$ (since \tok{+} $\in \Suivant(E)$) \\ \hline
+0 1          & $E$           & \ltr{+ id * id \$}    & \dec6 \\ \hline
+0 1 6        & $E$ +         & \ltr{id * id \$}      & \dec5 \\ \hline
+0 1 6 5      & $E$ + id      & \ltr{* id \$}         & \red6 \ $F \fl \tok{id}$; GOTO$[6,F]=3$ \\ \hline
+0 1 6 3      & $E$ + $F$     & \ltr{* id \$}         & \red4 \ $T \fl F$; GOTO$[6,T]=9$ \\ \hline
+0 1 6 9      & $E$ + $T$     & \ltr{* id \$}         & \dec7 \ (\tok{*} $\notin \Suivant(E)$) \\ \hline
+0 1 6 9 7    & $E$ + $T$ *   & \ltr{id \$}           & \dec5 \\ \hline
+0 1 6 9 7 5  & $E$ + $T$ * id & \ltr{\$}             & \red6 \ $F \fl \tok{id}$; GOTO$[7,F]=10$ \\ \hline
+0 1 6 9 7 10 & $E$ + $T$ * $F$ & \ltr{\$}            & \red3 \ $T \fl T*F$; GOTO$[6,T]=9$ \\ \hline
+0 1 6 9      & $E$ + $T$     & \ltr{\$}              & \red1 \ $E \fl E+T$; GOTO$[0,E]=1$ \\ \hline
+0 1          & $E$           & \ltr{\$}              & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{nasiha}
+Line 9: the parser \textbf{refuses} to reduce $E+T$ because \tok{*} is coming; it first finishes $T*F$.
+
+This is how the \textbf{priority} of \tok{*} over \tok{+} ends up in the tables.
+\end{nasiha}
+
+%================================================
+\qism{An SLR parser in C}
+%================================================
+
+We code the table with integers: \textbf{positive} $n$ = \dec{$n$}, \textbf{negative} $-k$ = \red{$k$}.
+
+\py{0} means error, \py{ACC} acceptance. The stack holds \textbf{only states}.
+
+\begin{ccode}
+@@CODE ch6/slr.c@@
+\end{ccode}
+
+\begin{sortie}
+@@OUT ch6/slr@@
+\end{sortie}
+
+\far{How to read this program}
+\begin{itemize}
+  \item \py{\#define r(n) (-(n))} makes the table readable: \py{r(2)} is simply the integer $-2$.
+  \item To \textbf{reduce}, only the \textbf{length} of the right side matters (\py{length[rule\_number]}).
+  \item We remove that many states, then look in \py{GOTO}: no symbol is compared!
+\end{itemize}
+
+With the input \py{\{ ID, PLUS, RPAREN, END \}} (\texttt{id + )}), we get:
+\begin{sortie}
+...
+0 1           | + ) $          | shift 6
+0 1 6         | ) $            | ERROR
+\end{sortie}
+
+The error is detected \textbf{as soon as} the first impossible symbol appears: a strength of LR parsers.
+
+%================================================
+\qism{LR(1): when SLR is no longer enough}
+%================================================
+
+\begin{mithal}[Assignments with pointers (C style)]
+Here is a grammar of assignments \texttt{*p = q}:
+\begin{grammaire}
+(0) S' $\fl$ S
+(1) S $\fl$ L = R     (2) S $\fl$ R
+(3) L $\fl$ * R       (4) L $\fl$ id
+(5) R $\fl$ L
+\end{grammaire}
+$L$ is what we put \textbf{to the left} of \tok{=} (an \emph{l-value} in C), $R$ a value \textbf{on the right}.
+
+We compute: $\Suivant(S) = \ens{\tok{\$}}$ and $\Suivant(L) = \Suivant(R) = \ens{\tok{=},\ \tok{\$}}$.
+\end{mithal}
+
+The LR(0) automaton contains the state
+\[ I_2 = \ens{\ S \fl L \pt = R,\quad R \fl L \pt\ }. \]
+\begin{itemize}
+  \item The first item asks to \textbf{shift} \tok{=}.
+  \item The second asks to \textbf{reduce} $R \fl L$ on $\Suivant(R) = \ens{\tok{=}, \tok{\$}}$.
+\end{itemize}
+
+Conflict on \tok{=}: the grammar \textbf{is not SLR(1)}. Yet it is not ambiguous!
+
+\begin{intabih}
+$\Suivant(R)$ gathers everything that can follow $R$ \emph{somewhere} in the program.
+
+But after an $L$ \textbf{at the start} of a statement, reducing to $R$ only makes sense before \tok{\$}.
+
+So each item must carry \textbf{the symbol that can really follow}.
+\end{intabih}
+
+\begin{taarif}[LR(1) item]
+An \kalima{LR(1) item} is a pair $[A \fl \alpha \pt \beta,\ a]$; $a$ is the \kalima{lookahead symbol}.
+
+Meaning: “we are reading $A \fl \alpha\beta$, and after this $A$ will come $a$”.
+
+A complete item $[A \fl \alpha\pt,\ a]$ reduces \textbf{only} if the current symbol is $a$.
+\end{taarif}
+
+In C, we just add a field to the \py{Item} structure:
+\begin{ccode}
+typedef struct {
+    int rule;       /* number of the rule                */
+    int dot;        /* position of the dot               */
+    int lookahead;  /* terminal expected after the rule  */
+} ItemLR1;
+\end{ccode}
+
+\far{LR(1) closure}
+\begin{algo}[$\Ferm(I)$ in LR(1)]
+\kw{Repeat}\\
+\ind \kw{For} each item $[A \fl \alpha \pt B \beta,\ a]$ of $I$ \kw{Do}\\
+\ind\ind \kw{For} each rule $B \fl \gamma$ \kw{and} each terminal $b \in \Premier(\beta\,a)$ \kw{Do}\\
+\ind\ind\ind add $[B \fl \pt \gamma,\ b]$ to $I$\\
+\kw{Until} $I$ no longer changes
+\end{algo}
+
+Idea: what will follow $B$ is $\beta$.
+
+And if $\beta$ can be empty, it is what followed $A$, that is $a$.
+
+\begin{mithal}[Computing $I_0$ step by step]
+\begin{enumerate}
+  \item Start: $[S' \fl \pt S,\ \tok{\$}]$. We add $[S \fl \pt L=R,\ \tok{\$}]$ and $[S \fl \pt R,\ \tok{\$}]$.
+  \item $[S \fl \pt L=R,\ \tok{\$}]$: $L$ is followed by ${=}R$, and $\Premier({=}R\,\tok{\$}) = \ens{\tok{=}}$.
+  \item So we add $[L \fl \pt {*}R,\ \tok{=}]$ and $[L \fl \pt \tok{id},\ \tok{=}]$.
+  \item $[S \fl \pt R,\ \tok{\$}]$: we add $[R \fl \pt L,\ \tok{\$}]$.
+  \item $[R \fl \pt L,\ \tok{\$}]$: we add $[L \fl \pt {*}R,\ \tok{\$}]$ and $[L \fl \pt \tok{id},\ \tok{\$}]$.
+\end{enumerate}
+We write $[L \fl \pt {*}R,\ \tok{=}/\tok{\$}]$ for two items that only differ by their lookahead.
+\end{mithal}
+
+\far{The complete LR(1) collection}
+Transitions are computed as in LR(0): the dot moves, the lookahead is copied.
+
+Then each state is closed. We get \textbf{14 states}:
+
+\begin{center}
+\footnotesize
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{8.0cm}|m{4.4cm}|}
+\hline
+\ras{State} & \ras{LR(1) items} & \ras{Transitions} \\ \hline
+$I_0$ & $[S' \fl \pt S, \tok{\$}]$, $[S \fl \pt L{=}R, \tok{\$}]$, $[S \fl \pt R, \tok{\$}]$, $[L \fl \pt {*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$, $[R \fl \pt L, \tok{\$}]$
+      & $S{:}1$ \ $L{:}2$ \ $R{:}3$ \ ${*}{:}4$ \ $\tok{id}{:}5$ \\ \hline
+$I_1$ & $[S' \fl S\pt, \tok{\$}]$ & \\ \hline
+$I_2$ & $[S \fl L \pt {=}R, \tok{\$}]$, \ $[R \fl L\pt, \tok{\$}]$ & ${=}{:}6$ \\ \hline
+$I_3$ & $[S \fl R\pt, \tok{\$}]$ & \\ \hline
+$I_4$ & $[L \fl {*}\pt R, {=}/\tok{\$}]$, $[R \fl \pt L, {=}/\tok{\$}]$, $[L \fl \pt{*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$
+      & $R{:}8$ \ $L{:}7$ \ ${*}{:}4$ \ $\tok{id}{:}5$ \\ \hline
+$I_5$ & $[L \fl \tok{id}\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_6$ & $[S \fl L{=}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$, $[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$
+      & $R{:}10$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$ \\ \hline
+$I_7$ & $[R \fl L\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_8$ & $[L \fl {*}R\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_9$ & $[R \fl L\pt, \tok{\$}]$ & \\ \hline
+$I_{10}$ & $[S \fl L{=}R\pt, \tok{\$}]$ & \\ \hline
+$I_{11}$ & $[L \fl {*}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$, $[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$
+      & $R{:}13$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$ \\ \hline
+$I_{12}$ & $[L \fl \tok{id}\pt, \tok{\$}]$ & \\ \hline
+$I_{13}$ & $[L \fl {*}R\pt, \tok{\$}]$ & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{The LR(1) table}
+The only difference with SLR: $[A \fl \alpha\pt,\ a]$ puts \red{$k$} \textbf{in column $a$ only}.
+
+In $I_2$, we have $[R \fl L\pt, \tok{\$}]$: reduce on \tok{\$}, shift on \tok{=}. \textbf{No more conflict}.
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\ras{State} & \ras{=} & \ras{*} & \ras{\ltr{id}} & \ras{\$} & \ras{$S$} & \ras{$L$} & \ras{$R$} \\ \hline
+0  &        & \dec4    & \dec5    &        & 1 & 2 & 3 \\ \hline
+1  &        &          &          & \acc   &   &   &   \\ \hline
+2  & \dec6  &          &          & \red5  &   &   &   \\ \hline
+3  &        &          &          & \red2  &   &   &   \\ \hline
+4  &        & \dec4    & \dec5    &        &   & 7 & 8 \\ \hline
+5  & \red4  &          &          & \red4  &   &   &   \\ \hline
+6  &        & \dec{11} & \dec{12} &        &   & 9 & 10 \\ \hline
+7  & \red5  &          &          & \red5  &   &   &   \\ \hline
+8  & \red3  &          &          & \red3  &   &   &   \\ \hline
+9  &        &          &          & \red5  &   &   &   \\ \hline
+10 &        &          &          & \red1  &   &   &   \\ \hline
+11 &        & \dec{11} & \dec{12} &        &   & 9 & 13 \\ \hline
+12 &        &          &          & \red4  &   &   &   \\ \hline
+13 &        &          &          & \red3  &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[LR(1) parse of \texttt{id = * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{5.4cm}|}
+\hline
+\ras{State stack} & \ras{Symbols} & \ras{Input} & \ras{Action} \\ \hline
+0              &            & \ltr{id = * id \$} & \dec5 \\ \hline
+0 5            & id         & \ltr{= * id \$}    & \red4 \ $L \fl \tok{id}$; GOTO$[0,L]=2$ \\ \hline
+0 2            & $L$        & \ltr{= * id \$}    & \dec6 \ (no more conflict!) \\ \hline
+0 2 6          & $L$ =      & \ltr{* id \$}      & \dec{11} \\ \hline
+0 2 6 11       & $L$ = *    & \ltr{id \$}        & \dec{12} \\ \hline
+0 2 6 11 12    & $L$ = * id & \ltr{\$}           & \red4 \ $L \fl \tok{id}$; GOTO$[11,L]=9$ \\ \hline
+0 2 6 11 9     & $L$ = * $L$ & \ltr{\$}          & \red5 \ $R \fl L$; GOTO$[11,R]=13$ \\ \hline
+0 2 6 11 13    & $L$ = * $R$ & \ltr{\$}          & \red3 \ $L \fl {*}R$; GOTO$[6,L]=9$ \\ \hline
+0 2 6 9        & $L$ = $L$  & \ltr{\$}           & \red5 \ $R \fl L$; GOTO$[6,R]=10$ \\ \hline
+0 2 6 10       & $L$ = $R$  & \ltr{\$}           & \red1 \ $S \fl L=R$; GOTO$[0,S]=1$ \\ \hline
+0 1            & $S$        & \ltr{\$}           & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{LALR(1): the compromise used in practice}
+%================================================
+
+LR(1) is the most powerful method, but it produces \textbf{many} states.
+
+For C, SLR gives a few hundred states, LR(1) several thousand.
+
+In our example, $I_4$ and $I_{11}$ have \textbf{the same items}: only the lookaheads differ.
+
+\begin{taarif}[Core and LALR(1)]
+The \kalima{core} of an LR(1) state is the set of its items \textbf{without} the lookaheads.
+
+\kalima{LALR(1)} (\emph{Look-Ahead LR}) \textbf{merges the states with the same core} and unites their lookaheads.
+
+We get \textbf{as many states as in LR(0)}, with reductions almost as precise as in LR(1).
+\end{taarif}
+
+\begin{mithal}[Merging on the assignment grammar]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.6cm}|m{4.6cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{Merged states} & \ras{Common core} & \ras{United lookaheads} \\ \hline
+$I_4$ and $I_{11}$ & $L \fl {*}\pt R$, \dots & ${=}/\tok{\$}$ \\ \hline
+$I_5$ and $I_{12}$ & $L \fl \tok{id}\pt$ & ${=}/\tok{\$}$ \\ \hline
+$I_7$ and $I_9$    & $R \fl L\pt$ & ${=}/\tok{\$}$ \\ \hline
+$I_8$ and $I_{13}$ & $L \fl {*}R\pt$ & ${=}/\tok{\$}$ \\ \hline
+\end{tabular}
+\end{center}
+We go from 14 to \textbf{10 states}, as in LR(0).
+
+$I_2$ is not touched: it keeps $[R \fl L\pt, \tok{\$}]$, so \textbf{no conflict}.
+
+The grammar is LALR(1), but not SLR(1).
+\end{mithal}
+
+\begin{intabih}
+Merging never creates a new shift/reduce conflict.
+
+But it can create a \textbf{reduce/reduce} conflict (see exercise 4).
+\end{intabih}
+
+\far{Comparing the four methods}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.0cm}|m{3.4cm}|m{3.6cm}|m{4.6cm}|}
+\hline
+\ras{Method} & \ras{Items} & \ras{Reduction of $A \fl \alpha$} & \ras{Summary} \\ \hline
+LR(0)   & $A \fl \alpha \pt \beta$ & on \textbf{all} terminals & very simple, very few grammars \\ \hline
+SLR(1)  & same states as LR(0) & on $\Suivant(A)$ & simple, fails on $L = R$ \\ \hline
+LALR(1) & merged LR(1) states & on the united lookaheads & size of SLR, almost the power of LR(1): \textbf{the practical choice} \\ \hline
+LR(1)   & $[A \fl \alpha \pt \beta, a]$ & on the lookahead $a$ only & the most powerful, huge tables \\ \hline
+\end{tabular}
+\end{center}
+\[ \text{LR(0)} \ \subset\ \text{SLR(1)} \ \subset\ \text{LALR(1)} \ \subset\ \text{LR(1)} \]
+
+\begin{nasiha}[In practice: Yacc and Bison]
+\textbf{Yacc} and \textbf{Bison} read a grammar and produce \textbf{a C file}.
+
+This file holds \textbf{LALR(1)} tables and the loop we wrote above.
+
+An extract of a \py{.y} file:
+\begin{grammaire}
+%token ID
+%left '+'
+%left '*'
+%%
+e : e '+' e | e '*' e | '(' e ')' | ID ;
+\end{grammaire}
+\py{\%left} settles the conflicts of an ambiguous grammar (priority and associativity).
+
+When Bison reports a \emph{“shift/reduce conflict”}, it is exactly the conflict of this chapter.
+\end{nasiha}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[running the SLR parse]
+With the SLR table of expressions, parse \texttt{( id ) * id}.
+\end{tamrin}
+\begin{hall}
+Output of the C program with the input \py{\{ LPAREN, ID, RPAREN, TIMES, ID, END \}}:
+\begin{sortie}
+@@OUT ch6/slr2@@
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[LR(0) automaton]
+Let (1) $S \fl C\,C$, (2) $C \fl c\,C$, (3) $C \fl d$.
+
+Build the LR(0) automaton, the table, and parse \texttt{cdd}.
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt CC,\ C \fl \pt cC,\ C \fl \pt d}$; \ $I_1 = \ens{S' \fl S\pt}$.
+
+$I_2 = \ens{S \fl C\pt C,\ C \fl \pt cC,\ C \fl \pt d}$; \ $I_3 = \ens{C \fl c\pt C,\ C \fl \pt cC,\ C \fl \pt d}$.
+
+$I_4 = \ens{C \fl d\pt}$; \ $I_5 = \ens{S \fl CC\pt}$; \ $I_6 = \ens{C \fl cC\pt}$.
+
+Transitions: $I_0 \xrightarrow{S} I_1$, $I_0 \xrightarrow{C} I_2$, $I_2 \xrightarrow{C} I_5$, $I_3 \xrightarrow{C} I_6$.
+
+From $I_0$, $I_2$ and $I_3$: $c$ leads to $I_3$ and $d$ to $I_4$.
+
+No state mixes a complete item and a shift: the grammar is \textbf{LR(0)}.
+
+\begin{center}
+\small
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.6cm}|>{\centering\arraybackslash}m{0.6cm}|}
+\hline
+\ras{State} & \ras{c} & \ras{d} & \ras{\$} & \ras{$S$} & \ras{$C$} \\ \hline
+0 & \dec3 & \dec4 &       & 1 & 2 \\ \hline
+1 &       &       & \acc  &   &   \\ \hline
+2 & \dec3 & \dec4 &       &   & 5 \\ \hline
+3 & \dec3 & \dec4 &       &   & 6 \\ \hline
+4 & \red3 & \red3 & \red3 &   &   \\ \hline
+5 & \red1 & \red1 & \red1 &   &   \\ \hline
+6 & \red2 & \red2 & \red2 &   &   \\ \hline
+\end{tabular}
+\hspace{6mm}
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|m{1.4cm}|>{\raggedleft\arraybackslash}m{1.1cm}|m{2.6cm}|}
+\hline
+\ras{Stack} & \ras{Input} & \ras{Action} \\ \hline
+0       & \ltr{cdd\$} & \dec3 \\ \hline
+0 3     & \ltr{dd\$}  & \dec4 \\ \hline
+0 3 4   & \ltr{d\$}   & \red3 \ $C \fl d$ \\ \hline
+0 3 6   & \ltr{d\$}   & \red2 \ $C \fl cC$ \\ \hline
+0 2     & \ltr{d\$}   & \dec4 \\ \hline
+0 2 4   & \ltr{\$}    & \red3 \ $C \fl d$ \\ \hline
+0 2 5   & \ltr{\$}    & \red1 \ $S \fl CC$ \\ \hline
+0 1     & \ltr{\$}    & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[LR(0) or SLR(1)?]
+Let (1) $S \fl A\,a$, (2) $S \fl b$, (3) $A \fl c$, (4) $A \fl \eps$.
+
+Show that it is not LR(0), but that it is SLR(1).
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt Aa,\ S \fl \pt b,\ A \fl \pt c,\ A \fl \pt}$.
+
+$A \fl \pt$ is complete: LR(0) reduces everywhere, whereas \tok{b} and \tok{c} must be shifted. Two conflicts.
+
+In SLR, we reduce $A \fl \eps$ only on $\Suivant(A) = \ens{a}$.
+
+Row 0: $a{:}\ \red4$, \ $b{:}\ \dec3$, \ $c{:}\ \dec4$. The other states have one item only: the grammar is \textbf{SLR(1)}.
+
+Parsing \texttt{a}: \red4 (we push GOTO$[0,A]=2$ without popping anything), \dec5, \red1, accept.
+\end{hall}
+
+\begin{tamrin}[LR(1) but not LALR(1)]
+Let (1) $S \fl aAd$, (2) $S \fl bBd$, (3) $S \fl aBe$, (4) $S \fl bAe$, (5) $A \fl c$, (6) $B \fl c$.
+
+Compute the LR(1) states reached after \texttt{ac} and after \texttt{bc}. What happens in LALR(1)?
+\end{tamrin}
+\begin{hall}
+After \texttt{a}, the closure adds $[A \fl \pt c, d]$ and $[B \fl \pt c, e]$.
+
+After \texttt{ac}: $J_1 = \ens{[A \fl c\pt,\ d],\ [B \fl c\pt,\ e]}$.
+
+After \texttt{bc}: $J_2 = \ens{[A \fl c\pt,\ e],\ [B \fl c\pt,\ d]}$.
+
+In LR(1), no conflict: in $J_1$, we reduce to $A$ on $d$ and to $B$ on $e$.
+
+But $J_1$ and $J_2$ have \textbf{the same core}: LALR merges them into $[A \fl c\pt, d/e]$, $[B \fl c\pt, d/e]$.
+
+A \textbf{reduce/reduce} conflict on $d$ and on $e$: LR(1), but \textbf{not} LALR(1).
+\end{hall}
+
+\begin{tamrin}[adapting the C program]
+Change the SLR parser in C so that it also prints the \textbf{number} of the rule of each reduction.
+
+On \texttt{id + id * id}, which sequence of numbers do we get? What does it represent?
+\end{tamrin}
+\begin{hall}
+We just add \py{printf("\%d ", rule\_number);} in the “reduce” branch.
+
+The reductions are (from the trace): \textbf{6 4 2 6 4 6 3 1}.
+
+Read backwards (1 3 6 4 6 2 4 6), it is the \textbf{rightmost derivation} of the word.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item Bottom-up parsing handles left-recursive grammars.
+  \item An LR parser pushes states, not only symbols.
+  \item Every SLR(1) grammar is LR(0).
+  \item LALR(1) usually has as many states as LR(0).
+  \item Merging LR(1) states can create a reduce/reduce conflict.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) true \quad 2) true \quad 3) false, it is the other way round \quad 4) true \quad 5) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Bottom-up} parsing reduces \textbf{handles} up to the start symbol (rightmost derivation in reverse).
+  \item Actions: \textbf{shift}, \textbf{reduce}, \textbf{accept}, \textbf{error}; only the tables change.
+  \item \textbf{LR(0)}: items $A \fl \alpha\pt\beta$, closure, \Aller, canonical automaton.
+  \item \textbf{SLR(1)}: reduce $A \fl \alpha$ only on $\Suivant(A)$.
+  \item \textbf{LR(1)}: items with lookahead $[A \fl \alpha\pt\beta, a]$, very precise but huge.
+  \item \textbf{LALR(1)}: merging the states with the same core; this is what Yacc and Bison use.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

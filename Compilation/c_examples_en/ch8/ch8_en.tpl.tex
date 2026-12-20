@@ -1,0 +1,766 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+% Long solutions: the box may break across pages (local to this chapter)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{12\baselineskip}\noindent}}
+
+% Type tree nodes
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+}
+% Typing rule written as a fraction: \regle{premises}{conclusion}
+\newcommand{\regle}[2]{\dfrac{\ #1\ }{\ #2\ }}
+
+\begin{document}
+
+\unwan{8}{Type Checking}{Checking that every operation receives data that makes sense}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain what a \textbf{type error} is and why the compiler
+        looks for it;
+  \item describe the types of C (base types and constructed types) with
+        \textbf{type expressions};
+  \item tell \textbf{static} / \textbf{dynamic} typing and
+        \textbf{strong} / \textbf{weak} typing apart;
+  \item compare \textbf{structural} equivalence and \textbf{name} equivalence;
+  \item apply \textbf{typing rules} to expressions, statements and functions;
+  \item recognise \textbf{implicit conversions} and \textbf{overloading};
+  \item program in C a small \textbf{type checker} on an abstract syntax tree.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The problem: a correct sentence that makes no sense}
+%================================================
+
+In English, the sentence “\textit{The table eats a green idea.}” is
+\textbf{grammatically} correct (subject, verb, object) but it makes
+\textbf{no sense}.
+
+The same happens in C:
+
+@@CODE:fragment.c@@
+
+The syntax analyser of chapter 4 accepts this line: it really is
+“identifier \tok{=} expression \tok{+} expression”.
+
+We need a new
+phase, \textbf{semantic analysis}, whose main part is
+\textbf{type checking}.
+
+\begin{taarif}
+A \kalima{type} is a set of values \textbf{and} the operations allowed
+on these values.
+
+For example \py{int}: integers, with \py{+}, \py{-},
+\py{*}, \py{/}, \py{\%}, \py{<}… A \kalima{type error} happens when an
+operation receives a value of a type it does not accept.
+
+\kalima{Type checking} is the phase that
+\textbf{checks} the types and \textbf{computes} the type of each expression.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 15mm, khatwa/.append style={text width=2.3cm}]
+  \node[khatwa=gris] (l) {Lexical\\analysis};
+  \node[khatwa=gris, right=of l] (s) {Syntax\\analysis};
+  \node[khatwa=rose, right=of s, text width=3.1cm] (t) {Type checking\\(semantic\\analysis)};
+  \node[khatwa=gris, right=of t] (g) {Intermediate\\code};
+  \draw[sahm] (l) -- (s);
+  \draw[sahm] (s) -- node[above=1pt, font=\scriptsize\sffamily, text=gris]{AST} (t);
+  \draw[sahm] (t) -- node[above=1pt, font=\scriptsize\sffamily, text=gris]{typed AST} (g);
+\end{tikzpicture}
+\end{center}
+
+\far{Why check types?}
+\begin{itemize}
+  \item \textbf{Find errors early}: even before running the program.
+  \item \textbf{Choose the right machine instruction}: \py{2 + 3} and
+        \py{2.5 + 0.25} do not use the same circuit of the processor
+        (integer addition or floating-point addition).
+  \item \textbf{Reserve the right amount of memory}: a \py{char} takes 1 byte,
+        a \py{double} takes 8 (chapter 9).
+\end{itemize}
+
+%================================================
+\qism{What \texttt{gcc} really says}
+%================================================
+
+Here is a program full of type errors:
+
+@@CODE:errors.c@@
+
+Messages of \py{gcc -Wall -c errors.c} (gcc 11, slightly shortened):
+
+\begin{sortie}
+errors.c:10:15: warning: initialization of 'int' from 'char *'
+      makes integer from pointer without a cast [-Wint-conversion]
+errors.c:11:25: warning: passing argument 1 of 'square' makes integer
+      from pointer without a cast [-Wint-conversion]
+errors.c:3:16: note: expected 'int' but argument is of type 'char *'
+errors.c:12:11: error: assignment to expression with array type
+errors.c:13:5: error: called object 'number' is not a function or
+      function pointer
+\end{sortie}
+
+\begin{mithal}[Reading these messages]
+\begin{itemize}
+  \item Line 10: \py{number + text} is allowed in C (integer + pointer = shifted
+        pointer), but the result is a \py{char *} stored in an
+        \py{int}: gcc \textbf{warns}.
+  \item Line 11: \py{square} expects an \py{int}, we give it a \py{char *}.
+        gcc even recalls the declaration (\emph{note}).
+  \item Line 12: an array cannot receive a value: \textbf{error}.
+  \item Line 13: only a function can be “called”: \textbf{error}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+A \textbf{warning} does not stop compilation: the program is produced,
+but it will probably do nonsense.
+
+An \textbf{error} stops it.
+
+In C, many real type errors are only warnings:
+always compile with \py{-Wall}, and read \textbf{all} the messages.
+\end{intabih}
+
+More examples (\py{errors2.c}):
+
+@@CODE:errors2.c@@
+\begin{sortie}
+errors2.c:8:26: error: invalid operands to binary % (have 'double' and 'int')
+errors2.c:9:13: error: incompatible types when assigning to type
+      'struct Pixel' from type 'struct Point'
+errors2.c:10:21: error: invalid operands to binary + (have 'struct Point'
+      and 'int')
+\end{sortie}
+
+Notice that gcc gives each time \textbf{the types of the operands}
+(\emph{have 'double' and 'int'}): it has computed the type of each
+sub-expression.
+
+This is exactly what we are going to learn to do.
+
+%================================================
+\qism{The types of C}
+%================================================
+
+\far{Base types}
+These are the “atomic” types, which we do not decompose:
+\py{char}, \py{int}, \py{float}, \py{double}, \py{void}
+(“no value”).
+
+The compiler often adds a special type
+\kalima{type\_error} to mark an ill-typed expression.
+
+\far{Constructed types}
+We build new types from old ones thanks to
+\kalima{type constructors}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.6cm}|m{6.4cm}|}\hline
+\ras{Constructor} & \ras{In C} & \ras{Type expression} \\ \hline
+array & \py{int marks[10];} & \texttt{array(0..9, int)} \\ \hline
+pointer & \py{int *pointer;} & \texttt{pointer(int)} \\ \hline
+record & \py{struct \{int age;} \py{float height;\}} &
+  \texttt{struct((age $\times$ int) $\times$ (height $\times$ float))} \\ \hline
+function & \py{double price(int,} \py{char);} & \texttt{int $\times$ char $\to$ double} \\ \hline
+\end{tabular}
+\end{center}
+
+@@CODE:sizes.c@@
+@@OUT:sizes@@
+
+\begin{nasiha}
+The type is also used to compute the \textbf{size}: an array of 10 \py{int}
+takes $10 \times 4 = 40$ bytes; a \py{struct} takes (at least) the sum of
+its fields: $20 + 4 + 4 = 28$.
+
+The compiler does this computation from
+the type expression, without running the program.
+\end{nasiha}
+
+%================================================
+\qism{Type expressions}
+%================================================
+
+\begin{taarif}[Type expression]
+A \kalima{type expression} is either a base type, or the result of a
+constructor applied to type expressions.
+
+We can draw it as a
+\textbf{tree}, exactly like an AST: the constructors are the nodes,
+the base types are the leaves.
+\end{taarif}
+
+\begin{mithal}[The declaration \texttt{char *find(int, float);}]
+\py{find} is a function that takes an \py{int} and a \py{float}, and returns a
+pointer to \py{char}.
+
+Its type expression is
+\[ \texttt{int} \times \texttt{float} \ \to\ \texttt{pointer(char)} \]
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=30mm},
+  level 2/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {$\to$}
+  child { node[nt] {$\times$}
+    child { node[te] {int} }
+    child { node[te] {float} } }
+  child { node[nt] {pointer}
+    child { node[te] {char} } };
+\end{tikzpicture}
+\end{center}
+\end{mithal}
+
+In C, a \py{struct} is represented in the compiler by a
+\py{struct}… and a type expression by a tree of pointers:
+
+\begin{ccode}
+@@FILE:typeexpr.h@@
+\end{ccode}
+
+%================================================
+\qism{Type system: static or dynamic, strong or weak}
+%================================================
+
+\begin{taarif}[Type system]
+A \kalima{type system} is the set of \textbf{rules} that give a
+type to each construct of the language.
+
+The type checker is the program
+that \textbf{applies} these rules.
+\end{taarif}
+
+\far{Static or dynamic: \emph{when} do we check?}
+\begin{itemize}
+  \item \kalima{Static typing}: types are checked \textbf{at compile time}.
+
+        Each variable has a fixed, declared type: \py{int number;}. This is the case of C.
+  \item \kalima{Dynamic typing}: types are checked \textbf{at run time},
+        when the operation happens.
+
+        Each value then carries its type with it.
+\end{itemize}
+
+We can \textbf{simulate} dynamic typing in C with a \kalima{tagged union}.
+
+Each value keeps a label (\py{tag}) that tells its type.
+
+The type test is done \textbf{by the program}, while it runs.
+
+@@CODE:dynamic.c@@
+@@OUT:dynamic@@
+
+\begin{mithal}[What this program shows]
+The error “integer + string” is only discovered \textbf{when the line runs}.
+
+If this line is in a rarely taken branch, the bug may stay hidden for a long time.
+
+With real \py{int} and \py{char *}, \py{gcc} would have reported it \textbf{before} any execution.
+
+In exchange, dynamic typing is more flexible: \py{number} could “change type”.
+\end{mithal}
+
+\far{Strong or weak: \emph{how} strict are we?}
+\begin{itemize}
+  \item \kalima{Strong typing}: every operation between incompatible types is rejected
+        or reported.
+
+        No type error goes unnoticed.
+  \item \kalima{Weak typing}: the language often converts silently,
+        or lets memory be read again under another type.
+
+        C is rather \textbf{weak}.
+\end{itemize}
+
+@@CODE:weak.c@@
+@@OUT:weak@@
+
+\begin{mithal}[Three weaknesses of C in a single program]
+\begin{itemize}
+  \item The \py{union} reads the bytes of the \py{float} 1.0 as an \py{int}: we get 1065353216.
+  \item \py{if (memory.integer = 0)} is accepted: an assignment is used as a condition.
+
+        gcc only gives a \emph{warning}: \emph{suggest parentheses around assignment}.
+  \item Earlier, \py{number + text} (integer + pointer) was also only a warning.
+\end{itemize}
+\end{mithal}
+
+\begin{nasiha}
+These two axes are \textbf{independent}.
+
+C is \textbf{static} (checked at compile time) \emph{and} rather \textbf{weak}.
+
+A system is called \kalima{sound} if an accepted program
+can never cause a type error at run time.
+\end{nasiha}
+
+%================================================
+\qism{Type equivalence}
+%================================================
+
+One question keeps coming back: \textbf{are two types “the same”?}
+For example, to know whether the assignment \py{pixel = point} is allowed.
+
+\begin{taarif}[Two equivalences]
+\begin{itemize}
+  \item \kalima{Structural equivalence}: two types are equivalent if they
+        have \textbf{the same structure}, that is the same type expression
+        tree (same constructors, same base types).
+  \item \kalima{Name equivalence}: two types are equivalent only
+        if they have \textbf{the same name} (the same declaration).
+\end{itemize}
+\end{taarif}
+
+\far{C uses both}
+\begin{itemize}
+  \item For \py{struct}s: \textbf{name} equivalence.
+
+\py{struct Point}
+        and \py{struct Pixel} have the same fields, but \py{pixel = point} is rejected
+        (message seen above: \emph{incompatible types}).
+  \item For \py{typedef}: it is only a \textbf{synonym}, not a new type.
+
+        Equivalence is done on the structure behind it.
+\end{itemize}
+
+@@CODE:equiv.c@@
+@@OUT:equiv@@
+
+\far{Testing structural equivalence in C}
+The algorithm is a simple recursive comparison of two trees:
+
+\begin{ccode}
+@@FILE:equivalent.inc@@
+\end{ccode}
+
+\begin{intabih}
+Name equivalence is \textbf{stricter} and protects better: a
+\py{struct Celsius \{double value;\}} and a \py{struct Euros \{double value;\}} will
+never be mixed up by mistake.
+
+Structural equivalence is more
+\textbf{flexible}.
+
+With recursive types (linked lists), the naive structural
+comparison may loop forever: this is one of the reasons why
+C compares \py{struct}s by their name.
+\end{intabih}
+
+%================================================
+\qism{Typing rules}
+%================================================
+
+A typing rule is written like a fraction:
+\textbf{above}, what we need to know (the \emph{premises});
+\textbf{below}, what we deduce from it.
+
+We read $e : t$ as “$e$ has the type $t$”.
+
+\begin{mithal}[A rule reads like an \texttt{if}]
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{int}}{e_1 + e_2 : \texttt{int}} \]
+“\textbf{if} $e_1$ is an \py{int} \textbf{and} $e_2$ is an \py{int},
+\textbf{then} $e_1 + e_2$ is an \py{int}.” In C, it is literally:
+\py{if (left\_type == T\_INT \&\& right\_type == T\_INT) return T\_INT;}
+\end{mithal}
+
+It is an \textbf{SDD} of chapter 7: the synthesized attribute \texttt{E.type}
+goes up from the leaves to the root.
+
+\far{Rules for expressions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{10.4cm}|}\hline
+\ras{Production} & \ras{Semantic rule} \\ \hline
+$E \fl \tok{nb}$ & \texttt{E.type = int} \\ \hline
+$E \fl \tok{real}$ & \texttt{E.type = float} \\ \hline
+$E \fl \tok{id}$ & \texttt{E.type = lookup(id.name)} \hfill{\color{gris}\small symbol table} \\ \hline
+$E \fl E_1 \ \%\ E_2$ & \texttt{if E$_1$.type = int and E$_2$.type = int then int else type\_error} \\ \hline
+$E \fl E_1 < E_2$ & \texttt{if E$_1$, E$_2$ numeric then bool else type\_error} \\ \hline
+$E \fl E_1\,[\,E_2\,]$ & \texttt{if E$_1$.type = array(n, t) and E$_2$.type = int then t} \\ \hline
+$E \fl *\,E_1$ & \texttt{if E$_1$.type = pointer(t) then t else type\_error} \\ \hline
+$E \fl \&\,E_1$ & \texttt{E.type = pointer(E$_1$.type)} \\ \hline
+$E \fl E_1\,(\,E_2\,)$ & \texttt{if E$_1$.type = s $\to$ t and E$_2$.type = s then t} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Typing \texttt{*pointer + marks[index]} with \texttt{int *pointer; int marks[10]; int index;}]
+\begin{enumerate}
+  \item \py{pointer}: \texttt{pointer(int)}, so \py{*pointer}: \texttt{int} (rule of \py{*}).
+  \item \py{marks}: \texttt{array(0..9, int)} and \py{index}: \texttt{int},
+        so \py{marks[index]}: \texttt{int} (rule of the brackets).
+  \item \texttt{int + int}: the whole is an \texttt{int}.
+\end{enumerate}
+\end{mithal}
+
+\far{Rules for statements}
+A statement has no value: its type is \texttt{void} if it is
+correct, \texttt{type\_error} otherwise.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10cm}|}\hline
+\ras{Production} & \ras{Semantic rule} \\ \hline
+$S \fl \tok{id} = E$ & \texttt{if id.type = E.type then void else type\_error} \\ \hline
+$S \fl \tok{if}\ (E)\ S_1$ & \texttt{if E.type = bool then S$_1$.type else type\_error} \\ \hline
+$S \fl \tok{while}\ (E)\ S_1$ & \texttt{if E.type = bool then S$_1$.type else type\_error} \\ \hline
+$S \fl S_1\ ;\ S_2$ & \texttt{if S$_1$.type = void and S$_2$.type = void then void} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+In C, there is no real \py{bool} type in conditions: any
+number is accepted (\py{0} = false, anything else = true).
+
+This is why \py{if (x = 0)} (assignment instead of \py{==}) compiles!
+
+In our mini-language, we choose the \textbf{strict} rule: the condition must be \py{bool}.
+\end{intabih}
+
+\far{Rules for functions}
+For a \textbf{declaration} \py{t f(s x) \{ ... return e; \}}, we check
+that each \py{return e} gives a value of type \py{t}, then we store
+\texttt{f : s $\to$ t} in the symbol table.
+
+For a \textbf{call}
+\py{f(e)}, we apply the call rule above: the type of the argument
+must be the type of the parameter.
+
+It is the rule that gcc applied to
+\py{square("ten")}.
+
+%================================================
+\qism{Implicit conversions}
+%================================================
+
+What do we do with \py{age + height} when \py{age} is an \py{int} and \py{height} a
+\py{double}?
+
+The processor can only add two integers \emph{or}
+two floating-point numbers.
+
+\begin{taarif}[Coercion]
+An \kalima{implicit conversion} (or \kalima{coercion}) is a type conversion
+that the \textbf{compiler adds by itself}, without the programmer
+writing it.
+
+An \kalima{explicit conversion} (\emph{cast}) is written by the
+programmer: \py{(double) i}.
+\end{taarif}
+
+In C, the rule is \kalima{promotion} to the “widest” type:
+\py{char} $\to$ \py{int} $\to$ \py{float} $\to$ \py{double}.
+
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{double}}
+         {e_1 + e_2 : \texttt{double}\quad\text{(\texttt{(double)} is inserted before } e_1)} \]
+
+@@CODE:conversions.c@@
+@@OUT:conversions@@
+
+\begin{mithal}[What the compiler decided, line by line]
+\begin{itemize}
+  \item \py{seven / two}: two \py{int}s $\Rightarrow$ \textbf{integer} division: 3.
+  \item \py{seven / two\_real}: \py{int} and \py{double} $\Rightarrow$ \py{seven} is
+        converted to \py{7.0}, floating-point division: 3.5.
+  \item \py{letter + 1}: \py{'A'} (code 65) is promoted to \py{int}: 66.
+  \item \py{int truncated = 3.99}: \textbf{narrowing} conversion: the decimal
+        part is lost, without any error!
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+With only \py{-Wall}, gcc says nothing for \py{int truncated = 3.99;}.
+
+We need \py{-Wconversion}:
+\begin{sortie}
+conversions.c:13:21: warning: conversion from 'double' to 'int' changes
+      value from '3.9900000000000002e+0' to '3' [-Wfloat-conversion]
+\end{sortie}
+\textbf{Widening} conversions (\py{int} $\to$ \py{double}) are
+safe; \textbf{narrowing} ones (\py{double} $\to$ \py{int}) lose
+information.
+\end{intabih}
+
+%================================================
+\qism{Overloading}
+%================================================
+
+\begin{taarif}[Overloading]
+A symbol is \kalima{overloaded} if it denotes \textbf{several different
+operations} depending on the type of its operands.
+
+The type checker must then
+\textbf{choose} the right operation: this is \kalima{overload resolution}.
+\end{taarif}
+
+In C, the operator \py{+} is overloaded: there is integer addition,
+floating-point addition, and even “pointer + integer” (moving inside an array).
+
+@@CODE:overload.c@@
+@@OUT:overload@@
+
+\py{array + 3} is not “address of \py{array} plus 3 bytes” but
+“address of \py{array} plus $3 \times$ \py{sizeof(int)} = 12 bytes”:
+only the \textbf{type} \py{int *} lets the compiler know it.
+
+\begin{nasiha}
+C does not allow writing two functions with the same name,
+such as \py{print(int)} and \py{print(double)}.
+
+Since C11, the keyword \py{\_Generic} lets us choose an expression according to
+the type:
+@@CODE:generic.c@@
+@@OUT:generic@@
+The last line is a surprise: in C, a character constant such as \py{'4'}
+has type \py{int}, not \py{char}!
+\end{nasiha}
+
+%================================================
+\qism{A type checker in C}
+%================================================
+
+Let us build a complete checker for a mini-language with three types:
+\py{int}, \py{float}, \py{bool}, plus \py{ERROR}.
+
+It has three parts:
+\begin{enumerate}
+  \item a \textbf{symbol table} that remembers the type of each declared
+        variable;
+  \item an \textbf{AST} of expressions (as in chapter 7);
+  \item a recursive function \py{check} that applies the typing rules
+        and \textbf{returns} the type (synthesized attribute).
+\end{enumerate}
+
+@@CODE:checker_part1.c@@
+
+\far{The heart: the function \texttt{check}}
+Each \py{case} of the \py{switch} and each \py{if} matches \textbf{one typing
+rule} of the previous table.
+
+@@CODE:checker_part2.c@@
+
+\begin{nasiha}
+The line “no cascading errors” is important: if a sub-tree is already
+wrong, we return \py{T\_ERROR} \textbf{without} printing a new message.
+
+Otherwise, a single typo would produce ten messages in a row.
+\end{nasiha}
+
+\far{Statements and the test program}
+
+@@CODE:checker_part3.c@@
+@@OUT:checker@@
+
+\begin{mithal}[Following \texttt{(i < x) \&\& ok} step by step]
+\begin{enumerate}
+  \item \py{check} goes down to the leaves: \py{i} $\to$ \py{int}
+        (table), \py{x} $\to$ \py{float} (table).
+  \item Node \py{<}: two numerics $\Rightarrow$ \py{bool}.
+  \item Leaf \py{ok} $\to$ \py{bool}.
+  \item Node \py{\&\&}: \py{bool} and \py{bool} $\Rightarrow$ \py{bool}.
+\end{enumerate}
+The information goes up from the leaves to the root: \py{check} is a
+\textbf{postorder traversal} of the AST, like \py{evaluate} in chapter 7.
+\end{mithal}
+
+\begin{intabih}
+A real compiler does not just print “conversion inserted”:
+it \textbf{modifies the AST} by adding an \texttt{int\_to\_float} node above
+\py{i}.
+
+The code generator (chapter 10) will see this node and produce
+the machine conversion instruction.
+\end{intabih}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[type expressions]
+Give the type expression of each C declaration:
+
+(a) \py{char name[30];}
+
+(b) \py{int **matrix;}
+
+(c) \py{double average(int marks[], int mark\_count);}
+
+(d) \py{struct \{ int day; char month[10]; \} date;}
+\end{tamrin}
+\begin{hall}
+
+(a) \texttt{array(0..29, char)};
+
+(b) \texttt{pointer(pointer(int))};
+
+(c) \texttt{pointer(int) $\times$ int $\to$ double} (as a parameter, an array
+is passed as a pointer);
+
+(d) \texttt{struct((day $\times$ int) $\times$ (month $\times$ array(0..9, char)))}.
+\end{hall}
+
+\begin{tamrin}[applying the rules]
+With \py{int index; float average; bool found; int marks[5]; int *pointer;} and the rules of the course,
+give the type of each expression, or \texttt{type\_error}:
+
+(1) \py{index * 2 + average}
+
+(2) \py{marks[index] \% 3}
+
+(3) \py{*pointer < average}
+
+(4) \py{found + 1}
+
+(5) \py{marks[average]}
+
+(6) \py{\&index}
+\end{tamrin}
+\begin{hall}
+
+(1) \py{index*2}: \py{int}, then \py{int + float} $\to$ \py{float} (coercion);
+
+(2) \py{int \% int} $\to$ \py{int};
+
+(3) \py{*pointer}: \py{int}, comparison $\to$ \py{bool};
+
+(4) \texttt{type\_error} (\py{bool} is not numeric in our language);
+
+(5) \texttt{type\_error} (the index must be an \py{int});
+
+(6) \texttt{pointer(int)}.
+\end{hall}
+
+\begin{tamrin}[equivalences]
+We declare \py{typedef int *AgePointer;} \py{typedef int *MarkPointer;}
+
+\py{struct Celsius \{int value;\};} \py{struct Kelvin \{int value;\};}
+
+Which pairs are equivalent (1) structurally, (2) in C?
+
+Pairs: \py{AgePointer}/\py{MarkPointer}, \py{AgePointer}/\py{int *}, \py{struct Celsius}/\py{struct Kelvin}.
+\end{tamrin}
+\begin{hall}
+Structurally, the three pairs are equivalent (same trees).
+
+In C: \py{AgePointer}, \py{MarkPointer} and \py{int *} are the \textbf{same} type (\py{typedef}
+is only a synonym); \py{struct Celsius} and \py{struct Kelvin} are \textbf{different}
+(name equivalence for \py{struct}s).
+\end{hall}
+
+\begin{tamrin}[guess the output]
+Without running it, give what this program prints, then explain each line
+with the conversion rules.
+@@CODE:guess.c@@
+\end{tamrin}
+\begin{hall}
+@@OUT:guess@@
+
+(1) \py{7/2} is an integer: 3, then $3\times2=6$.
+
+(2) \py{7/2} is still 3 \textbf{before} the conversion: $3 \times 2.0 = 6.0$.
+
+(3) \py{divisor*2.0} = 4.0, so \py{7} is converted: $7/4.0 = 1.75$, printed 1.8.
+
+(4) ASCII codes: $97 - 65 = 32$.
+
+(5) the \emph{cast} to \py{int} truncates towards zero: $2 + (-2) = 0$.
+\end{hall}
+
+\begin{tamrin}[extending the checker: logical NOT]
+Add to \py{check} the unary operator \py{!}: \py{!e} is \py{bool} if
+\py{e} is \py{bool}, an error otherwise.
+
+The node will have a single child (\py{left}),
+with \py{right == NULL}.
+
+Test \py{!ok}, \py{!i}, \py{(!ok) \&\& (i < 3)}.
+\end{tamrin}
+\begin{hall}
+Rule: $\regle{e : \texttt{bool}}{!e : \texttt{bool}}$.
+
+We add this test
+\textbf{before} the line that checks the two children, and one line to \py{print\_expr}:
+\begin{ccode}
+@@FILE:not_snippet.inc@@
+\end{ccode}
+We test with \py{declare("i", T\_INT);} and \py{declare("ok", T\_BOOL);}.
+
+The three tests are written \py{BIN("!", ID("ok"), NULL)}, etc.:
+@@OUT:checker_not@@
+\end{hall}
+
+\begin{tamrin}[reading gcc messages]
+For each line, say which typing rule is violated:
+
+\py{double real = 1.5; real \% 2;}
+
+\py{struct Point point; point + 1;}
+
+\py{int array[3]; array = 4;}
+
+\py{int number; number();}
+\end{tamrin}
+\begin{hall}
+\py{real \% 2}: the rule of \py{\%} requires two \py{int}s.
+
+\py{point + 1}: \py{+} requires numeric operands (or pointer + integer).
+
+\py{array = 4}: we can only assign to a “simple” variable, not to a whole
+array.
+
+\py{number()}: the call rule requires \py{number} to have type
+\texttt{s $\to$ t} (function), but it is an \py{int}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A program without syntax errors has no type errors.
+  \item C is a statically typed language.
+  \item In C, two \py{struct}s with exactly the same fields are
+        the same type.
+  \item In \py{2 + 3.5}, the compiler converts \py{2} into \py{2.0}.
+  \item With a tagged union, the type test happens at run time.
+  \item \py{typedef} creates a new type, incompatible with the old one.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false \quad 2) true \quad 3) false,
+name equivalence \quad 4) true, coercion \quad 5) true, it is dynamic typing \quad 6) false, it is a synonym}
+
+\Needspace*{22\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Type checking} verifies that each operation receives
+        values of the right type and computes the type of each expression.
+  \item \textbf{Base} types (\py{int}, \py{char}, \py{double}…) and
+        \textbf{constructed} types (array, pointer, \py{struct}, function), described by
+        \textbf{type expressions} (trees).
+  \item \textbf{Static} (at compile time, C) / \textbf{dynamic} (at
+        run time, tagged union); \textbf{strong} / \textbf{weak}: two
+        independent axes.
+  \item \textbf{Structural} equivalence (same tree) or \textbf{name} equivalence
+        (same declaration); C: by name for \py{struct}s, \py{typedef} =
+        synonym.
+  \item The \textbf{typing rules} form an SDD: \texttt{E.type} is
+        synthesized; in C, \py{check} is a recursive traversal of the AST.
+  \item \textbf{Coercion}: a conversion added by the compiler
+        (\py{int} $\to$ \py{double}); \textbf{overloading}: one symbol,
+        several operations, chosen according to the types.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

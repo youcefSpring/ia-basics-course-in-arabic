@@ -1,0 +1,500 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+\begin{document}
+
+\unwan{1}{مدخل إلى الترجمة}{ماذا يحدث بين «أكتب برنامجًا بلغة \LR{C}» و«برنامجي يعمل»؟}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح لماذا لا يفهم الحاسوب لغة \LR{C} مباشرة؛
+  \item تميّز بين \textbf{المترجم} و\textbf{المفسّر}؛
+  \item تصف المراحل الأربع للأداة \py{gcc}؛
+  \item تتذكر مفاهيم نظرية اللغات التي نحتاجها في هذا المقياس؛
+  \item تقرأ برامج \LR{C} الصغيرة المستعملة طوال الدرس.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{المشكلة: لغتان مختلفتان}
+%================================================
+
+عندما تكتب \py{result = square(5);} فأنت تستعمل لغة مصنوعة \textbf{للإنسان}.
+
+أما المعالج فلا يفهم إلا \textbf{الأعداد}: تعليمات آلة بسيطة جدًا.
+
+مثلًا: «انسخ هذا السجل»، «اضرب»، «اقفز إلى العنوان \textenglish{4012}».
+
+\begin{taarif}
+\kalima{اللغة عالية المستوى}، مثل لغة \LR{C}، قريبة من تفكير الإنسان.
+
+\kalima{لغة الآلة} هي سلسلة البتات التي ينفذها المعالج مباشرة.
+
+بين الاثنتين نحتاج إلى \textbf{مترجم}.
+\end{taarif}
+
+\begin{mithal}[تشبيه]
+تكتب رسالة بالعربية إلى شخص لا يقرأ إلا اليابانية.
+
+هناك حلّان ممكنان:
+\begin{itemize}
+  \item نترجم \textbf{الرسالة كاملة} مرة واحدة ثم نرسلها: هذا هو \kalima{المترجم}؛
+  \item نرسل \textbf{مترجمًا فوريًا} يترجم جملة بجملة عند كل قراءة: هذا هو \kalima{المفسّر}.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{مترجم أم مفسّر؟}
+%================================================
+
+\far{الترجمة}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {البرنامج المصدر};
+  \node[khatwa=rose, left=of s1] (c) {المترجم};
+  \node[khatwa=menthe, left=of c] (e) {الملف التنفيذي};
+  \node[khatwa=prune, below=of e, text width=2.0cm] (d) {المعطيات};
+  \node[khatwa=corail, left=of e] (r) {النتائج};
+  \draw[sahm] (s1) -- (c); \draw[sahm] (c) -- (e); \draw[sahm] (e) -- (r);
+  \draw[sahm] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\far{التفسير}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune] (s1) {البرنامج المصدر};
+  \node[khatwa=rose, left=of s1, text width=3.2cm] (i) {المفسّر\\(يترجم \emph{و}ينفذ)};
+  \node[khatwa=prune, below=of i, text width=2.0cm] (d) {المعطيات};
+  \node[khatwa=corail, left=of i] (r) {النتائج};
+  \draw[sahm] (s1) -- (i); \draw[sahm] (i) -- (r); \draw[sahm] (d) -- (i);
+\end{tikzpicture}
+\end{center}
+
+\far{المقارنة}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{المعيار} & \ras{المترجم} & \ras{المفسّر} \\ \hline
+متى تتم الترجمة؟ & مرة واحدة، \textbf{قبل} التنفيذ & عند \textbf{كل} تنفيذ \\ \hline
+سرعة التنفيذ & سريع & أبطأ \\ \hline
+الأخطاء المكتشفة & كثيرة، قبل التشغيل & غالبًا عند تنفيذ السطر \\ \hline
+ما يُوزَّع & الملف التنفيذي & المصدر والمفسّر \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+لغة \LR{C} لغة \textbf{مترجَمة}: الأداة \py{gcc} هي التي تترجمها.
+
+المراحل الأولى (المعجمية، النحوية، الأنواع) هي نفسها في المترجم والمفسّر.
+\end{nasiha}
+
+%================================================
+\qism{ماذا تفعل الأداة \LR{gcc} حقًا؟}
+%================================================
+
+لنأخذ هذا البرنامج الصغير، المحفوظ في الملف \py{square.c}:
+
+\begin{ccode}
+#include <stdio.h>
+#define NUMBER 5
+
+int square(int value) {
+    return value * value;
+}
+
+int main(void) {
+    int result = square(NUMBER);
+    printf("%d\n", result);
+    return 0;
+}
+\end{ccode}
+
+يبدو أن الأمر \py{gcc square.c -o square} يقوم بعمل واحد.
+
+في الحقيقة، إنه يشغّل \textbf{أربعة برامج} الواحد بعد الآخر:
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 3mm,
+  every node/.append style={font=\footnotesize},
+  khatwa/.append style={text width=2.15cm, inner xsep=2pt, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris, text width=1.5cm] (a) {\ltr{square.c}};
+  \node[khatwa=prune, left=of a] (p) {المعالج القبلي\\\ltr{(cpp)}};
+  \node[khatwa=rose, left=of p] (c) {المترجم\\\ltr{(cc1)}};
+  \node[khatwa=menthe, left=of c] (s) {المجمِّع\\\ltr{(as)}};
+  \node[khatwa=corail, left=of s] (l) {محرّر الروابط\\\ltr{(ld)}};
+  \node[below=1mm of p, lawn=gris] {\ltr{square.i}};
+  \node[below=1mm of c, lawn=gris] {\ltr{square.s}};
+  \node[below=1mm of s, lawn=gris] {\ltr{square.o}};
+  \node[below=1mm of l, lawn=gris] {\ltr{square}};
+  \draw[sahm] (a) -- (p); \draw[sahm] (p) -- (c); \draw[sahm] (c) -- (s); \draw[sahm] (s) -- (l);
+\end{tikzpicture}
+\end{center}
+
+يمكننا التوقف بعد كل مرحلة لرؤية النتيجة.
+
+\far{\textenglish{1.} المعالج القبلي: \LR{gcc -E}}
+يعالج الأسطر التي تبدأ بالرمز \py{\#}.
+
+ينسخ محتوى \py{stdio.h} ويعوّض كل \py{NUMBER} بالعدد \py{5}.
+
+إنه مجرد \textbf{تعويض للنص}، دون أن يفهم شيئًا من لغة \LR{C}.
+
+\begin{sortie}
+$ gcc -E -P square.c | tail -4
+int main(void) {
+    int result = square(5);
+    printf("%d\n", result);
+    return 0;
+\end{sortie}
+
+\far{\textenglish{2.} الترجمة بمعناها الدقيق: \LR{gcc -S}}
+هذا هو \textbf{قلب هذا المقياس}: تُترجم لغة \LR{C} إلى لغة التجميع.
+
+هذه ترجمة الدالة \py{square} (معالج \textenglish{x86-64}):
+
+\begin{sortie}
+square:
+    pushq   %rbp              # save the old stack frame
+    movq    %rsp, %rbp
+    movl    %edi, -4(%rbp)    # store the parameter value
+    movl    -4(%rbp), %eax    # eax <- value
+    imull   %eax, %eax        # eax <- eax * eax
+    popq    %rbp
+    ret                       # the result is in eax
+\end{sortie}
+
+\far{\textenglish{3.} التجميع: \LR{gcc -c}}
+يحوّل المجمِّع كل تعليمة نصية إلى رمزها الثنائي.
+
+نحصل على \kalima{ملف هدف} \py{square.o}، لكنه ما يزال ناقصًا.
+
+فعنوان الدالة \py{printf} ما يزال مجهولًا فيه.
+
+\far{\textenglish{4.} تحرير الروابط}
+يجمع محرّر الروابط الملف \py{square.o} ومكتبة \LR{C} التي توجد فيها \py{printf}.
+
+يحسب كل العناوين وينتج \textbf{الملف التنفيذي}.
+
+\begin{sortie}
+$ gcc square.c -o square
+$ ./square
+25
+\end{sortie}
+
+\begin{intabih}
+في هذا الدرس، تعني كلمة \emph{المترجم} أساسًا \textbf{المرحلة الثانية}.
+
+إنها الترجمة من \textbf{لغة مصدر} (لغة \LR{C}) إلى \textbf{لغة هدف} (لغة التجميع).
+
+أما المراحل الأولى والثالثة والرابعة فهي أدوات تحيط بها.
+\end{intabih}
+
+%================================================
+\qism{أهداف المقياس ومخططه}
+%================================================
+
+الهدف الرسمي: \textbf{فهم كيف تُترجم البرامج ثم كيف تُنفَّذ}.
+
+عمليًا، سنفتح «الصندوق الأسود» المسمى مترجمًا، ونعيد بناءه بلغة \LR{C}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.1cm}|m{5.0cm}|m{7.6cm}|}
+\hline
+\ras{الفصل} & \ras{الموضوع} & \ras{السؤال الذي يجيب عنه} \\ \hline
+\textenglish{1} & مدخل & لماذا نترجم؟ ماذا تفعل \py{gcc}؟ \\ \hline
+\textenglish{2} & الترجمة & ما هي أجزاء المترجم؟ \\ \hline
+\textenglish{3} & التحليل المعجمي & كيف نقطّع \py{x1=42;} إلى كلمات؟ \\ \hline
+\textenglish{4} & التحليل النحوي & هل تكوّن الكلمات جملة صحيحة؟ \\ \hline
+\textenglish{5} & التحليل التنازلي & بناء الشجرة من الجذر نحو الأوراق \\ \hline
+\textenglish{6} & التحليل التصاعدي & بناء الشجرة من الأوراق نحو الجذر \\ \hline
+\textenglish{7} & الترجمة الموجهة بالنحو & حساب المعنى أثناء التحليل \\ \hline
+\textenglish{8} & مراقبة الأنواع & \py{int + char*}: هل هذا مسموح؟ \\ \hline
+\textenglish{9} & بيئة التنفيذ & أين تعيش المتغيرات أثناء التنفيذ؟ \\ \hline
+\textenglish{10} & توليد الشفرة & كيف ننتج التعليمات النهائية؟ \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تذكير بنظرية اللغات}
+%================================================
+
+يعتمد هذا المقياس على درس \textbf{نظرية اللغات}.
+
+إليك الحد الأدنى الذي يجب تذكّره.
+
+\begin{taarif}[الأبجدية، الكلمة، اللغة]
+\begin{itemize}
+  \item \kalima{الأبجدية} \LR{$\Sigma$} مجموعة منتهية من الرموز، مثلًا \LR{$\Sigma=\{a,b\}$}.
+  \item \kalima{الكلمة} سلسلة منتهية من الرموز: \LR{\texttt{abba}}، \textenglish{\texttt{x1}}. الكلمة الفارغة تُكتب \LR{$\eps$}.
+  \item \kalima{اللغة} مجموعة من الكلمات، مثلًا «معرّفات لغة \LR{C}».
+\end{itemize}
+\end{taarif}
+
+\far{التعابير النمطية}
+تصف لغات \emph{بسيطة}، مثل الأعداد أو الأسماء.
+
+سنستعملها في \textbf{التحليل المعجمي} (الفصل الثالث).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.4cm}|m{4.6cm}|}
+\hline
+\ras{الكتابة} & \ras{المعنى} & \ras{أمثلة كلمات} \\ \hline
+\LR{$a\,b$} & \LR{$a$} متبوع بـ \LR{$b$} & \LR{\texttt{ab}} \\ \hline
+\LR{$a \mid b$} & \LR{$a$} أو \LR{$b$} & \LR{\texttt{a}, \texttt{b}} \\ \hline
+\LR{$a^*$} & \LR{$a$} صفر مرة أو أكثر & \LR{$\eps$, \texttt{a}, \texttt{aaa}} \\ \hline
+\LR{$a^+$} & \LR{$a$} مرة أو أكثر & \LR{\texttt{a}, \texttt{aa}} \\ \hline
+\LR{$[0\!-\!9]^+$} & عدد صحيح & \textenglish{\texttt{7}, \texttt{2026}} \\ \hline
+\LR{$[a\!-\!z]([a\!-\!z]\mid[0\!-\!9])^*$} & معرّف & \textenglish{\texttt{x}, \texttt{x1}, \texttt{total}} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{النحو المستقل عن السياق}
+يصف بنى \emph{متداخلة}: الأقواس، الكتل \py{\{ \}}، إلخ.
+
+التعابير النمطية لا تستطيع ذلك.
+
+سنستعمله في \textbf{التحليل النحوي} (الفصول من الرابع إلى السادس).
+
+\begin{taarif}[النحو]
+يُكتب النحو \LR{$G=(V_T, V_N, S, P)$}. وهو يحتوي على:
+\begin{itemize}
+  \item الرموز النهائية \LR{$V_T$}: كلمات اللغة (\LR{\tok{id}, \tok{+}, \tok{(}})؛
+  \item الرموز غير النهائية \LR{$V_N$}: أصناف (\LR{\NT{E}} للتعبير مثلًا)؛
+  \item رمز البداية \LR{$S\in V_N$} وقواعد الإنتاج \LR{$A \fl \alpha$}.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[التعابير الحسابية]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | nb
+\end{grammaire}
+الكلمة \LR{\texttt{nb + nb * nb}} تنتمي إلى اللغة: يمكن \textbf{اشتقاقها} انطلاقًا من \LR{\NT{E}}.
+
+سنعود إلى هذا النحو مرات عديدة.
+\end{mithal}
+
+\begin{nasiha}
+\textbf{التعابير النمطية} للتعرف على \emph{الكلمات} (يكفي آلي منتهٍ).
+
+\textbf{النحو} للتعرف على \emph{الجمل} (نحتاج إلى \textbf{مكدّس}).
+\end{nasiha}
+
+%================================================
+\qism{تذكير بلغة \LR{C} لهذا الدرس}
+%================================================
+
+كل أمثلة المقياس مكتوبة بلغة \textbf{\LR{C}}.
+
+إنها اللغة التي كُتبت بها أغلب المترجمات الحقيقية.
+
+\far{\textenglish{1.} المرور على نص حرفًا بحرف}
+السلسلة في لغة \LR{C} جدول من النوع \py{char} ينتهي بالحرف \py{'\textbackslash 0'}.
+
+دوال المكتبة \py{<ctype.h>} تخبرنا إلى أي عائلة ينتمي الحرف.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    char text[] = "x1 = 42;";
+    int position = 0;
+    while (text[position] != '\0') {
+        char character = text[position];
+        if (isdigit(character))       printf("'%c' : digit\n", character);
+        else if (isalpha(character))  printf("'%c' : letter\n", character);
+        else if (character == ' ')    printf("' ' : space\n");
+        else                          printf("'%c' : symbol\n", character);
+        position++;
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+'x' : letter
+'1' : digit
+' ' : space
+'=' : symbol
+' ' : space
+'4' : digit
+'2' : digit
+';' : symbol
+\end{sortie}
+
+هذا \textbf{محلل معجمي} صغير جدًا: إنه يصنّف الحروف.
+
+في الفصل الثالث سنجمع \py{4} و\py{2} في كلمة واحدة \py{42}.
+
+\far{\textenglish{2.} تسمية الأصناف: \LR{enum} و\LR{struct} و\LR{switch}}
+يتعامل المترجم مع \kalima{الوحدات المعجمية} \LR{(tokens)}.
+
+لكل وحدة \textbf{نوع} وأحيانًا \textbf{قيمة}. بلغة \LR{C}:
+
+\begin{ccode}
+#include <stdio.h>
+
+typedef enum { NUMBER, PLUS, TIMES } TokenType;
+
+typedef struct {
+    TokenType type;
+    int       value;   /* only used when type == NUMBER */
+} Token;
+
+const char *type_name(TokenType type) {
+    switch (type) {
+        case NUMBER: return "NUMBER";
+        case PLUS:   return "PLUS";
+        case TIMES:  return "TIMES";
+    }
+    return "?";
+}
+
+int main(void) {
+    Token tokens[3] = { {NUMBER, 7}, {PLUS, 0}, {NUMBER, 3} };
+    for (int index = 0; index < 3; index++)
+        printf("%s ", type_name(tokens[index].type));
+    printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+NUMBER PLUS NUMBER
+\end{sortie}
+
+\begin{itemize}
+  \item \py{enum} يعطي \textbf{أسماء} لأعداد صحيحة (\textenglish{\texttt{NUMBER}=0}، \textenglish{\texttt{PLUS}=1}، إلخ)؛
+  \item \py{struct} يجمع عدة حقول في «بطاقة» واحدة؛
+  \item \py{switch} يختار حالة حسب قيمة: إنها الأداة المثالية لبرمجة \textbf{آلي}.
+\end{itemize}
+
+\far{\textenglish{3.} مؤشر القراءة: المؤشرات}
+يتقدم المحلل في النص بواسطة \textbf{مؤشر} نحو الحرف الحالي.
+
+نمرّره \emph{بالعنوان} لكي تستطيع دالة أن تقدّمه.
+
+\begin{ccode}
+#include <stdio.h>
+
+void advance(const char **cursor_address) {
+    (*cursor_address)++;    /* move the reading cursor */
+}
+
+int main(void) {
+    const char *source_text = "abc";
+    const char *cursor = source_text;
+    advance(&cursor);
+    printf("%c\n", *cursor);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+b
+\end{sortie}
+
+\far{\textenglish{4.} الدوال العودية}
+الدالة التي تستدعي نفسها تتبع بشكل طبيعي بنية متداخلة.
+
+في الفصل الخامس، سيصبح كل رمز غير نهائي في النحو \textbf{دالة بلغة \LR{C}}.
+
+\py{E()} تستدعي \py{T()}، التي تستدعي \py{F()}، التي قد تستدعي \py{E()} من جديد عند قوس.
+
+\begin{intabih}
+ترجم دائمًا بالخيار \py{gcc -Wall}: سترى الأخطاء المحتملة.
+
+مثلًا: متغير غير مهيّأ، أو \py{switch} ناقص.
+
+إنه أول مثال ملموس على \textbf{تحليل} يقوم به المترجم.
+\end{intabih}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[مراحل \LR{gcc}]
+لكل أمر، قل عند أي مرحلة يتوقف وما الملف الذي ينتجه.
+
+الأوامر: \py{gcc -E a.c}، \py{gcc -S a.c}، \py{gcc -c a.c}، \py{gcc a.c -o a}.
+\end{tamrin}
+\begin{hall}
+\py{-E}: المعالج القبلي فقط، ويظهر النص الموسَّع على الشاشة.
+
+\py{-S}: حتى الترجمة، وينتج \py{a.s} (لغة التجميع).
+
+\py{-c}: حتى التجميع، وينتج \py{a.o} (ملف هدف).
+
+دون خيار: المراحل الأربع، وينتج الملف التنفيذي \py{a}.
+\end{hall}
+
+\begin{tamrin}[التعابير النمطية]
+(أ) الأعداد الصحيحة دون أصفار زائدة في البداية: \LR{\texttt{0}, \texttt{7}, \texttt{120}}، وليس \LR{\texttt{007}}.
+
+(ب) معرّفات لغة \LR{C}: حرف أو \LR{\texttt{\_}}، ثم حروف أو أرقام أو \LR{\texttt{\_}}.
+\end{tamrin}
+\begin{hall}
+(أ) \LR{$0 \mid [1\!-\!9][0\!-\!9]^*$}
+
+(ب) \LR{$[a\!-\!zA\!-\!Z\_]\,[a\!-\!zA\!-\!Z0\!-\!9\_]^*$}
+\end{hall}
+
+\begin{tamrin}[عدّ أصناف الحروف]
+عدّل برنامج «المرور على نص» ليعدّ حروف السلسلة \py{"total = a1 + 250;"}.
+
+اطبع عدد الحروف الأبجدية والأرقام والرموز الأخرى (دون عدّ الفراغات).
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    const char *text = "total = a1 + 250;";
+    int letter_count = 0, digit_count = 0, other_count = 0;
+    for (int position = 0; text[position] != '\0'; position++) {
+        char character = text[position];
+        if (isalpha(character))       letter_count++;
+        else if (isdigit(character))  digit_count++;
+        else if (character != ' ')    other_count++;
+    }
+    printf("%d letters, %d digits, %d others\n", letter_count, digit_count, other_count);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+6 letters, 4 digits, 3 others
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item المعالج القبلي يتحقق من صحة برنامج \LR{C}.
+  \item يمكن تنفيذ ملف \py{.o} مباشرة.
+  \item يمكن لتعبير نمطي أن يصف الأقواس المتوازنة.
+  \item المفسّر يعيد ترجمة البرنامج عند كل تنفيذ.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ، فهو يعوّض النص فقط \quad
+\textenglish{2)} خطأ، ينقصه تحرير الروابط
+
+\textenglish{3)} خطأ، نحتاج إلى نحو \quad \textenglish{4)} صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{المترجم} يترجم مرة واحدة. \textbf{المفسّر} يترجم وينفذ في كل مرة.
+  \item \py{gcc}: المعالج القبلي (\py{-E})، الترجمة (\py{-S})، التجميع (\py{-c})، تحرير الروابط.
+  \item التعابير النمطية للكلمات؛ النحو المستقل عن السياق للجمل.
+  \item في لغة \LR{C}: \py{char} و\py{enum} و\py{struct} و\py{switch} والدوال العودية.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

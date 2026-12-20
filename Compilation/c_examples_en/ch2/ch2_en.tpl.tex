@@ -1,0 +1,548 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+% Trees (local to this chapter)
+\tikzset{
+  noeud/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm,
+    inner sep=1pt, font=\small\ttfamily},
+  feuille/.style={rectangle, rounded corners=2pt, draw=rose, fill=blush, thick,
+    minimum height=6mm, inner sep=3pt, font=\small\ttfamily},
+  arbre/.style={level distance=11mm, edge from parent/.style={draw=gris, thick}},
+}
+
+\begin{document}
+
+\unwan{2}{Compilation}{What a compiler is, and its main parts}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item give a precise definition of a compiler (source, target, errors);
+  \item tell the \textbf{front end} (analysis) from the \textbf{back end} (synthesis);
+  \item name and explain the \textbf{six phases} of a compiler;
+  \item explain the role of the \textbf{symbol table} and of the \textbf{error handler};
+  \item follow a C statement through \textbf{all} the phases, down to assembly.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Definition of a compiler}
+%================================================
+
+\begin{taarif}
+A \kalima{compiler} is a program that reads a program written in a \kalima{source language}.
+
+It translates it into an \textbf{equivalent} program written in a \kalima{target language}.
+
+Along the way, it \textbf{reports the errors} it finds in the source program.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 10mm]
+  \node[khatwa=prune, text width=2.8cm] (s) {Source program\\(in C)};
+  \node[khatwa=rose, right=of s, text width=2.6cm] (c) {Compiler};
+  \node[khatwa=menthe, right=of c, text width=2.8cm] (t) {Target program\\(assembly)};
+  \node[khatwa=corail, below=of c, text width=3.0cm] (e) {Error messages};
+  \draw[sahm] (s) -- (c); \draw[sahm] (c) -- (t); \draw[sahm] (c) -- (e);
+\end{tikzpicture}
+\end{center}
+
+Three words of this definition matter:
+\begin{itemize}
+  \item \textbf{translate}: the compiler does not run the program, it builds another one;
+  \item \textbf{equivalent}: the target program must do \emph{exactly} what
+        the source asks (same result, same output);
+  \item \textbf{errors}: a good compiler explains where and why the source is wrong.
+\end{itemize}
+
+\begin{mithal}[Several translators around C]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.6cm}|m{3.8cm}|m{4.8cm}|}
+\hline
+\ras{Tool} & \ras{Source $\to$ target} & \ras{Remark} \\ \hline
+\py{gcc} & C $\to$ x86-64 assembly & the case studied in this course \\ \hline
+\py{arm-linux-gnueabi-gcc} & C $\to$ ARM assembly & same source, other target machine \\ \hline
+\py{cpp} & C with \py{\#define} $\to$ C & source and target in the same language \\ \hline
+\py{flex} & Lex rules $\to$ C & a compiler that produces C (chapter 3) \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Front end and back end}
+A compiler is cut into two big halves:
+
+\begin{itemize}
+  \item the \kalima{front end}, or \textbf{analysis}:
+        it reads the source, cuts it up, checks that it is correct and builds
+        an \textbf{intermediate representation}. It depends on the \emph{source language};
+  \item the \kalima{back end}, or \textbf{synthesis}:
+        it starts from this representation to build the target program.
+        It depends on the \emph{target machine}.
+\end{itemize}
+
+\begin{nasiha}[Why cut it in two?]
+With $m$ source languages and $n$ machines, we would need $m \times n$ compilers.
+
+With a shared intermediate representation, $m$ front ends and $n$ back ends are enough: $m + n$ pieces.
+
+This is how \py{gcc} works: one front end for C, one back end per processor (x86, ARM, RISC-V…).
+\end{nasiha}
+
+\far{Phase and pass}
+\begin{taarif}[Phase, pass]
+A \kalima{phase} is a \emph{logical} step of the translation (lexical analysis, syntax analysis…).
+
+A \kalima{pass} is one \emph{complete} reading of the program (or of its representation).
+
+Several phases can be grouped in the same pass.
+\end{taarif}
+
+For example, the lexical analyser does not read the whole file in advance.
+
+The parser asks it “give me the next word” every time it needs one.
+
+So the two phases work in \textbf{a single pass}.
+
+%================================================
+\qism{Structure of a compiler: the six phases}
+%================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.2mm,
+  khatwa/.append style={text width=5.2cm, minimum height=0.8cm}]
+  \node[khatwa=gris] (src) {stream of characters};
+  \node[khatwa=prune, below=of src] (l) {1. Lexical analysis};
+  \node[khatwa=prune, below=of l] (s) {2. Syntax analysis};
+  \node[khatwa=prune, below=of s] (m) {3. Semantic analysis};
+  \node[khatwa=rose, below=of m] (i) {4. Intermediate code generation};
+  \node[khatwa=rose, below=of i] (o) {5. Code optimisation};
+  \node[khatwa=rose, below=of o] (g) {6. Target code generation};
+  \node[khatwa=gris, below=of g] (cib) {target program};
+  \foreach \a/\b in {src/l,l/s,s/m,m/i,i/o,o/g,g/cib} \draw[sahm] (\a) -- (\b);
+  \node[khatwa=menthe, text width=2.6cm, minimum height=2.4cm, left=12mm of i]
+     (tds) {Symbol table};
+  \node[khatwa=corail, text width=2.6cm, minimum height=2.4cm, right=12mm of i]
+     (err) {Error handling};
+  \foreach \x in {l,s,m,i,o,g} {
+     \draw[gris!60, dashed] (tds.east) -- (\x.west);
+     \draw[gris!60, dashed] (err.west) -- (\x.east);}
+  \node[font=\khatt\small\bfseries, text=prune, rotate=90] at ([xshift=-72mm]s) {front end};
+  \node[font=\khatt\small\bfseries, text=rose, rotate=90] at ([xshift=-72mm]o) {back end};
+\end{tikzpicture}
+\end{center}
+
+The first three phases form the \textbf{front end} (analysis), the last three the \textbf{back end} (synthesis).
+
+Two components are shared by all phases: the \textbf{symbol table} and the \textbf{error handler}.
+
+\far{Phase 1: lexical analysis}
+It reads the text \textbf{character by character} and groups the characters into \kalima{tokens}.
+
+Examples: identifiers, numbers, operators, keywords.
+
+Spaces and comments are removed.
+
+It is like “cutting a sentence into words”.
+
+\far{Phase 2: syntax analysis}
+It checks that the sequence of tokens follows the \textbf{grammar} of the language and builds a \kalima{syntax tree}.
+
+It is like “checking that the words form a grammatically correct sentence”.
+
+\far{Phase 3: semantic analysis}
+It checks the \textbf{meaning}: are the variables declared?
+
+Are the types compatible?
+
+Type information and the needed conversions are added to the tree: we get a \kalima{decorated tree}.
+
+\far{Phase 4: intermediate code generation}
+The tree is translated into simple code, close to the machine but independent of it, often \kalima{three-address code}.
+
+Each instruction has at most one operator, like \py{t1 = b * c}.
+
+\far{Phase 5: optimisation}
+The intermediate code is improved to be \textbf{faster} or \textbf{shorter}, without changing the result.
+
+Examples: computations done in advance, useless temporaries removed.
+
+\far{Phase 6: target code generation}
+We choose the \textbf{registers} and the \textbf{instructions} of the real machine (x86-64, ARM…), and produce the assembly program.
+
+\begin{intabih}
+The phases are a \emph{logical} view.
+
+In a real compiler, the order can be interleaved (lexical and syntax in one pass) and optimisation can happen in several places.
+
+But the six-phase split remains the best way to \emph{understand} a compiler.
+\end{intabih}
+
+%================================================
+\qism{One statement followed end to end}
+%================================================
+
+Let us follow this C statement through the six phases.
+
+The three variables were declared \py{float} earlier in the program.
+
+\begin{ccode}
+@@CODE position.c@@
+\end{ccode}
+
+\far{Phase 1: the lexer cuts}
+The lexical analyser sees the character sequence \py{position = initial + rate * 60;} and produces:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.2cm}|m{6.2cm}|}
+\hline
+\ras{Lexeme} & \ras{Token} & \ras{Attribute} \\ \hline
+\py{position} & \tok{id} & entry 1 of the symbol table \\ \hline
+\py{=}        & \tok{assign} & -- \\ \hline
+\py{initial}  & \tok{id} & entry 2 \\ \hline
+\py{+}        & \tok{plus} & -- \\ \hline
+\py{rate}     & \tok{id} & entry 3 \\ \hline
+\py{*}        & \tok{times} & -- \\ \hline
+\py{60}       & \tok{num} & value 60 \\ \hline
+\py{;}        & \tok{semi} & -- \\ \hline
+\end{tabular}
+\end{center}
+
+We write the resulting sequence compactly:
+\[
+\langle \tok{id},1\rangle\ \langle \tok{=}\rangle\ \langle \tok{id},2\rangle\
+\langle \tok{+}\rangle\ \langle \tok{id},3\rangle\ \langle \tok{*}\rangle\
+\langle \tok{num},60\rangle\ \langle \tok{;}\rangle
+\]
+
+The names themselves are stored in the \textbf{symbol table}:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|m{3cm}|m{2.4cm}|}
+\hline
+\ras{No.} & \ras{Name} & \ras{Type} \\ \hline
+1 & \py{position} & \py{float} \\ \hline
+2 & \py{initial}  & \py{float} \\ \hline
+3 & \py{rate}     & \py{float} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Phase 2: the parser builds the tree}
+The parser knows that \py{*} has priority over \py{+}, and that \py{=} is done last.
+
+It builds the tree:
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=26mm},
+  level 2/.style={sibling distance=22mm}, level 3/.style={sibling distance=16mm}]
+  \node[noeud] {=}
+    child {node[feuille] {id,1}}
+    child {node[noeud] {+}
+      child {node[feuille] {id,2}}
+      child {node[noeud] {*}
+        child {node[feuille] {id,3}}
+        child {node[feuille] {60}}}};
+\end{tikzpicture}
+\end{center}
+
+Read the tree from the bottom up: first multiply \py{rate} by 60, then add \py{initial}, then store everything in \py{position}.
+
+\far{Phase 3: semantics checks and decorates}
+The semantic analyser looks in the symbol table: the three variables are \py{float}, but \py{60} is an \py{int}.
+
+To multiply a \py{float} by an \py{int}, the integer must first be \textbf{converted}.
+
+It adds an \py{inttofloat} node:
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=28mm},
+  level 2/.style={sibling distance=24mm}, level 3/.style={sibling distance=20mm}]
+  \node[noeud] {=}
+    child {node[feuille] {id,1}}
+    child {node[noeud] {+}
+      child {node[feuille] {id,2}}
+      child {node[noeud] {*}
+        child {node[feuille] {id,3}}
+        child {node[feuille, draw=menthe, fill=brume] {inttofloat}
+          child {node[feuille] {60}}}}};
+\end{tikzpicture}
+\end{center}
+
+\far{Phase 4: three-address code}
+We walk the decorated tree from the leaves to the root, and give a temporary name (\py{t1}, \py{t2}…) to each intermediate result:
+
+\begin{grammaire}
+t1 = inttofloat(60)
+t2 = id3 * t1
+t3 = id2 + t2
+id1 = t3
+\end{grammaire}
+
+\far{Phase 5: optimisation}
+Two obvious improvements:
+\begin{itemize}
+  \item \py{inttofloat(60)} can be computed \textbf{at compile time}: it is \py{60.0};
+  \item \py{t3} is only copied into \py{id1}: we write directly into \py{id1}.
+\end{itemize}
+\begin{grammaire}
+t1 = id3 * 60.0
+id1 = id2 + t1
+\end{grammaire}
+Four instructions became two.
+
+\far{Phase 6: target code}
+Here is what \py{gcc -S -O2} really produces for the function \py{update} (only the lines of the function are shown):
+
+\begin{sortie}
+update:
+    movss   .LC0(%rip), %xmm0      # xmm0 <- 60.0 (constant in memory)
+    mulss   rate(%rip), %xmm0      # xmm0 <- xmm0 * rate
+    addss   initial(%rip), %xmm0   # xmm0 <- xmm0 + initial
+    movss   %xmm0, position(%rip)  # position <- xmm0
+    ret
+\end{sortie}
+
+We find our optimised code almost word for word: the register \py{xmm0} plays the role of the temporary \py{t1}.
+
+Without optimisation (\py{-O0}), \py{gcc} produces the same thing with a few more instructions.
+
+\begin{nasiha}
+Try it yourself: \py{gcc -S -O2 position.c} creates \py{position.s}, which you can open with any text editor.
+\end{nasiha}
+
+%================================================
+\qism{Doing phase 4 in C}
+%================================================
+
+To see that code generation is not magic, let us write it in C.
+
+The tree is represented by a recursive \py{struct}.
+
+Generation is a \textbf{recursive function}: generate the left child, then the right child, then produce one instruction for the node.
+
+\begin{ccode}
+@@CODE tree_tac.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN tree_tac.c@@
+\end{sortie}
+
+\begin{itemize}
+  \item \py{leaf()} and \py{binary()} build the nodes with \py{malloc};
+  \item \py{sprintf} writes into a string instead of the screen: we use it to
+        “return” the name (\py{rate}, \py{t1}…) that holds the result;
+  \item the recursion visits the children \textbf{before} the parent: this is a
+        \kalima{postorder traversal}, exactly the order in which we must compute.
+\end{itemize}
+
+%================================================
+\qism{The symbol table}
+%================================================
+
+\begin{taarif}
+The \kalima{symbol table} is a data structure with one entry per \textbf{name} of the program (variable, function, type…).
+
+Each entry holds \textbf{attributes}: type, scope, memory address, number of parameters…
+\end{taarif}
+
+All phases use it:
+\begin{itemize}
+  \item lexical analysis \textbf{inserts} the names it meets;
+  \item semantic analysis \textbf{reads} the types to check them;
+  \item code generation \textbf{reads} the addresses of the variables.
+\end{itemize}
+
+So the two essential operations are \py{insert} and \py{lookup}.
+
+Here is a simple C version, with an array of \py{struct}:
+
+\begin{ccode}
+@@CODE symtab.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN symtab.c@@
+\end{sortie}
+
+The numbers are printed from 1, as in the table of the previous section: so the answer 0 means “missing”.
+
+\begin{nasiha}
+Searching an array by walking through it takes a time proportional to the number of symbols.
+
+Real compilers use a \textbf{hash table}, which finds a name in almost constant time, even with thousands of symbols.
+\end{nasiha}
+
+%================================================
+\qism{Error handling}
+%================================================
+
+A compiler must not stop at the first error.
+
+It must \textbf{report it clearly} (file, line, column), then \textbf{continue} to find the next ones.
+
+Each phase detects its own errors.
+
+\begin{mithal}[A lexical error]
+The character \py{@} belongs to no C token.
+\begin{ccode}
+@@CODE err_lex.c@@
+\end{ccode}
+\begin{sortie}
+err_lex.c:2:19: error: stray '@' in program
+\end{sortie}
+\end{mithal}
+
+\begin{mithal}[A syntax error]
+All the words exist, but the sentence is badly built: a closing parenthesis is missing.
+\begin{ccode}
+@@CODE err_syn.c@@
+\end{ccode}
+\begin{sortie}
+err_syn.c:2:23: error: expected ')' before ';' token
+\end{sortie}
+\end{mithal}
+
+\begin{mithal}[A semantic error]
+The sentence is well built, but it makes no sense: \py{price} was never declared (the symbol table does not contain it).
+\begin{ccode}
+@@CODE err_sem.c@@
+\end{ccode}
+\begin{sortie}
+err_sem.c:3:13: error: 'price' undeclared (first use in this function)
+\end{sortie}
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{5.4cm}|m{5.4cm}|}
+\hline
+\ras{Phase} & \ras{What it detects} & \ras{Example} \\ \hline
+Lexical & forbidden character, malformed number & \py{3 @ 4}, \py{12ab} \\ \hline
+Syntax & badly built sentence & \py{(3 + 4;}, \py{if x)} \\ \hline
+Semantic & meaningless sentence & undeclared variable, \py{"abc" * 2} \\ \hline
+Run time & (not the compiler!) & division by zero, array overflow \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+The message \py{expected ')' before ';'} shows where the compiler \emph{noticed} the error, not always where it was made.
+
+If a message looks strange, also look at the \textbf{previous} line.
+\end{intabih}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[naming the phases]
+For each task, give the phase of the compiler in charge of it:
+
+(a) remove a \py{/* ... */} comment; (b) reject \py{if (age > 3 \{}; (c) replace \py{2 * 3} with \py{6};
+
+(d) choose the register \py{eax}; (e) reject \py{int marks[3]; marks = 5;}.
+\end{tamrin}
+\begin{hall}
+(a) lexical analysis \quad (b) syntax analysis \quad (c) optimisation
+
+(d) target code generation \quad (e) semantic analysis (an integer cannot be assigned to an array).
+\end{hall}
+
+\begin{tamrin}[tokens]
+Give the token sequence (with attributes) of \py{sum = sum + index * 2;}.
+
+Also give the symbol table, assuming \py{sum} and \py{index} are \py{int}.
+\end{tamrin}
+\begin{hall}
+$\langle \tok{id},1\rangle\ \langle \tok{=}\rangle\ \langle \tok{id},1\rangle\
+\langle \tok{+}\rangle\ \langle \tok{id},2\rangle\ \langle \tok{*}\rangle\
+\langle \tok{num},2\rangle\ \langle \tok{;}\rangle$.
+
+The table has only two lines: 1 = \py{sum} (\py{int}), 2 = \py{index} (\py{int}).
+
+\py{sum} appears twice in the text but \textbf{only once} in the table.
+\end{hall}
+
+\begin{tamrin}[all the phases]
+Follow \py{total = price * quantity + price * quantity;} (\py{int} variables) up to the optimised code.
+
+Give the tree, the three-address code, then the optimised code.
+\end{tamrin}
+\begin{hall}
+Tree: \py{=} has children \py{total} and \py{+}; the \py{+} has two \py{*} children, each with \py{price} and \py{quantity}.
+
+No conversion: everything is \py{int}.
+\begin{grammaire}
+t1 = price * quantity        t1    = price * quantity
+t2 = price * quantity  ==>   total = t1 + t1
+t3 = t1 + t2
+total = t3
+\end{grammaire}
+Optimisation sees that \py{price * quantity} is computed twice (\emph{common subexpression}).
+
+It also removes the useless copy of \py{t3}.
+\end{hall}
+
+\begin{tamrin}[classifying errors]
+For each line, say whether the error is lexical, syntax or semantic:
+
+(a) \py{int 2age = 4;} \quad (b) \py{total = = 3;} \quad (c) \py{int age; age();} \quad (d) \py{char letter = 'ab;}
+\end{tamrin}
+\begin{hall}
+(a) \py{2age}: the lexer reads the number \py{2} then the identifier \py{age}; it is the \textbf{syntax} that rejects “\py{int 2}”.
+
+(b) syntax: two separate \py{=} do not form a sentence.
+
+(c) semantic: \py{age} is not a function.
+
+(d) lexical: the character is never closed by \py{'}.
+\end{hall}
+
+\begin{tamrin}[changing the generator]
+In the program of section 4, build the tree of this assignment:
+
+\py{total\_price = (price + tax) * (price - discount)}
+
+Then print its three-address code.
+
+(The character \py{'-'} is accepted without changing \py{generate}.)
+\end{tamrin}
+\begin{hall}
+Only \py{main} needs to change:
+\begin{ccode}
+@@CODE exo5.c 44-49@@
+\end{ccode}
+\begin{sortie}
+@@RUN exo5.c@@
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item The front end of a compiler depends on the target machine.
+  \item Semantic analysis uses the symbol table.
+  \item Three-address code has at most one operator per instruction.
+  \item Optimisation can change the result printed by the program.
+  \item A phase and a pass are the same thing.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false, it depends on the source language \quad 2) true \quad 3) true \quad 4) false, never
+
+5) false, a pass can group several phases}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A \textbf{compiler} translates a source into an \textbf{equivalent} target and reports errors.
+  \item \textbf{Front end} (lexical, syntax, semantic): depends on the language.
+  \item \textbf{Back end} (intermediate code, optimisation, target code): depends on the machine.
+  \item The \textbf{symbol table} (insert / lookup) and the \textbf{error handler} serve all phases.
+  \item \py{position = initial + rate * 60;} becomes: tokens $\to$ tree $\to$ decorated tree
+        $\to$ three-address code $\to$ optimised code $\to$ assembly.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

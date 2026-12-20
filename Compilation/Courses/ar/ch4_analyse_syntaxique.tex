@@ -1,0 +1,1033 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% الأشجار (خاصة بهذا الفصل)
+\tikzset{
+  noeud/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm,
+    inner sep=1pt, font=\small\ttfamily},
+  feuille/.style={rectangle, rounded corners=2pt, draw=rose, fill=blush, thick,
+    minimum height=6mm, inner sep=3pt, font=\small\ttfamily},
+  arbre/.style={level distance=10mm, edge from parent/.style={draw=gris, thick}},
+}
+% ملف Yacc/Bison: مثل grammaire لكن دون الوضع الرياضي
+\newtcblisting{bison}{enhanced, breakable, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+
+\begin{document}
+
+\unwan{4}{التحليل النحوي}{التحقق من أن الكلمات تكوّن جملًا صحيحة}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تُنجز \textbf{الاشتقاق الأيسر} (والأيمن)؛
+  \item ترسم \textbf{شجرة الاشتقاق}؛
+  \item تتعرف على \textbf{النحو الغامض} وتجعله غير غامض؛
+  \item تصف تعليمات لغة \LR{C} بنحو \LR{(BNF, EBNF)}؛
+  \item تميّز بين المحللات \textbf{التنازلية} و\textbf{التصاعدية}؛
+  \item تعالج خطأ نحويًا دون أن تتوقف (نمط الهلع)؛
+  \item تقرأ ملفًا من نوع \textbf{\LR{Yacc/Bison}}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{دور المحلل النحوي}
+%================================================
+
+يقدّم المحلل المعجمي تتابعًا من الوحدات المعجمية.
+
+ويتحقق المحلل النحوي من أن هذا التتابع يكوّن \textbf{جملة صحيحة} في اللغة.
+
+\begin{taarif}
+\kalima{المحلل النحوي} \LR{(parser)} يستقبل الوحدات المعجمية واحدة بعد الأخرى.
+
+يتحقق من أنها تحترم \textbf{نحو} اللغة.
+
+يبني \kalima{شجرة نحوية}، أو يُبلّغ عن خطأ.
+\end{taarif}
+
+\begin{mithal}[كلمات صحيحة وجملة خاطئة]
+في \py{total = (3 + ;} كل كلمة صحيحة بالنسبة للمعجم.
+
+لكن الجملة خاطئة: بعد \py{+} ينقص معامل وقوس.
+
+المحلل \textbf{النحوي} هو الذي يكتشف ذلك.
+\end{mithal}
+
+لماذا لا نستعمل آليًا كما في الفصل الثالث؟
+
+لأن الآلي المنتهي لا يستطيع \textbf{العدّ}: لا يمكنه التحقق من أن لكل \py{(} قوسًا \py{)}.
+
+لذلك نحتاج إلى \kalima{مكدّس}.
+
+\far{مكدّس بلغة \LR{C} للأقواس}
+ندفع كل قوس فتح في المكدّس؛ ويجب أن يجد كل قوس إغلاق شريكه في القمة.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Checks that ( ) [ ] { } are well balanced, with a stack */
+int balanced(const char *text) {
+    char stack[100];
+    int top = 0;                                /* number of elements */
+    for (int position = 0; text[position] != '\0'; position++) {
+        char character = text[position];
+        if (character == '(' || character == '[' || character == '{')
+            stack[top++] = character;           /* push */
+        else if (character == ')' || character == ']' || character == '}') {
+            if (top == 0) return 0;             /* closing with no opening */
+            char opening = stack[--top];        /* pop */
+            if ((character == ')' && opening != '(') ||
+                (character == ']' && opening != '[') ||
+                (character == '}' && opening != '{'))
+                return 0;                       /* wrong pair */
+        }
+    }
+    return top == 0;                            /* everything closed? */
+}
+
+int main(void) {
+    const char *tests[] = { "marks[(i+1)*2]", "{ show(mark); }",
+                            "(price+tax))", "([)]", "((total)" };
+    for (int test_number = 0; test_number < 5; test_number++)
+        printf("%-20s -> %s\n", tests[test_number],
+               balanced(tests[test_number]) ? "correct" : "incorrect");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+marks[(i+1)*2]       -> correct
+{ show(mark); }      -> correct
+(price+tax))         -> incorrect
+([)]                 -> incorrect
+((total)             -> incorrect
+\end{sortie}
+
+\begin{nasiha}
+احفظ هذه الفكرة: \textbf{النحو المستقل عن السياق = آلي + مكدّس}.
+
+محللاتنا تستعمل مكدّسًا: جدولًا، أو المكدّس الخفي للاستدعاءات العودية في لغة \LR{C}.
+\end{nasiha}
+
+%================================================
+\qism{تذكير: النحو المستقل عن السياق}
+%================================================
+
+\begin{taarif}[النحو المستقل عن السياق]
+النحو \LR{$G = (V_T, V_N, S, P)$} يتكون من:
+\begin{itemize}
+  \item \LR{$V_T$}: \textbf{الرموز النهائية}، أي الوحدات المعجمية (\LR{\tok{id}, \tok{+}, \tok{(}})؛
+  \item \LR{$V_N$}: \textbf{الرموز غير النهائية}، وهي أصناف (\LR{\NT{E}} = تعبير)؛
+  \item \LR{$S$}: \textbf{رمز البداية}، الرمز غير النهائي الذي ننطلق منه؛
+  \item \LR{$P$}: \textbf{القواعد} \LR{$A \fl \alpha$} (\LR{$\alpha$}: تتابع من الرموز النهائية وغير النهائية).
+\end{itemize}
+\end{taarif}
+
+في كل هذا الفصل نستعمل نحو التعابير التالي.
+
+نكتب \LR{\tok{i}} للمعرّف:
+
+\begin{grammaire}
+(1) E $\fl$ E + T        (2) E $\fl$ T
+(3) T $\fl$ T * F        (4) T $\fl$ F
+(5) F $\fl$ ( E )        (6) F $\fl$ i
+\end{grammaire}
+
+\begin{itemize}
+  \item \LR{\NT{E}} = تعبير: مجموع حدود؛
+  \item \LR{\NT{T}} = حدّ: جداء عوامل؛
+  \item \LR{\NT{F}} = عامل: معرّف أو تعبير بين قوسين.
+\end{itemize}
+
+%================================================
+\qism{الاشتقاقات}
+%================================================
+
+\begin{taarif}[الاشتقاق]
+\kalima{خطوة الاشتقاق} تعوّض رمزًا غير نهائي \textbf{واحدًا} بالطرف الأيمن لإحدى قواعده.
+
+نكتب \LR{$\alpha A \beta \der \alpha \gamma \beta$} إذا كانت \LR{$A \fl \gamma$} قاعدة.
+
+\kalima{الاشتقاق} تتابع من الخطوات، من رمز البداية حتى الكلمة.
+
+كل مرحلة وسيطة تسمى \kalima{صيغة جملية}.
+\end{taarif}
+
+في كل خطوة، قد توجد عدة رموز غير نهائية يمكن تعويضها.
+
+لكي تكون لنا طريقة ثابتة، نختار دائمًا الرمز نفسه:
+\begin{itemize}
+  \item \kalima{الاشتقاق الأيسر}: نعوّض دائمًا الرمز غير النهائي \textbf{الأقصى يسارًا}؛
+  \item \kalima{الاشتقاق الأيمن}: نعوّض دائمًا الرمز \textbf{الأقصى يمينًا}.
+\end{itemize}
+
+\begin{mithal}[الكلمة \LR{\texttt{i + i * i}}]
+الاشتقاق الأيسر (الرمز غير النهائي المعوَّض مسطَّر):
+\begin{LTR}
+\[
+\begin{aligned}
+\underline{E} &\der \underline{E}+T \der \underline{T}+T \der \underline{F}+T \der i+\underline{T}\\
+&\der i+\underline{T}*F \der i+\underline{F}*F \der i+i*\underline{F} \der i+i*i
+\end{aligned}
+\]
+\end{LTR}
+
+الاشتقاق الأيمن:
+\begin{LTR}
+\[
+\begin{aligned}
+\underline{E} &\der E+\underline{T} \der E+T*\underline{F} \der E+\underline{T}*i \der E+\underline{F}*i\\
+&\der \underline{E}+i*i \der \underline{T}+i*i \der \underline{F}+i*i \der i+i*i
+\end{aligned}
+\]
+\end{LTR}
+\end{mithal}
+
+\far{إنجاز اشتقاق بلغة \LR{C}}
+الصيغة الجملية ليست إلا \textbf{سلسلة حروف}.
+
+إذن خطوة الاشتقاق \textbf{تعويض داخل سلسلة}.
+
+هنا الرموز غير النهائية هي الحروف الكبيرة (\py{isupper}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+/* Expression grammar (i = identifier):
+     rule 1 : E -> E+T     rule 2 : E -> T
+     rule 3 : T -> T*F     rule 4 : T -> F
+     rule 5 : F -> (E)     rule 6 : F -> i
+   Non-terminals are the capital letters. */
+const char  LEFT[]  = { 0, 'E', 'E', 'T', 'T', 'F', 'F' };
+const char *RIGHT[] = { "", "E+T", "T", "T*F", "F", "(E)", "i" };
+
+/* Replaces the leftmost (or rightmost) non-terminal
+   with the right-hand side of rule rule_number. */
+void apply(char *form, int rule_number, int leftmost) {
+    int length = strlen(form), nt_position = -1;
+    for (int k = 0; k < length; k++)
+        if (isupper(form[k])) { nt_position = k; if (leftmost) break; }
+    if (nt_position < 0 || form[nt_position] != LEFT[rule_number]) {
+        printf("  rule %d impossible here!\n", rule_number);
+        return;
+    }
+    char rest[100];
+    strcpy(rest, form + nt_position + 1);      /* what follows the non-terminal */
+    strcpy(form + nt_position, RIGHT[rule_number]);  /* write the right-hand side */
+    strcat(form, rest);                        /* then glue the rest back */
+}
+
+void derive(const int *rule_list, int step_count, int leftmost) {
+    char form[100] = "E";
+    printf("   %s\n", form);
+    for (int k = 0; k < step_count; k++) {
+        apply(form, rule_list[k], leftmost);
+        printf("=> %-8s (rule %d)\n", form, rule_list[k]);
+    }
+}
+
+int main(void) {
+    int leftmost_rules[]  = { 1, 2, 4, 6, 3, 4, 6, 6 };   /* for i+i*i */
+    int rightmost_rules[] = { 1, 3, 6, 4, 6, 2, 4, 6 };
+    printf("Leftmost:\n");
+    derive(leftmost_rules, 8, 1);
+    printf("Rightmost:\n");
+    derive(rightmost_rules, 8, 0);
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+Leftmost:
+   E
+=> E+T      (rule 1)
+=> T+T      (rule 2)
+=> F+T      (rule 4)
+=> i+T      (rule 6)
+=> i+T*F    (rule 3)
+=> i+F*F    (rule 4)
+=> i+i*F    (rule 6)
+=> i+i*i    (rule 6)
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+Rightmost:
+   E
+=> E+T      (rule 1)
+=> E+T*F    (rule 3)
+=> E+T*i    (rule 6)
+=> E+F*i    (rule 4)
+=> E+i*i    (rule 6)
+=> T+i*i    (rule 2)
+=> F+i*i    (rule 4)
+=> i+i*i    (rule 6)
+\end{sortie}
+\end{minipage}
+
+\begin{itemize}
+  \item الدالة \py{apply} تبحث عن أول (أو آخر) حرف كبير؛
+  \item وتتحقق من أن القاعدة تبدأ فعلًا بهذا الرمز غير النهائي؛
+  \item ثم تقطّع السلسلة: ما قبله، الطرف الأيمن، الباقي (\py{strcpy}، \py{strcat}).
+\end{itemize}
+
+الاشتقاقان يستعملان \textbf{القواعد نفسها}، لكن بترتيب مختلف.
+
+\begin{intabih}
+في هذا البرنامج، نحن الذين نعطي قائمة القواعد.
+
+العمل الحقيقي للمحلل هو بالضبط أن \textbf{يجد} هذه القواعد وحده.
+
+هذا موضوع الفصلين الخامس والسادس.
+\end{intabih}
+
+%================================================
+\qism{شجرة الاشتقاق}
+%================================================
+
+\begin{taarif}[شجرة الاشتقاق]
+\kalima{شجرة الاشتقاق} تمثل اشتقاقًا، دون ترتيب الخطوات:
+\begin{itemize}
+  \item الجذر هو رمز البداية؛
+  \item كل عقدة داخلية رمز غير نهائي \LR{$A$}؛ وأبناؤها يكوّنون الطرف الأيمن لقاعدة \LR{$A \fl \alpha$}؛
+  \item الأوراق، مقروءة من اليسار إلى اليمين، تعطي الكلمة.
+\end{itemize}
+\end{taarif}
+
+هذه شجرة \py{i + i * i}.
+
+الاشتقاقان السابقان يعطيان \textbf{الشجرة نفسها}.
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=30mm},
+  level 2/.style={sibling distance=14mm}, level 3/.style={sibling distance=12mm}]
+  \node[noeud] {E}
+    child {node[noeud] {E}
+      child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+    child {node[feuille] {+}}
+    child {node[noeud] {T}
+      child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}
+      child {node[feuille] {*}}
+      child {node[noeud] {F} child {node[feuille] {i}}}};
+\end{tikzpicture}
+\end{center}
+
+اقرأها من الأسفل إلى الأعلى: يُجمع \py{i * i} \textbf{أولًا} (تحت \LR{\NT{T}}).
+
+إذن تقول الشجرة إن \py{*} له أولوية على \py{+}.
+
+\begin{nasiha}[شجرة الاشتقاق والشجرة المجردة]
+شجرة الاشتقاق تحتوي على كل الرموز الوسيطة \LR{\NT{E}, \NT{T}, \NT{F}}.
+
+غالبًا ما يحتفظ المترجم بشجرة أصغر: \kalima{الشجرة النحوية المجردة}.
+
+وهي لا تحتوي إلا على العوامل والمعاملات، مثل \py{struct Node} في الفصل الثاني.
+\end{nasiha}
+
+%================================================
+\qism{النحو الغامض}
+%================================================
+
+\begin{taarif}[النحو الغامض]
+يكون النحو \kalima{غامضًا} إذا كانت لكلمة واحدة \textbf{شجرتا اشتقاق مختلفتان}.
+
+وبشكل مكافئ: اشتقاقان أيسران مختلفان.
+\end{taarif}
+
+لنأخذ نحوًا أقصر للتعابير:
+
+\begin{grammaire}
+E $\fl$ E + E  |  E * E  |  ( E )  |  i
+\end{grammaire}
+
+للكلمة \py{i + i * i} شجرتان:
+
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=13mm},
+  level 2/.style={sibling distance=10mm}]
+  \node[noeud] at (7,0) {E}
+    child {node[noeud] {E} child {node[feuille] {i}}}
+    child {node[feuille] {+}}
+    child {node[noeud] {E}
+      child {node[noeud] {E} child {node[feuille] {i}}}
+      child {node[feuille] {*}}
+      child {node[noeud] {E} child {node[feuille] {i}}}};
+  \node[font=\small\khatt, lawn=prune] at (7,-4.0) {الشجرة \ltr{1}: \ltr{+} في الجذر};
+  \node[noeud] at (0,0) {E}
+    child {node[noeud] {E}
+      child {node[noeud] {E} child {node[feuille] {i}}}
+      child {node[feuille] {+}}
+      child {node[noeud] {E} child {node[feuille] {i}}}}
+    child {node[feuille] {*}}
+    child {node[noeud] {E} child {node[feuille] {i}}};
+  \node[font=\small\khatt, lawn=prune] at (0,-4.0) {الشجرة \ltr{2}: \ltr{*} في الجذر};
+\end{tikzpicture}
+\end{center}
+
+هل هذا خطير؟ نعم، لأن \textbf{الشجرة تعطي معنى} البرنامج.
+
+لنحسب الشجرتين بلغة \LR{C}، مع تعويض \py{i} بـ\textenglish{2} و\textenglish{3} و\textenglish{4}:
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    char operator_symbol;     /* '+', '*', '-' or 0 for a number */
+    int  value;
+    struct Node *left, *right;
+} Node;
+
+Node *number(int value) {
+    Node *node = malloc(sizeof(Node));
+    node->operator_symbol = 0; node->value = value;
+    node->left = node->right = NULL;
+    return node;
+}
+Node *operation(char operator_symbol, Node *left, Node *right) {
+    Node *node = malloc(sizeof(Node));
+    node->operator_symbol = operator_symbol; node->value = 0;
+    node->left = left;                       node->right = right;
+    return node;
+}
+
+/* The meaning of a tree: evaluate the children, then the node */
+int evaluate(Node *node) {
+    switch (node->operator_symbol) {
+        case '+': return evaluate(node->left) + evaluate(node->right);
+        case '-': return evaluate(node->left) - evaluate(node->right);
+        case '*': return evaluate(node->left) * evaluate(node->right);
+        default:  return node->value;
+    }
+}
+
+int main(void) {
+    /* two trees for the same word 2 + 3 * 4 */
+    /* tree 1: + at the root; tree 2: * at the root */
+    Node *tree1 = operation('+', number(2), operation('*', number(3), number(4)));
+    Node *tree2 = operation('*', operation('+', number(2), number(3)), number(4));
+    printf("tree 1 : 2 + 3 * 4 = %d\n", evaluate(tree1));
+    printf("tree 2 : 2 + 3 * 4 = %d\n", evaluate(tree2));
+    /* two trees for 8 - 4 - 2: left associative, then right */
+    Node *tree3 = operation('-', operation('-', number(8), number(4)), number(2));
+    Node *tree4 = operation('-', number(8), operation('-', number(4), number(2)));
+    printf("tree 3 : 8 - 4 - 2 = %d\n", evaluate(tree3));
+    printf("tree 4 : 8 - 4 - 2 = %d\n", evaluate(tree4));
+    printf("C computes: 2 + 3 * 4 = %d and 8 - 4 - 2 = %d\n", 2 + 3 * 4, 8 - 4 - 2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+tree 1 : 2 + 3 * 4 = 14
+tree 2 : 2 + 3 * 4 = 20
+tree 3 : 8 - 4 - 2 = 2
+tree 4 : 8 - 4 - 2 = 6
+C computes: 2 + 3 * 4 = 14 and 8 - 4 - 2 = 2
+\end{sortie}
+
+النص نفسه يعطي \textenglish{14} أو \textenglish{20} حسب الشجرة المختارة.
+
+لا يمكن للمترجم أن يترك هذا الاختيار للصدفة.
+
+\far{رفع الغموض: الأولويات والتجميع}
+نعيد كتابة النحو مع \textbf{رمز غير نهائي لكل مستوى أولوية}:
+
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | i
+\end{grammaire}
+
+\begin{itemize}
+  \item \py{+} أضعف أولوية: يوجد في الأعلى (\LR{\NT{E}})؛
+  \item \py{*} أقوى أولوية: ينزل مستوى واحدًا (\LR{\NT{T}})؛
+  \item الأقواس والمعاملات: في الأسفل تمامًا (\LR{\NT{F}}).
+\end{itemize}
+
+هذا بالضبط نحونا في بداية الفصل.
+\begin{itemize}
+  \item \textbf{الأولوية}: لا يظهر \py{*} إلا تحت \LR{\NT{T}}، أي أسفل من \py{+}؛
+  \item \textbf{التجميع من اليسار}: في \LR{$E \fl E + T$} العودية تكون على \textbf{اليسار}.
+\end{itemize}
+
+هكذا يُقرأ \py{8 - 4 - 2} على شكل \LR{$(8-4)-2 = 2$}، كما في لغة \LR{C} (الشجرة \textenglish{3} في البرنامج).
+
+أما قاعدة \LR{$E \fl T - E$} (عودية من اليمين) فتعطي \LR{$8-(4-2) = 6$}: وهذا خطأ.
+
+\far{مشكلة \LR{else} المعلّقة}
+هذا هو النحو الطبيعي لتعليمة \py{if} في لغة \LR{C}:
+
+\begin{grammaire}
+stmt $\fl$ if ( expr ) stmt
+      |  if ( expr ) stmt else stmt
+      |  other
+\end{grammaire}
+
+إنه غامض. في \py{if (adult) if (enrolled) X; else Y;}، إلى أي \py{if} تنتمي \py{else}؟
+
+\begin{center}
+\begin{tabular}{|m{6.6cm}|m{6.6cm}|}
+\hline
+\ras{القراءة \textenglish{1}: \LR{else} للـ\LR{if} الداخلية} & \ras{القراءة \textenglish{2}: \LR{else} للـ\LR{if} الخارجية} \\ \hline
+\py{if (adult) \{} \py{if (enrolled) X; else Y; \}} & \py{if (adult) \{ if (enrolled) X; \}} \py{else Y;} \\ \hline
+\end{tabular}
+\end{center}
+
+تختار لغة \LR{C} \textbf{القراءة الأولى}: \py{else} تنتمي إلى أقرب \py{if} ليست لها \py{else}.
+
+الإزاحة (المسافة البادئة) لا تُحتسب! البرنامج التالي مضلِّل:
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int adult = 1, enrolled = 0;
+    if (adult)
+        if (enrolled)
+            printf("adult and enrolled\n");
+    else
+        printf("adult but not enrolled?\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall dangling.c -o dangling
+dangling.c:5:8: warning: suggest explicit braces to avoid ambiguous 'else'
+$ ./dangling
+adult but not enrolled?
+\end{sortie}
+
+\py{else} تنتمي إلى \py{if (enrolled)}: بما أن \py{enrolled} خاطئ، يُطبع السطر.
+
+تعرف \py{gcc -Wall} هذا الفخ وتنبّهك.
+
+\begin{intabih}
+يمكن رفع هذا الغموض بإعادة كتابة النحو (تعليمات «مغلقة» و«مفتوحة»).
+
+عمليًا، نحتفظ بالنحو البسيط ونعطي \textbf{قاعدة اختيار}: «\py{else} للأقرب».
+
+في برامجك، ضع دائمًا الحاضنتين \py{\{ \}}.
+\end{intabih}
+
+%================================================
+\qism{النحو ولغات البرمجة}
+%================================================
+
+كل لغة برمجة توصف بنحو.
+
+معيار لغة \LR{C} \textenglish{(ISO C, annex A)} يحتوي على عدة مئات من القواعد.
+
+هذه، كلمة بكلمة تقريبًا، قاعدة تعليمات الاختيار:
+
+\begin{grammaire}
+selection-statement:
+        if ( expression ) statement
+        if ( expression ) statement else statement
+        switch ( expression ) statement
+\end{grammaire}
+
+\far{ترميز \LR{BNF}}
+\kalima{\LR{BNF}} \textenglish{(\emph{Backus-Naur Form})} هو الترميز الأكثر استعمالًا:
+\begin{itemize}
+  \item تُكتب الرموز غير النهائية بين علامتي زاوية: \LR{\texttt{<stmt>}}؛
+  \item يعوّض \LR{\texttt{::=}} السهم، ويفصل \LR{\texttt{|}} بين الاختيارات.
+\end{itemize}
+
+جزء صغير من لغة \LR{C} بترميز \LR{BNF}:
+
+\begin{grammaire}
+<program> ::= <list>
+<list>    ::= <stmt> <list> | $\eps$
+<stmt>    ::= id = <expr> ;
+           |  if ( <expr> ) <stmt>
+           |  if ( <expr> ) <stmt> else <stmt>
+           |  while ( <expr> ) <stmt>
+           |  { <list> }
+<expr>    ::= <expr> + <term> | <term>
+<term>    ::= <term> * <factor> | <factor>
+<factor>  ::= ( <expr> ) | id | num
+\end{grammaire}
+
+\far{ترميز \LR{EBNF}}
+\kalima{\LR{EBNF}} (\LR{BNF} الموسّع) يضيف اختصارين:
+\begin{itemize}
+  \item \LR{\texttt{\{ x \}}}: \LR{$x$} مكرّر صفر مرة أو مرة أو أكثر؛
+  \item \LR{\texttt{[ x ]}}: \LR{$x$} اختياري.
+\end{itemize}
+
+تصبح القواعد نفسها أقصر:
+
+\begin{grammaire}
+<list> ::= { <stmt> }
+<stmt> ::= if ( <expr> ) <stmt> [ else <stmt> ]  | ...
+<expr> ::= <term> { + <term> }
+\end{grammaire}
+
+\begin{nasiha}
+يُترجم \LR{EBNF} إلى لغة \LR{C} بسهولة: \LR{\texttt{\{ x \}}} يصبح \py{while}، و\LR{\texttt{[ x ]}} يصبح \py{if}.
+
+سنستعمله في الفصل الخامس لكتابة محلل يدويًا.
+\end{nasiha}
+
+\far{ما لا يستطيع النحو قوله}
+بعض قواعد لغة \LR{C} \textbf{ليست} مستقلة عن السياق:
+\begin{itemize}
+  \item «يجب التصريح بالمتغير قبل استعماله»؛
+  \item «تُستدعى الدالة بالعدد الصحيح من الوسائط».
+\end{itemize}
+
+يقبل النحو \py{total = price + 1;} حتى لو لم يكن \py{price} موجودًا.
+
+هذه التحققات تُترك للتحليل \textbf{الدلالي} (الفصل الثامن).
+
+%================================================
+\qism{أنواع المحللات النحوية}
+%================================================
+
+بناء الشجرة يعني إيجاد الاشتقاق من جديد.
+
+توجد طريقتان كبيرتان لذلك.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[khatwa=prune, text width=6.2cm, minimum height=1.6cm] (d)
+     {تنازلي\\من الجذر إلى الأوراق\\الاشتقاق الأيسر};
+  \node[khatwa=rose, left=of d, text width=6.2cm, minimum height=1.6cm] (a)
+     {تصاعدي\\من الأوراق إلى الجذر\\الاشتقاق الأيمن، معكوسًا};
+\end{tikzpicture}
+\end{center}
+
+\far{التحليل التنازلي}
+ننطلق من رمز البداية \LR{\NT{E}} و\textbf{نخمّن} القاعدة التي نطبّقها، بالنظر إلى الكلمة التالية.
+
+نوسّع الشجرة حتى نجد النص.
+
+الطرق: \textbf{النزول العودي} (دالة \LR{C} لكل رمز غير نهائي) و\textbf{\textenglish{LL(1)}} (الفصل الخامس).
+
+\far{التحليل التصاعدي}
+ننطلق من النص \py{i + i * i} و\textbf{نختزل} أجزاء منه: \py{i} يصبح \LR{\NT{F}}، ثم \LR{\NT{T}}...
+
+نتوقف عندما لا يبقى إلا رمز البداية.
+
+الطرق: \textbf{\textenglish{LR(0)}}، \textbf{\textenglish{SLR(1)}}، \textbf{\textenglish{LR(1)}}، \textbf{\textenglish{LALR(1)}} (الفصل السادس).
+
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{4.9cm}|m{4.9cm}|}
+\hline
+\ras{المعيار} & \ras{تنازلي \LR{(LL)}} & \ras{تصاعدي \LR{(LR)}} \\ \hline
+اتجاه البناء & الجذر $\leftarrow$ الأوراق & الأوراق $\leftarrow$ الجذر \\ \hline
+الاشتقاق الناتج & الأيسر & الأيمن (معكوسًا) \\ \hline
+قراءة النص & من اليسار إلى اليمين & من اليسار إلى اليمين \\ \hline
+يُكتب يدويًا؟ & نعم، بسهولة & نادرًا: نستعمل أداة \\ \hline
+النحو المقبول & أقل (دون عودية يسارية) & أكثر \\ \hline
+أمثلة حقيقية & \py{gcc}، \py{clang} (نزول عودي) & \LR{Bison} \textenglish{(LALR(1))} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[ماذا يعني \textenglish{LL(1)} و\textenglish{LR(1)}؟]
+\begin{itemize}
+  \item الحرف الأول \textbf{\LR{L}}: يُقرأ النص من اليسار إلى اليمين \textenglish{(\emph{Left to right})}؛
+  \item الحرف الثاني: الاشتقاق الناتج، \textbf{\LR{L}} \textenglish{(\emph{Leftmost})} أو \textbf{\LR{R}} \textenglish{(\emph{Rightmost})}؛
+  \item العدد \LR{$(k)$}: عدد الكلمات التي ننظر إليها مسبقًا لنقرّر (غالبًا \textenglish{1}).
+\end{itemize}
+\end{taarif}
+
+\far{معالجة الأخطاء}
+يجب على المحلل أن يُبلّغ عن الخطأ، ثم \textbf{يواصل} ليجد الأخطاء التالية.
+
+الاستراتيجيات الكلاسيكية:
+\begin{itemize}
+  \item \kalima{نمط الهلع}: نتجاوز الكلمات حتى كلمة آمنة (\py{;} أو \py{\}})، ثم ننطلق من جديد؛
+  \item \kalima{التصحيح المحلي}: نُدرج كلمة أو نحذفها (مثلًا \py{;} منسيّة)؛
+  \item \kalima{قواعد الخطأ}: نضيف إلى النحو قواعد للأخطاء المتكررة.
+\end{itemize}
+
+\begin{mithal}[نمط الهلع بلغة \LR{C}]
+نحو التصريحات: \LR{$D \fl \tok{int}\ L\ \tok{;}$} و\LR{$L \fl \tok{id} \mid \tok{id}\ \tok{,}\ L$}.
+
+كل رمز غير نهائي يصبح دالة \LR{C}: \py{declaration()} لـ\LR{$D$}، و\py{variable\_list()} لـ\LR{$L$}.
+
+عند الخطأ، تتجاوز \py{error()} الكلمات حتى \py{;} التالية.
+\end{mithal}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+
+/* Grammar:  D -> int L ;      L -> id | id , L
+   Mini lexer: words made of letters, and the symbols , ; */
+const char *cursor;
+char lexeme[32];                       /* current lexeme */
+
+void read_next(void) {                 /* reads the next lexeme into lexeme */
+    while (*cursor == ' ') cursor++;
+    int length = 0;
+    if (isalpha(*cursor)) while (isalpha(*cursor)) lexeme[length++] = *cursor++;
+    else if (*cursor != '\0') lexeme[length++] = *cursor++;
+    lexeme[length] = '\0';             /* "" = end of the text */
+}
+
+int is_id(void) { return isalpha(lexeme[0]) && strcmp(lexeme, "int") != 0; }
+
+int error(const char *expected) {
+    printf("  error: %s expected, found '%s'\n", expected, lexeme);
+    /* panic mode: skip up to ';' then start again */
+    while (strcmp(lexeme, ";") != 0 && lexeme[0] != '\0') read_next();
+    if (lexeme[0] != '\0') read_next();
+    return 0;
+}
+
+int variable_list(void) {              /* L -> id | id , L */
+    if (!is_id()) return error("identifier");
+    printf("  variable %s\n", lexeme);
+    read_next();
+    if (strcmp(lexeme, ",") == 0) { read_next(); return variable_list(); }
+    return 1;
+}
+
+void declaration(void) {               /* D -> int L ; */
+    if (strcmp(lexeme, "int") != 0) { error("int"); return; }
+    read_next();
+    if (!variable_list()) return;
+    if (strcmp(lexeme, ";") != 0) { error("';'"); return; }
+    read_next();
+    printf("  correct declaration\n");
+}
+
+int main(void) {
+    cursor = "int age, mark; int , total; int price tax; int counter;";
+    read_next();
+    while (lexeme[0] != '\0') declaration();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+  variable age
+  variable mark
+  correct declaration
+  error: identifier expected, found ','
+  variable price
+  error: ';' expected, found 'tax'
+  variable counter
+  correct declaration
+\end{sortie}
+
+بُلّغ عن الخطأين كليهما.
+
+وتواصل تحليل التصريحات التالية.
+
+%================================================
+\qism{الأدوات في التطبيق: \LR{Yacc} و\LR{Bison}}
+%================================================
+
+كتابة محلل تصاعدي يدويًا عمل طويل.
+
+الأداة \kalima{\LR{Yacc}} (ونسختها الحرة \kalima{\LR{Bison}}) تبنيه انطلاقًا من نحو.
+
+وتنتج ملف \LR{C} يحتوي على الدالة \py{yyparse()}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 7mm]
+  \node[khatwa=prune, text width=2.2cm] (y) {\ltr{calc.y}\\(النحو)};
+  \node[khatwa=rose, left=of y, text width=1.6cm] (b) {\ltr{bison}};
+  \node[khatwa=prune, left=of b, text width=2.3cm] (c) {\ltr{calc.tab.c}\\(شيفرة \ltr{C})};
+  \node[khatwa=rose, left=of c, text width=1.4cm] (g) {\ltr{gcc}};
+  \node[khatwa=menthe, left=of g, text width=2.0cm] (e) {الآلة الحاسبة};
+  \draw[sahm] (y) -- (b); \draw[sahm] (b) -- (c); \draw[sahm] (c) -- (g); \draw[sahm] (g) -- (e);
+\end{tikzpicture}
+\end{center}
+
+كما في \LR{Lex}، يتكون ملف \LR{Yacc} من ثلاثة أجزاء يفصل بينها \py{\%\%}.
+
+هذه آلة حاسبة كاملة.
+
+محللها المعجمي \py{yylex()} مكتوب يدويًا بلغة \LR{C}:
+
+\begin{bison}
+%{
+#include <stdio.h>
+#include <ctype.h>
+int yylex(void);
+void yyerror(const char *message) { printf("error: %s\n", message); }
+%}
+%token NUM
+%left '+' '-'          /* lowest priority   */
+%left '*' '/'          /* higher priority   */
+%%
+line  : expr '\n'          { printf("= %d\n", $1); }
+      ;
+expr  : expr '+' expr      { $$ = $1 + $3; }
+      | expr '-' expr      { $$ = $1 - $3; }
+      | expr '*' expr      { $$ = $1 * $3; }
+      | expr '/' expr      { $$ = $1 / $3; }
+      | '(' expr ')'       { $$ = $2; }
+      | NUM                { $$ = $1; }
+      ;
+%%
+int yylex(void) {
+    int character = getchar();
+    while (character == ' ') character = getchar();
+    if (isdigit(character)) {          /* a number: its value in yylval */
+        yylval = 0;
+        while (isdigit(character)) {
+            yylval = yylval * 10 + (character - '0');
+            character = getchar();
+        }
+        ungetc(character, stdin);      /* give back the extra character */
+        return NUM;
+    }
+    if (character == EOF) return 0;    /* 0 = end of the text */
+    return character;                  /* '+', '(', '\n'...: the character itself */
+}
+
+int main(void) { return yyparse(); }
+\end{bison}
+
+لنقرأه خطوة بخطوة:
+\begin{itemize}
+  \item لكل قاعدة \textbf{إجراء بلغة \LR{C}} بين حاضنتين، يُنفَّذ عندما تُتعرَّف القاعدة؛
+  \item \py{\$1}، \py{\$2}، \py{\$3}: قيم رموز الطرف الأيمن؛ و\py{\$\$}: قيمة النتيجة؛
+  \item النحو \py{expr '+' expr} \textbf{غامض}! أسطر \py{\%left} تجعله قابلًا للاستعمال؛
+  \item \py{\%left} تعني «تجميع من اليسار»؛ والسطر المكتوب \textbf{أسفل} له \textbf{أولوية أقوى}.
+\end{itemize}
+
+للترجمة (إذا كان \LR{Bison} مثبّتًا: \py{sudo apt install bison}):
+\begin{sortie}
+$ bison calc.y              # produces calc.tab.c
+$ gcc calc.tab.c -o calc
+$ ./calc
+\end{sortie}
+
+\begin{mithal}[ما تحسبه هذه الآلة الحاسبة]
+على السطر \py{2+3*4}، تختار الأولويات الشجرة \textenglish{1}: نحصل على \py{= 14}.
+
+على \py{8-4-2}، تختار \py{\%left} الشكل \LR{$(8-4)-2$}: نحصل على \py{= 2}.
+
+على \py{2+*3}، لا تنطبق أي قاعدة: تطبع \py{yyerror} رسالة خطأ.
+\end{mithal}
+
+\begin{nasiha}
+غالبًا ما تُجمع الأداتان: \textbf{\LR{Flex}} يكتب \py{yylex()}، و\textbf{\LR{Bison}} يكتب \py{yyparse()}.
+
+تستدعي \py{yyparse()} الدالة \py{yylex()} كلما احتاجت إلى الكلمة التالية.
+\end{nasiha}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[الاشتقاق والشجرة]
+باستعمال النحو من \textenglish{(1)} إلى \textenglish{(6)}، أعط الاشتقاق الأيسر لـ\py{(i + i) * i}.
+
+ارسم شجرة اشتقاقه.
+\end{tamrin}
+\begin{hall}
+القواعد المستعملة بالترتيب: \textenglish{2, 3, 4, 5, 1, 2, 4, 6, 4, 6, 6}.
+
+نتحقق من ذلك بـ\py{derivation.c}، بتغيير \py{main} فقط:
+\begin{ccode}
+int main(void) {
+    /* rules of the leftmost derivation of (i+i)*i */
+    int rule_list[] = { 2, 3, 4, 5, 1, 2, 4, 6, 4, 6, 6 };
+    derive(rule_list, 11, 1);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+   E
+=> T        (rule 2)
+=> T*F      (rule 3)
+=> F*F      (rule 4)
+=> (E)*F    (rule 5)
+=> (E+T)*F  (rule 1)
+=> (T+T)*F  (rule 2)
+=> (F+T)*F  (rule 4)
+=> (i+T)*F  (rule 6)
+=> (i+F)*F  (rule 4)
+=> (i+i)*F  (rule 6)
+=> (i+i)*i  (rule 6)
+\end{sortie}
+\end{hall}
+
+\Needspace*{16\baselineskip}
+شجرة اشتقاق \py{(i + i) * i}:
+\begin{center}
+\begin{tikzpicture}[arbre, level 1/.style={sibling distance=24mm},
+  level 2/.style={sibling distance=24mm}, level 3/.style={sibling distance=14mm},
+  level 4/.style={sibling distance=14mm}, level 5/.style={sibling distance=10mm}]
+  \node[noeud] {E} child {node[noeud] {T}
+    child {node[noeud] {T} child {node[noeud] {F}
+      child {node[feuille] {(}}
+      child {node[noeud] {E}
+        child {node[noeud] {E} child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+        child {node[feuille] {+}}
+        child {node[noeud] {T} child {node[noeud] {F} child {node[feuille] {i}}}}}
+      child {node[feuille] {)}}}}
+    child {node[feuille] {*}}
+    child {node[noeud] {F} child {node[feuille] {i}}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{tamrin}[نحو غامض]
+بيّن أن النحو \LR{$S \fl a\,S \mid S\,a \mid a$} غامض.
+
+ما اللغة التي يولّدها؟ أعط نحوًا غير غامض للّغة نفسها.
+\end{tamrin}
+\begin{hall}
+للكلمة \LR{\texttt{aa}} اشتقاقان أيسران:
+
+\LR{$S \der aS \der aa$} \quad و \quad \LR{$S \der Sa \der aa$}.
+
+هما شجرتان مختلفتان: النحو غامض.
+
+اللغة هي \LR{$a^+$} (حرف \LR{$a$} واحد على الأقل).
+
+نحو غير غامض: \LR{$S \fl a\,S \mid a$}.
+\end{hall}
+
+\begin{tamrin}[من \LR{EBNF} إلى \LR{BNF}]
+أعد كتابة قاعدة التصريحات التالية بترميز \LR{BNF} (دون \LR{\texttt{\{ \}}} ولا \LR{\texttt{[ ]}}):
+
+\LR{\texttt{<decl> ::= int id [ = num ] \{ , id [ = num ] \} ;}}
+\end{tamrin}
+\begin{hall}
+نُدخل رمزًا غير نهائي لكل اختصار:
+\begin{grammaire}
+<decl> ::= int <var> <more> ;
+<var>  ::= id | id = num
+<more> ::= , <var> <more> | $\eps$
+\end{grammaire}
+مثلًا \py{int age = 1, mark, total = 3;} مقبول.
+\end{hall}
+
+\begin{tamrin}[مشكلة \LR{else} المعلّقة]
+صحّح \py{dangling.c} بالحاضنتين لكي تنتمي \py{else} إلى \py{if (adult)}.
+
+ماذا يطبع البرنامج عندئذ؟
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int adult = 1, enrolled = 0;
+    if (adult) {
+        if (enrolled)
+            printf("adult and enrolled\n");
+    } else
+        printf("not adult\n");
+    printf("end\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+end
+\end{sortie}
+\py{adult} صحيح و\py{enrolled} خاطئ: لا تطبع أي \py{if} شيئًا، ثم نرى \py{end}.
+
+لم يعد هناك تحذير من \py{gcc}.
+\end{hall}
+
+\begin{tamrin}[موضع الخطأ]
+عدّل \py{balanced()}: تُرجع \LR{$-1$} إذا كان النص صحيحًا، وإلا \textbf{موضع} الخطأ.
+
+إذا لم يُغلق قوس فتح أبدًا، يكون الخطأ في نهاية النص.
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Returns -1 if everything is balanced, otherwise the error position */
+int balanced(const char *text) {
+    char stack[100];
+    int top = 0;                                /* number of elements */
+    for (int position = 0; text[position] != '\0'; position++) {
+        char character = text[position];
+        if (character == '(' || character == '[' || character == '{')
+            stack[top++] = character;           /* push */
+        else if (character == ')' || character == ']' || character == '}') {
+            if (top == 0) return position;      /* lonely closing */
+            char opening = stack[--top];        /* pop */
+            if ((character == ')' && opening != '(') ||
+                (character == ']' && opening != '[') ||
+                (character == '}' && opening != '{'))
+                return position;                /* wrong pair */
+        }
+    }
+    /* an opening never closed: error at the end of the text */
+    return top == 0 ? -1 : (int) strlen(text);
+}
+
+int main(void) {
+    const char *tests[] = { "marks[(i+1)*2]", "{ show(mark); }",
+                            "(price+tax))", "([)]", "((total)" };
+    for (int test_number = 0; test_number < 5; test_number++) {
+        int error_position = balanced(tests[test_number]);
+        if (error_position < 0)
+            printf("%-20s -> correct\n", tests[test_number]);
+        else
+            printf("%-20s -> error at position %d\n",
+                   tests[test_number], error_position);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+marks[(i+1)*2]       -> correct
+{ show(mark); }      -> correct
+(price+tax))         -> error at position 11
+([)]                 -> error at position 2
+((total)             -> error at position 8
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[الأولويات في \LR{Bison}]
+في الآلة الحاسبة، نبادل بين سطري \py{\%left}.
+
+ماذا يعطي \py{2+3*4} عندئذ؟ لماذا؟
+\end{tamrin}
+\begin{hall}
+السطر المكتوب أسفل له الأولوية الأقوى: يصبح لـ\py{+} أولوية أقوى من \py{*}.
+
+يختار \LR{Bison} الشجرة \textenglish{2}، ويطبع \py{= 20} بدلًا من \py{= 14}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item الآلي المنتهي يكفي للتحقق من الأقواس.
+  \item اشتقاقان مختلفان لكلمة يثبتان أن النحو غامض.
+  \item في \LR{$E \fl E + T$}، العامل \py{+} تجميعه من اليسار.
+  \item في لغة \LR{C}، تنتمي \py{else} إلى أقرب \py{if} ليست لها \py{else}.
+  \item المحلل \LR{LR} يجد الاشتقاق الأيسر.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ، نحتاج إلى مكدّس \quad
+\textenglish{2)} خطأ، نحتاج إلى اشتقاقين \emph{أيسرين}
+
+\textenglish{3)} صحيح \quad \textenglish{4)} صحيح \quad \textenglish{5)} خطأ، بل الأيمن}
+
+\begin{khulasa}
+\begin{itemize}
+  \item يتحقق المحلل النحوي من النحو ويبني الشجرة؛ ويحتاج إلى \textbf{مكدّس}.
+  \item الاشتقاق \textbf{الأيسر} / \textbf{الأيمن}: الشجرة نفسها، بترتيب مختلف.
+  \item \textbf{الغموض} = كلمة واحدة وشجرتان؛ يُرفع بمستويات الأولوية والعودية اليسارية.
+  \item توصف اللغات بترميز \textbf{\LR{BNF}} / \textbf{\LR{EBNF}}.
+  \item \textbf{التنازلي} \LR{(LL)}: الجذر نحو الأوراق؛ \textbf{التصاعدي} \LR{(LR)}: الأوراق نحو الجذر.
+  \item يبني \textbf{\LR{Bison}} محللًا \textenglish{LALR(1)} بلغة \LR{C} انطلاقًا من نحو.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

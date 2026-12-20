@@ -1,0 +1,976 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+% Macros locales à ce chapitre
+\usetikzlibrary{decorations.pathreplacing}
+\tikzset{
+  zone/.style={draw=#1, fill=#1!12, thick, minimum width=6.6cm,
+    minimum height=1.0cm, align=center, font=\sffamily\small},
+  case/.style={draw=#1, fill=#1!12, thick, minimum width=2.6cm,
+    minimum height=0.62cm, align=center, font=\sffamily\scriptsize},
+  case/.default=prune,
+  champ/.style={draw=#1, fill=#1!10, thick, minimum width=6.6cm, text width=6.3cm,
+    minimum height=0.72cm, align=center, font=\sffamily\small},
+  champ/.default=prune,
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{9}{Environnement d'exécution}{Où vivent les variables pendant que le programme tourne ?}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item décrire les quatre zones de la mémoire : code, données statiques, tas, pile ;
+  \item expliquer ce qu'est une \textbf{activation} et dessiner un \textbf{arbre d'activation} ;
+  \item décrire un \textbf{enregistrement d'activation} (cadre de pile) et suivre la pile ;
+  \item lire les instructions \py{push}, \py{call}, \py{ret} produites par \py{gcc} ;
+  \item distinguer passage par \textbf{valeur}, par \textbf{adresse} et par \textbf{nom} ;
+  \item choisir entre allocation statique, sur la pile et dans le tas (\py{malloc} / \py{free}).
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{De la traduction à l'exécution}
+%================================================
+
+Les chapitres précédents ont étudié le programme \textbf{comme un texte} : mots, syntaxe, types.
+
+Avant de produire du code machine (chapitre 10), le compilateur doit répondre à une question concrète :
+
+\begin{center}
+\textit{« Pendant l'exécution, \textbf{où} sera rangée chaque variable ? »}
+
+\textit{« \textbf{Comment} une fonction retrouvera-t-elle ses paramètres ? »}
+\end{center}
+
+\begin{taarif}[Environnement d'exécution]
+L'\kalima{environnement d'exécution} est l'ensemble des conventions qui organisent la mémoire et les appels.
+
+Il fixe le découpage de la mémoire, la forme des cadres de pile et le passage des paramètres.
+
+Le compilateur ne l'exécute pas : il \textbf{génère le code} qui respecte ces conventions.
+\end{taarif}
+
+\begin{mithal}[Une analogie]
+Le \textbf{compilateur} est l'architecte d'une bibliothèque : il décide à l'avance où sera chaque chose.
+
+Rayons = le code ; archives = les globales ; entrepôt = le tas ; bureau d'accueil = la pile.
+
+Le \textbf{programme qui s'exécute} est le bibliothécaire, qui suit ce plan.
+\end{mithal}
+
+%================================================
+\qism{Les quatre zones de la mémoire}
+%================================================
+
+Quand un programme C démarre, le système lui donne un espace d'adresses, découpé en zones :
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[zone=corail] (pile) {\textbf{Pile} (\emph{stack})\\[-1pt]\scriptsize variables locales, paramètres, adresses de retour};
+  \node[zone=gris, below=of pile, minimum height=1.5cm, fill=white, dashed] (libre)
+       {\scriptsize espace libre\\[-2pt]\scriptsize $\downarrow$ la pile descend \quad le tas monte $\uparrow$};
+  \node[zone=menthe, below=of libre] (tas) {\textbf{Tas} (\emph{heap})\\[-1pt]\scriptsize blocs obtenus par \texttt{malloc}};
+  \node[zone=rose, below=of tas] (stat) {\textbf{Données statiques}\\[-1pt]\scriptsize variables globales et \texttt{static}};
+  \node[zone=prune, below=of stat] (code) {\textbf{Code}\\[-1pt]\scriptsize instructions machine des fonctions};
+  \draw[sahm] ([xshift=5mm]code.south east) -- ([xshift=5mm]pile.north east);
+  \node[anchor=west, font=\scriptsize\sffamily, text=gris] at ([xshift=7mm]pile.north east) {adresses hautes};
+  \node[anchor=west, font=\scriptsize\sffamily, text=gris] at ([xshift=7mm]code.south east) {adresses basses};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]code.west) {taille fixée\\à la compilation};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]stat.west) {taille fixée\\à la compilation};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]tas.west) {grandit et rétrécit\\à l'exécution};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]pile.west) {grandit et rétrécit\\à l'exécution};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{Zone} & \ras{Ce qu'on y range} & \ras{Durée de vie} \\ \hline
+Code & les instructions des fonctions & tout le programme \\ \hline
+Statique & globales, variables \py{static} & tout le programme \\ \hline
+Tas & blocs \py{malloc} & de \py{malloc} jusqu'à \py{free} \\ \hline
+Pile & locales, paramètres & le temps d'\textbf{un appel} de fonction \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Vérifions avec un vrai programme}
+L'opérateur \py{\&} donne l'adresse d'une variable ; \py{\%p} l'affiche en hexadécimal.
+
+Plaçons un objet dans chaque zone :
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int globale = 10;          /* donnees statiques */
+
+void fonction(void) { }    /* code */
+
+int main(void) {
+    int locale = 20;                          /* pile */
+    int *bloc_tas = malloc(sizeof(int));      /* tas  */
+    *bloc_tas = 30;
+    printf("code     : %p\n", (void *)fonction);
+    printf("globale  : %p\n", (void *)&globale);
+    printf("tas      : %p\n", (void *)bloc_tas);
+    printf("pile     : %p\n", (void *)&locale);
+    free(bloc_tas);
+    return 0;
+}
+\end{ccode}
+Deux exécutions successives sur la même machine (Linux, x86-64) :
+\begin{sortie}
+code     : 0x5bdbdcbb21a9        code     : 0x5729508591a9
+globale  : 0x5bdbdcbb5010        globale  : 0x57295085c010
+tas      : 0x5bdc16fcb2a0        tas      : 0x572959bb12a0
+pile     : 0x7ffeeeeb706c        pile     : 0x7ffd679ece7c
+\end{sortie}
+
+\begin{intabih}
+Les adresses \textbf{changent} à chaque exécution : le système place les zones au hasard (ASLR), par sécurité.
+
+Ce qui ne change pas, c'est l'\textbf{ordre} : code $<$ globales $<$ tas $\ll$ pile.
+
+Sur votre machine, les nombres seront différents, mais l'ordre sera le même.
+\end{intabih}
+
+\begin{nasiha}
+\py{fonction} et \py{globale} sont proches : \py{0x2e67} octets d'écart dans la première exécution.
+
+Le compilateur a fixé leur position \textbf{relative} dès la compilation.
+
+La pile, elle, est tout en haut de l'espace d'adresses, très loin du reste.
+\end{nasiha}
+
+%================================================
+\qism{Procédures et activations}
+%================================================
+
+\begin{taarif}[Activation]
+Chaque \textbf{appel} d'une fonction produit une \kalima{activation} de cette fonction.
+
+L'activation commence à l'appel et se termine au \py{return} : c'est sa \kalima{durée de vie}.
+\end{taarif}
+
+Une même fonction peut avoir \textbf{plusieurs activations vivantes en même temps} : c'est le cas d'une fonction récursive.
+
+Chaque activation possède alors \textbf{ses propres} copies des paramètres et des variables locales.
+
+\begin{ccode}
+#include <stdio.h>
+
+int fact(int nombre) {
+    int resultat;
+    printf("debut fact(%d), nombre est a l'adresse %p\n", nombre, (void *)&nombre);
+    if (nombre <= 1) resultat = 1;
+    else             resultat = nombre * fact(nombre - 1);
+    printf("fin   fact(%d) = %d\n", nombre, resultat);
+    return resultat;
+}
+
+int main(void) {
+    printf("resultat : %d\n", fact(3));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+debut fact(3), nombre est a l'adresse 0x7ffec215b26c
+debut fact(2), nombre est a l'adresse 0x7ffec215b23c
+debut fact(1), nombre est a l'adresse 0x7ffec215b20c
+fin   fact(1) = 1
+fin   fact(2) = 2
+fin   fact(3) = 6
+resultat : 6
+\end{sortie}
+
+Lisons cette sortie attentivement :
+\begin{itemize}
+  \item il existe \textbf{trois variables} \py{nombre}, à trois adresses différentes : une par activation ;
+  \item les adresses \textbf{diminuent} de \py{0x30} = 48 octets à chaque appel : la pile descend ;
+  \item la dernière activation commencée est la première finie : c'est le comportement d'une \textbf{pile}.
+\end{itemize}
+
+\far{L'arbre d'activation}
+\begin{taarif}[Arbre d'activation]
+Un \kalima{arbre d'activation} représente toutes les activations d'une exécution :
+\begin{itemize}
+  \item chaque nœud est une activation ; la racine est l'activation de \py{main} ;
+  \item le nœud $a$ est le parent de $b$ si $a$ a appelé $b$ ;
+  \item les enfants sont rangés de gauche à droite dans l'ordre des appels.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[L'arbre de \texttt{fib(4)}]
+\begin{ccode}
+#include <stdio.h>
+
+int profondeur = 0;
+
+int fib(int rang) {
+    for (int niveau = 0; niveau < profondeur; niveau++) printf("  ");
+    printf("fib(%d)\n", rang);
+    if (rang < 2) return rang;
+    profondeur++;
+    int resultat = fib(rang - 1) + fib(rang - 2);
+    profondeur--;
+    return resultat;
+}
+
+int main(void) {
+    printf("= %d\n", fib(4));
+    return 0;
+}
+\end{ccode}
+\begin{minipage}{0.32\linewidth}
+\begin{sortie}
+fib(4)
+  fib(3)
+    fib(2)
+      fib(1)
+      fib(0)
+    fib(1)
+  fib(2)
+    fib(1)
+    fib(0)
+= 3
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}{0.64\linewidth}
+\centering
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=46mm},
+  level 3/.style={sibling distance=23mm},
+  level 4/.style={sibling distance=17mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {main}
+    child {node[noeud] {fib(4)}
+      child {node[noeud] {fib(3)}
+        child {node[noeud] {fib(2)}
+          child {node[noeud] {fib(1)}}
+          child {node[noeud] {fib(0)}}}
+        child {node[noeud] {fib(1)}}}
+      child {node[noeud] {fib(2)}
+        child {node[noeud] {fib(1)}}
+        child {node[noeud] {fib(0)}}}};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+L'indentation de la sortie \textbf{est} l'arbre, couché sur le côté.
+
+On lit l'exécution en faisant le tour de l'arbre de gauche à droite.
+\end{mithal}
+
+\begin{nasiha}
+À un instant donné, les activations \textbf{vivantes} forment le chemin de la racine au nœud en cours.
+
+Pendant le \py{fib(0)} le plus à gauche : \py{main} $\to$ \py{fib(4)} $\to$ \py{fib(3)} $\to$ \py{fib(2)} $\to$ \py{fib(0)}.
+
+C'est précisément le contenu de la pile à ce moment-là.
+\end{nasiha}
+
+%================================================
+\qism{La pile de contrôle}
+%================================================
+
+\begin{taarif}[Pile de contrôle]
+La \kalima{pile de contrôle} contient un \textbf{cadre} pour chaque activation vivante.
+
+Un appel \textbf{empile} un cadre ; un \py{return} \textbf{dépile} le cadre du sommet.
+\end{taarif}
+
+On peut simuler cette pile en C avec un tableau de \py{struct} et un indice \py{sommet} :
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Une pile d'activation simulee : chaque case est un cadre */
+typedef struct {
+    const char *fonction;
+    int parametre;
+    int ligne_retour;     /* numero de ligne ou reprendre */
+} Cadre;
+
+Cadre pile[100];
+int sommet = 0;           /* nombre de cadres empiles */
+
+void empiler(const char *nom_fonction, int valeur_parametre, int ligne_retour) {
+    pile[sommet].fonction = nom_fonction;
+    pile[sommet].parametre = valeur_parametre;
+    pile[sommet].ligne_retour = ligne_retour;
+    sommet++;
+}
+
+void depiler(void) {
+    sommet--;
+}
+
+void afficher(void) {
+    printf("pile :");
+    for (int i = 0; i < sommet; i++)
+        printf(" [%s(%d)]", pile[i].fonction, pile[i].parametre);
+    printf("\n");
+}
+
+int main(void) {
+    empiler("main", 0, 0);   afficher();
+    empiler("fact", 3, 12);  afficher();
+    empiler("fact", 2, 7);   afficher();
+    empiler("fact", 1, 7);   afficher();
+    depiler();               afficher();   /* retour de fact(1) */
+    depiler();               afficher();
+    depiler();               afficher();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+pile : [main(0)]
+pile : [main(0)] [fact(3)]
+pile : [main(0)] [fact(3)] [fact(2)]
+pile : [main(0)] [fact(3)] [fact(2)] [fact(1)]
+pile : [main(0)] [fact(3)] [fact(2)]
+pile : [main(0)] [fact(3)]
+pile : [main(0)]
+\end{sortie}
+
+Dessinée verticalement (le sommet en bas, car la vraie pile descend), voici trois instantanés :
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (a1) {main};
+  \node[case, below=of a1] (a2) {fact(3)};
+  \node[above=2mm of a1, font=\sffamily\scriptsize\bfseries, text=gris] {appel de fact(3)};
+  \node[case=rose, right=12mm of a1] (b1) {main};
+  \node[case, below=of b1] (b2) {fact(3)};
+  \node[case, below=of b2] (b3) {fact(2)};
+  \node[case, below=of b3, fill=corail!20, draw=corail] (b4) {fact(1)};
+  \node[above=2mm of b1, font=\sffamily\scriptsize\bfseries, text=gris] {pile la plus haute};
+  \node[case=rose, right=12mm of b1] (c1) {main};
+  \node[case, below=of c1] (c2) {fact(3)};
+  \node[case, below=of c2] (c3) {fact(2)};
+  \node[above=2mm of c1, font=\sffamily\scriptsize\bfseries, text=gris] {fact(1) a rendu 1};
+  \node[left=1mm of b4, font=\sffamily\scriptsize, text=corail] {sommet $\to$};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+La pile a une taille limitée (souvent 8 Mo sous Linux).
+
+Une récursion \textbf{sans cas d'arrêt} empile des cadres sans fin : le programme s'arrête avec \py{Segmentation fault}.
+
+C'est le \emph{débordement de pile} (\emph{stack overflow}).
+\end{intabih}
+
+%================================================
+\qism{L'enregistrement d'activation (cadre de pile)}
+%================================================
+
+\begin{taarif}[Enregistrement d'activation]
+L'\kalima{enregistrement d'activation} (ou \kalima{cadre de pile}) est le bloc de pile réservé à \textbf{une} activation.
+
+Il contient tout ce dont l'activation a besoin.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[champ=rose] (f1) {paramètres effectifs};
+  \node[champ=rose, below=of f1] (f2) {valeur renvoyée};
+  \node[champ=corail, below=of f2] (f3) {adresse de retour};
+  \node[champ=prune, below=of f3] (f4) {lien de contrôle (cadre de l'appelant)};
+  \node[champ=prune, below=of f4] (f5) {lien d'accès (si fonctions imbriquées)};
+  \node[champ=menthe, below=of f5] (f6) {registres sauvegardés};
+  \node[champ=menthe, below=of f6] (f7) {variables locales};
+  \node[champ=menthe, below=of f7] (f8) {temporaires};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=2mm]f1.north east) -- ([xshift=2mm]f3.south east)
+    node[midway, right=6pt, font=\scriptsize\sffamily, align=left] {rempli surtout\\par l'\textbf{appelant}};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=2mm]f4.north east) -- ([xshift=2mm]f8.south east)
+    node[midway, right=6pt, font=\scriptsize\sffamily, align=left] {rempli par\\l'\textbf{appelé}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedright\arraybackslash}m{10.2cm}|}
+\hline
+\ras{Champ} & \ras{Rôle} \\ \hline
+Paramètres & les valeurs passées par l'appelant (\py{nombre} dans \py{fact(nombre)}). \\ \hline
+Valeur renvoyée & la place du résultat ; souvent un registre (\py{eax} sur x86). \\ \hline
+Adresse de retour & l'adresse de l'instruction où l'appelant doit reprendre. \\ \hline
+Lien de contrôle & pointe vers le cadre de l'\textbf{appelant}, pour le retrouver au retour. \\ \hline
+Lien d'accès & pointe vers le cadre de la fonction \textbf{englobante} (section 8). \\ \hline
+Registres sauvegardés & valeurs de registres à restaurer au retour. \\ \hline
+Variables locales & les variables déclarées dans la fonction (\py{resultat} dans \py{fact}). \\ \hline
+Temporaires & résultats intermédiaires, comme \py{nombre * fact(nombre - 1)}. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Un dossier sur une pile de bureau]
+Sur la couverture, on note \textbf{qui} l'a apporté (lien de contrôle) et \textbf{où reprendre} (adresse de retour).
+
+À l'intérieur : les pièces apportées (paramètres) et les brouillons (locales, temporaires).
+
+Le dossier traité, on l'enlève et on reprend celui du dessous, à la page indiquée.
+\end{mithal}
+
+\far{Les deux registres clés sur x86-64}
+Le processeur garde deux pointeurs sur la pile :
+\begin{itemize}
+  \item \py{rsp} (\emph{stack pointer}) : le \textbf{sommet} de la pile ;
+  \item \py{rbp} (\emph{base pointer}) : la \textbf{base} du cadre courant.
+\end{itemize}
+
+Les variables locales sont repérées par un décalage fixe par rapport à \py{rbp} : \py{-4(\%rbp)}, \py{-8(\%rbp)}…
+
+\begin{nasiha}
+Le compilateur ne sait pas \textbf{où} sera le cadre pendant l'exécution.
+
+Mais il connaît le \textbf{décalage} de chaque variable \emph{dans} le cadre : il génère donc \py{-4(\%rbp)}.
+\end{nasiha}
+
+%================================================
+\qism{Séquences d'appel et de retour}
+%================================================
+
+Un appel se fait en plusieurs petites étapes, partagées entre l'\kalima{appelant} et l'\kalima{appelé}.
+
+\begin{algo}[Séquence d'appel]
+\kw{Appelant :}\\
+\ind 1. évaluer les arguments et les placer (registres ou pile) ;\\
+\ind 2. \py{call f} : empiler l'adresse de retour et sauter à \py{f}.\\
+\kw{Appelé (prologue) :}\\
+\ind 3. empiler l'ancien \py{rbp} (lien de contrôle) ;\\
+\ind 4. \py{rbp} $\leftarrow$ \py{rsp} : le nouveau cadre commence ici ;\\
+\ind 5. réserver la place des locales (\py{rsp} $\leftarrow$ \py{rsp} $-$ taille).
+\end{algo}
+
+\begin{algo}[Séquence de retour]
+\kw{Appelé (épilogue) :}\\
+\ind 1. placer le résultat dans \py{eax} ;\\
+\ind 2. \py{rsp} $\leftarrow$ \py{rbp} puis dépiler \py{rbp} (cadre de l'appelant) ;\\
+\ind 3. \py{ret} : dépiler l'adresse de retour et y sauter.\\
+\kw{Appelant :}\\
+\ind 4. récupérer le résultat dans \py{eax} et continuer.
+\end{algo}
+
+\far{Ce que \texttt{gcc} produit vraiment}
+\begin{ccode}
+int somme(int premier, int second) {
+    int total = premier + second;
+    return total;
+}
+
+int main(void) {
+    int resultat = somme(3, 4);
+    return resultat;
+}
+\end{ccode}
+Résultat de \py{gcc -S -O0 appel.c}, sans les lignes de directives (qui commencent par un point).
+
+Les commentaires ont été ajoutés :
+\begin{sortie}
+somme:
+    pushq   %rbp              # 3. sauver le lien de controle
+    movq    %rsp, %rbp        # 4. nouveau cadre
+    movl    %edi, -20(%rbp)   #    ranger le parametre premier
+    movl    %esi, -24(%rbp)   #    ranger le parametre second
+    movl    -20(%rbp), %edx   #    edx <- premier
+    movl    -24(%rbp), %eax   #    eax <- second
+    addl    %edx, %eax        #    eax <- premier + second
+    movl    %eax, -4(%rbp)    #    total <- eax   (variable locale)
+    movl    -4(%rbp), %eax    # 1. resultat dans eax
+    popq    %rbp              # 2. retrouver le cadre de main
+    ret                       # 3. retour a l'appelant
+main:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    subq    $16, %rsp         # 5. place pour la locale resultat
+    movl    $4, %esi          # 1. deuxieme argument
+    movl    $3, %edi          # 1. premier argument
+    call    somme             # 2. empile l'adresse de retour, saute
+    movl    %eax, -4(%rbp)    # 4. resultat <- eax
+    movl    -4(%rbp), %eax
+    leave                     #    rsp <- rbp ; popq rbp
+    ret
+\end{sortie}
+
+\begin{intabih}
+Sur x86-64 sous Linux, les six premiers arguments entiers passent par des \textbf{registres} (\py{edi}, \py{esi}…).
+
+La fonction appelée les recopie ensuite dans son cadre (\py{-20(\%rbp)}).
+
+L'idée du cadre reste la même ; seuls les détails varient d'une machine à l'autre.
+\end{intabih}
+
+%================================================
+\qism{Passage de paramètres}
+%================================================
+
+Le \kalima{paramètre formel} est le nom dans la définition : \py{age} dans \py{void afficher(int age)}.
+
+Le \kalima{paramètre effectif} est la valeur donnée à l'appel : \py{mon\_age} dans \py{afficher(mon\_age)}.
+
+Il existe plusieurs façons de relier les deux.
+
+\far{Par valeur}
+La fonction reçoit une \textbf{copie} de la valeur, rangée dans son cadre.
+
+Modifier la copie ne change pas l'original. C'est le mode \textbf{unique} du C.
+
+\far{Par adresse (ou par référence)}
+La fonction reçoit l'\textbf{adresse} de la variable ; elle peut donc modifier l'original.
+
+En C, on passe un \textbf{pointeur} (\py{\&nombre2}) : c'est un passage par valeur… d'une adresse.
+
+\begin{ccode}
+#include <stdio.h>
+
+void par_valeur(int copie)       { copie = 99; }
+void par_adresse(int *adresse)   { *adresse = 99; }
+
+int main(void) {
+    int nombre1 = 1, nombre2 = 1;
+    par_valeur(nombre1);
+    par_adresse(&nombre2);
+    printf("nombre1 = %d, nombre2 = %d\n", nombre1, nombre2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+nombre1 = 1, nombre2 = 99
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (m1) {nombre1 = 1};
+  \node[case=rose, below=of m1] (m2) {nombre2 = 99};
+  \node[above=1mm of m1, font=\sffamily\scriptsize\bfseries, text=gris] {cadre de main};
+  \node[case, right=25mm of m1] (v1) {copie = 99};
+  \node[above=1mm of v1, font=\sffamily\scriptsize\bfseries, text=gris] {cadre de par\_valeur};
+  \node[case, right=25mm of m2, yshift=-9mm] (p1) {adresse = \&nombre2};
+  \node[below=1mm of p1, font=\sffamily\scriptsize\bfseries, text=gris] {cadre de par\_adresse};
+  \draw[sahm, dashed] (m1.east) -- node[above, font=\scriptsize\sffamily] {copie} (v1.west);
+  \draw[sahm, corail] (p1.west) -- (m2.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[L'échange de deux variables]
+Sans pointeurs, impossible d'échanger deux variables de l'appelant.
+
+Avec leurs adresses, c'est simple :
+\begin{ccode}
+#include <stdio.h>
+
+void echanger(int *premier, int *second) {
+    int temporaire = *premier;
+    *premier = *second;
+    *second = temporaire;
+}
+
+int main(void) {
+    int gauche = 3, droite = 7;
+    echanger(&gauche, &droite);
+    printf("gauche = %d, droite = %d\n", gauche, droite);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+gauche = 7, droite = 3
+\end{sortie}
+\end{mithal}
+
+\far{Par nom (pour la culture)}
+Dans le passage par nom, l'argument n'est pas évalué à l'appel.
+
+Son \textbf{texte} remplace le paramètre formel, et il est réévalué \textbf{à chaque utilisation}.
+
+En C, les macros du préprocesseur se comportent ainsi : \py{\#define CARRE(x) ((x)*(x))}.
+
+Alors \py{CARRE(compteur++)} devient \py{((compteur++)*(compteur++))} : \py{compteur} augmente deux fois !
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{Mode} & \ras{La fonction reçoit} & \ras{En C} \\ \hline
+par valeur & une copie de la valeur & \py{void f(int copie)}, appel \py{f(nombre)} \\ \hline
+par adresse & l'adresse de la variable & \py{void f(int *adresse)}, appel \py{f(\&nombre)} \\ \hline
+par nom & le texte de l'argument, réévalué & macros \py{\#define} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Portée statique et lien d'accès}
+%================================================
+
+\begin{taarif}[Portée statique]
+Avec la \kalima{portée statique}, le sens d'un nom se décide en lisant le \textbf{texte} du programme.
+
+On cherche la déclaration dans le bloc courant, puis dans le bloc qui l'entoure, jusqu'aux globales.
+
+Le C est à portée statique.
+\end{taarif}
+
+En C, la situation est simple : une fonction ne peut pas être déclarée \textbf{dans} une autre.
+
+Un nom est donc soit local (dans le cadre, à \py{rbp - décalage}), soit global (adresse fixe).
+
+Aucun mécanisme supplémentaire n'est nécessaire.
+
+\far{Le cas des fonctions imbriquées}
+Certains langages permettent de déclarer une fonction à l'intérieur d'une autre.
+
+Exemple en pseudo-code (ce n'est \textbf{pas} du C) :
+
+\begin{grammaire}
+fonction tri()
+    var valeurs : tableau          { locale à tri }
+    fonction echange(i, j)
+        { utilise valeurs, qui n'est pas dans son propre cadre ! }
+    fonction partition()
+        ... echange(i, j) ...
+    ... partition() ...
+\end{grammaire}
+
+Pendant \py{echange}, la pile contient : \py{tri}, \py{partition}, \py{echange}.
+
+Pour lire \py{valeurs}, \py{echange} ne doit \textbf{pas} suivre le lien de contrôle : il mène à \py{partition}.
+
+Il doit remonter vers \py{tri}, la fonction qui l'\textbf{entoure dans le texte}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose, minimum width=3.4cm] (t) {tri \quad (contient valeurs)};
+  \node[case, minimum width=3.4cm, below=of t] (p) {partition};
+  \node[case, minimum width=3.4cm, below=of p, fill=corail!20, draw=corail] (e) {echange};
+  \draw[sahm, gris] (e.west) to[out=180, in=180, looseness=2.2] node[left=1pt, font=\scriptsize\sffamily] {lien de contrôle} (p.west);
+  \draw[sahm, menthe] (e.east) to[out=0, in=0, looseness=1.4] node[right=1pt, font=\scriptsize\sffamily] {lien d'accès} (t.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Lien d'accès]
+Le \kalima{lien d'accès} pointe vers le cadre de la fonction qui \textbf{englobe} la fonction courante dans le texte.
+
+Le \kalima{lien de contrôle} pointe vers le cadre de la fonction qui l'a \textbf{appelée}.
+
+Les deux sont souvent différents.
+\end{taarif}
+
+\begin{nasiha}
+Si la variable est déclarée $k$ niveaux plus haut, le code suit $k$ liens d'accès, puis ajoute le décalage.
+
+Le compilateur connaît $k$ et le décalage dès la compilation : il suffit de compter les niveaux.
+\end{nasiha}
+
+%================================================
+\qism{Trois façons d'allouer la mémoire}
+%================================================
+
+\far{1. Allocation statique}
+L'emplacement est fixé \textbf{une fois pour toutes} à la compilation.
+
+C'est le cas des globales et des locales \py{static} : elles gardent leur valeur d'un appel à l'autre.
+
+\begin{ccode}
+#include <stdio.h>
+
+int compter(void) {
+    static int nb_appels = 0;   /* zone statique : survit entre les appels */
+    int compteur_local = 0;     /* pile : recree a chaque appel */
+    nb_appels++; compteur_local++;
+    printf("nb_appels = %d, compteur_local = %d\n", nb_appels, compteur_local);
+    return nb_appels;
+}
+
+int main(void) {
+    compter(); compter(); compter();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+nb_appels = 1, compteur_local = 1
+nb_appels = 2, compteur_local = 1
+nb_appels = 3, compteur_local = 1
+\end{sortie}
+
+\begin{intabih}
+Une allocation \textbf{entièrement} statique (sans pile) interdit la récursion.
+
+Il n'y aurait qu'une seule place pour \py{nombre} dans \py{fact}, alors qu'il en faut une par activation.
+\end{intabih}
+
+\far{2. Allocation sur la pile}
+Les locales et les paramètres naissent à l'appel et \textbf{meurent au retour}.
+
+C'est automatique et très rapide : il suffit de déplacer \py{rsp}.
+
+Conséquence dangereuse : renvoyer l'adresse d'une locale est une erreur.
+
+\begin{ccode}
+#include <stdio.h>
+
+int *mauvais(void) {
+    int valeur_locale = 42;
+    return &valeur_locale;   /* disparait a la fin de l'appel ! */
+}
+
+int main(void) {
+    int *pointeur = mauvais();
+    printf("%p\n", (void *)pointeur);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall danger.c -o d
+danger.c:5:12: warning: function returns address of local
+  variable [-Wreturn-local-addr]
+$ ./d
+(nil)
+\end{sortie}
+
+Le compilateur \textbf{prévient}, puis renvoie carrément un pointeur nul, car l'adresse serait invalide.
+
+Le cadre de \py{mauvais} n'existe plus : on parle de \kalima{pointeur pendant} (\emph{dangling pointer}).
+
+\far{3. Allocation dans le tas}
+On utilise le tas quand une donnée doit \textbf{survivre} à sa fonction, ou quand sa taille est connue tard.
+
+On réserve avec \py{malloc} ; le bloc reste jusqu'au \py{free}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *creer_tableau(int taille) {
+    int *tableau = malloc(taille * sizeof(int));   /* survit a la fonction */
+    if (tableau == NULL) exit(1);
+    for (int i = 0; i < taille; i++) tableau[i] = i * i;
+    return tableau;
+}
+
+int main(void) {
+    int *carres = creer_tableau(5);
+    for (int i = 0; i < 5; i++) printf("%d ", carres[i]);
+    printf("\n");
+    free(carres);       /* on rend la memoire */
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+0 1 4 9 16
+\end{sortie}
+
+Le pointeur \py{tableau} est sur la pile et disparaît au retour.
+
+Mais le \textbf{bloc pointé} est dans le tas et survit : on peut renvoyer son adresse.
+
+\far{Les fuites mémoire}
+Si l'on oublie \py{free}, le bloc reste réservé alors que plus personne ne le désigne.
+
+C'est une \kalima{fuite mémoire}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    long octets_perdus = 0;
+    for (int tour = 0; tour < 1000; tour++) {
+        int *bloc = malloc(1000 * sizeof(int));
+        bloc[0] = tour;
+        octets_perdus += 1000 * sizeof(int);
+        /* oubli de free(bloc) : chaque tour perd 4000 octets */
+    }
+    printf("memoire perdue : %ld octets\n", octets_perdus);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+memoire perdue : 4000000 octets
+\end{sortie}
+
+\far{Le ramasse-miettes}
+En C, c'est le programmeur qui appelle \py{free}. Une autre solution existe : le \kalima{ramasse-miettes}.
+
+C'est un mécanisme d'exécution qui libère \textbf{automatiquement} les blocs devenus inaccessibles.
+
+L'algorithme « marquer et balayer » part des pointeurs vivants (pile, globales).
+
+Il suit tous les pointeurs, \textbf{marque} les blocs atteints, puis \textbf{libère} les autres.
+
+C'est plus sûr que \py{free} à la main, mais cela coûte du temps d'exécution.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.1cm}|>{\raggedright\arraybackslash}m{2.7cm}|>{\raggedright\arraybackslash}m{2.7cm}|>{\raggedright\arraybackslash}m{6.4cm}|}
+\hline
+\ras{Allocation} & \ras{Quand est-elle décidée ?} & \ras{Durée de vie} & \ras{Exemple C} \\ \hline
+Statique & compilation & tout le programme & \py{static int nb\_appels;} \\ \hline
+Pile & à chaque appel & un appel & \py{int compteur\_local;} \\ \hline
+Tas & à la demande & de \py{malloc} à \py{free} & \py{malloc(taille * sizeof(int))} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[dans quelle zone ?]
+Indiquez la zone mémoire (code, statique, tas, pile) de chaque objet :
+
+(a) \py{int total;} hors de toute fonction ; (b) le paramètre \py{nombre} de \py{fact} ; (c) le bloc de \py{malloc(100)}.
+
+(d) \py{static int appels;} dans une fonction ; (e) les instructions de \py{main}.
+
+(f) le pointeur \py{bloc} dans \py{int *bloc = malloc(4);} écrit dans \py{main}.
+\end{tamrin}
+\begin{hall}
+(a) statique \quad (b) pile \quad (c) tas \quad (d) statique \quad (e) code.
+
+(f) pile : la variable \py{bloc} est locale ; c'est le bloc qu'elle désigne qui est dans le tas.
+\end{hall}
+
+\begin{tamrin}[arbre d'activation]
+Dessinez l'arbre d'activation de \py{main} qui appelle \py{fib(3)} (fonction \py{fib} du cours).
+
+Combien d'activations de \py{fib} ? Quelle hauteur maximale de pile (en cadres, \py{main} compris) ?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=32mm},
+  level 3/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {main}
+    child {node[noeud] {fib(3)}
+      child {node[noeud] {fib(2)}
+        child {node[noeud] {fib(1)}}
+        child {node[noeud] {fib(0)}}}
+      child {node[noeud] {fib(1)}}};
+\end{tikzpicture}
+\end{center}
+5 activations de \py{fib}.
+
+La pile est la plus haute pendant le \py{fib(1)} ou le \py{fib(0)} du bas.
+
+Elle contient alors \py{main}, \py{fib(3)}, \py{fib(2)}, \py{fib(1)} : \textbf{4 cadres}, le plus long chemin depuis la racine.
+\end{hall}
+
+\begin{tamrin}[valeur, adresse, globale]
+Qu'affiche ce programme ? Justifiez à l'aide des cadres de pile.
+\begin{ccode}
+#include <stdio.h>
+
+int compteur_global = 5;
+
+void modifier(int copie, int *adresse) {
+    copie = copie + 1;
+    *adresse = *adresse + 1;
+    compteur_global = compteur_global + 1;
+}
+
+int main(void) {
+    int valeur = 1, cible = 1;
+    modifier(valeur, &cible);
+    modifier(valeur, &cible);
+    printf("valeur=%d cible=%d compteur_global=%d\n", valeur, cible, compteur_global);
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+valeur=1 cible=3 compteur_global=7
+\end{sortie}
+\py{copie} est une copie de \py{valeur} dans le cadre de \py{modifier} : \py{valeur} ne change pas.
+
+\py{adresse} contient l'adresse de \py{cible} : chaque appel ajoute 1 à \py{cible}.
+
+\py{compteur\_global} est en zone statique, partagée par tous : elle augmente aussi à chaque appel.
+\end{hall}
+
+\begin{tamrin}[corriger un pointeur pendant]
+La fonction \py{mauvais} du cours renvoie l'adresse d'une locale.
+
+Réécrivez-la pour qu'elle renvoie correctement un entier valant 42. Donnez deux solutions.
+\end{tamrin}
+\begin{hall}
+Solution 1 : allouer dans le \textbf{tas} (l'appelant devra faire \py{free}) :
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *bon(void) {
+    int *bloc = malloc(sizeof(int));
+    *bloc = 42;
+    return bloc;       /* bloc pointe dans le tas : il survit */
+}
+
+int main(void) {
+    int *resultat = bon();
+    printf("%d\n", *resultat);
+    free(resultat);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+42
+\end{sortie}
+Solution 2 : déclarer \py{static int valeur\_locale = 42;} : la variable passe en zone statique.
+
+Elle existe alors pendant tout le programme, mais elle est partagée par tous les appels.
+\end{hall}
+
+\begin{tamrin}[le cadre de \texttt{somme}]
+Dans le code assembleur de \py{somme} (section 6) :
+
+(a) à quel décalage par rapport à \py{rbp} se trouvent \py{premier}, \py{second} et \py{total} ?
+
+(b) quelle instruction sauvegarde le lien de contrôle ?
+
+(c) où se trouve l'adresse de retour, et quelle instruction l'a placée là ?
+\end{tamrin}
+\begin{hall}
+(a) \py{premier} en \py{-20(\%rbp)}, \py{second} en \py{-24(\%rbp)}, \py{total} en \py{-4(\%rbp)}.
+
+(b) \py{pushq \%rbp} sauvegarde la base du cadre de \py{main} ; \py{popq \%rbp} la restaure.
+
+(c) juste au-dessus de l'ancien \py{rbp}, en \py{8(\%rbp)} ; \py{call somme} l'a empilée, \py{ret} la dépile.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Une fonction récursive n'a qu'une seule copie de ses variables locales.
+  \item Le lien de contrôle pointe vers le cadre de la fonction appelante.
+  \item En C, on peut passer un paramètre par adresse grâce aux pointeurs.
+  \item Un bloc obtenu par \py{malloc} est libéré automatiquement au \py{return}.
+  \item Les adresses affichées par \py{\%p} sont identiques à chaque exécution.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux, une par activation \quad 2) vrai \quad
+3) vrai (on passe la valeur d'une adresse) \quad 4) faux, il faut \py{free} \quad
+5) faux, à cause de l'ASLR}
+
+\begin{khulasa}
+\begin{itemize}
+  \item La mémoire : \textbf{code}, \textbf{statique}, \textbf{tas} (\py{malloc}), \textbf{pile} (appels).
+  \item Chaque appel crée une \textbf{activation} ; l'\textbf{arbre d'activation} les montre toutes.
+  \item La \textbf{pile} contient les activations vivantes, une par \textbf{cadre}.
+  \item Un cadre : paramètres, adresse de retour, lien de contrôle, (lien d'accès), registres, locales, temporaires.
+  \item \py{call} empile l'adresse de retour ; \py{pushq \%rbp} / \py{movq \%rsp, \%rbp} installent le cadre.
+  \item C passe tout \textbf{par valeur} ; un pointeur simule le passage \textbf{par adresse}.
+  \item Statique (fixe), pile (un appel), tas (jusqu'au \py{free}) ; un \py{free} oublié est une \textbf{fuite}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

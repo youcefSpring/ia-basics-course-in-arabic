@@ -1,0 +1,750 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+\usetikzlibrary{automata}
+\tikzset{
+  etat/.style={state, draw=prune, fill=lavande, thick, minimum size=8mm,
+    inner sep=1pt, font=\small\sffamily\bfseries},
+  final/.style={accepting, draw=rose, fill=blush},
+  fleche/.style={->, >={Stealth[length=2.4mm]}, thick, color=gris,
+    every node/.append style={font=\small\ttfamily, text=encre}},
+}
+
+\begin{document}
+
+\unwan{3}{Lexical Analysis}{Cutting the program text into words}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain the role of the lexical analyser and its dialogue with the parser;
+  \item tell \textbf{token}, \textbf{lexeme}, \textbf{pattern} and \textbf{attribute} apart;
+  \item describe tokens with \textbf{regular expressions};
+  \item go from a regular expression to an \textbf{automaton} (NFA then DFA);
+  \item program an automaton in C with a \py{switch} or a transition table;
+  \item write a \textbf{complete lexical analyser} in C (keywords, numbers,
+        operators, comments, lines, errors);
+  \item read a \textbf{Lex/Flex} file.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The role of the lexical analyser}
+%================================================
+
+For the compiler, a source file is at first only a long sequence of characters.
+
+For example: \py{i}, \py{n}, \py{t}, space, \py{a}, \py{g}, \py{e}, space, \py{=}…
+
+It “sees” neither words nor lines.
+
+So the first phase must \textbf{group the characters into words}.
+
+\begin{taarif}
+The \kalima{lexical analyser} (or \emph{scanner}) reads the source program character by character and produces a sequence of \kalima{tokens}.
+
+Along the way, it \textbf{removes} spaces, tabs, newlines and comments.
+
+It also \textbf{counts the lines} for the error messages.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 24mm]
+  \node[khatwa=gris, text width=2.2cm] (s) {Source program};
+  \node[khatwa=prune, right=of s, text width=2.4cm] (l) {Lexical analyser};
+  \node[khatwa=rose, right=of l, text width=2.6cm] (p) {Parser};
+  \node[khatwa=menthe, below=of l, xshift=26mm, text width=3.2cm] (t) {Symbol table};
+  \draw[sahm] (s) -- (l);
+  \draw[sahm] ([yshift=2mm]l.east) -- node[above, font=\scriptsize, text=gris] {token} ([yshift=2mm]p.west);
+  \draw[sahm] ([yshift=-2mm]p.west) -- node[below, font=\scriptsize, text=gris] {“next?”} ([yshift=-2mm]l.east);
+  \draw[sahm, dashed] (l) -- (t); \draw[sahm, dashed] (p) -- (t);
+\end{tikzpicture}
+\end{center}
+
+The lexical analyser is usually a \textbf{function} that the parser calls every time it needs the next word.
+
+In C, we will call it \py{next\_token()}: it returns a \py{Token}.
+
+\begin{nasiha}[Why a separate phase?]
+\begin{itemize}
+  \item \textbf{Simplicity}: the grammar does not have to talk about spaces or comments.
+  \item \textbf{Efficiency}: reading characters is the most frequent task;
+        a finite automaton is very fast.
+  \item \textbf{Portability}: the details of the character set stay in one phase.
+\end{itemize}
+\end{nasiha}
+
+%================================================
+\qism{Token, lexeme, pattern, attribute}
+%================================================
+
+These four words come up all the time.
+
+Let us take the statement \py{if (mark <= 20) average = mark;}
+
+\begin{taarif}[The four notions]
+\begin{itemize}
+  \item A \kalima{token} is a \textbf{category} of words:
+        \tok{ID}, \tok{NUM}, \tok{LE}, \tok{KW\_IF}… In C, it is a value of an \py{enum}.
+  \item A \kalima{lexeme} is the \textbf{piece of text} actually read:
+        \py{mark}, \py{20}, \py{<=}, \py{if}.
+  \item A \kalima{pattern} is the \textbf{rule} that says which lexemes
+        belong to a token; it is written with a regular expression.
+  \item An \kalima{attribute} is the \textbf{extra information} carried by the token:
+        the value of a number, or the symbol-table entry of an identifier.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.6cm}|m{5.0cm}|m{3.6cm}|}
+\hline
+\ras{Lexeme} & \ras{Token} & \ras{Pattern} & \ras{Attribute} \\ \hline
+\py{if}   & \tok{KW\_IF} & the word \texttt{if} & -- \\ \hline
+\py{(}    & \tok{LPAREN}   & the character \texttt{(} & -- \\ \hline
+\py{mark} & \tok{ID}     & letter (letter $\mid$ digit)$^*$ & entry 1 of the table \\ \hline
+\py{<=}   & \tok{LE}  & the two characters \texttt{<=} & -- \\ \hline
+\py{20}   & \tok{NUM}     & digit$^+$ & value 20 \\ \hline
+\py{)}    & \tok{RPAREN}   & the character \texttt{)} & -- \\ \hline
+\py{average} & \tok{ID}     & letter (letter $\mid$ digit)$^*$ & entry 2 of the table \\ \hline
+\py{=}    & \tok{ASSIGN} & the character \texttt{=} & -- \\ \hline
+\py{mark} & \tok{ID}     & letter (letter $\mid$ digit)$^*$ & entry 1 (already known) \\ \hline
+\py{;}    & \tok{SEMI}     & the character \texttt{;} & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[The analogy with English]
+In “The cat sleeps”, the \emph{lexemes} are \textit{The}, \textit{cat}, \textit{sleeps}.
+
+The \emph{tokens} are \textsc{article}, \textsc{noun}, \textsc{verb}.
+
+For the grammar, only the token matters (“article noun verb” is a correct sentence).
+
+The exact lexeme (\textit{cat} or \textit{dog}) is the attribute.
+\end{mithal}
+
+So in C, a token groups the type and the lexeme (we add the line, useful for errors):
+
+\begin{ccode}
+typedef struct {
+    TokenType type;       /* the category: ID, NUM, PLUS, ...  */
+    char      lexeme[64]; /* the text read: "mark", "20", "+"  */
+    int       line;       /* where it was found                */
+} Token;
+\end{ccode}
+
+%================================================
+\qism{Describing tokens: regular expressions}
+%================================================
+
+Recall the operations of chapter 1:
+\begin{itemize}
+  \item concatenation $rs$, union $r \mid s$, star $r^*$ (zero or more times);
+  \item $r^+ = r\,r^*$ (at least once), $r? = r \mid \eps$ (optional);
+  \item $[a\!-\!z]$: one character of the range.
+\end{itemize}
+
+\begin{taarif}[Regular definitions]
+For readability, we \textbf{give names} to expressions and reuse them:
+\begin{grammaire}
+letter  $\fl$ [a-zA-Z_]
+digit   $\fl$ [0-9]
+id      $\fl$ letter ( letter | digit )$^*$
+integer $\fl$ digit$^+$
+real    $\fl$ digit$^+$ . digit$^+$ ( E ( + | - )? digit$^+$ )?
+blank   $\fl$ ( space | tab | newline )$^+$
+\end{grammaire}
+\end{taarif}
+
+\begin{mithal}[What does \texttt{real} recognise?]
+\py{3.14} yes; \py{6.02E23} yes; \py{1.5E-3} yes.
+
+\py{7.} no (a digit is needed after the point); \py{.5} no (a digit is needed before).
+\end{mithal}
+
+\far{Two rules to remove ambiguities}
+The text \py{ifmark <= 3} raises two questions: is \py{ifmark} the keyword \py{if} followed by \py{mark}, or an identifier?
+
+And is \py{<=} a \py{<} then a \py{=}?
+
+All lexical analysers apply the same two rules:
+
+\begin{enumerate}
+  \item \kalima{the longest lexeme} (\emph{longest match}): read as far as
+        possible. \py{ifmark} is a single identifier, \py{<=} a single operator;
+  \item \kalima{the first rule}: if two patterns recognise the same lexeme
+        of the same length, take the one written first.
+        \py{if} is recognised by “keyword” \emph{and} by \tok{id}:
+        so keywords are placed first.
+\end{enumerate}
+
+\begin{intabih}
+Regular expressions cannot \emph{count}: they cannot check that parentheses are balanced.
+
+This is fine: that job belongs to \textbf{syntax} analysis (chapter 4).
+\end{intabih}
+
+%================================================
+\qism{From expressions to automata}
+%================================================
+
+A regular expression \emph{describes} a language; to \emph{recognise} it, the machine uses a \kalima{finite automaton}.
+
+\begin{taarif}[Finite automaton]
+A finite automaton is made of:
+\begin{itemize}
+  \item a finite set of \textbf{states}, including one \textbf{start state};
+  \item \textbf{accepting} (final) states;
+  \item \textbf{transitions}: “in state $p$, if I read $a$, I go to state $q$”.
+\end{itemize}
+
+A word is \textbf{accepted} if, starting from the start state and following its letters, we end in an accepting state.
+\begin{itemize}
+  \item \kalima{NFA} (non-deterministic): from one state, the same letter can
+        lead to \emph{several} states (and there may be $\eps$-transitions);
+  \item \kalima{DFA} (deterministic): from each state, each letter leads to
+        \emph{at most one} state. This is the one we program.
+\end{itemize}
+\end{taarif}
+
+\far{The transition diagram of a number}
+Here is the DFA of $\textit{digit}^+ (\,.\,\textit{digit}^+)?$:
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, final, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge node {digit} (1)
+              (1) edge[loop above] node {digit} (1)
+              (1) edge node {point} (2)
+              (2) edge node {digit} (3)
+              (3) edge[loop above] node {digit} (3);
+\end{tikzpicture}
+\end{center}
+
+State 0: nothing read; state 1: integer part (accepting).
+
+State 2: the point has just been read; state 3: decimal part (accepting).
+
+There is no “point” arrow from 0: \py{.5} is rejected from the first character.
+
+\far{Programming the automaton in C: one \texttt{switch} per state}
+The translation is almost mechanical: a variable \py{state}, a loop over the characters, and one \py{case} per state.
+
+A letter with no arrow means “reject”.
+
+\begin{ccode}
+@@CODE automaton.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN automaton.c@@
+\end{sortie}
+
+\begin{nasiha}
+To check such a program, do a \textbf{trace}.
+
+For \py{"3.14"}, the state goes through $0 \xrightarrow{3} 1 \xrightarrow{.} 2 \xrightarrow{1} 3 \xrightarrow{4} 3$.
+
+The word ends in state 3, which is accepting: accepted.
+
+For \py{"7."}, we end in state 2, not accepting: rejected.
+\end{nasiha}
+
+%================================================
+\qism{From NFA to DFA: the subset construction}
+%================================================
+
+Let us take $(a\mid b)^*abb$: the words over $\{a,b\}$ that end with \texttt{abb}.
+
+Drawing an NFA is easy: we “guess” when the final \texttt{abb} starts.
+
+\begin{center}
+\begin{tikzpicture}[node distance=22mm, auto]
+  \node[etat, initial, initial text={}] (0) {0};
+  \node[etat, right=of 0] (1) {1};
+  \node[etat, right=of 1] (2) {2};
+  \node[etat, final, right=of 2] (3) {3};
+  \path[fleche, auto] (0) edge[loop above] node {a, b} (0)
+              (0) edge node {a} (1)
+              (1) edge node {b} (2)
+              (2) edge node {b} (3);
+\end{tikzpicture}
+\end{center}
+
+It is not deterministic: from 0, the letter \texttt{a} leads to 0 \emph{and} to 1.
+
+A machine cannot “guess”.
+
+The idea of the \kalima{subset construction} is simple: a DFA state stands for \textbf{the set of all the states the NFA could be in}.
+
+\begin{enumerate}
+  \item Start from the set $\{0\}$ (the start state, plus the states reached
+        by $\eps$-transitions if there are any).
+  \item For each new set $E$ and each letter $x$, compute
+        the set of states reached from a state of $E$ by reading $x$.
+  \item Repeat until no new set is created.
+  \item A set is accepting if it contains an accepting state of the NFA.
+\end{enumerate}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.6cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{DFA state} & \ras{Set} & \ras{with \texttt{a}} & \ras{with \texttt{b}} \\ \hline
+A & $\{0\}$   & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+B & $\{0,1\}$ & $\{0,1\}$ = B & $\{0,2\}$ = C \\ \hline
+C & $\{0,2\}$ & $\{0,1\}$ = B & $\{0,3\}$ = D \\ \hline
+D (accepting) & $\{0,3\}$ & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+\end{tabular}
+\end{center}
+
+For example, from $B=\{0,1\}$ with \texttt{b}: state 0 goes to 0, state 1 goes to 2, so we get $\{0,2\}$.
+
+D contains 3, the accepting state of the NFA, so D is accepting.
+
+\begin{center}
+\begin{tikzpicture}[node distance=24mm]
+  \node[etat, initial, initial text={}] (A) {A};
+  \node[etat, right=of A] (B) {B};
+  \node[etat, right=of B] (C) {C};
+  \node[etat, final, right=of C] (D) {D};
+  \path[fleche, auto] (A) edge node {a} (B)
+              (A) edge[loop above] node {b} (A)
+              (B) edge[loop above] node {a} (B)
+              (B) edge node {b} (C)
+              (C) edge[bend right=50] node[swap] {a} (B)
+              (C) edge node {b} (D)
+              (D) edge[bend left=28] node[pos=0.35] {a} (B)
+              (D) edge[bend left=38] node {b} (A);
+\end{tikzpicture}
+\end{center}
+
+\far{Programming a DFA with a table}
+Instead of a \py{switch}, we can store the transitions in a \textbf{two-dimensional array}.
+
+The cell \py{TRANSITIONS[state][letter]} contains the next state.
+
+This is what tools like Lex do: the program stays the same, only the table changes.
+
+\begin{ccode}
+@@CODE table.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN table.c@@
+\end{sortie}
+
+\begin{nasiha}[And the $\eps$-transitions?]
+\textbf{Thompson}'s method automatically builds an NFA from any regular expression.
+
+It glues small pieces linked by $\eps$-transitions (one for $a$, $r\mid s$, $rs$, $r^*$).
+
+The subset construction then applies in the same way.
+
+We just add to each set all the states reached by $\eps$ (the \emph{$\eps$-closure}).
+
+This is exactly the chain used by Lex: \textbf{regular expression $\to$ NFA $\to$ DFA $\to$ table in C}.
+\end{nasiha}
+
+%================================================
+\qism{The longest lexeme in C}
+%================================================
+
+In a real text, words are not separated: in \py{3.14+rate}, the number stops just before \py{+}.
+
+So the analyser must read while a transition exists.
+
+It must also \textbf{remember the last position where it was in an accepting state}.
+
+This is essential for \py{12.;}: after \py{12.}, the automaton is in state 2 (not accepting) and blocks on \py{;}.
+
+It must then \textbf{go back} to \py{12}.
+
+\begin{ccode}
+@@CODE longest.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN longest.c@@
+\end{sortie}
+
+For \py{12.;}, the lexeme is \py{12} (length 2): the point will be read again later as another symbol.
+
+This is the longest-lexeme rule with \textbf{backtracking}.
+
+%================================================
+\qism{A complete lexical analyser in C}
+%================================================
+
+Let us put it all together for a small subset of C:
+\begin{itemize}
+  \item keywords \py{int if else while return}, identifiers, integers;
+  \item operators \py{= == != < <= > >= + - * /} and punctuation \py{( ) \{ \} ;};
+  \item comments \py{//} and \py{/* */}.
+\end{itemize}
+
+The program is about 150 lines long; let us read it piece by piece.
+
+\far{1. The token types and the tokens}
+An \py{enum} gives the list of token types.
+
+An array of strings \py{NAMES} lets us print them (\py{NAMES[ID]} is \py{"ID"}).
+
+\begin{ccode}
+@@CODE lexer.c 1-28@@
+\end{ccode}
+
+\far{2. Keywords: a small table}
+Rather than writing an automaton for each keyword, we \emph{first} recognise an identifier.
+
+Then we check whether it is in the keyword table.
+
+It is simpler, and it is what most compilers do.
+
+\begin{ccode}
+@@CODE lexer.c 30-40@@
+\end{ccode}
+
+\far{3. Skipping white space and comments}
+The global variable \py{cursor} gives the reading position.
+
+\py{*cursor} is the current character, and \py{cursor[1]} the next one.
+
+We loop while we see a blank or the start of a comment.
+
+Each \py{'\textbackslash n'} increases the line counter, \emph{even} inside a comment.
+
+\begin{ccode}
+@@CODE lexer.c 42-67@@
+\end{ccode}
+
+\far{4. Identifiers, keywords and numbers}
+We remember the \py{start} of the lexeme and move forward while the pattern goes on.
+
+Then we copy the \py{cursor - start} characters with \py{strncpy}.
+
+\begin{ccode}
+@@CODE lexer.c 68-91@@
+\end{ccode}
+
+\far{5. Operators: looking one character ahead}
+After a \py{<}, we do not know yet whether we have \py{<} or \py{<=}.
+
+So we look at the next character: this is \kalima{lookahead}.
+
+If it is \py{=}, we consume it; otherwise we leave it for the next token.
+
+\begin{ccode}
+@@CODE lexer.c 92-128@@
+\end{ccode}
+
+\far{6. The test program}
+\begin{ccode}
+@@CODE lexer.c 130-148@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN lexer.c 1-16@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN lexer.c 17-31@@
+\end{sortie}
+\end{minipage}
+
+Notice:
+\begin{itemize}
+  \item the comments \py{// starting value} and \py{/* count down */} have disappeared;
+  \item \py{>=} and \py{==} are recognised as \textbf{a single} token (lookahead);
+  \item the line numbers are right, even after a comment;
+  \item on \py{@}, the analyser reports the error (line 5) \textbf{and goes on}.
+\end{itemize}
+
+It then finds \py{2} and \py{;}.
+
+This is the simplest recovery: \emph{skip the faulty character}.
+
+\begin{intabih}
+A \py{/*} that is never closed is another classic lexical error: our analyser then simply stops at the end of the text.
+
+A real compiler would print \py{unterminated comment}.
+
+Try to add it (exercise 6).
+\end{intabih}
+
+%================================================
+\qism{Lexer and symbol table}
+%================================================
+
+In a compiler, the attribute of an identifier is not its name but its \textbf{number in the symbol table}.
+
+Let us add a very simple table to our analyser, and replace the test program:
+
+\begin{ccode}
+@@CODE lexer_symtab.c 130-156@@
+\end{ccode}
+\begin{sortie}
+@@RUN lexer_symtab.c@@
+\end{sortie}
+
+The text contained \py{sum}, \py{index} or \py{limit} nine times, but the table has only \textbf{three} entries.
+
+The parser will only see \py{<ID,1>}, \py{<ID,2>}…
+
+These are integers, much easier to compare than strings.
+
+%================================================
+\qism{The tools: Lex and Flex}
+%================================================
+
+Writing a lexical analyser by hand is instructive, but long.
+
+The tool \kalima{Lex} (and its free version \kalima{Flex}) builds it automatically.
+
+We give it \textbf{regular expressions} and, for each one, an \textbf{action in C}.
+
+It builds the DFA, its table, and the function \py{yylex()}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[khatwa=prune, text width=2.4cm] (l) {\ltr{scanner.l}\\(rules)};
+  \node[khatwa=rose, right=of l, text width=1.8cm] (f) {\ltr{flex}};
+  \node[khatwa=prune, right=of f, text width=2.2cm] (c) {\ltr{lex.yy.c}\\(C code)};
+  \node[khatwa=rose, right=of c, text width=1.8cm] (g) {\ltr{gcc}};
+  \node[khatwa=menthe, right=of g, text width=2.2cm] (e) {executable analyser};
+  \draw[sahm] (l) -- (f); \draw[sahm] (f) -- (c); \draw[sahm] (c) -- (g); \draw[sahm] (g) -- (e);
+\end{tikzpicture}
+\end{center}
+
+A Lex file has three parts separated by \py{\%\%}:
+\begin{enumerate}
+  \item the \textbf{declarations}: C code and regular definitions;
+  \item the \textbf{rules}: \emph{pattern} \quad \{ \emph{action} \};
+  \item the \textbf{user code}: for example \py{main}.
+\end{enumerate}
+
+\begin{grammaire}
+%{
+#include <stdio.h>
+int line = 1;
+%}
+letter   [a-zA-Z_]
+digit    [0-9]
+
+%%
+"int"|"if"|"else"|"while"|"return"   { printf("KEYWORD   %s\n", yytext); }
+{letter}({letter}|{digit})*           { printf("ID        %s\n", yytext); }
+{digit}+                              { printf("NUM       %s\n", yytext); }
+"<="                                  { printf("LE        %s\n", yytext); }
+"=="                                  { printf("EQ        %s\n", yytext); }
+[-+*/=<>(){};]                        { printf("SYMBOL    %s\n", yytext); }
+"//".*                                { /* comment: nothing */ }
+\n                                    { line++; }
+[ \t]+                                { /* blanks: nothing */ }
+.                                     { printf("line %d : error '%s'\n",
+                                               line, yytext); }
+%%
+
+int yywrap(void) { return 1; }
+int main(void)   { yylex(); return 0; }
+\end{grammaire}
+
+\begin{itemize}
+  \item \py{yytext} holds the recognised lexeme (a C string);
+  \item the two ambiguity rules apply: \textbf{the longest lexeme},
+        then \textbf{the first rule};
+  \item this is why keywords are written \emph{before} \py{\{letter\}...}:
+        \py{if} is a keyword, but \py{ifmark} (longer) is an \py{ID};
+  \item the last rule \py{.} (“any character”) catches errors.
+\end{itemize}
+
+To use it (if Flex is installed: \py{sudo apt install flex}):
+\begin{sortie}
+$ flex scanner.l          # produces lex.yy.c
+$ gcc lex.yy.c -o scanner
+$ echo "if (mark <= 20) average = mark;" | ./scanner
+\end{sortie}
+
+\begin{mithal}[Hand trace of this Lex file]
+On the input \py{if (mark <= 20) average = mark;}, let us apply the rules:
+\begin{itemize}
+  \item \py{if} $\to$ \py{KEYWORD}: same length as \py{ID}, but its rule is written first;
+  \item \py{<=} $\to$ \py{LE}: longer than \py{<} alone;
+  \item \py{mark}, \py{average} $\to$ \py{ID}; \py{20} $\to$ \py{NUM};
+  \item \py{(}, \py{)}, \py{=}, \py{;} $\to$ \py{SYMBOL}.
+\end{itemize}
+
+Spaces are absorbed by \py{[ \textbackslash t]+}.
+\end{mithal}
+
+\begin{nasiha}
+Our hand-written analyser and the Flex file do the \textbf{same job}.
+
+Writing yours by hand first helps you understand what Flex generates, and read its error messages.
+\end{nasiha}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[lexemes and tokens]
+How many lexemes are there in \py{while (index<limit) index = index+1; // end}?
+
+Give the token of each one.
+\end{tamrin}
+\begin{hall}
+12 lexemes (the comment is not one):
+
+\py{while} \tok{KW\_WHILE}, \py{(} \tok{LPAREN}, \py{index} \tok{ID}, \py{<} \tok{LT}, \py{limit} \tok{ID}, \py{)} \tok{RPAREN},
+
+\py{index} \tok{ID}, \py{=} \tok{ASSIGN}, \py{index} \tok{ID}, \py{+} \tok{PLUS}, \py{1} \tok{NUM}, \py{;} \tok{SEMI}.
+
+Careful: \py{index<limit} and \py{index+1} each give three lexemes, even without spaces.
+\end{hall}
+
+\begin{tamrin}[regular expressions]
+Write a regular definition for:
+
+(a) C hexadecimal constants (\py{0x1F}, \py{0XAB});
+
+(b) strings between double quotes with no double quote inside (\py{"hello"}).
+\end{tamrin}
+\begin{hall}
+(a) \texttt{0 ( x | X ) [0-9a-fA-F]$^+$}
+
+(b) \texttt{" [\textasciicircum"\textbackslash n]$^*$ "}: a quote, then any characters except quote and newline, then a quote.
+\end{hall}
+
+\begin{tamrin}[subsets]
+Build the DFA equivalent to the NFA of $(a\mid b)^*ab$.
+
+NFA: state 0 with a loop on $a,b$, $0 \xrightarrow{a} 1$, $1 \xrightarrow{b} 2$, 2 accepting.
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.8cm}|>{\centering\arraybackslash}m{3cm}|>{\centering\arraybackslash}m{3cm}|}
+\hline
+\ras{Set} & \ras{with \texttt{a}} & \ras{with \texttt{b}} \\ \hline
+A = $\{0\}$ & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+B = $\{0,1\}$ & $\{0,1\}$ = B & $\{0,2\}$ = C \\ \hline
+C = $\{0,2\}$ (accepting) & $\{0,1\}$ = B & $\{0\}$ = A \\ \hline
+\end{tabular}
+\end{center}
+Only three states.
+
+Check on \texttt{bab}: A $\to$ A $\to$ B $\to$ C: accepted.
+\end{hall}
+
+\begin{tamrin}[identifier automaton]
+Draw the DFA of C identifiers and program it with a \py{switch}.
+
+Test it on \py{price1}, \py{\_total}, \py{2price}, \py{word\_count}, \py{price-tax} and the empty word.
+\end{tamrin}
+\begin{hall}
+Two states: 0 (start) $\xrightarrow{\text{letter}, \_}$ 1 (accepting), and a loop on 1 for letter, digit or \py{\_}.
+\begin{ccode}
+@@CODE exo_id.c@@
+\end{ccode}
+\begin{sortie}
+@@RUN exo_id.c@@
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[new operators]
+Add the operators \py{\%}, \py{\&\&} and \py{||} to the complete analyser.
+
+A single \py{\&} is an error.
+
+Test on \py{if (age \% 2 == 0 \&\& adult || enrolled \& active)}.
+\end{tamrin}
+\begin{hall}
+We add \py{MOD, AND, OR} to the \py{enum} and their names to \py{NAMES}.
+
+Then three \py{case} with lookahead, on the model of \py{'<'}:
+\begin{ccode}
+        case '%': token.type = MOD; break;
+        case '&': if (*cursor == '&') {
+                      cursor++; strcpy(token.lexeme, "&&"); token.type = AND;
+                  }
+                  else token.type = ERROR;
+                  break;
+        case '|': if (*cursor == '|') {
+                      cursor++; strcpy(token.lexeme, "||"); token.type = OR;
+                  }
+                  else token.type = ERROR;
+                  break;
+\end{ccode}
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN exo_and.c 1-8@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{sortie}
+@@RUN exo_and.c 9-15@@
+\end{sortie}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[unclosed comment]
+Change part a) of \py{next\_token()} so that a \py{/*} without \py{*/} prints \py{line N : unclosed comment}.
+
+N is the line of the \py{/*}.
+\end{tamrin}
+\begin{hall}
+We remember the starting line, and test whether we reached \py{'\textbackslash 0'}:
+\begin{ccode}
+        else if (cursor[0] == '/' && cursor[1] == '*') {
+            int start_line = line;
+            cursor += 2;
+            while (*cursor != '\0' && !(cursor[0] == '*' && cursor[1] == '/')) {
+                if (*cursor == '\n') line++;
+                cursor++;
+            }
+            if (*cursor == '\0')
+                printf("line %d : unclosed comment\n", start_line);
+            else
+                cursor += 2;
+        }
+\end{ccode}
+On the text \py{"total = 1;\textbackslash n/* forgotten\textbackslash n price = 2;\textbackslash n"}:
+\begin{sortie}
+@@RUN exo_comment.c@@
+\end{sortie}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item The lexical analyser checks that parentheses are balanced.
+  \item The lexemes \py{counter} and \py{total} have the same token.
+  \item With the longest-lexeme rule, \py{whilemark} is the keyword \py{while} followed by \py{mark}.
+  \item Every NFA can be turned into a DFA that recognises the same language.
+  \item To tell \py{<} from \py{<=}, one more character must be read.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false, it is the syntax \quad 2) true, \tok{ID}
+\quad 3) false, it is an identifier
+
+4) true (subsets) \quad 5) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item The lexical analyser turns characters into \textbf{tokens}, removes blanks and comments, counts lines.
+  \item \textbf{Token} = category; \textbf{lexeme} = text read;
+        \textbf{pattern} = regular expression; \textbf{attribute} = extra information.
+  \item Regular expression $\to$ NFA $\to$ DFA (subsets) $\to$ C program
+        (\py{switch} or table \py{TRANSITIONS[state][char]}).
+  \item Two rules: \textbf{the longest lexeme}, then \textbf{the first rule}.
+  \item Keywords: recognised as identifiers, then through a table; \textbf{Flex} generates all this.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

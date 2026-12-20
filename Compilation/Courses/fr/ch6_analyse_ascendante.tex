@@ -1,0 +1,1052 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+
+% Raccourcis locaux au chapitre
+\newcommand{\pt}{\,{\color{rose}\bullet}\,}        % le point d'un item
+\newcommand{\ens}[1]{\{\,#1\,\}}
+\newcommand{\Ferm}{\textsc{Fermeture}}
+\newcommand{\Aller}{\textsc{Aller}}
+\newcommand{\dec}[1]{\textbf{\color{prune}d#1}}    % décaler
+\newcommand{\red}[1]{\textbf{\color{rose!85!black}r#1}} % réduire
+\newcommand{\acc}{\textbf{\color{menthe}acc}}
+\tikzset{
+  etat/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\scriptsize, align=left, inner sep=3pt},
+  final/.style={draw=rose, fill=blush},
+  nometat/.style={font=\scriptsize\sffamily\bfseries, text=prune},
+  tr/.style={-{Stealth[length=2.2mm]}, thick, color=gris},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt, text=encre},
+}
+
+\begin{document}
+
+\unwan{6}{Analyse ascendante}{Construire l'arbre des feuilles vers la racine : LR(0), SLR(1), LR(1) et LALR(1)}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer le principe \textbf{décaler / réduire} et la notion de \textbf{manche} ;
+  \item faire fonctionner un analyseur \textbf{LR} avec ses tables \textbf{ACTION} et \textbf{GOTO} ;
+  \item construire les \textbf{items LR(0)}, leur \textbf{fermeture} et l'\textbf{automate} ;
+  \item construire une table \textbf{SLR(1)} grâce aux ensembles \Suivant{} ;
+  \item comprendre pourquoi on a besoin de \textbf{LR(1)} et de \textbf{LALR(1)} ;
+  \item programmer en C un analyseur LR piloté par table.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{L'idée : remonter des feuilles vers la racine}
+%================================================
+
+Au chapitre 5, l'analyseur \emph{devinait} la règle \textbf{avant} de lire ce qu'elle produit.
+
+Ici, on fait l'inverse : on lit d'abord les symboles.
+
+Quand on reconnaît une partie droite complète, on la \textbf{remplace} par sa partie gauche.
+
+\begin{taarif}[Analyse ascendante]
+Une analyse \kalima{ascendante} construit l'arbre \textbf{des feuilles vers la racine}.
+
+Chaque étape est une \kalima{réduction} : on remplace la partie droite $\alpha$ de $A \fl \alpha$ par $A$.
+
+Le mot est accepté si l'on arrive à l'axiome.
+\end{taarif}
+
+\begin{mithal}[Réductions successives de \texttt{id + id * id}]
+On garde la grammaire d'origine : la récursivité à gauche ne gêne \textbf{pas} l'analyse ascendante.
+\begin{grammaire}
+(1) E $\fl$ E + T      (2) E $\fl$ T
+(3) T $\fl$ T * F      (4) T $\fl$ F
+(5) F $\fl$ ( E )      (6) F $\fl$ id
+\end{grammaire}
+\[
+\underline{\tok{id}} + \tok{id} * \tok{id}
+\;\to\; \underline{F} + \tok{id} * \tok{id}
+\;\to\; \underline{T} + \tok{id} * \tok{id}
+\;\to\; E + \underline{\tok{id}} * \tok{id}
+\;\to\; E + \underline{F} * \tok{id}
+\]
+\[
+\;\to\; E + T * \underline{\tok{id}}
+\;\to\; E + \underline{T * F}
+\;\to\; \underline{E + T}
+\;\to\; E
+\]
+La partie soulignée est celle qu'on réduit.
+
+Lue \textbf{de droite à gauche}, cette suite est la \textbf{dérivation la plus à droite} du mot.
+\end{mithal}
+
+\begin{taarif}[Manche]
+La partie que l'on réduit s'appelle le \kalima{manche} (\emph{handle}).
+
+C'est une partie droite dont la réduction \textbf{remonte d'un pas} dans la dérivation la plus à droite.
+\end{taarif}
+
+\begin{intabih}
+Toute partie droite reconnue n'est pas un manche !
+
+Dans $E + T * \tok{id}$, réduire $T$ en $E$ donnerait $E + E * \tok{id}$ : impasse.
+
+Toute la difficulté est de \textbf{savoir reconnaître le manche}.
+\end{intabih}
+
+%================================================
+\qism{L'analyseur décaler / réduire}
+%================================================
+
+On utilise une \textbf{pile} et l'entrée terminée par \tok{\$}.
+
+L'analyseur n'a que quatre actions possibles :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{11.0cm}|}
+\hline
+\ras{Action} & \ras{Effet} \\ \hline
+\textbf{décaler} & lire le symbole courant et l'\textbf{empiler} \\ \hline
+\textbf{réduire} $A \fl \alpha$ & le manche $\alpha$ est au sommet : \textbf{dépiler} $\alpha$, \textbf{empiler} $A$ \\ \hline
+\textbf{accepter} & la pile contient l'axiome seul et l'entrée est vide (\tok{\$}) \\ \hline
+\textbf{erreur} & aucune action possible : le mot est incorrect \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Décaler / réduire sur \texttt{id * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{6.4cm}|}
+\hline
+\ras{Pile} & \ras{Entrée} & \ras{Action} \\ \hline
+\$             & \ltr{id * id \$} & décaler \\ \hline
+\$ id          & \ltr{* id \$}    & réduire $F \fl \tok{id}$ \\ \hline
+\$ $F$         & \ltr{* id \$}    & réduire $T \fl F$ \\ \hline
+\$ $T$         & \ltr{* id \$}    & décaler (\textbf{et non} réduire $E \fl T$ !) \\ \hline
+\$ $T$ *       & \ltr{id \$}      & décaler \\ \hline
+\$ $T$ * id    & \ltr{\$}         & réduire $F \fl \tok{id}$ \\ \hline
+\$ $T$ * $F$   & \ltr{\$}         & réduire $T \fl T * F$ \\ \hline
+\$ $T$         & \ltr{\$}         & réduire $E \fl T$ \\ \hline
+\$ $E$         & \ltr{\$}         & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+À la ligne 4, deux actions semblent possibles : réduire $T$ en $E$, ou décaler \tok{*}.
+
+Cette hésitation s'appelle un \kalima{conflit} :
+
+\begin{itemize}
+  \item conflit \kalima{décaler / réduire} : on peut décaler \emph{ou} réduire ;
+  \item conflit \kalima{réduire / réduire} : deux règles différentes peuvent réduire.
+\end{itemize}
+
+Les méthodes LR répondent à la question : \textbf{comment décider sans hésiter ?}
+
+%================================================
+\qism{L'analyse LR : le principe}
+%================================================
+
+\begin{taarif}[Analyse LR(k)]
+\textbf{L} : lecture de gauche à droite.
+
+\textbf{R} : on construit une dérivation la plus à droite (\emph{Rightmost}), à l'envers.
+
+\textbf{(k)} : on regarde $k$ symboles d'avance (en pratique $k=0$ ou $1$).
+\end{taarif}
+
+L'astuce des analyseurs LR : on n'empile pas des symboles, mais des \kalima{états}.
+
+Un état résume \textbf{tout ce qui a été lu}, comme l'état d'un automate fini.
+
+Deux tables pilotent l'analyse :
+
+\begin{itemize}
+  \item $\mathrm{ACTION}[s, a]$, pour un \textbf{terminal} $a$ : \dec{$n$} (décaler vers $n$),
+        \red{$k$} (réduire par la règle $k$), \acc{} ou vide (erreur) ;
+  \item $\mathrm{GOTO}[s, A]$, pour un \textbf{non-terminal} $A$ : l'état où aller après une réduction vers $A$.
+\end{itemize}
+
+\begin{algo}[analyseur LR (le même pour LR(0), SLR, LALR et LR(1))]
+empiler l'état $0$ ; $a \leftarrow$ premier symbole de l'entrée\\
+\kw{Répéter}\\
+\ind $s \leftarrow$ état au sommet de la pile\\
+\ind \kw{Selon} $\mathrm{ACTION}[s, a]$ :\\
+\ind\ind \dec{$n$} : empiler $n$ ; $a \leftarrow$ symbole suivant\\
+\ind\ind \red{$k$} (règle $A \fl \alpha$) : dépiler $|\alpha|$ états ;
+          $t \leftarrow$ nouveau sommet ; empiler $\mathrm{GOTO}[t, A]$\\
+\ind\ind \acc{} : \textbf{accepter} et arrêter\\
+\ind\ind vide : \textbf{erreur} et arrêter\\
+\kw{Jusqu'à} arrêt
+\end{algo}
+
+\begin{nasiha}
+Le programme est \textbf{toujours le même}.
+
+LR(0), SLR(1), LALR(1) et LR(1) ne diffèrent que par la \textbf{construction des tables}.
+\end{nasiha}
+
+%================================================
+\qism{LR(0) : les items}
+%================================================
+
+Pour savoir où l'on en est dans une règle, on y place un \textbf{point}.
+
+\begin{taarif}[Item LR(0)]
+Un \kalima{item} est une règle avec un point dans sa partie droite.
+
+À gauche du point : \textbf{ce qui est déjà reconnu}. À droite : \textbf{ce qui reste à lire}.
+\end{taarif}
+
+\begin{mithal}[Les quatre items de $F \fl (\,E\,)$]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{9.6cm}|}
+\hline
+\ras{Item} & \ras{Signification} \\ \hline
+$F \fl \pt (\,E\,)$ & on espère voir un $F$, on n'a encore rien lu \\ \hline
+$F \fl (\pt E\,)$   & on a lu \tok{(}, on attend une expression \\ \hline
+$F \fl (\,E \pt )$  & on a lu \tok{(} puis un $E$, on attend \tok{)} \\ \hline
+$F \fl (\,E\,) \pt$ & tout est lu : on peut \textbf{réduire} (item \textbf{complet}) \\ \hline
+\end{tabular}
+\end{center}
+Une règle vide $A \fl \eps$ donne un seul item, déjà complet : $A \fl \pt$.
+\end{mithal}
+
+En C, un item tient dans une petite structure :
+\begin{ccode}
+typedef struct {
+    int regle;   /* numero de la regle A -> alpha              */
+    int point;   /* nombre de symboles deja lus (0..|alpha|)   */
+} Item;
+\end{ccode}
+
+\far{La grammaire augmentée}
+On ajoute une règle $S' \fl S$, où $S$ est l'ancien axiome.
+
+L'acceptation correspond alors à un seul item : $S' \fl S \pt$.
+
+\far{La fermeture}
+Dans $A \fl \alpha \pt B \beta$, on s'apprête à lire un $B$.
+
+Lire un $B$, c'est commencer une règle de $B$ : on ajoute tous les items $B \fl \pt \gamma$.
+
+\begin{algo}[$\Ferm(I)$]
+\kw{Répéter}\\
+\ind \kw{Pour} chaque item $A \fl \alpha \pt B \beta$ de $I$ (avec $B$ non-terminal) \kw{Faire}\\
+\ind\ind \kw{Pour} chaque règle $B \fl \gamma$ \kw{Faire} ajouter $B \fl \pt \gamma$ à $I$\\
+\kw{Jusqu'à} ce que $I$ ne change plus
+\end{algo}
+
+\far{La transition}
+$\Aller(I, X)$ : on prend les items de $I$ où le point est \textbf{juste avant} $X$.
+
+On fait \textbf{avancer le point} par-dessus $X$, puis on calcule la fermeture.
+\[ \Aller(I, X) = \Ferm\big(\ens{A \fl \alpha X \pt \beta \;:\; A \fl \alpha \pt X \beta \in I}\big) \]
+
+\far{L'automate canonique}
+On part de $I_0 = \Ferm(\ens{S' \fl \pt S})$.
+
+On calcule $\Aller(I, X)$ pour chaque état et chaque symbole, jusqu'à ne plus trouver d'état nouveau.
+
+Chaque ensemble d'items obtenu est un \textbf{état} de l'automate.
+
+%================================================
+\qism{LR(0) : un premier exemple complet}
+%================================================
+
+Grammaire des parenthèses imbriquées, augmentée :
+\begin{grammaire}
+(0) S' $\fl$ S        (1) S $\fl$ ( S )        (2) S $\fl$ x
+\end{grammaire}
+
+\far{Construction des états}
+\begin{itemize}
+  \item $I_0 = \Ferm(\ens{S' \fl \pt S})$ : le point est devant $S$, on ajoute $S \fl \pt(S)$ et $S \fl \pt x$.
+  \item $\Aller(I_0, S) = \ens{S' \fl S \pt} = I_1$ (acceptation).
+  \item $\Aller(I_0, \tok{(})$ : on obtient $S \fl (\pt S)$, puis sa fermeture. C'est $I_2$.
+  \item $\Aller(I_0, x) = \ens{S \fl x \pt} = I_3$.
+  \item $\Aller(I_2, S) = \ens{S \fl (S \pt)} = I_4$ ; \ $\Aller(I_2, \tok{(}) = I_2$ ; \ $\Aller(I_2, x) = I_3$.
+  \item $\Aller(I_4, \tok{)}) = \ens{S \fl (S) \pt} = I_5$. Terminé : 6 états.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=1cm,
+  etat/.append style={font=\small, inner sep=4pt},
+  lab/.append style={font=\small}]
+  \node[etat] (i0) at (0,0)        {\textbf{$I_0$}\\$S' \fl \pt S$\\$S \fl \pt(S)$\\$S \fl \pt x$};
+  \node[etat, final] (i1) at (0,2.9)   {\textbf{$I_1$}\\$S' \fl S \pt$};
+  \node[etat] (i2) at (4.4,0)      {\textbf{$I_2$}\\$S \fl (\pt S)$\\$S \fl \pt(S)$\\$S \fl \pt x$};
+  \node[etat, final] (i3) at (4.4,-3.0) {\textbf{$I_3$}\\$S \fl x \pt$};
+  \node[etat] (i4) at (8.6,0)      {\textbf{$I_4$}\\$S \fl (S \pt)$};
+  \node[etat, final] (i5) at (12.4,0) {\textbf{$I_5$}\\$S \fl (S) \pt$};
+  \draw[tr] (i0) -- node[lab]{$S$} (i1);
+  \draw[tr] (i0) -- node[lab]{\tok{(}} (i2);
+  \draw[tr] (i0) -- node[lab]{$x$} (i3);
+  \draw[tr] (i2) -- node[lab]{$x$} (i3);
+  \draw[tr] ([xshift=3mm]i2.north) to[out=70, in=110, looseness=7] node[lab, above]{\tok{(}} ([xshift=-3mm]i2.north);
+  \draw[tr] (i2) -- node[lab]{$S$} (i4);
+  \draw[tr] (i4) -- node[lab]{\tok{)}} (i5);
+\end{tikzpicture}
+\end{center}
+
+{\small\color{gris} Les états roses contiennent un item complet : on y réduit.}
+
+\far{La table LR(0)}
+\begin{itemize}
+  \item transition sur un \textbf{terminal} $a$ de $I_i$ vers $I_j$ : $\mathrm{ACTION}[i, a] = \dec{$j$}$ ;
+  \item transition sur un \textbf{non-terminal} $A$ : $\mathrm{GOTO}[i, A] = j$ ;
+  \item item complet $A \fl \alpha \pt$ dans $I_i$ : \red{$k$} dans \textbf{toutes} les colonnes de terminaux ;
+  \item $S' \fl S \pt$ dans $I_i$ : $\mathrm{ACTION}[i, \tok{\$}] = \acc$.
+\end{itemize}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|>{\centering\arraybackslash}m{1.3cm}|}
+\hline
+\ras{État} & \ras{(} & \ras{)} & \ras{x} & \ras{\$} & \ras{GOTO $S$} \\ \hline
+0 & \dec2 &       & \dec3 &       & 1 \\ \hline
+1 &       &       &       & \acc  &   \\ \hline
+2 & \dec2 &       & \dec3 &       & 4 \\ \hline
+3 & \red2 & \red2 & \red2 & \red2 &   \\ \hline
+4 &       & \dec5 &       &       &   \\ \hline
+5 & \red1 & \red1 & \red1 & \red1 &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Analyse de \texttt{((x))}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{1.8cm}|m{5.8cm}|}
+\hline
+\ras{Pile d'états} & \ras{Symboles} & \ras{Entrée} & \ras{Action} \\ \hline
+0         &           & \ltr{((x))\$} & \dec2 \\ \hline
+0 2       & (         & \ltr{(x))\$}  & \dec2 \\ \hline
+0 2 2     & ( (       & \ltr{x))\$}   & \dec3 \\ \hline
+0 2 2 3   & ( ( x     & \ltr{))\$}    & \red2 : $S \fl x$ ; GOTO$[2,S] = 4$ \\ \hline
+0 2 2 4   & ( ( $S$   & \ltr{))\$}    & \dec5 \\ \hline
+0 2 2 4 5 & ( ( $S$ ) & \ltr{)\$}     & \red1 : dépiler 3 états ; GOTO$[2,S] = 4$ \\ \hline
+0 2 4     & ( $S$     & \ltr{)\$}     & \dec5 \\ \hline
+0 2 4 5   & ( $S$ )   & \ltr{\$}      & \red1 : dépiler 3 états ; GOTO$[0,S] = 1$ \\ \hline
+0 1       & $S$       & \ltr{\$}      & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+La colonne « Symboles » n'est pas stockée : elle est là pour vous aider.
+
+Chaque état « sait » quel symbole a permis d'y entrer.
+\end{mithal}
+
+\begin{taarif}[Grammaire LR(0)]
+Une grammaire est \kalima{LR(0)} si aucun état de son automate ne contient :
+\begin{itemize}
+  \item un item complet \textbf{et} un terminal après un point (conflit \textbf{décaler / réduire}) ;
+  \item ou deux items complets différents (conflit \textbf{réduire / réduire}).
+\end{itemize}
+\end{taarif}
+
+%================================================
+\qism{LR(0) sur la grammaire des expressions}
+%================================================
+
+Appliquons la même construction à la grammaire des expressions, augmentée par (0) $E' \fl E$.
+
+On obtient \textbf{12 états} :
+
+\begin{center}
+\footnotesize
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|>{\centering\arraybackslash}m{0.8cm}|m{5.6cm}|}
+\hline
+\ras{État} & \ras{Items} & \ras{État} & \ras{Items} \\ \hline
+$I_0$ & $E' \fl \pt E$, \ $E \fl \pt E+T$, \ $E \fl \pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt (E)$, \ $F \fl \pt \tok{id}$
+  & $I_6$ & $E \fl E+\pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$ \\ \hline
+$I_1$ & $E' \fl E \pt$, \ $E \fl E \pt +T$
+  & $I_7$ & $T \fl T*\pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$ \\ \hline
+$I_2$ & $E \fl T \pt$, \ $T \fl T \pt *F$
+  & $I_8$ & $F \fl (E \pt)$, \ $E \fl E \pt +T$ \\ \hline
+$I_3$ & $T \fl F \pt$
+  & $I_9$ & $E \fl E+T \pt$, \ $T \fl T \pt *F$ \\ \hline
+$I_4$ & $F \fl (\pt E)$, \ $E \fl \pt E+T$, \ $E \fl \pt T$, \ $T \fl \pt T*F$, \ $T \fl \pt F$, \ $F \fl \pt(E)$, \ $F \fl \pt\tok{id}$
+  & $I_{10}$ & $T \fl T*F \pt$ \\ \hline
+$I_5$ & $F \fl \tok{id} \pt$
+  & $I_{11}$ & $F \fl (E) \pt$ \\ \hline
+\end{tabular}
+\end{center}
+
+Dans le dessin, chaque état ne montre que son \textbf{noyau} (les items qui ne viennent pas de la fermeture).
+
+La fermeture complète de chaque état est dans le tableau ci-dessus.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=1cm,
+  etat/.append style={font=\small, inner sep=4pt},
+  lab/.append style={font=\small},
+  renvoi/.style={draw=gris, dashed, thick, rounded corners=6pt, fill=white,
+    font=\small\sffamily\bfseries, text=prune, inner sep=3pt, minimum width=8mm}]
+  % ---- les 12 états (noyaux) ----
+  \node[etat] (i0) at (0,0.6)    {\textbf{$I_0$}\\$E' \fl \pt E$};
+  \node[etat] (i1) at (4.3,4.3)  {\textbf{$I_1$}\\$E' \fl E \pt$\\$E \fl E \pt +T$};
+  \node[etat] (i2) at (4.3,2.2)  {\textbf{$I_2$}\\$E \fl T \pt$\\$T \fl T \pt *F$};
+  \node[etat, final] (i3) at (4.3,0.4) {\textbf{$I_3$}\\$T \fl F \pt$};
+  \node[etat] (i4) at (4.3,-1.5) {\textbf{$I_4$}\\$F \fl (\pt E)$};
+  \node[etat, final] (i5) at (4.3,-3.7) {\textbf{$I_5$}\\$F \fl \tok{id} \pt$};
+  \node[etat] (i6) at (8.8,4.3)  {\textbf{$I_6$}\\$E \fl E+\pt T$};
+  \node[etat] (i7) at (8.8,2.2)  {\textbf{$I_7$}\\$T \fl T*\pt F$};
+  \node[etat] (i8) at (8.8,-1.5) {\textbf{$I_8$}\\$F \fl (E \pt)$\\$E \fl E \pt +T$};
+  \node[etat] (i9) at (13.2,4.3) {\textbf{$I_9$}\\$E \fl E+T \pt$\\$T \fl T \pt *F$};
+  \node[etat, final] (i10) at (13.2,2.2) {\textbf{$I_{10}$}\\$T \fl T*F \pt$};
+  \node[etat, final] (i11) at (13.2,-1.5) {\textbf{$I_{11}$}\\$F \fl (E) \pt$};
+  % ---- transitions depuis I0 ----
+  \draw[tr] (i0) -- node[lab]{$E$} (i1.west);
+  \draw[tr] (i0) -- node[lab]{$T$} (i2.west);
+  \draw[tr] (i0) -- node[lab]{$F$} (i3.west);
+  \draw[tr] (i0) -- node[lab]{\tok{(}} (i4.west);
+  \draw[tr] (i0) -- node[lab]{\tok{id}} (i5.west);
+  % ---- transitions vers la droite ----
+  \draw[tr] (i1) -- node[lab]{\tok{+}} (i6);
+  \draw[tr] (i2) -- node[lab]{\tok{*}} (i7);
+  \draw[tr] (i4) -- node[lab]{$E$} (i8);
+  \draw[tr] (i6) -- node[lab]{$T$} (i9);
+  \draw[tr] (i7) -- node[lab]{$F$} (i10);
+  \draw[tr] (i8) -- node[lab]{\tok{)}} (i11);
+  \draw[tr] (i9.south west) -- node[lab]{\tok{*}} (i7.north east);
+  % ---- transitions depuis I4 ----
+  \draw[tr] (i4) -- node[lab]{$F$} (i3);
+  \draw[tr] (i4) -- node[lab]{\tok{id}} (i5);
+  \draw[tr] (i4.north east) to[out=40, in=-40] node[lab]{$T$} (i2.south east);
+  \draw[tr] ([yshift=2.5mm]i4.south east) to[out=-15, in=-75, looseness=9] node[lab, below right=-1pt]{\tok{(}} ([xshift=-3mm]i4.south east);
+  % ---- renvois vers des états déjà dessinés ----
+  \node[renvoi] (r63) at (7.6,5.9) {$I_3$};
+  \node[renvoi] (r64) at (8.8,5.9) {$I_4$};
+  \node[renvoi] (r65) at (10.0,5.9) {$I_5$};
+  \draw[tr] (i6.north west) -- node[lab]{$F$} (r63);
+  \draw[tr] (i6.north) -- node[lab]{\tok{(}} (r64);
+  \draw[tr] (i6.north east) -- node[lab]{\tok{id}} (r65);
+  \node[renvoi] (r74) at (8.1,0.4) {$I_4$};
+  \node[renvoi] (r75) at (9.5,0.4) {$I_5$};
+  \draw[tr] ([xshift=-3mm]i7.south) -- node[lab]{\tok{(}} (r74);
+  \draw[tr] ([xshift=3mm]i7.south) -- node[lab]{\tok{id}} (r75);
+  \node[renvoi] (r86) at (8.8,-3.7) {$I_6$};
+  \draw[tr] (i8) -- node[lab]{\tok{+}} (r86);
+\end{tikzpicture}
+\end{center}
+
+{\small\color{gris} Un cadre pointillé $I_k$ est un \textbf{renvoi} : la flèche mène à l'état $I_k$ déjà dessiné. Les 22 transitions sont toutes présentes, comme dans la table \Aller{} ci-dessous.}
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|>{\centering\arraybackslash}m{0.75cm}|}
+\hline
+\ras{$\Aller$} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+$I_0$ & 5 &   &   & 4 &    & 1 & 2 & 3 \\ \hline
+$I_1$ &   & 6 &   &   &    &   &   &   \\ \hline
+$I_2$ &   &   & 7 &   &    &   &   &   \\ \hline
+$I_4$ & 5 &   &   & 4 &    & 8 & 2 & 3 \\ \hline
+$I_6$ & 5 &   &   & 4 &    &   & 9 & 3 \\ \hline
+$I_7$ & 5 &   &   & 4 &    &   &   & 10 \\ \hline
+$I_8$ &   & 6 &   &   & 11 &   &   &   \\ \hline
+$I_9$ &   &   & 7 &   &    &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Deux conflits LR(0) !]
+Dans $I_2 = \ens{E \fl T\pt,\ T \fl T\pt *F}$, le premier item veut \textbf{réduire} sur tous les symboles.
+
+Le second veut \textbf{décaler} \tok{*} : conflit décaler/réduire sur \tok{*}.
+
+Même problème dans $I_9$. Cette grammaire \textbf{n'est pas LR(0)}.
+\end{intabih}
+
+%================================================
+\qism{SLR(1) : réduire seulement quand c'est possible}
+%================================================
+
+Dans $I_2$, faut-il réduire $T$ en $E$ quand le symbole suivant est \tok{*} ?
+
+Non : un $E$ n'est jamais suivi de \tok{*}. On le sait grâce à $\Suivant(E)$ !
+
+\begin{taarif}[Règle SLR(1)]
+\textbf{SLR} (\emph{Simple LR}) garde l'automate LR(0).
+
+Pour un item complet $A \fl \alpha \pt$ de $I_i$, on met \red{$k$} seulement dans les colonnes de $\Suivant(A)$.
+\end{taarif}
+
+Pour la grammaire des expressions (non transformée) :
+\[ \Suivant(E) = \ens{\tok{+},\ \tok{)},\ \tok{\$}} \qquad
+   \Suivant(T) = \Suivant(F) = \ens{\tok{+},\ \tok{*},\ \tok{)},\ \tok{\$}} \]
+
+Dans $I_2$ : on réduit $E \fl T$ sur \tok{+}, \tok{)}, \tok{\$}, et on décale sur \tok{*}.
+
+\textbf{Plus de conflit !} Idem pour $I_9$.
+
+\begin{center}
+\small
+\rowcolors{3}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\multicolumn{1}{|>{\columncolor{prune}}c|}{} & \multicolumn{6}{>{\columncolor{prune}}c|}{\color{white}\bfseries ACTION} & \multicolumn{3}{>{\columncolor{prune}}c|}{\color{white}\bfseries GOTO} \\ \hline
+\ras{État} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} & \ras{$E$} & \ras{$T$} & \ras{$F$} \\ \hline
+0  & \dec5 &       &        & \dec4 &        &       & 1 & 2 & 3 \\ \hline
+1  &       & \dec6 &        &       &        & \acc  &   &   &   \\ \hline
+2  &       & \red2 & \dec7  &       & \red2  & \red2 &   &   &   \\ \hline
+3  &       & \red4 & \red4  &       & \red4  & \red4 &   &   &   \\ \hline
+4  & \dec5 &       &        & \dec4 &        &       & 8 & 2 & 3 \\ \hline
+5  &       & \red6 & \red6  &       & \red6  & \red6 &   &   &   \\ \hline
+6  & \dec5 &       &        & \dec4 &        &       &   & 9 & 3 \\ \hline
+7  & \dec5 &       &        & \dec4 &        &       &   &   & 10 \\ \hline
+8  &       & \dec6 &        &       & \dec{11} &     &   &   &   \\ \hline
+9  &       & \red1 & \dec7  &       & \red1  & \red1 &   &   &   \\ \hline
+10 &       & \red3 & \red3  &       & \red3  & \red3 &   &   &   \\ \hline
+11 &       & \red5 & \red5  &       & \red5  & \red5 &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+{\small\color{gris} Règles : (1) $E \fl E+T$ \ (2) $E \fl T$ \ (3) $T \fl T*F$
+\ (4) $T \fl F$ \ (5) $F \fl (E)$ \ (6) $F \fl \tok{id}$.}
+
+\begin{mithal}[Analyse SLR de \texttt{id + id * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.2cm}|m{2.3cm}|>{\raggedleft\arraybackslash}m{2.4cm}|m{5.4cm}|}
+\hline
+\ras{Pile d'états} & \ras{Symboles} & \ras{Entrée} & \ras{Action} \\ \hline
+0            &               & \ltr{id + id * id \$} & \dec5 \\ \hline
+0 5          & id            & \ltr{+ id * id \$}    & \red6 \ $F \fl \tok{id}$ ; GOTO$[0,F]=3$ \\ \hline
+0 3          & $F$           & \ltr{+ id * id \$}    & \red4 \ $T \fl F$ ; GOTO$[0,T]=2$ \\ \hline
+0 2          & $T$           & \ltr{+ id * id \$}    & \red2 \ $E \fl T$ (car \tok{+} $\in \Suivant(E)$) \\ \hline
+0 1          & $E$           & \ltr{+ id * id \$}    & \dec6 \\ \hline
+0 1 6        & $E$ +         & \ltr{id * id \$}      & \dec5 \\ \hline
+0 1 6 5      & $E$ + id      & \ltr{* id \$}         & \red6 \ $F \fl \tok{id}$ ; GOTO$[6,F]=3$ \\ \hline
+0 1 6 3      & $E$ + $F$     & \ltr{* id \$}         & \red4 \ $T \fl F$ ; GOTO$[6,T]=9$ \\ \hline
+0 1 6 9      & $E$ + $T$     & \ltr{* id \$}         & \dec7 \ (\tok{*} $\notin \Suivant(E)$) \\ \hline
+0 1 6 9 7    & $E$ + $T$ *   & \ltr{id \$}           & \dec5 \\ \hline
+0 1 6 9 7 5  & $E$ + $T$ * id & \ltr{\$}             & \red6 \ $F \fl \tok{id}$ ; GOTO$[7,F]=10$ \\ \hline
+0 1 6 9 7 10 & $E$ + $T$ * $F$ & \ltr{\$}            & \red3 \ $T \fl T*F$ ; GOTO$[6,T]=9$ \\ \hline
+0 1 6 9      & $E$ + $T$     & \ltr{\$}              & \red1 \ $E \fl E+T$ ; GOTO$[0,E]=1$ \\ \hline
+0 1          & $E$           & \ltr{\$}              & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{nasiha}
+Ligne 9 : l'analyseur \textbf{refuse} de réduire $E+T$ car \tok{*} arrive ; il termine d'abord $T*F$.
+
+C'est ainsi que la \textbf{priorité} de \tok{*} sur \tok{+} se retrouve dans les tables.
+\end{nasiha}
+
+%================================================
+\qism{Un analyseur SLR en C}
+%================================================
+
+On code la table en entiers : \textbf{positif} $n$ = \dec{$n$}, \textbf{négatif} $-k$ = \red{$k$}.
+
+\py{0} signifie erreur, \py{ACC} l'acceptation. La pile ne contient \textbf{que des états}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+enum { ID, PLUS, FOIS, PAR_OUV, PAR_FERM, FIN };   /* terminaux (ACTION)  */
+enum { E, T, F };                                  /* non-terminaux (GOTO) */
+const char *nom_terminal[] = { "id", "+", "*", "(", ")", "$" };
+
+/* Regles : partie gauche, longueur de la partie droite, texte */
+int partie_gauche[7] = { -1, E, E, T, T, F, F };
+int longueur[7]      = {  0, 3, 1, 3, 1, 3, 1 };
+const char *texte_regle[7] = { "", "E -> E + T", "E -> T", "T -> T * F",
+                               "T -> F", "F -> ( E )", "F -> id" };
+
+/* Codage de ACTION : d(n) = decaler vers n, r(n) = reduire par la regle n */
+#define d(n) (n)
+#define r(n) (-(n))
+#define ACC 100
+                    /*  id     +      *      (      )      $   */
+int ACTION[12][6] = {
+    /* 0  */ { d(5),  0,     0,     d(4),  0,     0    },
+    /* 1  */ { 0,     d(6),  0,     0,     0,     ACC  },
+    /* 2  */ { 0,     r(2),  d(7),  0,     r(2),  r(2) },
+    /* 3  */ { 0,     r(4),  r(4),  0,     r(4),  r(4) },
+    /* 4  */ { d(5),  0,     0,     d(4),  0,     0    },
+    /* 5  */ { 0,     r(6),  r(6),  0,     r(6),  r(6) },
+    /* 6  */ { d(5),  0,     0,     d(4),  0,     0    },
+    /* 7  */ { d(5),  0,     0,     d(4),  0,     0    },
+    /* 8  */ { 0,     d(6),  0,     0,     d(11), 0    },
+    /* 9  */ { 0,     r(1),  d(7),  0,     r(1),  r(1) },
+    /* 10 */ { 0,     r(3),  r(3),  0,     r(3),  r(3) },
+    /* 11 */ { 0,     r(5),  r(5),  0,     r(5),  r(5) },
+};
+                    /*  E   T   F  */
+int GOTO[12][3] = {
+    /* 0 */ { 1, 2, 3 },   /* 1 */ { 0, 0, 0 },   /* 2 */ { 0, 0, 0 },
+    /* 3 */ { 0, 0, 0 },   /* 4 */ { 8, 2, 3 },   /* 5 */ { 0, 0, 0 },
+    /* 6 */ { 0, 9, 3 },   /* 7 */ { 0, 0, 10 },  /* 8 */ { 0, 0, 0 },
+    /* 9 */ { 0, 0, 0 },   /* 10 */ { 0, 0, 0 },  /* 11 */ { 0, 0, 0 },
+};
+
+int pile[100], sommet = -1;      /* pile d'ETATS */
+
+/* Affiche une ligne de la trace : pile | entree restante | action */
+void afficher(int *entree, int position, const char *libelle) {
+    char ligne[64] = "";
+    for (int rang = 0; rang <= sommet; rang++)
+        sprintf(ligne + strlen(ligne), "%d ", pile[rang]);
+    printf("%-14s|", ligne);
+    ligne[0] = '\0';
+    for (int rang = position; ; rang++) {
+        strcat(ligne, " "); strcat(ligne, nom_terminal[entree[rang]]);
+        if (entree[rang] == FIN) break;
+    }
+    printf("%-16s| %s\n", ligne, libelle);
+}
+
+int main(void) {
+    int entree[] = { ID, PLUS, ID, FOIS, ID, FIN };   /* id + id * id $ */
+    int position = 0;                                 /* symbole lu     */
+    char libelle[40];
+    pile[++sommet] = 0;                               /* etat initial   */
+    printf("%-14s|%-16s| %s\n", "Pile", " Entree", "Action");
+    while (1) {
+        int etat = pile[sommet];
+        int symbole_lu = entree[position];
+        int code_action = ACTION[etat][symbole_lu];
+        if (code_action == ACC) { afficher(entree, position, "ACCEPTE"); return 0; }
+        if (code_action == 0)   { afficher(entree, position, "ERREUR");  return 1; }
+        if (code_action > 0) {                        /* decaler */
+            sprintf(libelle, "decaler %d", code_action);
+            afficher(entree, position, libelle);
+            pile[++sommet] = code_action;
+            position++;
+        } else {                                      /* reduire */
+            int num_regle = -code_action;
+            sprintf(libelle, "reduire %s", texte_regle[num_regle]);
+            afficher(entree, position, libelle);
+            sommet -= longueur[num_regle];            /* depiler |droite| etats */
+            int etat_decouvert = pile[sommet];
+            int A = partie_gauche[num_regle];
+            pile[++sommet] = GOTO[etat_decouvert][A]; /* empiler GOTO(etat, A)  */
+        }
+    }
+}
+\end{ccode}
+
+\begin{sortie}
+Pile          | Entree         | Action
+0             | id + id * id $ | decaler 5
+0 5           | + id * id $    | reduire F -> id
+0 3           | + id * id $    | reduire T -> F
+0 2           | + id * id $    | reduire E -> T
+0 1           | + id * id $    | decaler 6
+0 1 6         | id * id $      | decaler 5
+0 1 6 5       | * id $         | reduire F -> id
+0 1 6 3       | * id $         | reduire T -> F
+0 1 6 9       | * id $         | decaler 7
+0 1 6 9 7     | id $           | decaler 5
+0 1 6 9 7 5   | $              | reduire F -> id
+0 1 6 9 7 10  | $              | reduire T -> T * F
+0 1 6 9       | $              | reduire E -> E + T
+0 1           | $              | ACCEPTE
+\end{sortie}
+
+\far{Comment lire ce programme}
+\begin{itemize}
+  \item \py{\#define r(n) (-(n))} rend la table lisible : \py{r(2)} est simplement l'entier $-2$.
+  \item Pour \textbf{réduire}, seule la \textbf{longueur} de la partie droite compte (\py{longueur[num\_regle]}).
+  \item On retire autant d'états, puis on consulte \py{GOTO} : aucun symbole n'est comparé !
+\end{itemize}
+
+Avec l'entrée \py{\{ ID, PLUS, PAR\_FERM, FIN \}} (\texttt{id + )}), on obtient :
+\begin{sortie}
+...
+0 1           | + ) $          | decaler 6
+0 1 6         | ) $            | ERREUR
+\end{sortie}
+
+L'erreur est détectée \textbf{dès} le premier symbole impossible : une force des analyseurs LR.
+
+%================================================
+\qism{LR(1) : quand SLR ne suffit plus}
+%================================================
+
+\begin{mithal}[Affectations avec pointeurs (à la C)]
+Voici une grammaire des affectations \texttt{*p = q} :
+\begin{grammaire}
+(0) S' $\fl$ S
+(1) S $\fl$ L = R     (2) S $\fl$ R
+(3) L $\fl$ * R       (4) L $\fl$ id
+(5) R $\fl$ L
+\end{grammaire}
+$L$ est ce qu'on met \textbf{à gauche} de \tok{=} (une \emph{l-value} en C), $R$ une valeur \textbf{à droite}.
+
+On calcule : $\Suivant(S) = \ens{\tok{\$}}$ et $\Suivant(L) = \Suivant(R) = \ens{\tok{=},\ \tok{\$}}$.
+\end{mithal}
+
+L'automate LR(0) contient l'état
+\[ I_2 = \ens{\ S \fl L \pt = R,\quad R \fl L \pt\ }. \]
+\begin{itemize}
+  \item Le premier item demande de \textbf{décaler} \tok{=}.
+  \item Le second demande de \textbf{réduire} $R \fl L$ sur $\Suivant(R) = \ens{\tok{=}, \tok{\$}}$.
+\end{itemize}
+
+Conflit sur \tok{=} : la grammaire \textbf{n'est pas SLR(1)}. Pourtant, elle n'est pas ambiguë !
+
+\begin{intabih}
+$\Suivant(R)$ regroupe tout ce qui peut suivre $R$ \emph{quelque part} dans le programme.
+
+Or, après un $L$ \textbf{en début} d'instruction, réduire en $R$ n'a de sens que devant \tok{\$}.
+
+Il faut donc transporter dans chaque item \textbf{le symbole qui peut vraiment suivre}.
+\end{intabih}
+
+\begin{taarif}[Item LR(1)]
+Un \kalima{item LR(1)} est un couple $[A \fl \alpha \pt \beta,\ a]$ ; $a$ est le \kalima{symbole de prévision}.
+
+Sens : « on lit $A \fl \alpha\beta$, et après ce $A$ viendra $a$ ».
+
+Un item complet $[A \fl \alpha\pt,\ a]$ réduit \textbf{uniquement} si le symbole courant est $a$.
+\end{taarif}
+
+En C, il suffit d'ajouter un champ à la structure \py{Item} :
+\begin{ccode}
+typedef struct {
+    int regle;      /* numero de la regle               */
+    int point;      /* position du point                */
+    int prevision;  /* terminal attendu apres la regle  */
+} ItemLR1;
+\end{ccode}
+
+\far{Fermeture LR(1)}
+\begin{algo}[$\Ferm(I)$ en LR(1)]
+\kw{Répéter}\\
+\ind \kw{Pour} chaque item $[A \fl \alpha \pt B \beta,\ a]$ de $I$ \kw{Faire}\\
+\ind\ind \kw{Pour} chaque règle $B \fl \gamma$ \kw{et} chaque terminal $b \in \Premier(\beta\,a)$ \kw{Faire}\\
+\ind\ind\ind ajouter $[B \fl \pt \gamma,\ b]$ à $I$\\
+\kw{Jusqu'à} ce que $I$ ne change plus
+\end{algo}
+
+Idée : ce qui suivra $B$, c'est $\beta$.
+
+Et si $\beta$ peut être vide, c'est ce qui suivait $A$, c'est-à-dire $a$.
+
+\begin{mithal}[Calcul de $I_0$ pas à pas]
+\begin{enumerate}
+  \item Départ : $[S' \fl \pt S,\ \tok{\$}]$. On ajoute $[S \fl \pt L=R,\ \tok{\$}]$ et $[S \fl \pt R,\ \tok{\$}]$.
+  \item $[S \fl \pt L=R,\ \tok{\$}]$ : $L$ est suivi de ${=}R$, et $\Premier({=}R\,\tok{\$}) = \ens{\tok{=}}$.
+  \item On ajoute donc $[L \fl \pt {*}R,\ \tok{=}]$ et $[L \fl \pt \tok{id},\ \tok{=}]$.
+  \item $[S \fl \pt R,\ \tok{\$}]$ : on ajoute $[R \fl \pt L,\ \tok{\$}]$.
+  \item $[R \fl \pt L,\ \tok{\$}]$ : on ajoute $[L \fl \pt {*}R,\ \tok{\$}]$ et $[L \fl \pt \tok{id},\ \tok{\$}]$.
+\end{enumerate}
+On note $[L \fl \pt {*}R,\ \tok{=}/\tok{\$}]$ pour deux items qui ne diffèrent que par la prévision.
+\end{mithal}
+
+\far{La collection LR(1) complète}
+Les transitions se calculent comme en LR(0) : le point avance, la prévision est recopiée.
+
+On ferme ensuite chaque état. On obtient \textbf{14 états} :
+
+\begin{center}
+\footnotesize
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.8cm}|m{8.0cm}|m{4.4cm}|}
+\hline
+\ras{État} & \ras{Items LR(1)} & \ras{Transitions} \\ \hline
+$I_0$ & $[S' \fl \pt S, \tok{\$}]$, $[S \fl \pt L{=}R, \tok{\$}]$, $[S \fl \pt R, \tok{\$}]$, $[L \fl \pt {*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$, $[R \fl \pt L, \tok{\$}]$
+      & $S{:}1$ \ $L{:}2$ \ $R{:}3$ \ ${*}{:}4$ \ $\tok{id}{:}5$ \\ \hline
+$I_1$ & $[S' \fl S\pt, \tok{\$}]$ & \\ \hline
+$I_2$ & $[S \fl L \pt {=}R, \tok{\$}]$, \ $[R \fl L\pt, \tok{\$}]$ & ${=}{:}6$ \\ \hline
+$I_3$ & $[S \fl R\pt, \tok{\$}]$ & \\ \hline
+$I_4$ & $[L \fl {*}\pt R, {=}/\tok{\$}]$, $[R \fl \pt L, {=}/\tok{\$}]$, $[L \fl \pt{*}R, {=}/\tok{\$}]$, $[L \fl \pt\tok{id}, {=}/\tok{\$}]$
+      & $R{:}8$ \ $L{:}7$ \ ${*}{:}4$ \ $\tok{id}{:}5$ \\ \hline
+$I_5$ & $[L \fl \tok{id}\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_6$ & $[S \fl L{=}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$, $[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$
+      & $R{:}10$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$ \\ \hline
+$I_7$ & $[R \fl L\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_8$ & $[L \fl {*}R\pt, {=}/\tok{\$}]$ & \\ \hline
+$I_9$ & $[R \fl L\pt, \tok{\$}]$ & \\ \hline
+$I_{10}$ & $[S \fl L{=}R\pt, \tok{\$}]$ & \\ \hline
+$I_{11}$ & $[L \fl {*}\pt R, \tok{\$}]$, $[R \fl \pt L, \tok{\$}]$, $[L \fl \pt{*}R, \tok{\$}]$, $[L \fl \pt\tok{id}, \tok{\$}]$
+      & $R{:}13$ \ $L{:}9$ \ ${*}{:}11$ \ $\tok{id}{:}12$ \\ \hline
+$I_{12}$ & $[L \fl \tok{id}\pt, \tok{\$}]$ & \\ \hline
+$I_{13}$ & $[L \fl {*}R\pt, \tok{\$}]$ & \\ \hline
+\end{tabular}
+\end{center}
+
+\far{La table LR(1)}
+Seule différence avec SLR : $[A \fl \alpha\pt,\ a]$ met \red{$k$} \textbf{dans la seule colonne $a$}.
+
+Dans $I_2$, on a $[R \fl L\pt, \tok{\$}]$ : réduire sur \tok{\$}, décaler sur \tok{=}. \textbf{Plus de conflit}.
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|>{\centering\arraybackslash}m{0.7cm}|}
+\hline
+\ras{État} & \ras{=} & \ras{*} & \ras{\ltr{id}} & \ras{\$} & \ras{$S$} & \ras{$L$} & \ras{$R$} \\ \hline
+0  &        & \dec4    & \dec5    &        & 1 & 2 & 3 \\ \hline
+1  &        &          &          & \acc   &   &   &   \\ \hline
+2  & \dec6  &          &          & \red5  &   &   &   \\ \hline
+3  &        &          &          & \red2  &   &   &   \\ \hline
+4  &        & \dec4    & \dec5    &        &   & 7 & 8 \\ \hline
+5  & \red4  &          &          & \red4  &   &   &   \\ \hline
+6  &        & \dec{11} & \dec{12} &        &   & 9 & 10 \\ \hline
+7  & \red5  &          &          & \red5  &   &   &   \\ \hline
+8  & \red3  &          &          & \red3  &   &   &   \\ \hline
+9  &        &          &          & \red5  &   &   &   \\ \hline
+10 &        &          &          & \red1  &   &   &   \\ \hline
+11 &        & \dec{11} & \dec{12} &        &   & 9 & 13 \\ \hline
+12 &        &          &          & \red4  &   &   &   \\ \hline
+13 &        &          &          & \red3  &   &   &   \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Analyse LR(1) de \texttt{id = * id}]
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{2.2cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{5.4cm}|}
+\hline
+\ras{Pile d'états} & \ras{Symboles} & \ras{Entrée} & \ras{Action} \\ \hline
+0              &            & \ltr{id = * id \$} & \dec5 \\ \hline
+0 5            & id         & \ltr{= * id \$}    & \red4 \ $L \fl \tok{id}$ ; GOTO$[0,L]=2$ \\ \hline
+0 2            & $L$        & \ltr{= * id \$}    & \dec6 \ (plus de conflit !) \\ \hline
+0 2 6          & $L$ =      & \ltr{* id \$}      & \dec{11} \\ \hline
+0 2 6 11       & $L$ = *    & \ltr{id \$}        & \dec{12} \\ \hline
+0 2 6 11 12    & $L$ = * id & \ltr{\$}           & \red4 \ $L \fl \tok{id}$ ; GOTO$[11,L]=9$ \\ \hline
+0 2 6 11 9     & $L$ = * $L$ & \ltr{\$}          & \red5 \ $R \fl L$ ; GOTO$[11,R]=13$ \\ \hline
+0 2 6 11 13    & $L$ = * $R$ & \ltr{\$}          & \red3 \ $L \fl {*}R$ ; GOTO$[6,L]=9$ \\ \hline
+0 2 6 9        & $L$ = $L$  & \ltr{\$}           & \red5 \ $R \fl L$ ; GOTO$[6,R]=10$ \\ \hline
+0 2 6 10       & $L$ = $R$  & \ltr{\$}           & \red1 \ $S \fl L=R$ ; GOTO$[0,S]=1$ \\ \hline
+0 1            & $S$        & \ltr{\$}           & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{LALR(1) : le compromis utilisé en pratique}
+%================================================
+
+LR(1) est la méthode la plus puissante… mais elle produit \textbf{beaucoup} d'états.
+
+Pour le C, SLR donne quelques centaines d'états, LR(1) plusieurs milliers.
+
+Dans notre exemple, $I_4$ et $I_{11}$ ont \textbf{les mêmes items} : seules les prévisions changent.
+
+\begin{taarif}[Cœur et LALR(1)]
+Le \kalima{cœur} d'un état LR(1) est l'ensemble de ses items \textbf{sans} les prévisions.
+
+\kalima{LALR(1)} (\emph{Look-Ahead LR}) \textbf{fusionne les états de même cœur} et réunit leurs prévisions.
+
+On obtient \textbf{autant d'états qu'en LR(0)}, avec des réductions presque aussi précises qu'en LR(1).
+\end{taarif}
+
+\begin{mithal}[Fusion sur la grammaire des affectations]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.6cm}|m{4.6cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{États fusionnés} & \ras{Cœur commun} & \ras{Prévisions réunies} \\ \hline
+$I_4$ et $I_{11}$ & $L \fl {*}\pt R$, \dots & ${=}/\tok{\$}$ \\ \hline
+$I_5$ et $I_{12}$ & $L \fl \tok{id}\pt$ & ${=}/\tok{\$}$ \\ \hline
+$I_7$ et $I_9$    & $R \fl L\pt$ & ${=}/\tok{\$}$ \\ \hline
+$I_8$ et $I_{13}$ & $L \fl {*}R\pt$ & ${=}/\tok{\$}$ \\ \hline
+\end{tabular}
+\end{center}
+On passe de 14 à \textbf{10 états}, comme en LR(0).
+
+$I_2$ n'est pas touché : il garde $[R \fl L\pt, \tok{\$}]$, donc \textbf{pas de conflit}.
+
+La grammaire est LALR(1), mais pas SLR(1).
+\end{mithal}
+
+\begin{intabih}
+La fusion ne crée jamais de nouveau conflit décaler/réduire.
+
+Mais elle peut créer un conflit \textbf{réduire/réduire} (voir l'exercice 4).
+\end{intabih}
+
+\far{Comparaison des quatre méthodes}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.0cm}|m{3.4cm}|m{3.6cm}|m{4.6cm}|}
+\hline
+\ras{Méthode} & \ras{Items} & \ras{Réduction de $A \fl \alpha$} & \ras{Bilan} \\ \hline
+LR(0)   & $A \fl \alpha \pt \beta$ & sur \textbf{tous} les terminaux & très simple, très peu de grammaires \\ \hline
+SLR(1)  & mêmes états que LR(0) & sur $\Suivant(A)$ & simple, échoue sur $L = R$ \\ \hline
+LALR(1) & états LR(1) fusionnés & sur les prévisions réunies & taille de SLR, presque la force de LR(1) : \textbf{le choix pratique} \\ \hline
+LR(1)   & $[A \fl \alpha \pt \beta, a]$ & sur la seule prévision $a$ & le plus puissant, tables énormes \\ \hline
+\end{tabular}
+\end{center}
+\[ \text{LR(0)} \ \subset\ \text{SLR(1)} \ \subset\ \text{LALR(1)} \ \subset\ \text{LR(1)} \]
+
+\begin{nasiha}[En pratique : Yacc et Bison]
+\textbf{Yacc} et \textbf{Bison} lisent une grammaire et produisent \textbf{un fichier C}.
+
+Ce fichier contient des tables \textbf{LALR(1)} et la boucle que nous avons écrite plus haut.
+
+Un extrait de fichier \py{.y} :
+\begin{grammaire}
+%token ID
+%left '+'
+%left '*'
+%%
+e : e '+' e | e '*' e | '(' e ')' | ID ;
+\end{grammaire}
+\py{\%left} règle les conflits d'une grammaire ambiguë (priorité et associativité).
+
+Quand Bison signale \emph{« shift/reduce conflict »}, c'est exactement le conflit de ce chapitre.
+\end{nasiha}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[dérouler l'analyse SLR]
+Avec la table SLR des expressions, analysez \texttt{( id ) * id}.
+\end{tamrin}
+\begin{hall}
+Sortie du programme C avec l'entrée \py{\{ PAR\_OUV, ID, PAR\_FERM, FOIS, ID, FIN \}} :
+\begin{sortie}
+Pile          | Entree         | Action
+0             | ( id ) * id $  | decaler 4
+0 4           | id ) * id $    | decaler 5
+0 4 5         | ) * id $       | reduire F -> id
+0 4 3         | ) * id $       | reduire T -> F
+0 4 2         | ) * id $       | reduire E -> T
+0 4 8         | ) * id $       | decaler 11
+0 4 8 11      | * id $         | reduire F -> ( E )
+0 3           | * id $         | reduire T -> F
+0 2           | * id $         | decaler 7
+0 2 7         | id $           | decaler 5
+0 2 7 5       | $              | reduire F -> id
+0 2 7 10      | $              | reduire T -> T * F
+0 2           | $              | reduire E -> T
+0 1           | $              | ACCEPTE
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[automate LR(0)]
+Soit (1) $S \fl C\,C$, (2) $C \fl c\,C$, (3) $C \fl d$.
+
+Construisez l'automate LR(0), la table, et analysez \texttt{cdd}.
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt CC,\ C \fl \pt cC,\ C \fl \pt d}$ ; \ $I_1 = \ens{S' \fl S\pt}$.
+
+$I_2 = \ens{S \fl C\pt C,\ C \fl \pt cC,\ C \fl \pt d}$ ; \ $I_3 = \ens{C \fl c\pt C,\ C \fl \pt cC,\ C \fl \pt d}$.
+
+$I_4 = \ens{C \fl d\pt}$ ; \ $I_5 = \ens{S \fl CC\pt}$ ; \ $I_6 = \ens{C \fl cC\pt}$.
+
+Transitions : $I_0 \xrightarrow{S} I_1$, $I_0 \xrightarrow{C} I_2$, $I_2 \xrightarrow{C} I_5$, $I_3 \xrightarrow{C} I_6$.
+
+Depuis $I_0$, $I_2$ et $I_3$ : $c$ mène à $I_3$ et $d$ à $I_4$.
+
+Aucun état ne mélange item complet et décalage : la grammaire est \textbf{LR(0)}.
+
+\begin{center}
+\small
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.9cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.8cm}|>{\centering\arraybackslash}m{0.6cm}|>{\centering\arraybackslash}m{0.6cm}|}
+\hline
+\ras{État} & \ras{c} & \ras{d} & \ras{\$} & \ras{$S$} & \ras{$C$} \\ \hline
+0 & \dec3 & \dec4 &       & 1 & 2 \\ \hline
+1 &       &       & \acc  &   &   \\ \hline
+2 & \dec3 & \dec4 &       &   & 5 \\ \hline
+3 & \dec3 & \dec4 &       &   & 6 \\ \hline
+4 & \red3 & \red3 & \red3 &   &   \\ \hline
+5 & \red1 & \red1 & \red1 &   &   \\ \hline
+6 & \red2 & \red2 & \red2 &   &   \\ \hline
+\end{tabular}
+\hspace{6mm}
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|m{1.4cm}|>{\raggedleft\arraybackslash}m{1.1cm}|m{2.6cm}|}
+\hline
+\ras{Pile} & \ras{Entrée} & \ras{Action} \\ \hline
+0       & \ltr{cdd\$} & \dec3 \\ \hline
+0 3     & \ltr{dd\$}  & \dec4 \\ \hline
+0 3 4   & \ltr{d\$}   & \red3 \ $C \fl d$ \\ \hline
+0 3 6   & \ltr{d\$}   & \red2 \ $C \fl cC$ \\ \hline
+0 2     & \ltr{d\$}   & \dec4 \\ \hline
+0 2 4   & \ltr{\$}    & \red3 \ $C \fl d$ \\ \hline
+0 2 5   & \ltr{\$}    & \red1 \ $S \fl CC$ \\ \hline
+0 1     & \ltr{\$}    & \textbf{accepter} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[LR(0) ou SLR(1) ?]
+Soit (1) $S \fl A\,a$, (2) $S \fl b$, (3) $A \fl c$, (4) $A \fl \eps$.
+
+Montrez qu'elle n'est pas LR(0), mais qu'elle est SLR(1).
+\end{tamrin}
+\begin{hall}
+$I_0 = \ens{S' \fl \pt S,\ S \fl \pt Aa,\ S \fl \pt b,\ A \fl \pt c,\ A \fl \pt}$.
+
+$A \fl \pt$ est complet : LR(0) réduit partout, alors qu'il faut décaler \tok{b} et \tok{c}. Deux conflits.
+
+En SLR, on réduit $A \fl \eps$ seulement sur $\Suivant(A) = \ens{a}$.
+
+Ligne 0 : $a{:}\ \red4$, \ $b{:}\ \dec3$, \ $c{:}\ \dec4$. Les autres états n'ont qu'un item : la grammaire est \textbf{SLR(1)}.
+
+Analyse de \texttt{a} : \red4 (on empile GOTO$[0,A]=2$ sans rien dépiler), \dec5, \red1, accepter.
+\end{hall}
+
+\begin{tamrin}[LR(1) mais pas LALR(1)]
+Soit (1) $S \fl aAd$, (2) $S \fl bBd$, (3) $S \fl aBe$, (4) $S \fl bAe$, (5) $A \fl c$, (6) $B \fl c$.
+
+Calculez les états LR(1) atteints après \texttt{ac} et après \texttt{bc}. Et en LALR(1) ?
+\end{tamrin}
+\begin{hall}
+Après \texttt{a}, la fermeture ajoute $[A \fl \pt c, d]$ et $[B \fl \pt c, e]$.
+
+Après \texttt{ac} : $J_1 = \ens{[A \fl c\pt,\ d],\ [B \fl c\pt,\ e]}$.
+
+Après \texttt{bc} : $J_2 = \ens{[A \fl c\pt,\ e],\ [B \fl c\pt,\ d]}$.
+
+En LR(1), pas de conflit : dans $J_1$, on réduit en $A$ sur $d$ et en $B$ sur $e$.
+
+Mais $J_1$ et $J_2$ ont \textbf{le même cœur} : LALR les fusionne en $[A \fl c\pt, d/e]$, $[B \fl c\pt, d/e]$.
+
+Conflit \textbf{réduire/réduire} sur $d$ et sur $e$ : LR(1), mais \textbf{pas} LALR(1).
+\end{hall}
+
+\begin{tamrin}[adapter le programme C]
+Modifiez l'analyseur SLR en C pour qu'il affiche aussi la \textbf{règle} de chaque réduction, numérotée.
+
+Sur \texttt{id + id * id}, quelle suite de numéros obtient-on ? Que représente-t-elle ?
+\end{tamrin}
+\begin{hall}
+Il suffit d'ajouter \py{printf("\%d ", num\_regle);} dans la branche « réduire ».
+
+Les réductions sont (d'après la trace) : \textbf{6 4 2 6 4 6 3 1}.
+
+Lue à l'envers (1 3 6 4 6 2 4 6), c'est la \textbf{dérivation la plus à droite} du mot.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item L'analyse ascendante supporte les grammaires récursives à gauche.
+  \item Un analyseur LR empile des états, pas seulement des symboles.
+  \item Toute grammaire SLR(1) est LR(0).
+  \item LALR(1) a en général autant d'états que LR(0).
+  \item Fusionner des états LR(1) peut créer un conflit réduire/réduire.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) vrai \quad 2) vrai \quad 3) faux, c'est l'inverse \quad 4) vrai \quad 5) vrai}
+
+\begin{khulasa}
+\begin{itemize}
+  \item L'analyse \textbf{ascendante} réduit des \textbf{manches} jusqu'à l'axiome (dérivation droite à l'envers).
+  \item Actions : \textbf{décaler}, \textbf{réduire}, \textbf{accepter}, \textbf{erreur} ; seules les tables changent.
+  \item \textbf{LR(0)} : items $A \fl \alpha\pt\beta$, fermeture, \Aller, automate canonique.
+  \item \textbf{SLR(1)} : réduire $A \fl \alpha$ seulement sur $\Suivant(A)$.
+  \item \textbf{LR(1)} : items avec prévision $[A \fl \alpha\pt\beta, a]$, très précis mais énormes.
+  \item \textbf{LALR(1)} : fusion des états de même cœur ; c'est ce qu'utilisent Yacc et Bison.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

@@ -1,0 +1,772 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+% Long solutions: the box may break across pages (local to this chapter)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{6\baselineskip}\noindent}}
+
+% Local box for Yacc sources (no mathescape: $$ and $1 stay as text)
+\newtcblisting{yacc}{enhanced, breakable, before={\par\Needspace*{5\baselineskip}\noindent}, arc=2.5mm,
+  boxrule=0pt, frame hidden, colback=blush,
+  borderline \cote={2.5pt}{0pt}{rose!70},
+  listing only, before upper={\codeLTR},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, upquote=true},
+  left=12pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=rose, text=white, rounded corners=1.5mm, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-5pt]frame.north east) {Yacc};},
+  before skip=8pt, after skip=8pt}
+% Decorated tree nodes
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+  att/.style={font=\scriptsize\bfseries\sffamily, text=menthe!70!black},
+}
+
+\begin{document}
+
+\unwan{7}{Syntax-Directed Translation}{Giving the tree a meaning: computing while parsing}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item attach \textbf{attributes} to grammar symbols and
+        \textbf{semantic rules} to productions;
+  \item tell \textbf{synthesized} attributes from \textbf{inherited} ones;
+  \item draw an \textbf{annotated tree} and a \textbf{dependency graph};
+  \item recognise an \textbf{S-attributed} or \textbf{L-attributed} definition;
+  \item write a \textbf{translation scheme} (semantic actions);
+  \item program in C a calculator, an infix $\to$ postfix translator
+        and the construction of an \textbf{abstract syntax tree}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The problem: a parser that only says “yes” or “no”}
+%================================================
+
+In chapters 4 to 6, our parsers answered a single question:
+\textit{is the sentence correct?} For \texttt{2+3*4}, they say “yes”.
+
+But a compiler must go further: it must \textbf{translate}.
+
+It wants to know that \texttt{2+3*4} is worth \texttt{14}, or produce the code
+\texttt{2 3 4 * +}, or build a tree in memory.
+
+\begin{taarif}
+\kalima{Syntax-directed translation} does this translation work
+\textbf{by following the syntactic structure}: with each rule of the
+grammar, we associate a small computation.
+
+The parser, when it recognises the rule,
+triggers the computation.
+\end{taarif}
+
+\begin{mithal}[The idea in one picture]
+The grammar says \emph{how} the sentence is built:
+“a sum is an expression, then \tok{+}, then a term”.
+
+The translation adds \emph{what it means}:
+“the value of the sum is the value of the expression \textbf{plus} the value of the term”.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 9mm, khatwa/.append style={text width=3.1cm}]
+  \node[khatwa=gris] (s) {Source text\\\ltr{2+3*4}};
+  \node[khatwa=prune, right=of s] (a) {Syntax\\analyser};
+  \node[khatwa=rose, below=of a, text width=4.2cm] (r) {Semantic rules\\attached to productions};
+  \node[khatwa=menthe, right=of a] (t) {Translation:\\\ltr{14} or \ltr{234*+} or a tree};
+  \draw[sahm] (s) -- (a); \draw[sahm] (a) -- (t); \draw[sahm] (r) -- (a);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Attributes and semantic rules}
+%================================================
+
+\begin{taarif}[Attribute]
+An \kalima{attribute} is a piece of information attached to a grammar symbol,
+like a field attached to a \py{struct} in C.
+
+We write \texttt{X.a} for
+“the attribute \texttt{a} of the symbol \texttt{X}”.
+
+Examples: \texttt{E.val} (the value of an expression), \texttt{T.type}
+(a type), \texttt{E.code} (generated code), \texttt{nb.value}
+(the value given by the lexical analyser).
+\end{taarif}
+
+\begin{taarif}[Syntax-directed definition (SDD)]
+A \kalima{syntax-directed definition} is a grammar in which
+each production $A \fl \alpha$ comes with \kalima{semantic rules}
+that compute attributes of the symbols of that production.
+\end{taarif}
+
+\far{First example: the calculator}
+We take again the expression grammar of chapter 1.
+
+When the same symbol
+appears twice in a rule, we number the second one: \texttt{E}$_1$.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{6.4cm}|}\hline
+\ras{Production} & \ras{Semantic rule} \\ \hline
+$L \fl E\ \tok{\textbackslash n}$ & \texttt{print(E.val)} \\ \hline
+$E \fl E_1 + T$ & \texttt{E.val = E$_1$.val + T.val} \\ \hline
+$E \fl T$ & \texttt{E.val = T.val} \\ \hline
+$T \fl T_1 * F$ & \texttt{T.val = T$_1$.val * F.val} \\ \hline
+$T \fl F$ & \texttt{T.val = F.val} \\ \hline
+$F \fl ( E )$ & \texttt{F.val = E.val} \\ \hline
+$F \fl \tok{nb}$ & \texttt{F.val = nb.value} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Read each line as a sentence: “if I recognise \texttt{E + T},
+then the value of the whole is the sum of the values of the pieces”.
+
+The value of \tok{nb} comes from the \textbf{lexical analyser} (chapter 3):
+it is the one that turned the characters \texttt{'4'}, \texttt{'2'} into
+the integer \texttt{42}.
+\end{nasiha}
+
+%================================================
+\qism{The annotated tree}
+%================================================
+
+\begin{taarif}[Annotated tree]
+An \kalima{annotated tree} (or \emph{decorated} tree) is a parse tree where we
+have written, next to each node, the value of its attributes.
+\end{taarif}
+
+Here is the annotated tree of \texttt{3*5+4} with the calculator.
+
+We read it \textbf{from bottom to top}: the leaves give the numbers, then
+each node computes its value from its children.
+
+\begin{center}
+\begin{tikzpicture}[level distance=11mm,
+  level 1/.style={sibling distance=40mm},
+  level 2/.style={sibling distance=22mm},
+  level 3/.style={sibling distance=18mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {E.val = 19}
+  child { node[nt] {E.val = 15}
+    child { node[nt] {T.val = 15}
+      child { node[nt] {T.val = 3}
+        child { node[nt] {F.val = 3}
+          child { node[te] {nb.value = 3} } } }
+      child { node[te] {*} }
+      child { node[nt] {F.val = 5}
+        child { node[te] {nb.value = 5} } } } }
+  child { node[te] {+} }
+  child { node[nt] {T.val = 4}
+    child { node[nt] {F.val = 4}
+      child { node[te] {nb.value = 4} } } };
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Reading step by step]
+\begin{enumerate}
+  \item The three \tok{nb} leaves have the values 3, 5 and 4 (given by the lexer).
+  \item $F \fl \tok{nb}$ copies: \texttt{F.val} = 3, 5 and 4.
+  \item $T \fl F$ copies: the first \texttt{T.val} = 3.
+  \item $T \fl T_1 * F$ computes: $3 \times 5 = 15$.
+  \item $E \fl T$ copies 15; $T \fl F$ gives 4 on the right.
+  \item $E \fl E_1 + T$ computes: $15 + 4 = 19$.
+
+It is the value of the root.
+\end{enumerate}
+\end{mithal}
+
+%================================================
+\qism{Synthesized and inherited attributes}
+%================================================
+
+In the calculator, the information always \textbf{goes up}: a node computes
+its value from its children.
+
+But sometimes the information must
+\textbf{go down} or travel \textbf{from left to right}.
+
+\begin{taarif}[Synthesized / inherited]
+\begin{itemize}
+  \item An attribute is \kalima{synthesized} if it is computed from the
+        attributes of the node's \textbf{children} (the information goes up $\uparrow$).
+  \item An attribute is \kalima{inherited} if it is computed from the attributes
+        of the node's \textbf{parent} and/or \textbf{siblings} (the information goes down
+        $\downarrow$ or sideways $\rightarrow$).
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Why do we need inherited attributes?]
+In the C declaration \py{float a, b, c;}, the word \py{float} is written
+\textbf{only once}, on the far left.
+
+Yet each of the three variables
+must receive this type.
+
+The “type” information must therefore \textbf{travel}
+from \py{float} to the list \py{a, b, c}: it is an inherited attribute.
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.0cm}|m{8.2cm}|}\hline
+\ras{Production} & \ras{Semantic rules} \\ \hline
+$D \fl T\ L$ & \texttt{L.inh = T.type} \hfill {\color{gris}\small inherited} \\ \hline
+$T \fl \tok{int}$ & \texttt{T.type = integer} \hfill {\color{gris}\small synthesized} \\ \hline
+$T \fl \tok{float}$ & \texttt{T.type = real} \hfill {\color{gris}\small synthesized} \\ \hline
+$L \fl L_1\ ,\ \tok{id}$ & \texttt{L$_1$.inh = L.inh ; add(id.name, L.inh)} \\ \hline
+$L \fl \tok{id}$ & \texttt{add(id.name, L.inh)} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{In C: inherited = parameter, synthesized = return value}
+
+This is \textbf{the} most useful remark of this chapter.
+
+When we program a
+parser with recursive functions (chapter 5):
+\begin{itemize}
+  \item an \textbf{inherited} attribute becomes a \textbf{parameter} of the function:
+        the parent gives it to its child when calling it;
+  \item a \textbf{synthesized} attribute becomes the \textbf{return value}:
+        the child gives it back to its parent.
+\end{itemize}
+
+@@CODE:decl.c@@
+@@OUT:decl@@
+
+\begin{intabih}
+To stay short, this program does not really read the text: the list
+\py{a, b, c} is already stored in an array.
+
+What matters is the
+\textbf{path of the information}: \py{type\_of\_T} is produced on the left, then
+\textbf{passed as a parameter} to \py{identifier\_list}.
+
+A real parser would do exactly the same.
+\end{intabih}
+
+%================================================
+\qism{The dependency graph}
+%================================================
+
+Before computing an attribute, the attributes it depends on must
+\textbf{already} be computed.
+
+To see it, we draw a graph.
+
+\begin{taarif}[Dependency graph]
+The \kalima{dependency graph} of a tree has one vertex per attribute and an
+arrow $b \to c$ each time the computation of $c$ \textbf{uses} $b$.
+
+A valid \kalima{evaluation order} is an order where each attribute is
+computed \textbf{after} all those pointing to it (topological sort).
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+For \py{float a, b} (green arrows = dependencies, grey lines = tree):
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % tree (grey lines)
+  \node[nt] (D)  at (4,4.4) {D};
+  \node[nt] (T)  at (1.4,2.8) {T \ \textbf{\color{menthe!70!black}type}};
+  \node[nt] (L)  at (6.4,2.8) {\textbf{\color{menthe!70!black}inh} \ L};
+  \node[te] (f)  at (1.4,1.0) {float};
+  \node[nt] (L1) at (5.0,1.0) {\textbf{\color{menthe!70!black}inh} \ L$_1$};
+  \node[te] (v)  at (6.6,1.0) {,};
+  \node[te] (b)  at (8.0,1.0) {id (b)};
+  \node[te] (a)  at (5.0,-0.6) {id (a)};
+  \draw[gris, thick] (D)--(T) (D)--(L) (T)--(f) (L.south)--(L1.north) (L)--(v) (L)--(b) (L1)--(a);
+  % dependencies (green arrows)
+  \draw[sahm, menthe, very thick] (T.east) to[bend right=12] node[att, below]{1} (L.west);
+  \draw[sahm, menthe, very thick] (L.west) to[bend right=35] node[att, left]{2} (L1.west);
+  % actions (red)
+  \node[att, text=corail] (aj2) at (9.6,2.8) {add(b, real)};
+  \node[att, text=corail] (aj1) at (2.4,-0.6) {add(a, real)};
+  \draw[sahm, corail] (L.east) -- (aj2.west);
+  \draw[sahm, corail] (L1.south west) -- (aj1.east);
+\end{tikzpicture}
+\end{center}
+
+Valid order: \texttt{T.type} $\to$ \texttt{L.inh} $\to$ \texttt{L$_1$.inh},
+then the two \texttt{add} calls.
+
+Computing \texttt{L.inh} \textbf{before}
+\texttt{T.type} would be impossible.
+
+\begin{intabih}
+If the graph contains a \textbf{cycle} (\texttt{a} depends on \texttt{b} which
+depends on \texttt{a}), no order exists: the definition is incorrect.
+
+The two families that follow guarantee that there is never a cycle.
+\end{intabih}
+
+%================================================
+\qism{S-attributed and L-attributed definitions}
+%================================================
+
+\far{S-attributed definitions}
+\begin{taarif}[S-attributed]
+An SDD is \kalima{S-attributed} if \textbf{all} its attributes are synthesized.
+\end{taarif}
+
+We can then compute everything \textbf{from bottom to top}, in a single
+\emph{postorder} traversal (children before the parent).
+
+It is exactly the order in which
+a \textbf{bottom-up} LR parser (chapter 6) does its reductions.
+
+The parser keeps a \textbf{value stack} next to its state stack:
+at each reduction, it pops the values of the children and pushes the value of the parent.
+
+\begin{mithal}[Value stack during the LR parsing of \texttt{3*5+4}]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{2.0cm}|m{4.4cm}|m{3.4cm}|}\hline
+\ras{Stack (symbols)} & \ras{Input} & \ras{Action} & \ras{Value stack} \\ \hline
+ & \texttt{3*5+4} & shift \tok{nb} & 3 \\ \hline
+\tok{nb} & \texttt{*5+4} & reduce $F \fl \tok{nb}$ & 3 \\ \hline
+F & \texttt{*5+4} & reduce $T \fl F$ & 3 \\ \hline
+T & \texttt{*5+4} & shift \tok{*}, then \tok{nb} & 3 \ \_ \ 5 \\ \hline
+T * \tok{nb} & \texttt{+4} & reduce $F \fl \tok{nb}$ & 3 \ \_ \ 5 \\ \hline
+T * F & \texttt{+4} & reduce $T \fl T * F$ & \textbf{15} \\ \hline
+T & \texttt{+4} & reduce $E \fl T$ & 15 \\ \hline
+E & \texttt{+4} & shift \tok{+}, then \tok{nb} & 15 \ \_ \ 4 \\ \hline
+E + \tok{nb} & & reduce $F \fl \tok{nb}$, $T \fl F$ & 15 \ \_ \ 4 \\ \hline
+E + T & & reduce $E \fl E + T$ & \textbf{19} \\ \hline
+\end{tabular}
+\end{center}
+The symbol \_ marks the slot of an operator, which has no value.
+\end{mithal}
+
+\far{L-attributed definitions}
+\begin{taarif}[L-attributed]
+An SDD is \kalima{L-attributed} if, in each production
+$A \fl X_1 X_2 \dots X_n$, each inherited attribute of $X_i$ depends only on:
+\begin{itemize}
+  \item the \textbf{inherited} attributes of the parent $A$;
+  \item the attributes of the siblings located \textbf{on the left}: $X_1, \dots, X_{i-1}$.
+\end{itemize}
+(The “L” comes from \emph{Left}: the information goes from left to right.)
+\end{taarif}
+
+Every S-attributed definition is also L-attributed.
+
+An L-attributed definition
+is computed in a single \textbf{depth-first, left-to-right} traversal:
+it is exactly the order of a \textbf{recursive-descent} parser
+(chapter 5).
+
+The declaration \py{float a, b} above is L-attributed:
+\texttt{L.inh} depends on \texttt{T.type}, and \texttt{T} is to the left of \texttt{L}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{4.6cm}|m{5.8cm}|}\hline
+\ras{Family} & \ras{Allowed attributes} & \ras{Natural parser} \\ \hline
+S-attributed & synthesized only & bottom-up LR: computation at each reduction \\ \hline
+L-attributed & synthesized + inherited from the parent or the left &
+  top-down LL / recursive: inherited = parameter, synthesized = return \\ \hline
+\end{tabular}
+\end{center}
+
+\far{A classic case: removed left recursion}
+In chapter 5, we replaced $E \fl E - T \mid T$ (left-recursive,
+forbidden in LL) with:
+\[ E \fl T\,R \qquad R \fl -\,T\,R_1 \mid \eps \]
+The problem: $20-5-3$ must be worth $(20-5)-3 = 12$, but the tree now leans
+to the right.
+
+The solution: an inherited attribute \texttt{R.inh} that
+carries “the result computed so far”.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.8cm}|m{8.6cm}|}\hline
+\ras{Production} & \ras{Semantic rules} \\ \hline
+$E \fl T\ R$ & \texttt{R.inh = T.val ; E.val = R.syn} \\ \hline
+$R \fl -\ T\ R_1$ & \texttt{R$_1$.inh = R.inh - T.val ; R.syn = R$_1$.syn} \\ \hline
+$R \fl \eps$ & \texttt{R.syn = R.inh} \\ \hline
+$T \fl \tok{nb}$ & \texttt{T.val = nb.value} \\ \hline
+\end{tabular}
+\end{center}
+
+@@CODE:inherit.c@@
+@@OUT:inherit@@
+
+\begin{nasiha}
+Look at the signature \py{int rest(int inherited\_value)}: it says it all.
+
+\py{inherited\_value} is the \textbf{inherited} attribute (it comes in), the value given back by
+\py{return} is the \textbf{synthesized} attribute (it goes out).
+\end{nasiha}
+
+%================================================
+\qism{A complete calculator in C}
+%================================================
+
+Let us put everything together.
+
+We write a recursive-descent parser for
+\[ E \fl T\ \{\ +\ T\ \}\qquad T \fl F\ \{\ *\ F\ \} \qquad F \fl (\ E\ ) \mid \tok{nb} \]
+where the braces \texttt{\{ \}} mean “repeated zero or more times”
+(a \py{while} loop in C).
+
+Each function \textbf{returns} the synthesized
+value of its non-terminal.
+
+@@CODE:calc.c@@
+@@OUT:calc@@
+
+\begin{mithal}[Why does \texttt{2+3*4} give 14?]
+\py{expression} calls \py{term}, which reads \py{2} and returns 2 (no \py{*} after it).
+
+\py{expression} sees \py{+}, and calls \py{term} again.
+
+This \py{term} reads \py{3}, sees \py{*},
+reads \py{4} and returns $3\times4=12$.
+
+\py{expression} computes $2+12=14$.
+
+The \textbf{precedence} of \py{*} over \py{+} comes from the grammar:
+\py{term}, deeper, handles the multiplications first.
+\end{mithal}
+
+%================================================
+\qism{Translation schemes}
+%================================================
+
+An SDD says \emph{what} to compute, without saying \emph{when}.
+
+A translation
+scheme also specifies the \textbf{moment}.
+
+\begin{taarif}[Translation scheme]
+A \kalima{translation scheme} is a grammar in which we insert
+\kalima{semantic actions}, written between braces, \textbf{inside}
+the right-hand sides of the productions.
+
+An action is executed at the precise moment
+when parsing reaches that place of the rule.
+\end{taarif}
+
+\far{Infix $\to$ postfix translation}
+In \kalima{postfix} notation (or \emph{reverse Polish}), the operator is
+written \textbf{after} its two operands: \texttt{9-5} becomes \texttt{95-}.
+
+Parentheses are no longer needed, and it is very easy to execute with a
+stack; this is why many virtual machines use it.
+
+\begin{grammaire}
+expr $\fl$ term rest
+rest $\fl$ + term { print('+') } rest
+     |  - term { print('-') } rest
+     |  $\eps$
+term $\fl$ digit { print(digit) }
+\end{grammaire}
+
+\begin{mithal}[Trace on \texttt{9-5+2}]
+\begin{enumerate}
+  \item \texttt{term} reads 9 and executes \texttt{print('9')} $\to$ output: \texttt{9}
+  \item \texttt{rest} reads \tok{-}, then \texttt{term} reads 5 $\to$ \texttt{95}
+  \item the action \texttt{print('-')} comes \textbf{after} the term $\to$ \texttt{95-}
+  \item \texttt{rest} reads \tok{+}, \texttt{term} reads 2 $\to$ \texttt{95-2}
+  \item action \texttt{print('+')} $\to$ \texttt{95-2+}
+  \item \texttt{rest} $\fl \eps$: end.
+\end{enumerate}
+\end{mithal}
+
+In C, the right-recursive rule “\texttt{rest}” simply becomes a
+loop, and each action becomes a statement placed \textbf{at the same place}:
+
+@@CODE:postfix.c@@
+@@OUT:postfix@@
+
+\begin{intabih}
+The \textbf{place} of the action changes everything.
+
+If we move \py{putchar(operator)}
+\textbf{before} the call \py{term()}, the operator is written between its two
+operands: \texttt{9-5+2} gives \texttt{9-5+2} again, that is,
+infix.
+
+Remember: action \textbf{after} the operands $\Rightarrow$ postfix.
+\end{intabih}
+
+%================================================
+\qism{Building an abstract syntax tree}
+%================================================
+
+The parse tree contains many nodes that are useless later
+(\NT{T} $\to$ \NT{F} $\to$ \tok{nb} for a simple number, the parentheses…).
+
+The following phases (types, code generation) prefer a
+\textbf{cleaned-up} tree.
+
+\begin{taarif}[Abstract syntax tree]
+An \kalima{abstract syntax tree} (\emph{AST})
+keeps only the essentials: each \textbf{operator} is an internal node, its
+\textbf{operands} are its children, numbers and variables are the leaves.
+
+Parentheses and pass-through non-terminals disappear.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=16mm},
+  level 3/.style={sibling distance=12mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {+}
+  child { node[te] {2} }
+  child { node[nt] {*}
+    child { node[te] {3} }
+    child { node[nt] {+}
+      child { node[te] {4} }
+      child { node[te] {1} } } };
+\end{tikzpicture}
+\hspace{1.2cm}
+\begin{minipage}{6cm}
+\small AST of \texttt{2+3*(4+1)}: only 7 nodes.\\
+The full parse tree would have more than 20.
+\end{minipage}
+\end{center}
+
+The translation is again an S-attributed SDD: the synthesized attribute
+\texttt{E.tree} is a \textbf{pointer} to a node.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{8.8cm}|}\hline
+\ras{Production} & \ras{Semantic rule} \\ \hline
+$E \fl E_1 + T$ & \texttt{E.tree = binary\_node('+', E$_1$.tree, T.tree)} \\ \hline
+$T \fl T_1 * F$ & \texttt{T.tree = binary\_node('*', T$_1$.tree, F.tree)} \\ \hline
+$F \fl ( E )$ & \texttt{F.tree = E.tree} \hfill {\color{gris}\small the parentheses disappear} \\ \hline
+$F \fl \tok{nb}$ & \texttt{F.tree = leaf(nb.value)} \\ \hline
+\end{tabular}
+\end{center}
+
+In C, a node is a \py{struct} created with \py{malloc}; its children are
+\textbf{pointers} to other nodes.
+
+@@CODE:ast.c@@
+@@OUT:ast@@
+
+\begin{nasiha}
+Notice the two kinds of attributes in the same program:
+\py{depth} in \py{print\_tree} \textbf{goes down} from parent to child (inherited),
+the value returned by \py{evaluate} \textbf{goes up} (synthesized).
+
+Once the AST is built, all the following phases of the compiler are
+simple \textbf{recursive traversals} of this tree.
+\end{nasiha}
+
+%================================================
+\qism{In practice: Yacc actions}
+%================================================
+
+The tool \textbf{Yacc} (or its GNU version, \textbf{Bison}), seen in chapter 4,
+produces an LALR(1) parser.
+
+We give it the grammar \textbf{and} the semantic
+actions in C.
+
+Each symbol has a value:
+\py{\$\$} denotes the attribute of the left-hand side, \py{\$1}, \py{\$2}, \py{\$3}…
+those of the right-hand side symbols, in order.
+
+\begin{yacc}
+%token NB
+%left '+'
+%left '*'
+%%
+line : expr '\n'          { printf("%d\n", $1); }
+     ;
+expr : expr '+' expr      { $$ = $1 + $3; }
+     | expr '*' expr      { $$ = $1 * $3; }
+     | '(' expr ')'       { $$ = $2; }
+     | NB                 { $$ = $1; }   /* value provided by Lex */
+     ;
+%%
+\end{yacc}
+
+\begin{mithal}[Reading \texttt{\$\$ = \$1 + \$3}]
+In \texttt{expr : expr '+' expr}, \py{\$1} is the value of the first
+\texttt{expr}, \py{\$2} is the \texttt{'+'} and \py{\$3} the value of the
+second \texttt{expr}.
+
+It is word for word the rule
+\texttt{E.val = E$_1$.val + T.val}.
+
+The action runs at the moment of the
+\textbf{reduction}, and \py{\$\$} is pushed on the value stack: Yacc
+implements exactly the “value stack” table seen above.
+\end{mithal}
+
+\begin{intabih}
+Yacc is a bottom-up parser: it is made for
+\textbf{S-attributed} definitions.
+
+Inherited attributes are possible but
+tricky.
+
+The \py{\%left} directives resolve the ambiguity of the grammar
+(precedence and associativity, see chapter 4).
+
+This file was not run here (Bison is not installed on the preparation
+machine); it is compiled with \py{bison -d calc.y} then \py{gcc}.
+\end{intabih}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[annotated tree]
+With the calculator SDD, draw the annotated tree of \texttt{(2+4)*3}
+and give the value of each node.
+\end{tamrin}
+\begin{hall}
+Leaves: 2, 4, 3.
+
+Inside the parenthesis: \texttt{T.val}=2 gives \texttt{E.val}=2,
+then \texttt{E.val} $= 2 + 4 = 6$.
+
+Then \texttt{F.val} $=$ \texttt{E.val} $= 6$
+(rule $F \fl (E)$), then \texttt{T.val}=6.
+
+Then $T \fl T_1 * F$: $6 \times 3 = 18$; finally $E \fl T$: the root is worth \textbf{18}.
+\end{hall}
+
+\begin{tamrin}[binary numbers]
+Write an SDD that computes the decimal value of a binary number with the
+grammar $N \fl N\,b \mid b$, $b \fl 0 \mid 1$.
+
+Is the attribute synthesized
+or inherited?
+
+Program it in C.
+\end{tamrin}
+\begin{hall}
+\texttt{b.val} = 0 or 1; $N \fl b$: \texttt{N.val = b.val};
+$N \fl N_1\,b$: \texttt{N.val = 2 * N$_1$.val + b.val}.
+
+The attribute is \textbf{synthesized} (S-attributed definition).
+
+As the grammar is left-recursive, we read it from left to right
+with a loop:
+@@CODE:binary.c@@
+@@OUT:binary@@
+\end{hall}
+
+\begin{tamrin}[S or L?]
+For each definition, say whether it is S-attributed, L-attributed or neither:
+
+(a) the calculator;
+
+(b) the declaration \py{float a, b};
+
+(c) $A \fl B\,C$ with \texttt{B.h = C.s}.
+\end{tamrin}
+\begin{hall}
+(a) S-attributed (hence also L-attributed).
+
+(b) L-attributed but not S: \texttt{L.inh} is inherited, it comes from \texttt{T}
+which is on the left.
+
+(c) Neither: the inherited attribute of \texttt{B} depends on \texttt{C},
+which is on its \textbf{right}.
+
+A left-to-right traversal does not know
+\texttt{C.s} yet when it visits \texttt{B}.
+\end{hall}
+
+\begin{tamrin}[postfix with precedence]
+Extend the infix $\to$ postfix translator to the operators \py{*} and \py{/}
+(higher precedence) and to parentheses.
+
+Test \texttt{2+3*4}, \texttt{(2+3)*4},
+\texttt{9-8/2*3}.
+\end{tamrin}
+\begin{hall}
+We add a \py{factor} level, as in the calculator;
+each \py{putchar(operator)} stays placed \textbf{after} the second operand.
+@@CODE:postfix2.c@@
+@@OUT:postfix2@@
+The parentheses have disappeared in the output: postfix notation does not need them.
+\end{hall}
+
+\begin{tamrin}[attributes on the AST]
+Write two recursive functions on the AST: \py{leaves} (number of leaves)
+and \py{height} (0 for a leaf).
+
+What are their semantic rules?
+
+Test them on the tree of \texttt{2+3*(4+1)}.
+\end{tamrin}
+\begin{hall}
+Rules (synthesized): leaf $\to$ \texttt{l = 1, h = 0};
+node $\to$ \texttt{l = l$_L$ + l$_R$, h = 1 + max(h$_L$, h$_R$)}.
+@@CODE:count.c@@
+@@OUT:count@@
+\end{hall}
+
+\begin{tamrin}[Yacc]
+Add to the Yacc source the rules for subtraction and division,
+with the right precedence.
+
+What must be done for division by zero?
+\end{tamrin}
+\begin{hall}
+We write \py{\%left '+' '-'} then \py{\%left '*' '/'} (the bottom line has the
+highest precedence), and we add:
+\begin{yacc}
+expr : expr '-' expr   { $$ = $1 - $3; }
+     | expr '/' expr   { if ($3 == 0) { yyerror("division by zero"); $$ = 0; }
+                         else $$ = $1 / $3; }
+\end{yacc}
+The division-by-zero test is a \textbf{semantic check}:
+the syntax is correct, it is the meaning that is the problem.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A synthesized attribute is computed from the attributes of the children.
+  \item An L-attributed definition contains only inherited attributes.
+  \item In a recursive parser in C, an inherited attribute becomes a parameter.
+  \item In Yacc, \py{\$\$} denotes the value of the first symbol of the right-hand side.
+  \item The AST of \texttt{(7)} contains a node for each parenthesis.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) true \quad 2) false, it may contain
+synthesized ones \quad 3) true \quad 4) false, that is \py{\$1}; \py{\$\$} is the
+left-hand side \quad 5) false, the AST is a single leaf 7}
+
+\begin{khulasa}
+\begin{itemize}
+  \item An \textbf{SDD} attaches rules to productions; the \textbf{annotated tree} shows the values.
+  \item \textbf{Synthesized}: comes from the children (goes up); \textbf{inherited}: comes from the
+        parent or the siblings (goes down).
+  \item The \textbf{dependency graph} gives a computation order; it must
+        have no cycle.
+  \item \textbf{S-attributed} $\to$ bottom-up parsing (value stack, Yacc);
+        \textbf{L-attributed} $\to$ top-down parsing
+        (inherited = parameter, synthesized = \py{return}).
+  \item \textbf{Translation scheme}: the place of an action fixes when it runs.
+  \item The \textbf{AST} is built with \py{struct} + \py{malloc}, then traversed recursively.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

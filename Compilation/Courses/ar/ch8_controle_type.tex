@@ -1,0 +1,1201 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+% الحلول الطويلة: يمكن أن تنقسم العلبة بين صفحتين (خاص بهذا الفصل)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{12\baselineskip}\noindent}}
+
+% عقد أشجار الأنواع
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+}
+% قاعدة الأنواع في شكل كسر: \regle{المقدمات}{النتيجة}
+\newcommand{\regle}[2]{\dfrac{\ #1\ }{\ #2\ }}
+% نص لاتيني فيه أرقام داخل عقد TikZ (من اليمين إلى اليسار): وضع إنجليزي + علبة
+\newcommand{\en}[1]{\textenglish{\mbox{#1}}}
+
+\begin{document}
+
+\unwan{8}{مراقبة الأنواع}{التحقق من أن كل عملية تتلقى معطيات لها معنى}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح ما هو \textbf{خطأ النوع} ولماذا يبحث عنه المترجم؛
+  \item تصف أنواع لغة \LR{C} (الأنواع الأساسية والأنواع المبنية) بواسطة
+        \textbf{تعابير الأنواع}؛
+  \item تميّز بين الأنواع \textbf{الساكنة} و\textbf{الديناميكية}، و\textbf{القوية}
+        و\textbf{الضعيفة}؛
+  \item تقارن بين التكافؤ \textbf{البنيوي} والتكافؤ \textbf{الاسمي}؛
+  \item تطبق \textbf{قواعد الأنواع} على التعابير والتعليمات والدوال؛
+  \item تتعرف على \textbf{التحويلات الضمنية} و\textbf{التحميل الزائد}؛
+  \item تبرمج بلغة \LR{C} \textbf{مراقب أنواع} صغيرًا على شجرة مجردة.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{المشكلة: جملة صحيحة لا معنى لها}
+%================================================
+
+في العربية، الجملة «\textit{أكلت الطاولة فكرة خضراء.}»
+صحيحة \textbf{نحويًا} (فعل، فاعل، مفعول به) لكنها
+\textbf{بلا معنى}.
+
+والأمر نفسه في لغة \LR{C}:
+
+\begin{ccode}
+int number = 5;
+char *text = "abc";
+/* correct syntax... but what does 5 + "abc" mean? */
+int sum = number + text;
+\end{ccode}
+
+يقبل المحلل النحوي للفصل الرابع هذا السطر: إنه فعلًا
+«معرّف \LR{\tok{=}} تعبير \LR{\tok{+}} تعبير».
+
+نحتاج إذن إلى مرحلة جديدة هي \textbf{التحليل الدلالي}، وجزؤها الأساسي هو
+\textbf{مراقبة الأنواع}.
+
+\begin{taarif}
+\kalima{النوع} مجموعة من القيم \textbf{و}العمليات المسموحة
+على هذه القيم.
+
+مثلًا \py{int}: الأعداد الصحيحة، مع \py{+} و\py{-}
+و\py{*} و\py{/} و\py{\%} و\py{<}، إلخ.
+
+يحدث \kalima{خطأ النوع} عندما
+تتلقى عملية قيمة من نوع لا تقبله.
+
+\kalima{مراقبة الأنواع} \LR{(type checking)} هي المرحلة التي
+\textbf{تتحقق} من الأنواع و\textbf{تحسب} نوع كل تعبير.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 15mm, khatwa/.append style={text width=2.3cm}]
+  \node[khatwa=gris] (l) {التحليل\\المعجمي};
+  \node[khatwa=gris, left=of l] (s) {التحليل\\النحوي};
+  \node[khatwa=rose, left=of s, text width=3.1cm] (t) {مراقبة الأنواع\\(التحليل\\الدلالي)};
+  \node[khatwa=gris, left=of t] (g) {الشفرة\\الوسيطة};
+  \draw[sahm] (l) -- (s);
+  \draw[sahm] (s) -- node[above=1pt, font=\scriptsize\sffamily, lawn=gris]{\en{AST}} (t);
+  \draw[sahm] (t) -- node[above=1pt, font=\scriptsize\sffamily, lawn=gris]{شجرة مُنوَّعة} (g);
+\end{tikzpicture}
+\end{center}
+
+\far{لماذا نراقب الأنواع؟}
+\begin{itemize}
+  \item \textbf{اكتشاف الأخطاء مبكرًا}: حتى قبل تنفيذ البرنامج.
+  \item \textbf{اختيار تعليمة الآلة الصحيحة}: \py{2 + 3} و
+        \py{2.5 + 0.25} لا تستعملان الدارة نفسها في المعالج
+        (جمع صحيح أو جمع عشري).
+  \item \textbf{حجز المكان الصحيح في الذاكرة}: \py{char} يأخذ بايتًا واحدًا،
+        و\py{double} يأخذ \textenglish{8} بايتات (الفصل التاسع).
+\end{itemize}
+
+%================================================
+\qism{ماذا تقول \LR{gcc} فعلًا؟}
+%================================================
+
+هذا برنامج مليء بأخطاء الأنواع:
+
+\begin{ccode}
+#include <stdio.h>
+
+int square(int value) { return value * value; }
+
+int main(void) {
+    int   number = 5;
+    char *text = "abc";
+    int   array[3];
+
+    int sum = number + text;      /* int + char* : result is char* */
+    int result = square("ten");   /* argument of the wrong type */
+    array = 4;                    /* an array cannot be assigned */
+    number();                     /* number is not a function */
+    printf("%d %d\n", sum, result);
+    return 0;
+}
+\end{ccode}
+
+رسائل الأمر \py{gcc -Wall -c errors.c} (الإصدار \textenglish{11}، مختصرة قليلًا):
+
+\begin{sortie}
+errors.c:10:15: warning: initialization of 'int' from 'char *'
+      makes integer from pointer without a cast [-Wint-conversion]
+errors.c:11:25: warning: passing argument 1 of 'square' makes integer
+      from pointer without a cast [-Wint-conversion]
+errors.c:3:16: note: expected 'int' but argument is of type 'char *'
+errors.c:12:11: error: assignment to expression with array type
+errors.c:13:5: error: called object 'number' is not a function or
+      function pointer
+\end{sortie}
+
+\begin{mithal}[قراءة هذه الرسائل]
+\begin{itemize}
+  \item السطر \textenglish{10}: \py{number + text} مسموح في لغة \LR{C} (عدد صحيح + مؤشر = مؤشر
+        مُزاح)، لكن النتيجة \py{char *} نضعها في \py{int}: تُطلق \LR{gcc} \textbf{تحذيرًا} \LR{(warning)}.
+  \item السطر \textenglish{11}: الدالة \py{square} تنتظر \py{int}، ونعطيها \py{char *}.
+        بل وتذكّر \LR{gcc} بالتصريح \LR{(note)}.
+  \item السطر \textenglish{12}: لا يمكن للجدول أن يتلقى قيمة: \textbf{خطأ}.
+  \item السطر \textenglish{13}: لا «نستدعي» إلا دالة: \textbf{خطأ}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+\textbf{التحذير} لا يوقف الترجمة: يُنتَج البرنامج،
+لكنه سيتصرف على الأرجح بشكل عبثي.
+
+أما \textbf{الخطأ} \LR{(error)} فيوقفها.
+
+في لغة \LR{C}، كثير من أخطاء الأنواع الحقيقية مجرد تحذيرات:
+ترجم دائمًا بالخيار \py{-Wall}، واقرأ \textbf{كل} الرسائل.
+\end{intabih}
+
+أمثلة أخرى (\py{errors2.c}):
+
+\begin{ccode}
+struct Point { int x, y; };
+struct Pixel { int x, y; };
+
+int main(void) {
+    struct Point point = {1, 2};
+    struct Pixel pixel;
+    double real = 7.5;
+    int remainder = real % 2;   /* % requires two integers */
+    pixel = point;              /* two structs with different names */
+    int sum = point + 1;        /* + on a struct */
+    return remainder + sum + pixel.x;
+}
+\end{ccode}
+\begin{sortie}
+errors2.c:8:26: error: invalid operands to binary % (have 'double' and 'int')
+errors2.c:9:13: error: incompatible types when assigning to type
+      'struct Pixel' from type 'struct Point'
+errors2.c:10:21: error: invalid operands to binary + (have 'struct Point'
+      and 'int')
+\end{sortie}
+
+لاحظ أن \LR{gcc} تذكر في كل مرة \textbf{أنواع المعاملات}
+(\LR{\emph{have 'double' and 'int'}}): لقد حسبت نوع كل تعبير جزئي.
+
+وهذا بالضبط ما سنتعلم فعله.
+
+%================================================
+\qism{أنواع لغة \LR{C}}
+%================================================
+
+\far{الأنواع الأساسية}
+هي الأنواع «الذرية» التي لا نفككها:
+\py{char} و\py{int} و\py{float} و\py{double} و\py{void}
+(«لا قيمة»).
+
+يضيف المترجم غالبًا نوعًا خاصًا
+\kalima{\LR{type\_error}} ليُعلِّم تعبيرًا خاطئ النوع.
+
+\far{الأنواع المبنية}
+نصنع أنواعًا جديدة انطلاقًا من القديمة بفضل
+\kalima{بانيات الأنواع}:
+
+\begin{center}
+\begin{tabular}{|m{2.6cm}|m{4.6cm}|m{6.4cm}|}\hline
+\ras{الباني} & \ras{في لغة \LR{C}} & \ras{تعبير النوع} \\ \hline
+جدول & \py{int marks[10];} & \LR{\texttt{array(0..9, int)}} \\ \hline
+مؤشر & \py{int *pointer;} & \LR{\texttt{pointer(int)}} \\ \hline
+تسجيلة & \py{struct \{int age;} \py{float height;\}} &
+  \LR{\texttt{struct((age $\times$ int) $\times$ (height $\times$ float))}} \\ \hline
+دالة & \py{double price(int,} \py{char);} & \LR{\texttt{int $\times$ char $\to$ double}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+
+struct Student {
+    char  name[20];
+    int   age;
+    float average;
+};
+
+int next(int value) { return value + 1; }
+
+int main(void) {
+    int    array[10];
+    int   *pointer = array;
+    int  (*next_pointer)(int) = next;  /* pointer to a function int -> int */
+    printf("char      : %zu byte\n", sizeof(char));
+    printf("int       : %zu bytes\n", sizeof(int));
+    printf("double    : %zu bytes\n", sizeof(double));
+    printf("int[10]   : %zu bytes\n", sizeof(array));
+    printf("int*      : %zu bytes\n", sizeof(pointer));
+    printf("Student   : %zu bytes\n", sizeof(struct Student));
+    printf("next(4)   : %d\n", next_pointer(4));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+char      : 1 byte
+int       : 4 bytes
+double    : 8 bytes
+int[10]   : 40 bytes
+int*      : 8 bytes
+Student   : 28 bytes
+next(4)   : 5
+\end{sortie}
+
+\begin{nasiha}
+يُستعمل النوع أيضًا لحساب \textbf{الحجم}: جدول من \textenglish{10} عناصر \py{int}
+يأخذ \textenglish{$10 \times 4 = 40$} بايتًا؛ و\py{struct} يأخذ (على الأقل) مجموع
+حقوله: \textenglish{$20 + 4 + 4 = 28$}.
+
+يقوم المترجم بهذا الحساب انطلاقًا من
+تعبير النوع، دون تنفيذ البرنامج.
+\end{nasiha}
+
+%================================================
+\qism{تعابير الأنواع}
+%================================================
+
+\begin{taarif}[تعبير النوع]
+\kalima{تعبير النوع} هو إما نوع أساسي، وإما نتيجة
+باني مطبَّق على تعابير أنواع.
+
+يمكننا رسمه في شكل
+\textbf{شجرة}، تمامًا مثل الشجرة المجردة: البانيات هي العقد،
+والأنواع الأساسية هي الأوراق.
+\end{taarif}
+
+\begin{mithal}[التصريح \LR{\texttt{char *find(int, float);}}]
+\py{find} دالة تأخذ \py{int} و\py{float}، وتعيد
+مؤشرًا نحو \py{char}.
+
+تعبير نوعها هو
+\[ \texttt{int} \times \texttt{float} \ \to\ \texttt{pointer(char)} \]
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=30mm},
+  level 2/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {\en{$\to$}}
+  child { node[nt] {\en{$\times$}}
+    child { node[te] {\en{int}} }
+    child { node[te] {\en{float}} } }
+  child { node[nt] {\en{pointer}}
+    child { node[te] {\en{char}} } };
+\end{tikzpicture}
+\end{center}
+\end{mithal}
+
+داخل المترجم، تُمثَّل \py{struct} بـ
+\py{struct}، ويُمثَّل تعبير النوع بشجرة من المؤشرات:
+
+\begin{ccode}
+typedef enum { INT, FLOAT, CHAR, POINTER, ARRAY, FUNCTION } Constructor;
+
+typedef struct TypeExpr {
+    Constructor constructor;         /* base type or constructor     */
+    int size;                        /* number of cells if ARRAY     */
+    struct TypeExpr *sub_type;       /* element, target or parameter */
+    struct TypeExpr *result_type;    /* result of a FUNCTION         */
+} TypeExpr;
+\end{ccode}
+
+%================================================
+\qism{نظام الأنواع: ساكن أم ديناميكي، قوي أم ضعيف}
+%================================================
+
+\begin{taarif}[نظام الأنواع]
+\kalima{نظام الأنواع} مجموعة \textbf{القواعد} التي تعطي
+نوعًا لكل بنية في اللغة.
+
+ومراقب الأنواع هو البرنامج
+الذي \textbf{يطبق} هذه القواعد.
+\end{taarif}
+
+\far{ساكن أم ديناميكي: \emph{متى} نراقب؟}
+\begin{itemize}
+  \item \kalima{الأنواع الساكنة}: تُراقَب الأنواع \textbf{عند الترجمة}.
+
+        لكل متغير نوع ثابت مصرَّح به: \py{int number;}. وهذه حالة لغة \LR{C}.
+  \item \kalima{الأنواع الديناميكية}: تُراقَب الأنواع \textbf{عند التنفيذ}،
+        لحظة حدوث العملية.
+
+        وتحمل كل قيمة عندئذ نوعها معها.
+\end{itemize}
+
+يمكننا \textbf{محاكاة} الأنواع الديناميكية في لغة \LR{C} بـ\kalima{اتحاد موسوم} \LR{(tagged union)}.
+
+تحتفظ كل قيمة بوسم (\py{tag}) يقول ما نوعها.
+
+يقوم \textbf{البرنامج نفسه} باختبار النوع، أثناء اشتغاله.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* A value that carries its type with it: a "tagged union" */
+typedef enum { INTEGER, STRING } Tag;
+typedef struct {
+    Tag tag;  /* the type, known only at run time */
+    union { int integer; const char *string; } content;
+} Value;
+
+/* "dynamic" addition: the type test happens DURING execution */
+void add(Value left, Value right) {
+    if (left.tag == INTEGER && right.tag == INTEGER)
+        printf("result : %d\n", left.content.integer + right.content.integer);
+    else
+        printf("run-time type error : + expects two integers\n");
+}
+
+int main(void) {
+    Value number = { INTEGER, { .integer = 5 } };
+    Value other_number = { INTEGER, { .integer = 1 } };
+    Value text = { STRING, { .string = "a" } };
+    add(number, other_number);
+    add(number, text);
+    number = text;  /* number "changes type": allowed */
+    printf("number is now a %s\n",
+           number.tag == STRING ? "string" : "integer");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+result : 6
+run-time type error : + expects two integers
+number is now a string
+\end{sortie}
+
+\begin{mithal}[ما يُظهره هذا البرنامج]
+لا يُكتشف الخطأ «عدد صحيح + سلسلة» إلا \textbf{عند تنفيذ السطر}.
+
+إذا كان هذا السطر في فرع نادرًا ما يُنفَّذ، فقد يبقى الخطأ مختفيًا مدة طويلة.
+
+مع \py{int} و\py{char *} حقيقيين، كانت \py{gcc} ستشير إليه \textbf{قبل} أي تنفيذ.
+
+في المقابل، الأنواع الديناميكية أكثر مرونة: استطاع \py{number} أن «يغيّر نوعه».
+\end{mithal}
+
+\far{قوي أم ضعيف: \emph{إلى أي حد} نحن صارمون؟}
+\begin{itemize}
+  \item \kalima{الأنواع القوية}: كل عملية بين أنواع غير متوافقة تُرفض
+        أو يُشار إليها.
+
+        لا يمر أي خطأ نوع دون أن يُلاحَظ.
+  \item \kalima{الأنواع الضعيفة}: تحوّل اللغة غالبًا في صمت،
+        أو تسمح بإعادة قراءة الذاكرة بنوع آخر.
+
+        لغة \LR{C} \textbf{ضعيفة} نوعًا ما.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    /* two types for the same memory */
+    union { float real; int integer; } memory;
+    memory.real = 1.0f;
+    /* we read the bytes of a float as an int */
+    printf("%d\n", memory.integer);
+    if (memory.integer = 0)  /* assignment instead of == : accepted */
+        printf("never printed\n");
+    printf("memory.integer = %d\n", memory.integer);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+1065353216
+memory.integer = 0
+\end{sortie}
+
+\begin{mithal}[ثلاث نقاط ضعف في لغة \LR{C} في برنامج واحد]
+\begin{itemize}
+  \item يعيد \py{union} قراءة بايتات \py{float} \textenglish{1.0} كأنها \py{int}: نحصل على \textenglish{1065353216}.
+  \item يُقبل \py{if (memory.integer = 0)}: إسناد يُستعمل كشرط.
+
+        لا تعطي \LR{gcc} إلا \emph{تحذيرًا}: \LR{\emph{suggest parentheses around assignment}}.
+  \item في الأعلى، لم يكن \py{number + text} (عدد صحيح + مؤشر) هو أيضًا إلا تحذيرًا.
+\end{itemize}
+\end{mithal}
+
+\begin{nasiha}
+هذان المحوران \textbf{مستقلان}.
+
+لغة \LR{C} \textbf{ساكنة} (مراقبة عند الترجمة) \emph{و}ضعيفة نوعًا ما.
+
+يُقال عن نظام إنه \kalima{آمن} \LR{(sound)} إذا كان البرنامج المقبول
+لا يمكنه أبدًا أن يسبب خطأ نوع عند التنفيذ.
+\end{nasiha}
+
+%================================================
+\qism{تكافؤ الأنواع}
+%================================================
+
+يعود سؤال باستمرار: \textbf{هل نوعان «متماثلان»؟}
+
+مثلًا، لمعرفة هل الإسناد \py{pixel = point} مسموح.
+
+\begin{taarif}[تكافؤان]
+\begin{itemize}
+  \item \kalima{التكافؤ البنيوي}: يكون نوعان متكافئين إذا كانت
+        لهما \textbf{البنية نفسها}، أي شجرة تعبير النوع نفسها
+        (البانيات نفسها، والأنواع الأساسية نفسها).
+  \item \kalima{التكافؤ الاسمي}: يكون نوعان متكافئين فقط
+        إذا كان لهما \textbf{الاسم نفسه} (التصريح نفسه).
+\end{itemize}
+\end{taarif}
+
+\far{لغة \LR{C} تستعمل الاثنين}
+\begin{itemize}
+  \item بالنسبة إلى \py{struct}: التكافؤ \textbf{الاسمي}.
+
+        لـ\py{struct Point} و\py{struct Pixel} الحقول نفسها، لكن \py{pixel = point} مرفوض
+        (الرسالة التي رأيناها أعلاه: \LR{\emph{incompatible types}}).
+  \item بالنسبة إلى \py{typedef}: إنه مجرد \textbf{مرادف}، وليس نوعًا جديدًا.
+
+        يتم التكافؤ على البنية التي وراءه.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+
+typedef int Integer;  /* a mere synonym of int */
+typedef int *IntPointer;
+
+int main(void) {
+    Integer    age = 10;
+    int        copy = age;            /* accepted: Integer and int, same type */
+    IntPointer copy_pointer = &copy;
+    int       *int_pointer = copy_pointer;  /* accepted: same type int*  */
+    printf("%d %d\n", copy, *int_pointer);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+10 10
+\end{sortie}
+
+\far{اختبار التكافؤ البنيوي بلغة \LR{C}}
+الخوارزمية مقارنة عودية بسيطة لشجرتين:
+
+\begin{ccode}
+/* returns 1 if type1 and type2 have the same structure */
+int equivalent(TypeExpr *type1, TypeExpr *type2) {
+    /* different constructors */
+    if (type1->constructor != type2->constructor) return 0;
+    switch (type1->constructor) {
+    case INT: case FLOAT: case CHAR:
+        return 1;  /* same base type */
+    case POINTER:
+        return equivalent(type1->sub_type, type2->sub_type);
+    case ARRAY:
+        return type1->size == type2->size
+            && equivalent(type1->sub_type, type2->sub_type);
+    case FUNCTION:
+        return equivalent(type1->sub_type, type2->sub_type)
+            && equivalent(type1->result_type, type2->result_type);
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{intabih}
+التكافؤ الاسمي أكثر \textbf{صرامة} ويحمي أفضل:
+\py{struct Celsius \{double value;\}} و\py{struct Euros \{double value;\}} لن
+يُخلط بينهما أبدًا بالخطأ.
+
+التكافؤ البنيوي أكثر \textbf{مرونة}.
+
+مع الأنواع العودية (القوائم المتسلسلة)، قد تدور المقارنة
+البنيوية الساذجة دون نهاية: هذا أحد الأسباب التي تجعل
+لغة \LR{C} تقارن \py{struct} بأسمائها.
+\end{intabih}
+
+%================================================
+\qism{قواعد الأنواع}
+%================================================
+
+تُكتب قاعدة الأنواع مثل كسر:
+\textbf{في الأعلى} ما يجب أن نعرفه (\emph{المقدمات})؛
+\textbf{في الأسفل} ما نستنتجه.
+
+نقرأ \textenglish{$e : t$} «للتعبير \textenglish{$e$} النوع \textenglish{$t$}».
+
+\begin{mithal}[تُقرأ القاعدة مثل \LR{\texttt{if}}]
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{int}}{e_1 + e_2 : \texttt{int}} \]
+«\textbf{إذا} كان \textenglish{$e_1$} من النوع \py{int} \textbf{و}كان \textenglish{$e_2$} من النوع \py{int}،
+\textbf{فإن} \textenglish{$e_1 + e_2$} من النوع \py{int}».
+
+في لغة \LR{C}، هذا حرفيًا:
+\py{if (left\_type == T\_INT \&\& right\_type == T\_INT) return T\_INT;}
+\end{mithal}
+
+إنه \textbf{تعريف موجه بالنحو} كما في الفصل السابع: الصفة المركّبة \LR{\texttt{E.type}}
+تصعد من الأوراق نحو الجذر.
+
+\far{قواعد التعابير}
+\begin{center}
+\begin{tabular}{|m{3.2cm}|m{10.4cm}|}\hline
+\ras{الإنتاج} & \ras{القاعدة الدلالية} \\ \hline
+\textenglish{$E \fl \tok{nb}$} & \LR{\texttt{E.type = int}} \\ \hline
+\textenglish{$E \fl \tok{real}$} & \LR{\texttt{E.type = float}} \\ \hline
+\textenglish{$E \fl \tok{id}$} & \LR{\texttt{E.type = lookup(id.name)}} \hfill{\color{gris}\small جدول الرموز} \\ \hline
+\textenglish{$E \fl E_1 \ \%\ E_2$} & \LR{\texttt{if E$_1$.type = int and E$_2$.type = int then int else type\_error}} \\ \hline
+\textenglish{$E \fl E_1 < E_2$} & \LR{\texttt{if E$_1$, E$_2$ numeric then bool else type\_error}} \\ \hline
+\textenglish{$E \fl E_1\,[\,E_2\,]$} & \LR{\texttt{if E$_1$.type = array(n, t) and E$_2$.type = int then t}} \\ \hline
+\textenglish{$E \fl *\,E_1$} & \LR{\texttt{if E$_1$.type = pointer(t) then t else type\_error}} \\ \hline
+\textenglish{$E \fl \&\,E_1$} & \LR{\texttt{E.type = pointer(E$_1$.type)}} \\ \hline
+\textenglish{$E \fl E_1\,(\,E_2\,)$} & \LR{\texttt{if E$_1$.type = s $\to$ t and E$_2$.type = s then t}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تحديد نوع \LR{\texttt{*pointer + marks[index]}}]
+مع التصريحات \py{int *pointer; int marks[10]; int index;}:
+\begin{enumerate}
+  \item \py{pointer}: \LR{\texttt{pointer(int)}}، إذن \py{*pointer}: \LR{\texttt{int}} (قاعدة \py{*}).
+  \item \py{marks}: \LR{\texttt{array(0..9, int)}} و\py{index}: \LR{\texttt{int}}،
+        إذن \py{marks[index]}: \LR{\texttt{int}} (قاعدة المعقوفين).
+  \item \LR{\texttt{int + int}}: الكل من النوع \LR{\texttt{int}}.
+\end{enumerate}
+\end{mithal}
+
+\far{قواعد التعليمات}
+ليس للتعليمة قيمة: نوعها \LR{\texttt{void}} إذا كانت
+صحيحة، و\LR{\texttt{type\_error}} في غير ذلك.
+
+\begin{center}
+\begin{tabular}{|m{3.6cm}|m{10cm}|}\hline
+\ras{الإنتاج} & \ras{القاعدة الدلالية} \\ \hline
+\textenglish{$S \fl \tok{id} = E$} & \LR{\texttt{if id.type = E.type then void else type\_error}} \\ \hline
+\textenglish{$S \fl \tok{if}\ (E)\ S_1$} & \LR{\texttt{if E.type = bool then S$_1$.type else type\_error}} \\ \hline
+\textenglish{$S \fl \tok{while}\ (E)\ S_1$} & \LR{\texttt{if E.type = bool then S$_1$.type else type\_error}} \\ \hline
+\textenglish{$S \fl S_1\ ;\ S_2$} & \LR{\texttt{if S$_1$.type = void and S$_2$.type = void then void}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+في لغة \LR{C}، لا يوجد نوع \py{bool} حقيقي في الشروط: يُقبل أي
+عدد (\py{0} = خطأ، وما عداه = صحيح).
+
+لهذا يُترجم \py{if (x = 0)} (إسناد بدل \py{==})!
+
+في لغتنا الصغيرة، نختار القاعدة \textbf{الصارمة}: يجب أن يكون الشرط من النوع \py{bool}.
+\end{intabih}
+
+\far{قواعد الدوال}
+بالنسبة إلى \textbf{تصريح} \py{t f(s x) \{ ... return e; \}}، نتحقق
+من أن كل \py{return e} تعيد قيمة من النوع \py{t}، ثم نضع
+\LR{\texttt{f : s $\to$ t}} في جدول الرموز.
+
+بالنسبة إلى \textbf{استدعاء}
+\py{f(e)}، نطبق قاعدة الاستدعاء أعلاه: يجب أن يكون نوع الوسيط
+هو نوع المعامل.
+
+وهي القاعدة التي طبقتها \LR{gcc} على
+\py{square("ten")}.
+
+%================================================
+\qism{التحويلات الضمنية}
+%================================================
+
+ماذا نفعل بـ\py{age + height} عندما يكون \py{age} من النوع \py{int} و\py{height} من النوع
+\py{double}؟
+
+لا يعرف المعالج إلا جمع عددين صحيحين \emph{أو}
+عددين عشريين.
+
+\begin{taarif}[الإكراه]
+\kalima{التحويل الضمني} (أو \kalima{الإكراه} \LR{(coercion)}) تحويل نوع
+\textbf{يضيفه المترجم بنفسه}، دون أن يكتبه المبرمج.
+
+أما \kalima{التحويل الصريح} \LR{(cast)} فيكتبه
+المبرمج: \py{(double) i}.
+\end{taarif}
+
+في لغة \LR{C}، القاعدة هي \kalima{الترقية} نحو النوع «الأوسع»:
+\py{char} ثم \py{int} ثم \py{float} ثم \py{double}.
+
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{double}}
+         {e_1 + e_2 : \texttt{double}} \]
+(يُدرج المترجم \LR{\texttt{(double)}} قبل \textenglish{$e_1$}.)
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int    seven = 7, two = 2;
+    double two_real = 2.0;
+    char   letter = 'A';
+
+    printf("seven / two         = %d\n", seven / two);  /* int / int */
+    printf("seven / two_real    = %.2f\n", seven / two_real);  /* int converted */
+    /* explicit conversion */
+    printf("(double)seven / two = %.2f\n", (double)seven / two);
+    printf("letter + 1          = %d\n", letter + 1);  /* char -> int */
+    int truncated = 3.99;  /* double -> int */
+    printf("truncated           = %d\n", truncated);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+seven / two         = 3
+seven / two_real    = 3.50
+(double)seven / two = 3.50
+letter + 1          = 66
+truncated           = 3
+\end{sortie}
+
+\begin{mithal}[ما قرره المترجم، سطرًا بسطر]
+\begin{itemize}
+  \item \py{seven / two}: عددان من النوع \py{int}، إذن قسمة \textbf{صحيحة}: \textenglish{3}.
+  \item \py{seven / two\_real}: \py{int} و\py{double}، إذن يُحوَّل \py{seven}
+        إلى \py{7.0}، وقسمة عشرية: \textenglish{3.5}.
+  \item \py{letter + 1}: يُرقّى \py{'A'} (الرمز \textenglish{65}) إلى \py{int}: \textenglish{66}.
+  \item \py{int truncated = 3.99}: تحويل \textbf{تضييقي}: يضيع الجزء
+        العشري، دون أي خطأ!
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+مع الخيار \py{-Wall} وحده، لا تقول \LR{gcc} شيئًا عن \py{int truncated = 3.99;}.
+
+نحتاج إلى \py{-Wconversion}:
+\begin{sortie}
+conversions.c:13:21: warning: conversion from 'double' to 'int' changes
+      value from '3.9900000000000002e+0' to '3' [-Wfloat-conversion]
+\end{sortie}
+التحويلات التي \textbf{توسّع} (\py{int} إلى \py{double}) بلا خطر؛
+والتي \textbf{تضيّق} (\py{double} إلى \py{int}) تُضيع معلومات.
+\end{intabih}
+
+%================================================
+\qism{التحميل الزائد}
+%================================================
+
+\begin{taarif}[التحميل الزائد]
+يكون الرمز \kalima{محمَّلًا تحميلًا زائدًا} إذا دلّ على \textbf{عدة عمليات
+مختلفة} حسب نوع معاملاته.
+
+على مراقب الأنواع عندئذ أن
+\textbf{يختار} العملية الصحيحة: هذا هو \kalima{حل التحميل الزائد}.
+\end{taarif}
+
+في لغة \LR{C}، العامل \py{+} محمَّل تحميلًا زائدًا: هناك الجمع الصحيح،
+والجمع العشري، وحتى «مؤشر + عدد صحيح» (التقدم داخل جدول).
+
+\begin{ccode}
+#include <stdio.h>
+
+/* The same symbol + : three different machine operations */
+int main(void) {
+    int    int_sum = 2 + 3;            /* integer addition */
+    double double_sum = 2.5 + 0.25;    /* floating-point addition */
+    int    array[5] = {10, 20, 30, 40, 50};
+    int   *pointer = array + 3;        /* pointer + integer : address */
+    printf("%d %.2f %d\n", int_sum, double_sum, *pointer);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+5 2.75 40
+\end{sortie}
+
+لا تعني \py{array + 3} «عنوان \py{array} زائد \textenglish{3} بايتات» بل
+«عنوان \py{array} زائد \textenglish{$3 \times$} \py{sizeof(int)} = \textenglish{12} بايتًا»:
+\textbf{النوع} \py{int *} وحده يسمح للمترجم بمعرفة ذلك.
+
+\begin{nasiha}
+لا تسمح لغة \LR{C} بكتابة دالتين بالاسم نفسه،
+مثل \py{print(int)} و\py{print(double)}.
+
+منذ \textenglish{C11}، تسمح الكلمة المفتاحية \py{\_Generic} باختيار تعبير حسب
+النوع:
+\begin{ccode}
+#include <stdio.h>
+
+/* C11 : _Generic picks an expression according to the TYPE of value */
+#define type_name(value) _Generic((value), \
+    int: "int", double: "double", char *: "char*", default: "other")
+
+int main(void) {
+    printf("%s\n", type_name(42));
+    printf("%s\n", type_name(4.2));
+    printf("%s\n", type_name("42"));
+    printf("%s\n", type_name('4'));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+int
+double
+char*
+int
+\end{sortie}
+مفاجأة السطر الأخير: في لغة \LR{C}، الثابت الحرفي مثل \py{'4'}
+من النوع \py{int} وليس \py{char}!
+\end{nasiha}
+
+%================================================
+\qism{مراقب أنواع بلغة \LR{C}}
+%================================================
+
+لنبنِ مراقبًا كاملًا للغة صغيرة بثلاثة أنواع:
+\py{int} و\py{float} و\py{bool}، زائد \py{ERROR}.
+
+له ثلاثة أجزاء:
+\begin{enumerate}
+  \item \textbf{جدول رموز} يحفظ نوع كل متغير مصرَّح به؛
+  \item \textbf{شجرة مجردة} للتعابير (كما في الفصل السابع)؛
+  \item دالة عودية \py{check} تطبق قواعد الأنواع
+        و\textbf{تعيد} النوع (صفة مركّبة).
+\end{enumerate}
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------- 1. The types of the mini-language ---------- */
+typedef enum { T_INT, T_FLOAT, T_BOOL, T_ERROR } Type;
+const char *type_name[] = { "int", "float", "bool", "ERROR" };
+
+/* ---------- 2. The symbol table ---------- */
+typedef struct { char name[16]; Type type; } Symbol;
+Symbol table[50];
+int symbol_count = 0;
+
+void declare(const char *name, Type type) {
+    strcpy(table[symbol_count].name, name);
+    table[symbol_count].type = type;
+    symbol_count++;
+}
+
+/* returns 1 and stores the type in *type if the name is declared, 0 otherwise */
+int lookup(const char *name, Type *type) {
+    for (int i = 0; i < symbol_count; i++)
+        if (strcmp(table[i].name, name) == 0) { *type = table[i].type; return 1; }
+    return 0;
+}
+
+/* ---------- 3. The abstract syntax tree of expressions ---------- */
+typedef enum { CST_INT, CST_FLOAT, CST_BOOL, VAR, OP } Kind;
+typedef struct Node {
+    Kind kind;
+    char text[16];  /* number, variable name or operator */
+    struct Node *left, *right;
+} Node;
+
+Node *new_node(Kind kind, const char *text, Node *left, Node *right) {
+    Node *node = malloc(sizeof(Node));
+    node->kind = kind;
+    strcpy(node->text, text);
+    node->left = left;
+    node->right = right;
+    return node;
+}
+#define INTEGER(text) new_node(CST_INT,   text, NULL, NULL)
+#define REAL(text)    new_node(CST_FLOAT, text, NULL, NULL)
+#define ID(text)      new_node(VAR,       text, NULL, NULL)
+#define BIN(symbol, left_child, right_child) \
+        new_node(OP, symbol, left_child, right_child)
+
+void print_expr(Node *node) {  /* printing with parentheses */
+    if (node->kind != OP) { printf("%s", node->text); return; }
+    printf("(");
+    print_expr(node->left);
+    printf(" %s ", node->text);
+    print_expr(node->right);
+    printf(")");
+}
+\end{ccode}
+
+\far{القلب: الدالة \LR{check}}
+كل \py{case} من \py{switch} وكل \py{if} يقابل \textbf{قاعدة أنواع
+واحدة} من الجدول السابق.
+
+\begin{ccode}
+/* ---------- 4. The type checker ---------- */
+int is_numeric(Type type) { return type == T_INT || type == T_FLOAT; }
+
+void error(const char *message, Node *node) {
+    printf("   error : %s in ", message); print_expr(node); printf("\n");
+}
+
+Type check(Node *node) {
+    Type type;
+    switch (node->kind) {
+    case CST_INT:   return T_INT;
+    case CST_FLOAT: return T_FLOAT;
+    case CST_BOOL:  return T_BOOL;
+    case VAR:
+        if (lookup(node->text, &type)) return type;
+        printf("   error : '%s' is not declared\n", node->text);
+        return T_ERROR;
+    case OP: break;
+    }
+    Type left_type  = check(node->left);
+    Type right_type = check(node->right);
+    /* no cascading errors */
+    if (left_type == T_ERROR || right_type == T_ERROR) return T_ERROR;
+    const char *operator = node->text;
+
+    if (strcmp(operator, "+") == 0 || strcmp(operator, "-") == 0 ||
+        strcmp(operator, "*") == 0 || strcmp(operator, "/") == 0) {
+        if (!is_numeric(left_type) || !is_numeric(right_type)) {
+            error("non-numeric operands", node); return T_ERROR;
+        }
+        if (left_type == T_INT && right_type == T_INT) return T_INT;
+        if (left_type != right_type)
+            printf("   note : conversion int -> float inserted\n");
+        return T_FLOAT;
+    }
+    if (strcmp(operator, "%") == 0) {
+        if (left_type == T_INT && right_type == T_INT) return T_INT;
+        error("% requires two ints", node); return T_ERROR;
+    }
+    if (strcmp(operator, "<") == 0 || strcmp(operator, "==") == 0) {
+        if (is_numeric(left_type) && is_numeric(right_type)) return T_BOOL;
+        error("comparison of non-numbers", node); return T_ERROR;
+    }
+    if (strcmp(operator, "&&") == 0 || strcmp(operator, "||") == 0) {
+        if (left_type == T_BOOL && right_type == T_BOOL) return T_BOOL;
+        error("&& and || require bools", node); return T_ERROR;
+    }
+    error("unknown operator", node);
+    return T_ERROR;
+}
+\end{ccode}
+
+\begin{nasiha}
+سطر «لا أخطاء متتالية» مهم: إذا كانت شجرة جزئية خاطئة مسبقًا،
+نعيد \py{T\_ERROR} \textbf{دون} طباعة رسالة جديدة.
+
+وإلا، فإن خطأ كتابة واحدًا سينتج عشر رسائل متتالية.
+\end{nasiha}
+
+\far{التعليمات وبرنامج الاختبار}
+
+\begin{ccode}
+/* ---------- 5. Checking statements ---------- */
+void assignment(const char *name, Node *expr) {
+    Type variable_type, expression_type;
+    printf("%s = ", name); print_expr(expr); printf("\n");
+    if (!lookup(name, &variable_type)) {
+        printf("   error : '%s' is not declared\n", name);
+        return;
+    }
+    expression_type = check(expr);
+    if (expression_type == T_ERROR) return;
+    if (variable_type == expression_type) printf("   ok\n");
+    else if (variable_type == T_FLOAT && expression_type == T_INT)
+        printf("   ok (conversion int -> float)\n");
+    else printf("   error : cannot store type %s in type %s\n",
+                type_name[expression_type], type_name[variable_type]);
+}
+
+void if_statement(Node *condition) {
+    printf("if "); print_expr(condition); printf("\n");
+    Type type = check(condition);
+    if (type == T_BOOL) printf("   ok\n");
+    else if (type != T_ERROR)
+        printf("   error : the condition is %s, bool expected\n", type_name[type]);
+}
+
+int main(void) {
+    declare("i", T_INT); declare("x", T_FLOAT); declare("ok", T_BOOL);
+
+    printf("--- expressions ---\n");
+    Node *expressions[] = {
+        BIN("+", ID("i"), BIN("*", INTEGER("2"), ID("i"))),
+        BIN("+", ID("x"), ID("i")),
+        BIN("&&", BIN("<", ID("i"), ID("x")), ID("ok")),
+        BIN("+", ID("i"), ID("ok")),
+        BIN("*", ID("y"), INTEGER("2")),
+        BIN("%", ID("i"), REAL("2.5")),
+    };
+    for (int i = 0; i < 6; i++) {
+        print_expr(expressions[i]); printf("\n");
+        Type type = check(expressions[i]);
+        printf("   => type %s\n", type_name[type]);
+    }
+
+    printf("--- statements ---\n");
+    assignment("x", BIN("+", ID("i"), INTEGER("1")));
+    assignment("i", BIN("*", ID("x"), INTEGER("2")));
+    if_statement(ID("i"));
+    if_statement(BIN("<", ID("i"), INTEGER("10")));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+--- expressions ---
+(i + (2 * i))
+   => type int
+(x + i)
+   note : conversion int -> float inserted
+   => type float
+((i < x) && ok)
+   => type bool
+(i + ok)
+   error : non-numeric operands in (i + ok)
+   => type ERROR
+(y * 2)
+   error : 'y' is not declared
+   => type ERROR
+(i % 2.5)
+   error : % requires two ints in (i % 2.5)
+   => type ERROR
+--- statements ---
+x = (i + 1)
+   ok (conversion int -> float)
+i = (x * 2)
+   note : conversion int -> float inserted
+   error : cannot store type float in type int
+if i
+   error : the condition is int, bool expected
+if (i < 10)
+   ok
+\end{sortie}
+
+\begin{mithal}[تتبّع \LR{\texttt{(i < x) \&\& ok}} خطوة بخطوة]
+\begin{enumerate}
+  \item تنزل \py{check} حتى الأوراق: \py{i} نوعه \py{int}
+        (من الجدول)، و\py{x} نوعه \py{float} (من الجدول).
+  \item العقدة \py{<}: عددان، إذن \py{bool}.
+  \item الورقة \py{ok} نوعها \py{bool}.
+  \item العقدة \py{\&\&}: \py{bool} و\py{bool}، إذن \py{bool}.
+\end{enumerate}
+تصعد المعلومة من الأوراق نحو الجذر: \py{check}
+\textbf{مرور لاحق} على الشجرة المجردة، مثل \py{evaluate} في الفصل السابع.
+\end{mithal}
+
+\begin{intabih}
+المترجم الحقيقي لا يكتفي بطباعة «أُدرج تحويل»:
+بل \textbf{يعدّل الشجرة المجردة} بإضافة عقدة \LR{\texttt{int\_to\_float}} فوق
+\py{i}.
+
+سيرى مولّد الشفرة (الفصل العاشر) هذه العقدة وينتج
+تعليمة الآلة الخاصة بالتحويل.
+\end{intabih}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[تعابير الأنواع]
+أعط تعبير النوع لكل تصريح بلغة \LR{C}:
+
+(أ) \py{char name[30];}
+
+(ب) \py{int **matrix;}
+
+(ج) \py{double average(int marks[], int mark\_count);}
+
+(د) \py{struct \{ int day; char month[10]; \} date;}
+\end{tamrin}
+\begin{hall}
+
+(أ) \LR{\texttt{array(0..29, char)}}؛
+
+(ب) \LR{\texttt{pointer(pointer(int))}}؛
+
+(ج) \LR{\texttt{pointer(int) $\times$ int $\to$ double}} (الجدول المُمرَّر كوسيط
+يُمرَّر كمؤشر)؛
+
+(د) \LR{\texttt{struct((day $\times$ int) $\times$ (month $\times$ array(0..9, char)))}}.
+\end{hall}
+
+\begin{tamrin}[تطبيق القواعد]
+مع \py{int index; float average; bool found; int marks[5]; int *pointer;} وقواعد الدرس،
+أعط نوع كل تعبير، أو \LR{\texttt{type\_error}}:
+
+(\textenglish{1}) \py{index * 2 + average}
+
+(\textenglish{2}) \py{marks[index] \% 3}
+
+(\textenglish{3}) \py{*pointer < average}
+
+(\textenglish{4}) \py{found + 1}
+
+(\textenglish{5}) \py{marks[average]}
+
+(\textenglish{6}) \py{\&index}
+\end{tamrin}
+\begin{hall}
+
+(\textenglish{1}) \py{index*2}: \py{int}، ثم \py{int + float} يعطي \py{float} (إكراه)؛
+
+(\textenglish{2}) \py{int \% int} يعطي \py{int}؛
+
+(\textenglish{3}) \py{*pointer}: \py{int}، والمقارنة تعطي \py{bool}؛
+
+(\textenglish{4}) \LR{\texttt{type\_error}} (\py{bool} ليس عدديًا في لغتنا)؛
+
+(\textenglish{5}) \LR{\texttt{type\_error}} (يجب أن يكون الدليل من النوع \py{int})؛
+
+(\textenglish{6}) \LR{\texttt{pointer(int)}}.
+\end{hall}
+
+\begin{tamrin}[التكافؤات]
+نصرّح بـ\py{typedef int *AgePointer;} و\py{typedef int *MarkPointer;}
+
+و\py{struct Celsius \{int value;\};} و\py{struct Kelvin \{int value;\};}
+
+أي الأزواج متكافئة (\textenglish{1}) بنيويًا، (\textenglish{2}) في لغة \LR{C}؟
+
+الأزواج: \py{AgePointer}/\py{MarkPointer}، \py{AgePointer}/\py{int *}، \py{struct Celsius}/\py{struct Kelvin}.
+\end{tamrin}
+\begin{hall}
+بنيويًا، الأزواج الثلاثة متكافئة (الأشجار نفسها).
+
+في لغة \LR{C}: \py{AgePointer} و\py{MarkPointer} و\py{int *} هي النوع \textbf{نفسه} (\py{typedef}
+مجرد مرادف)؛ أما \py{struct Celsius} و\py{struct Kelvin} فـ\textbf{مختلفان}
+(تكافؤ اسمي بالنسبة إلى \py{struct}).
+\end{hall}
+
+\begin{tamrin}[خمّن الخرج]
+دون تنفيذ، أعط ما يطبعه هذا البرنامج، ثم اشرح كل سطر
+بقواعد التحويل.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int dividend = 7, divisor = 2;
+    printf("%d\n", dividend / divisor * divisor);
+    printf("%.1f\n", dividend / divisor * 2.0);
+    printf("%.1f\n", dividend / (divisor * 2.0));
+    printf("%d\n", 'a' - 'A');
+    printf("%d\n", (int)2.7 + (int)-2.7);
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+6
+6.0
+1.8
+32
+0
+\end{sortie}
+
+(\textenglish{1}) \py{7/2} عدد صحيح: \textenglish{3}، ثم \textenglish{$3\times2=6$}.
+
+(\textenglish{2}) ما يزال \py{7/2} يساوي \textenglish{3} \textbf{قبل} التحويل: \textenglish{$3 \times 2.0 = 6.0$}.
+
+(\textenglish{3}) \py{divisor*2.0} = \textenglish{4.0}، إذن يُحوَّل \py{7}: \textenglish{$7/4.0 = 1.75$}، ويُطبع \textenglish{1.8}.
+
+(\textenglish{4}) رموز \LR{ASCII}: \textenglish{$97 - 65 = 32$}.
+
+(\textenglish{5}) التحويل الصريح \LR{(cast)} إلى \py{int} يبتر نحو الصفر: \textenglish{$2 + (-2) = 0$}.
+\end{hall}
+
+\begin{tamrin}[توسيع المراقب: النفي المنطقي]
+أضف إلى \py{check} العامل الأحادي \py{!}: يكون \py{!e} من النوع \py{bool} إذا كان
+\py{e} من النوع \py{bool}، وخطأً في غير ذلك.
+
+ستكون للعقدة ابن واحد (\py{left})،
+مع \py{right == NULL}.
+
+جرّب \py{!ok} و\py{!i} و\py{(!ok) \&\& (i < 3)}.
+\end{tamrin}
+\begin{hall}
+القاعدة: \textenglish{$\regle{e : \texttt{bool}}{!e : \texttt{bool}}$}.
+
+نضيف هذا الاختبار
+\textbf{قبل} السطر الذي يتحقق من الابنين، وسطرًا إلى \py{print\_expr}:
+\begin{ccode}
+    /* in check, right after the switch: */
+    if (strcmp(node->text, "!") == 0) {  /* unary: a single child */
+        Type left_type = check(node->left);
+        if (left_type == T_ERROR) return T_ERROR;
+        if (left_type == T_BOOL) return T_BOOL;
+        error("! requires a bool", node); return T_ERROR;
+    }
+
+    /* in print_expr, after the first if: */
+    if (node->right == NULL) {            /* unary operator */
+        printf("%s", node->text);
+        print_expr(node->left);
+        return;
+    }
+\end{ccode}
+نختبر بـ\py{declare("i", T\_INT);} و\py{declare("ok", T\_BOOL);}.
+
+تُكتب الاختبارات الثلاثة \py{BIN("!", ID("ok"), NULL)}، إلخ:
+\begin{sortie}
+!ok
+   => type bool
+!i
+   error : ! requires a bool in !i
+   => type ERROR
+(!ok && (i < 3))
+   => type bool
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[قراءة رسائل \LR{gcc}]
+لكل سطر، قل أي قاعدة أنواع خُرقت:
+
+\py{double real = 1.5; real \% 2;}
+
+\py{struct Point point; point + 1;}
+
+\py{int array[3]; array = 4;}
+
+\py{int number; number();}
+\end{tamrin}
+\begin{hall}
+\py{real \% 2}: قاعدة \py{\%} تشترط عددين من النوع \py{int}.
+
+\py{point + 1}: يشترط \py{+} معاملات عددية (أو مؤشر + عدد صحيح).
+
+\py{array = 4}: لا يمكن الإسناد إلا إلى متغير «بسيط»، لا إلى جدول كامل.
+
+\py{number()}: تشترط قاعدة الاستدعاء أن يكون \py{number} من النوع
+\LR{\texttt{s $\to$ t}} (دالة)، لكنه \py{int}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item البرنامج الذي لا خطأ نحويًا فيه لا خطأ نوع فيه.
+  \item لغة \LR{C} لغة ذات أنواع ساكنة.
+  \item في لغة \LR{C}، نوعا \py{struct} لهما الحقول نفسها تمامًا
+        هما من النوع نفسه.
+  \item في \py{2 + 3.5}، يحوّل المترجم \py{2} إلى \py{2.0}.
+  \item مع الاتحاد الموسوم، يتم اختبار النوع عند التنفيذ.
+  \item ينشئ \py{typedef} نوعًا جديدًا غير متوافق مع القديم.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ \quad \textenglish{2)} صحيح \quad \textenglish{3)} خطأ،
+تكافؤ اسمي \quad \textenglish{4)} صحيح، إكراه \quad \textenglish{5)} صحيح، إنها أنواع ديناميكية \quad \textenglish{6)} خطأ، إنه مرادف}
+
+\Needspace*{22\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item تتحقق \textbf{مراقبة الأنواع} من أن كل عملية تتلقى
+        قيمًا من النوع الصحيح، وتحسب نوع كل تعبير.
+  \item أنواع \textbf{أساسية} (\py{int} و\py{char} و\py{double}، إلخ) وأنواع
+        \textbf{مبنية} (جدول، مؤشر، \py{struct}، دالة)، توصف بـ
+        \textbf{تعابير الأنواع} (أشجار).
+  \item \textbf{ساكنة} (عند الترجمة، لغة \LR{C}) أو \textbf{ديناميكية} (عند
+        التنفيذ، اتحاد موسوم)؛ \textbf{قوية} أو \textbf{ضعيفة}: محوران
+        مستقلان.
+  \item تكافؤ \textbf{بنيوي} (الشجرة نفسها) أو \textbf{اسمي}
+        (التصريح نفسه)؛ في لغة \LR{C}: اسمي بالنسبة إلى \py{struct}، و\py{typedef}
+        مرادف.
+  \item تشكّل \textbf{قواعد الأنواع} تعريفًا موجهًا بالنحو: \LR{\texttt{E.type}}
+        مركّبة؛ وفي لغة \LR{C}، \py{check} مرور عودي على الشجرة المجردة.
+  \item \textbf{الإكراه}: تحويل يضيفه المترجم
+        (\py{int} إلى \py{double})؛ \textbf{التحميل الزائد}: رمز واحد،
+        وعدة عمليات، تُختار حسب الأنواع.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

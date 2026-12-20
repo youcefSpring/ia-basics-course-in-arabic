@@ -1,0 +1,964 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+% Local macros for this chapter
+% Unbreakable variant of « grammaire », for use inside minipages
+\newtcblisting{grammaireM}{enhanced, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, mathescape=true,
+    extendedchars=true},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+\tikzset{
+  bloc/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    align=left, font=\ttfamily\scriptsize, inner sep=5pt},
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{10}{Code Generation}{From the abstract tree to the machine instructions}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain what an \textbf{intermediate code} is for;
+  \item write \textbf{three-address code} as \textbf{quadruples} or \textbf{triples};
+  \item translate expressions, \py{if}, \py{while} and arrays with \py{newtemp} and \py{newlabel};
+  \item understand the \textbf{backpatching} of jumps;
+  \item produce code for a \textbf{stack machine} and for a \textbf{register} machine;
+  \item split a program into \textbf{basic blocks} and draw its \textbf{flow graph};
+  \item apply simple optimisations and recognise them in the code produced by \py{gcc}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Where are we?}
+%================================================
+
+After the lexical, syntax and semantic analyses, the compiler holds a correct, well-typed \textbf{abstract tree}.
+
+What remains is to produce the instructions the machine will run. This is done in several steps:
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 4mm,
+  khatwa/.append style={text width=2.2cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=gris] (a) {Abstract tree\\(typed)};
+  \node[khatwa=prune, right=of a] (i) {Intermediate\\code};
+  \node[khatwa=menthe, right=of i] (o) {Optimisation};
+  \node[khatwa=rose, right=of o] (c) {Target code\\(assembly)};
+  \draw[sahm] (a) -- (i); \draw[sahm] (i) -- (o); \draw[sahm] (o) -- (c);
+  \node[below=1mm of i, font=\scriptsize\sffamily, text=gris] {sections 2 to 6};
+  \node[below=1mm of o, font=\scriptsize\sffamily, text=gris] {section 9};
+  \node[below=1mm of c, font=\scriptsize\sffamily, text=gris] {sections 7 and 8};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Code generation]
+\kalima{Code generation} turns the internal representation of the program into an \textbf{equivalent} program in the target language.
+
+“Equivalent” means: it computes exactly the same results.
+\end{taarif}
+
+%================================================
+\qism{Why an intermediate code?}
+%================================================
+
+We could translate the tree directly into x86 assembly.
+
+But to compile $m$ languages to $n$ processors, we would then have to write $m \times n$ compilers.
+
+With a common intermediate language, $m$ \textbf{front ends} and $n$ \textbf{back ends} are enough: $m + n$ pieces.
+
+\begin{center}
+\begin{tikzpicture}[node distance=3mm and 14mm,
+  khatwa/.append style={text width=1.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=prune] (c) {language 1};
+  \node[khatwa=prune, below=of c] (cpp) {language 2};
+  \node[khatwa=prune, below=of cpp] (f) {language 3};
+  \node[khatwa=menthe, right=of cpp, text width=2.4cm, minimum height=2.6cm] (ir) {Intermediate\\code};
+  \node[khatwa=rose, right=of ir] (arm) {ARM};
+  \node[khatwa=rose, above=of arm] (x86) {x86};
+  \node[khatwa=rose, below=of arm] (rv) {RISC-V};
+  \foreach \s in {c,cpp,f} \draw[sahm] (\s.east) -- (ir.west);
+  \foreach \t in {x86,arm,rv} \draw[sahm] (ir.east) -- (\t.west);
+  \node[above=1mm of c, font=\scriptsize\sffamily, text=gris] {front ends};
+  \node[above=1mm of x86, font=\scriptsize\sffamily, text=gris] {back ends};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+This is how \py{gcc} (intermediate code GIMPLE) and \py{clang} (LLVM IR) are organised.
+
+Optimisations written once on the intermediate code benefit every language.
+\end{nasiha}
+
+%================================================
+\qism{Three-address code}
+%================================================
+
+\begin{taarif}[Three-address code]
+\kalima{Three-address code} is a sequence of instructions with \textbf{one operator} and at most \textbf{three addresses}.
+
+Example: \py{x = y + z}. Two operands, one result.
+
+An “address” is a variable, a constant or a compiler \kalima{temporary} (\py{t1}, \py{t2}…).
+\end{taarif}
+
+A complicated expression is therefore \textbf{cut} into small steps.
+
+The expression \py{a + b * c} becomes:
+
+\begin{grammaire}
+t1 = b * c
+t2 = a + t1
+\end{grammaire}
+
+\far{The instruction forms}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.0cm}|m{9.6cm}|}
+\hline
+\ras{Form} & \ras{Meaning} \\ \hline
+\py{x = y op z} & binary operation (\py{+}, \py{-}, \py{*}, \py{<}…) \\ \hline
+\py{x = op y} & unary operation (unary minus, \py{!}) \\ \hline
+\py{x = y} & copy \\ \hline
+\py{goto L} & unconditional jump to label \py{L} \\ \hline
+\py{if x goto L} & jump if \py{x} is true (non-zero) \\ \hline
+\py{ifFalse x goto L} & jump if \py{x} is false (zero) \\ \hline
+\py{param x} / \py{call f, n} & pass a parameter / call \py{f} with $n$ parameters \\ \hline
+\py{x = y[i]} / \py{x[i] = y} & read / write an array (\py{i} in bytes) \\ \hline
+\py{x = \&y}, \py{x = *y}, \py{*x = y} & address, read and write through a pointer \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Why “three addresses”?]
+An instruction \py{t1 = b * c} almost matches one machine instruction.
+
+But we keep two freedoms: an \textbf{unlimited} number of temporaries, and no registers yet.
+\end{mithal}
+
+\far{Quadruples}
+Each instruction is stored in a \py{struct} with four fields.
+
+These fields are: \textbf{operator}, \textbf{argument 1}, \textbf{argument 2}, \textbf{result}.
+
+Here is the assignment \py{a = b * -c + b * -c}:
+
+\begin{ccode}
+@@quad.c@@
+\end{ccode}
+\begin{sortie}
+@@quad.out@@
+\end{sortie}
+
+\far{Triples}
+\kalima{Triples} have no result field.
+
+The result of an instruction is referred to by its \textbf{number}. This saves temporaries.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|>{\centering\arraybackslash}m{2.0cm}|}
+\hline
+\ras{no.} & \ras{op} & \ras{arg1} & \ras{arg2} \\ \hline
+(0) & minus & c & \\ \hline
+(1) & * & b & (0) \\ \hline
+(2) & minus & c & \\ \hline
+(3) & * & b & (2) \\ \hline
+(4) & + & (1) & (3) \\ \hline
+(5) & = & a & (4) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+With triples, \textbf{moving} an instruction forces us to renumber every \py{(k)} reference.
+
+With quadruples, the name \py{t2} stays valid everywhere: compilers prefer them.
+\end{intabih}
+
+%================================================
+\qism{Translating expressions and assignments}
+%================================================
+
+We walk the abstract tree \textbf{recursively}, as in chapter 7.
+
+Two small functions make fresh names:
+\begin{itemize}
+  \item \kalima{newtemp()} returns a new temporary: \py{t1}, \py{t2}, \py{t3}…;
+  \item \kalima{newlabel()} returns a new label: \py{L1}, \py{L2}… (section 5).
+\end{itemize}
+
+\begin{algo}[gen\_expr(expr): returns the name holding the value of expr]
+\kw{If} expr is a number or a variable \kw{Then}\\
+\ind \kw{return} its text (\py{5}, \py{x}) \hfill \textit{no instruction}\\
+\kw{Else} \textit{(expr = left op right)}\\
+\ind left\_name $\leftarrow$ gen\_expr(left); \quad right\_name $\leftarrow$ gen\_expr(right)\\
+\ind temp $\leftarrow$ newtemp()\\
+\ind emit “temp = left\_name op right\_name”\\
+\ind \kw{return} temp\\
+\kw{EndIf}
+\end{algo}
+
+\begin{mithal}[\texttt{x = a + b * c} step by step]
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=14mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {=}
+    child {node[noeud] {x}}
+    child {node[noeud] {+}
+      child {node[noeud] {a}}
+      child {node[noeud] {*}
+        child {node[noeud] {b}}
+        child {node[noeud] {c}}}};
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+  \item We visit \py{+}: its two children are needed first.
+  \item The left child \py{a} is a leaf: we return “\py{a}”.
+  \item The right child \py{*} has two leaves: we create \py{t1} and emit \py{t1 = b * c}.
+  \item Back to \py{+}: we create \py{t2} and emit \py{t2 = a + t1}.
+  \item Finally, the assignment emits \py{x = t2}.
+\end{enumerate}
+\end{mithal}
+
+\begin{nasiha}
+The order of the instructions is that of a \textbf{postorder walk}: left child, right child, then the node.
+
+An operation can only be computed once its operands are known.
+\end{nasiha}
+
+%================================================
+\qism{Translating conditions and loops}
+%================================================
+
+Three-address code has neither \py{if...else} nor \py{while}.
+
+It only has \textbf{labels} and \textbf{jumps}. Each construct follows a fixed \kalima{pattern}.
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\texttt{if (C) S1 else S2}}
+\begin{grammaireM}
+    code of C, result in t
+    ifFalse t goto Lelse
+    code of S1
+    goto Lend
+Lelse:
+    code of S2
+Lend:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\far{\texttt{while (C) S}}
+\begin{grammaireM}
+Lstart:
+    code of C, result in t
+    ifFalse t goto Lend
+    code of S
+    goto Lstart
+Lend:
+\end{grammaireM}
+\end{minipage}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 10mm,
+  khatwa/.append style={text width=2.6cm, minimum height=0.8cm, font=\khatt\bfseries\scriptsize}]
+  \node[khatwa=corail] (c) {Lstart: test C};
+  \node[khatwa=prune, below=of c] (s) {run S};
+  \node[khatwa=menthe, right=18mm of s] (f) {Lend: what follows};
+  \draw[sahm] (c) -- node[left, font=\scriptsize\sffamily] {true} (s);
+  \draw[sahm] (c.east) -| node[above, near start, font=\scriptsize\sffamily] {false: ifFalse} (f.north);
+  \draw[sahm] (s.west) -- ++(-8mm,0) |- node[left, near start, font=\scriptsize\sffamily] {goto Lstart} (c.west);
+\end{tikzpicture}
+\end{center}
+
+\far{A complete generator in C}
+The program builds an abstract tree by hand, then generates its three-address code.
+
+In a real compiler, the tree would come from the parser (chapters 5 and 6).
+
+\begin{ccode}
+@@tac.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+@@tac.out:1-11@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+@@tac.out:12-20@@
+\end{sortie}
+\end{minipage}
+
+\begin{intabih}
+This code is not the shortest: \py{t2 = a + t1} then \py{x = t2} could be written \py{x = a + t1}.
+
+The generator stays \textbf{simple} and \textbf{systematic}; the \textbf{optimiser} (section 9) cleans up afterwards.
+\end{intabih}
+
+\far{The \texttt{\&\&} and \texttt{||} operators: short-circuit evaluation}
+In C, in \py{A \&\& B}, the condition \py{B} is \textbf{not evaluated} if \py{A} is false.
+
+This is what lets us safely write \py{if (grade\_ptr != NULL \&\& *grade\_ptr > 0)}.
+
+So the compiler translates \py{\&\&} into \textbf{jumps}, not into an operation:
+
+\begin{grammaire}
+    // if (a < b && c < d) x = 1;
+    t1 = a < b
+    ifFalse t1 goto Lend      // A false: B is not tested
+    t2 = c < d
+    ifFalse t2 goto Lend
+    x = 1
+Lend:
+\end{grammaire}
+
+\far{Backpatching}
+When we emit \py{ifFalse t goto Lend}, we do not yet know \textbf{the address} of \py{Lend}.
+
+It depends on the length of the code of \py{S}, which is not produced yet.
+
+If the instructions are stored in an array, we proceed as follows:
+\begin{enumerate}
+  \item emit the jump with an \textbf{empty} target and remember its index;
+  \item generate the code of \py{S};
+  \item go back and \textbf{fill in} the jump with the current index.
+\end{enumerate}
+
+\Needspace*{8\baselineskip}In C, it takes three lines (see the stack machine, section 7):
+\begin{ccode}
+int jump = emit(JZ, -1);             /* target still unknown */
+generate(node->right);               /* the body of the loop  */
+program[jump].argument = instruction_count;   /* backpatching */
+\end{ccode}
+
+%================================================
+\qism{Arrays}
+%================================================
+
+A C array is stored in memory in \textbf{contiguous} cells.
+
+If each element takes $w$ bytes (\py{sizeof}), the element \py{t[i]} is at the address:
+\[
+\text{address}(t[i]) = \text{base} + i \times w
+\]
+
+For a two-dimensional array \py{m[R][C]}, stored row by row:
+\[
+\text{address}(m[i][j]) = \text{base} + (i \times C + j) \times w
+\]
+
+\begin{ccode}
+@@array.c@@
+\end{ccode}
+\begin{sortie}
+@@array.out@@
+\end{sortie}
+
+Check: $(1 \times 3 + 2) \times 4 = 20$.
+
+\Needspace*{9\baselineskip}So the compiler translates an array access into an explicit \textbf{address computation}:
+
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = t[i];     (int: w = 4)
+t1 = i * 4
+x = t[t1]
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// m[i][j] = y;  (m[2][3] of int)
+t1 = i * 3
+t2 = t1 + j
+t3 = t2 * 4
+m[t3] = y
+\end{grammaireM}
+\end{minipage}
+
+%================================================
+\qism{A stack machine}
+%================================================
+
+Let us first look at a very simple target: the \kalima{stack machine}.
+
+Operands have no names: every operation takes its arguments \textbf{from the top of the stack}.
+
+It then puts its result back there.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{10.2cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\py{PUSH n} & push the constant $n$ \\ \hline
+\py{LOAD x} / \py{STORE x} & push the value of \py{x} / pop into \py{x} \\ \hline
+\py{ADD}, \py{SUB}, \py{MUL}, \py{LT} & pop two values, push the result \\ \hline
+\py{JZ k} & pop; if the value is 0 (false), jump to instruction $k$ \\ \hline
+\py{JMP k} & jump to instruction $k$ \\ \hline
+\py{HALT} & stop the machine \\ \hline
+\end{tabular}
+\end{center}
+
+Generating this code is easy: we walk the tree in \textbf{postorder}, and each node emits one instruction.
+
+The program holds \textbf{both halves} of a tiny compiler: \py{generate} and \py{execute}.
+
+\begin{ccode}
+@@stack.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:1-10@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:11-20@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+@@stack.out:21-21@@
+\end{sortie}
+\small The computation is right: $1 + 4 + 9 + 16 + 25 = 55$.
+
+\smallskip
+Instruction 7 is first emitted with the target $-1$.
+
+It is filled in with \textbf{19} thanks to backpatching.
+\end{minipage}
+
+\begin{mithal}[The stack during \texttt{sum + i * i} (with sum = 1, i = 2)]
+\begin{center}
+\begin{tikzpicture}[node distance=0pt,
+  c/.style={draw=prune, fill=lavande, thick, minimum width=1.0cm, minimum height=0.55cm, font=\ttfamily\scriptsize}]
+  \foreach \ins/\cont [count=\k] in {LOAD sum/{1}, LOAD i/{1,2}, LOAD i/{1,2,2}, MUL/{1,4}, ADD/{5}} {
+    \node[font=\ttfamily\scriptsize\bfseries, text=prune] (h\k) at (\k*2.4, 0) {\ins};
+    \foreach \v [count=\j] in \cont
+      \node[c] at (\k*2.4, -0.2-\j*0.55) {\v};
+  }
+\end{tikzpicture}
+
+{\small\color{gris} Each column shows the stack after the instruction; the top is the bottom cell.}
+\end{center}
+\end{mithal}
+
+%================================================
+\qism{Target code for a register machine}
+%================================================
+
+Real processors (x86, ARM) compute in \kalima{registers}.
+
+They are small, very fast memories, in a \textbf{limited} number: 16 general registers on x86-64.
+
+We use a simple machine model:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10.0cm}|}
+\hline
+\ras{Instruction} & \ras{Effect} \\ \hline
+\py{LD R, x} & load: \py{R} $\leftarrow$ value of variable \py{x} (memory) \\ \hline
+\py{ST x, R} & store: \py{x} $\leftarrow$ \py{R} \\ \hline
+\py{ADD R1, R2, R3} & \py{R1} $\leftarrow$ \py{R2 + R3} (likewise \py{SUB}, \py{MUL}) \\ \hline
+\py{BR L} & jump to \py{L} \\ \hline
+\py{BLTZ R, L} & jump to \py{L} if \py{R} $<$ 0 \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{9\baselineskip}\far{1. Instruction selection}
+Each form of three-address code matches a \textbf{pattern} of machine instructions:
+
+\noindent
+\begin{minipage}[t]{0.31\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y + z
+LD  R1, y
+LD  R2, z
+ADD R1, R1, R2
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.27\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = y
+LD  R1, y
+ST  x, R1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// if x < y goto L
+LD   R1, x
+LD   R2, y
+SUB  R1, R1, R2
+BLTZ R1, L
+\end{grammaireM}
+\end{minipage}
+
+\far{2. Register allocation}
+Applying the patterns one by one gives correct but slow code: we store and reload all the time.
+
+The idea: keep a \kalima{register descriptor}, which remembers \textbf{which value} each register holds.
+
+Before an \py{LD}, we check whether the value is already in a register.
+
+Temporaries stay in registers and never go to memory.
+
+\begin{ccode}
+@@target.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:1-9@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:10-17@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\begin{sortie}
+@@target.out:18-26@@
+\end{sortie}
+\end{minipage}
+
+\smallskip
+We go from \textbf{16} to \textbf{8} instructions, and from 12 memory accesses to 4.
+
+\py{a} is loaded only once, and \py{t2} is reused directly from \py{R5}.
+
+\begin{intabih}
+This program assumes there is always a free register. In reality, registers run out quickly.
+
+A value must then be stored to memory to free its register: this is a \kalima{spill}.
+
+Modern compilers use \textbf{graph colouring} to choose the registers.
+
+Two values alive at the same time must get different “colours” (registers).
+\end{intabih}
+
+%================================================
+\qism{Basic blocks and flow graph}
+%================================================
+
+To optimise, we cut the code into pieces that are always run in full.
+
+\begin{taarif}[Basic block]
+A \kalima{basic block} is a sequence of consecutive instructions.
+
+We \textbf{enter} it only through the first instruction and \textbf{leave} it only through the last one.
+
+No jump arrives in the middle, no jump leaves from the middle.
+\end{taarif}
+
+\begin{algo}[Splitting into basic blocks]
+1. Find the \kw{leaders} (first instructions of the blocks):\\
+\ind a) the first instruction of the program;\\
+\ind b) any instruction that is the \textbf{target} of a jump (a label);\\
+\ind c) any instruction that \textbf{follows} a jump.\\
+2. Each block goes from a leader up to the instruction before the next leader.
+\end{algo}
+
+\begin{mithal}[The program $\text{sum} = 1^2 + \dots + 5^2$]
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+(1)      sum = 0
+(2)      i = 1
+(3) L1:  t1 = i < 6
+(4)      ifFalse t1 goto L2
+(5)      t2 = i * i
+(6)      sum = sum + t2
+(7)      i = i + 1
+(8)      goto L1
+(9) L2:  x = sum
+\end{grammaireM}
+\small Leaders: (1) rule a; (3) target of \py{goto L1}; (5) follows a jump.
+
+(9): target of \py{goto L2} and follows a jump.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\centering
+\begin{tikzpicture}[node distance=6mm]
+  \node[bloc] (b1) {B1\quad sum = 0\\\phantom{B1}\quad i = 1};
+  \node[bloc, below=of b1] (b2) {B2\quad t1 = i < 6\\\phantom{B2}\quad ifFalse t1 goto B4};
+  \node[bloc, below=of b2] (b3) {B3\quad t2 = i * i\\\phantom{B3}\quad sum = sum + t2\\\phantom{B3}\quad i = i + 1\\\phantom{B3}\quad goto B2};
+  \node[bloc, right=8mm of b3, fill=brume, draw=menthe] (b4) {B4\quad x = sum};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b2) -- node[left, font=\scriptsize\sffamily] {true} (b3);
+  \draw[sahm] (b2.east) -| node[above, near start, font=\scriptsize\sffamily] {false} (b4.north);
+  \coordinate (xg) at ([xshift=-6mm]b2.west);
+  \draw[sahm] (b3.west) -- (b3.west -| xg) -- (b2.west -| xg) -- (b2.west);
+\end{tikzpicture}
+\end{minipage}
+\end{mithal}
+
+\begin{taarif}[Flow graph]
+The nodes of the \kalima{flow graph} are the basic blocks.
+
+We draw an arc from $B_i$ to $B_j$ if execution can go from the end of $B_i$ to the start of $B_j$.
+
+A \textbf{loop} shows up as a cycle (here B2 $\to$ B3 $\to$ B2).
+\end{taarif}
+
+%================================================
+\qism{Simple optimisations}
+%================================================
+
+An \kalima{optimisation} makes the code faster or shorter, \textbf{without changing the result}.
+
+Here are the most classic ones.
+
+\far{1. Constant folding}
+An operation whose operands are all constants is computed \textbf{at compile time}.
+
+We apply it directly on the tree:
+
+\begin{ccode}
+@@fold.c@@
+\end{ccode}
+\begin{sortie}
+@@fold.out@@
+\end{sortie}
+
+Notice the chain: $(4-4)\times 7$ becomes \py{0}.
+
+Then \py{(x * 5) + 0} becomes \py{x * 5} thanks to the rule $x + 0 = x$.
+
+\far{2. Copy and constant propagation}
+After \py{x = y}, the following uses of \py{x} can be replaced by \py{y}.
+
+This is allowed as long as neither \py{x} nor \py{y} changes.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before
+n = 10
+t1 = n * 4
+x = t1
+y = x + 1
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after propagation then folding
+n = 10
+t1 = 40
+x = 40
+y = 41
+\end{grammaireM}
+\end{minipage}
+
+\far{3. Common subexpression elimination}
+If the same expression is computed twice, and its operands do not change, the first result is reused.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before: a[i] = b[i] + 1
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+t4 = 4 * i
+a[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after
+t1 = 4 * i
+t2 = b[t1]
+t3 = t2 + 1
+a[t1] = t3
+\end{grammaireM}
+\end{minipage}
+
+\far{4. Dead code elimination}
+An instruction whose result is \textbf{never used} can be removed.
+
+The same goes for code that is never reached: after a \py{return}, or inside an \py{if (0)}.
+
+\far{5. Loop-invariant code motion}
+A computation that gives the same result at every iteration is moved out of the loop.
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// before
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t2 = k * k   // invariant
+    t3 = i * t2
+    sum = sum + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// after
+    t2 = k * k   // moved out
+L1: t1 = i < n
+    ifFalse t1 goto L2
+    t3 = i * t2
+    sum = sum + t3
+    i = i + 1
+    goto L1
+L2:
+\end{grammaireM}
+\end{minipage}
+
+\far{What \texttt{gcc} does}
+\begin{ccode}
+@@opt.c@@
+\end{ccode}
+
+\begin{sortie}
+$ gcc -S -O0 opt.c
+compute:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    movl    %edi, -20(%rbp)   # x
+    movl    $8, -12(%rbp)     # factor = 8 (already folded)
+    movl    -20(%rbp), %eax
+    addl    $1, %eax
+    movl    %eax, -8(%rbp)    # unused = x + 1
+    movl    -20(%rbp), %eax
+    imull   -12(%rbp), %eax   # x * factor
+    movl    %eax, -4(%rbp)    # product
+    movl    -4(%rbp), %eax
+    popq    %rbp
+    ret
+\end{sortie}
+
+\noindent
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{sortie}
+$ gcc -S -O2 opt.c
+compute:
+    leal    0(,%rdi,8), %eax
+    ret
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\small
+With \py{-O2}:
+\begin{itemize}
+  \item \py{4 * 2} is folded into 8;
+  \item \py{unused} is removed (dead code);
+  \item \py{factor} and \py{product} stay in registers;
+  \item \py{x * 8} becomes a single \py{leal} instruction ($0 + x \times 8$).
+\end{itemize}
+\end{minipage}
+
+\begin{nasiha}
+Even with \py{-O0}, \py{gcc} has already folded \py{4 * 2} into \py{\$8}: this folding is simple and safe.
+
+Try \py{gcc -S -O0} then \py{-O2} on your programs: it is the best way to watch a compiler at work.
+\end{nasiha}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[three-address code of an expression]
+Translate \py{a = (b + c) * (b - d)} into three-address code.
+
+Then give the table of quadruples and the table of triples.
+\end{tamrin}
+\begin{hall}
+Output of the course's generator applied to this assignment:
+\begin{sortie}
+@@ex_tac.out:1-4@@
+\end{sortie}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{no.} & \ras{op} & \ras{arg1} & \ras{arg2} & \ras{res} & \ras{triple} \\ \hline
+(0) & + & b & c & t1 & (+, b, c) \\ \hline
+(1) & - & b & d & t2 & (-, b, d) \\ \hline
+(2) & * & t1 & t2 & t3 & (*, (0), (1)) \\ \hline
+(3) & = & t3 & & a & (=, a, (2)) \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[loop and condition]
+Translate into three-address code, with the course's patterns:
+\begin{ccode}
+while (i < n) {
+    if (i > 5) sum = sum - i; else sum = sum + i;
+    i = i + 1;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+@@ex_tac.out:6-21@@
+\end{sortie}
+This is the exact output of the course's generator.
+
+The \py{while} creates L1 and L2 before the \py{if} creates L3 and L4.
+\end{hall}
+
+\begin{tamrin}[arrays]
+An \py{int} takes 4 bytes. Translate \py{t[i] = t[i] + 1}, then \py{x = m[i][j]} with \py{int m[10][20]}.
+
+Optimise the first one by removing the common subexpression.
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.32\linewidth}\vspace{0pt}
+\begin{grammaireM}
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t4 = i * 4
+t[t4] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// optimised
+t1 = i * 4
+t2 = t[t1]
+t3 = t2 + 1
+t[t1] = t3
+\end{grammaireM}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// x = m[i][j]
+t1 = i * 20
+t2 = t1 + j
+t3 = t2 * 4
+x = m[t3]
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+\begin{tamrin}[stack machine]
+Give the stack machine code for \py{x = (a + 2) * b}.
+
+Give the state of the stack after each instruction if \py{a = 3} and \py{b = 4}.
+\end{tamrin}
+\begin{hall}
+Output of the course's generator, with the state of the stack added on the right:
+\begin{sortie}
+ 0  LOAD  a          stack: 3
+ 1  PUSH  2          stack: 3 2
+ 2  ADD              stack: 5
+ 3  LOAD  b          stack: 5 4
+ 4  MUL              stack: 20
+ 5  STORE x          stack: (empty)    x = 20
+ 6  HALT
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[basic blocks]
+Split the code of exercise 2 into basic blocks and draw the flow graph.
+\end{tamrin}
+\begin{hall}
+Leaders: \py{L1} (first instruction and target), \py{t2 = i > 5} and \py{t3 = sum - i} (follow a jump).
+
+Then \py{L3} (target), \py{L4} (target, follows \py{goto L4}) and \py{L2} (target, follows \py{goto L1}).
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[bloc] (b1) {B1\quad t1 = i < n ; ifFalse t1 goto L2};
+  \node[bloc, below=of b1] (b2) {B2\quad t2 = i > 5 ; ifFalse t2 goto L3};
+  \node[bloc, below left=of b2, xshift=14mm] (b3) {B3\quad sum = sum - i ; goto L4};
+  \node[bloc, below right=of b2, xshift=-14mm] (b4) {B4 (L3)\quad sum = sum + i};
+  \node[bloc, below=16mm of b2] (b5) {B5 (L4)\quad i = i + 1 ; goto L1};
+  \node[bloc, right=10mm of b1, fill=brume, draw=menthe] (b6) {B6 (L2)};
+  \draw[sahm] (b1) -- (b2);
+  \draw[sahm] (b1) -- node[above, font=\scriptsize\sffamily] {false} (b6);
+  \draw[sahm] (b2) -- node[pos=0.45, below right=1pt, font=\scriptsize\sffamily] {true} (b3);
+  \draw[sahm] (b2) -- node[pos=0.45, below left=1pt, font=\scriptsize\sffamily] {false} (b4);
+  \draw[sahm] (b3) -- (b5); \draw[sahm] (b4) -- (b5);
+  \coordinate (xl) at ([xshift=-5mm]b3.west);
+  \draw[sahm] (b5.west) -- (b5.west -| xl) -- (b1.west -| xl) -- (b1.west);
+\end{tikzpicture}
+\end{center}
+To keep it light, \py{sum = t3} and \py{i = t5} were merged into the blocks.
+\end{hall}
+
+\begin{tamrin}[optimise]
+Optimise this basic block: propagation, folding, common subexpressions, dead code.
+
+Only \py{x} and \py{y} are used afterwards:
+\begin{grammaire}
+a = 3
+b = a * 2
+c = x + b
+d = x + b
+e = c * 0
+y = d + c
+\end{grammaire}
+\end{tamrin}
+\begin{hall}
+\noindent
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+\begin{enumerate}
+  \item propagation \py{b = 3 * 2}, then folding \py{b = 6};
+  \item \py{c = x + 6} and \py{d = x + 6}: common subexpression, \py{d = c};
+  \item \py{e} is never used: dead code;
+  \item \py{a}, \py{b}, \py{d} are no longer needed: dead code.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\begin{grammaireM}
+// result
+c = x + 6
+y = c + c
+\end{grammaireM}
+\end{minipage}
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A three-address code instruction holds at most one operator.
+  \item Triples are easier to reorder than quadruples.
+  \item Backpatching is used to fill in jumps whose target was unknown.
+  \item A jump can arrive in the middle of a basic block.
+  \item An optimisation may change the result of the program if it makes it faster.
+  \item In \py{A \&\& B}, the generated code does not evaluate \py{B} if \py{A} is false.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) true \quad 2) false, it is the opposite \quad
+3) true \quad 4) false, by definition \quad 5) false, never \quad 6) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item An \textbf{intermediate code} separates languages and machines: $m + n$ pieces instead of $m \times n$.
+  \item \textbf{Three-address code} cuts everything into \py{x = y op z}, stored as \textbf{quadruples} or \textbf{triples}.
+  \item \py{newtemp} creates the temporaries, \py{newlabel} the labels.
+  \item \py{if} and \py{while} become \py{ifFalse ... goto}; unknown targets are filled in by \textbf{backpatching}.
+  \item \py{t[i]} becomes an address computation: base $+ \; i \times w$.
+  \item Selection by patterns, then \textbf{register allocation} with a descriptor.
+  \item \textbf{Basic blocks} and the \textbf{flow graph} are used to optimise: folding, propagation, common subexpressions, dead code, invariants.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

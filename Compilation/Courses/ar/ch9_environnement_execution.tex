@@ -1,0 +1,977 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% Local macros for this chapter
+\usetikzlibrary{decorations.pathreplacing}
+\tikzset{
+  zone/.style={draw=#1, fill=#1!12, thick, minimum width=6.6cm,
+    minimum height=1.0cm, align=center, font=\small},
+  case/.style={draw=#1, fill=#1!12, thick, minimum width=2.6cm,
+    minimum height=0.62cm, align=center, font=\scriptsize},
+  case/.default=prune,
+  champ/.style={draw=#1, fill=#1!10, thick, minimum width=6.6cm, text width=6.3cm,
+    minimum height=0.72cm, align=center, font=\small},
+  champ/.default=prune,
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{9}{بيئة التنفيذ}{أين تعيش المتغيرات أثناء تشغيل البرنامج؟}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تصف مناطق الذاكرة الأربع: الشفرة، المعطيات الساكنة، الكومة، المكدس؛
+  \item تشرح ما هو \textbf{التنشيط} وترسم \textbf{شجرة التنشيط}؛
+  \item تصف \textbf{سجل التنشيط} (إطار المكدس) وتتابع تطور المكدس؛
+  \item تقرأ التعليمات \py{push} و\py{call} و\py{ret} التي ينتجها \py{gcc}؛
+  \item تميّز بين التمرير \textbf{بالقيمة} و\textbf{بالعنوان} و\textbf{بالاسم}؛
+  \item تختار بين الحجز الساكن، والحجز في المكدس، والحجز في الكومة (\py{malloc} / \py{free}).
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{من الترجمة إلى التنفيذ}
+%================================================
+
+درسنا في الفصول السابقة البرنامج \textbf{بوصفه نصًا}: كلمات، نحو، أنواع.
+
+قبل إنتاج شفرة الآلة (الفصل العاشر)، يجب على المترجم أن يجيب عن سؤال ملموس:
+
+\begin{center}
+\textit{«أثناء التنفيذ، \textbf{أين} سيُخزَّن كل متغير؟»}
+
+\textit{«\textbf{كيف} ستجد الدالة وسائطها؟»}
+\end{center}
+
+\begin{taarif}[بيئة التنفيذ]
+\kalima{بيئة التنفيذ} هي مجموعة الاتفاقيات التي تنظّم الذاكرة والاستدعاءات.
+
+تحدد تقسيم الذاكرة، وشكل إطارات المكدس، وطريقة تمرير الوسائط.
+
+المترجم لا ينفّذها: بل \textbf{يولّد الشفرة} التي تحترم هذه الاتفاقيات.
+\end{taarif}
+
+\begin{mithal}[تشبيه]
+\textbf{المترجم} هو مهندس مكتبة: يقرر مسبقًا مكان كل شيء.
+
+الرفوف هي الشفرة؛ الأرشيف هو المتغيرات العامة؛ المخزن هو الكومة؛ مكتب الاستقبال هو المكدس.
+
+أما \textbf{البرنامج أثناء تنفيذه} فهو أمين المكتبة الذي يتبع هذا المخطط.
+\end{mithal}
+
+%================================================
+\qism{مناطق الذاكرة الأربع}
+%================================================
+
+عندما يبدأ برنامج \LR{C}، يمنحه النظام فضاء عناوين مقسّمًا إلى مناطق:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[zone=corail] (pile) {\textbf{المكدس} \textenglish{(stack)}\\[-1pt]\scriptsize المتغيرات المحلية، الوسائط، عناوين الرجوع};
+  \node[zone=gris, below=of pile, minimum height=1.5cm, fill=white, dashed] (libre)
+       {\scriptsize فضاء حر\\[-2pt]\scriptsize المكدس ينزل \LR{$\downarrow$} \quad الكومة تصعد \LR{$\uparrow$}};
+  \node[zone=menthe, below=of libre] (tas) {\textbf{الكومة} \textenglish{(heap)}\\[-1pt]\scriptsize كتل نحصل عليها بالدالة \py{malloc}};
+  \node[zone=rose, below=of tas] (stat) {\textbf{المعطيات الساكنة}\\[-1pt]\scriptsize المتغيرات العامة والمتغيرات \py{static}};
+  \node[zone=prune, below=of stat] (code) {\textbf{الشفرة}\\[-1pt]\scriptsize تعليمات الآلة الخاصة بالدوال};
+  \draw[sahm] ([xshift=-5mm]code.south west) -- ([xshift=-5mm]pile.north west);
+  \node[anchor=east, font=\scriptsize, lawn=gris] at ([xshift=-7mm]pile.north west) {العناوين العليا};
+  \node[anchor=east, font=\scriptsize, lawn=gris] at ([xshift=-7mm]code.south west) {العناوين الدنيا};
+  \node[anchor=west, font=\scriptsize, lawn=gris, align=left] at ([xshift=3mm]code.east) {حجم ثابت\\عند الترجمة};
+  \node[anchor=west, font=\scriptsize, lawn=gris, align=left] at ([xshift=3mm]stat.east) {حجم ثابت\\عند الترجمة};
+  \node[anchor=west, font=\scriptsize, lawn=gris, align=left] at ([xshift=3mm]tas.east) {يكبر ويصغر\\أثناء التنفيذ};
+  \node[anchor=west, font=\scriptsize, lawn=gris, align=left] at ([xshift=3mm]pile.east) {يكبر ويصغر\\أثناء التنفيذ};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{المنطقة} & \ras{ما نخزّنه فيها} & \ras{مدة الحياة} \\ \hline
+الشفرة & تعليمات الدوال & طوال البرنامج \\ \hline
+الساكنة & المتغيرات العامة، المتغيرات \py{static} & طوال البرنامج \\ \hline
+الكومة & كتل \py{malloc} & من \py{malloc} حتى \py{free} \\ \hline
+المكدس & المتغيرات المحلية، الوسائط & مدة \textbf{استدعاء واحد} للدالة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{لنتحقق ببرنامج حقيقي}
+العامل \py{\&} يعطي عنوان متغير، والصيغة \py{\%p} تطبعه بالنظام الست عشري.
+
+لنضع كائنًا في كل منطقة:
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int global_value = 10;     /* static data */
+
+void function(void) { }    /* code */
+
+int main(void) {
+    int local_value = 20;                      /* stack */
+    int *heap_block = malloc(sizeof(int));     /* heap  */
+    *heap_block = 30;
+    printf("code   : %p\n", (void *)function);
+    printf("global : %p\n", (void *)&global_value);
+    printf("heap   : %p\n", (void *)heap_block);
+    printf("stack  : %p\n", (void *)&local_value);
+    free(heap_block);
+    return 0;
+}
+\end{ccode}
+تنفيذان متتاليان على الجهاز نفسه (\textenglish{Linux, x86-64}):
+\begin{sortie}
+code   : 0x5b777e88f1a9        code   : 0x5ef9697d71a9
+global : 0x5b777e892010        global : 0x5ef9697da010
+heap   : 0x5b779c3302a0        heap   : 0x5ef9743f62a0
+stack  : 0x7fff33c0a81c        stack  : 0x7ffc115de20c
+\end{sortie}
+
+\begin{intabih}
+العناوين \textbf{تتغير} في كل تنفيذ: يضع النظام المناطق عشوائيًا \textenglish{(ASLR)} لدواعٍ أمنية.
+
+ما لا يتغير هو \textbf{الترتيب}: \LR{code $<$ globals $<$ heap $\ll$ stack}.
+
+على جهازك ستكون الأعداد مختلفة، لكن الترتيب نفسه.
+\end{intabih}
+
+\begin{nasiha}
+\py{function} و\py{global\_value} متقاربان: بينهما \py{0x2e67} بايت في التنفيذ الأول.
+
+لقد ثبّت المترجم موضعهما \textbf{النسبي} منذ الترجمة.
+
+أما المكدس فهو في أعلى فضاء العناوين، بعيدًا جدًا عن الباقي.
+\end{nasiha}
+
+%================================================
+\qism{الإجراءات والتنشيطات}
+%================================================
+
+\begin{taarif}[التنشيط]
+كل \textbf{استدعاء} لدالة ينتج \kalima{تنشيطًا} لهذه الدالة.
+
+يبدأ التنشيط عند الاستدعاء وينتهي عند \py{return}: هذه هي \kalima{مدة حياته}.
+\end{taarif}
+
+يمكن أن تكون للدالة نفسها \textbf{عدة تنشيطات حية في الوقت نفسه}: هذه حالة الدالة العودية.
+
+ولكل تنشيط عندئذ نسخه \textbf{الخاصة} من الوسائط والمتغيرات المحلية.
+
+\begin{ccode}
+#include <stdio.h>
+
+int fact(int number) {
+    int result;
+    printf("start fact(%d), number is at address %p\n", number, (void *)&number);
+    if (number <= 1) result = 1;
+    else             result = number * fact(number - 1);
+    printf("end   fact(%d) = %d\n", number, result);
+    return result;
+}
+
+int main(void) {
+    printf("result : %d\n", fact(3));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+start fact(3), number is at address 0x7ffeb90feb0c
+start fact(2), number is at address 0x7ffeb90feadc
+start fact(1), number is at address 0x7ffeb90feaac
+end   fact(1) = 1
+end   fact(2) = 2
+end   fact(3) = 6
+result : 6
+\end{sortie}
+
+لنقرأ هذا الخرج بانتباه:
+\begin{itemize}
+  \item توجد \textbf{ثلاثة متغيرات} \py{number} في ثلاثة عناوين مختلفة: واحد لكل تنشيط؛
+  \item العناوين \textbf{تتناقص} بمقدار \py{0x30} أي \textenglish{48} بايت عند كل استدعاء: المكدس ينزل؛
+  \item آخر تنشيط بدأ هو أول تنشيط ينتهي: هذا سلوك \textbf{المكدس}.
+\end{itemize}
+
+\far{شجرة التنشيط}
+\begin{taarif}[شجرة التنشيط]
+\kalima{شجرة التنشيط} تمثّل كل تنشيطات تنفيذٍ ما:
+\begin{itemize}
+  \item كل عقدة تنشيط؛ والجذر هو تنشيط \py{main}؛
+  \item العقدة \LR{$a$} أب للعقدة \LR{$b$} إذا كانت \LR{$a$} قد استدعت \LR{$b$}؛
+  \item الأبناء مرتبون من اليسار إلى اليمين حسب ترتيب الاستدعاءات.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[شجرة \textenglish{fib(4)}]
+\begin{ccode}
+#include <stdio.h>
+
+int depth = 0;
+
+int fib(int rank) {
+    for (int level = 0; level < depth; level++) printf("  ");
+    printf("fib(%d)\n", rank);
+    if (rank < 2) return rank;
+    depth++;
+    int result = fib(rank - 1) + fib(rank - 2);
+    depth--;
+    return result;
+}
+
+int main(void) {
+    printf("= %d\n", fib(4));
+    return 0;
+}
+\end{ccode}
+\begin{minipage}{0.32\linewidth}
+\begin{sortie}
+fib(4)
+  fib(3)
+    fib(2)
+      fib(1)
+      fib(0)
+    fib(1)
+  fib(2)
+    fib(1)
+    fib(0)
+= 3
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}{0.64\linewidth}
+\centering
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=46mm},
+  level 3/.style={sibling distance=23mm},
+  level 4/.style={sibling distance=17mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {\ltr{main}}
+    child {node[noeud] {\textenglish{fib(4)}}
+      child {node[noeud] {\textenglish{fib(3)}}
+        child {node[noeud] {\textenglish{fib(2)}}
+          child {node[noeud] {\textenglish{fib(1)}}}
+          child {node[noeud] {\textenglish{fib(0)}}}}
+        child {node[noeud] {\textenglish{fib(1)}}}}
+      child {node[noeud] {\textenglish{fib(2)}}
+        child {node[noeud] {\textenglish{fib(1)}}}
+        child {node[noeud] {\textenglish{fib(0)}}}}};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+إزاحة الأسطر في الخرج \textbf{هي} الشجرة نفسها، مستلقية على جانبها.
+
+نقرأ التنفيذ بالدوران حول الشجرة من اليسار إلى اليمين.
+\end{mithal}
+
+\begin{nasiha}
+في لحظة معينة، تشكّل التنشيطات \textbf{الحية} المسار من الجذر إلى العقدة الحالية.
+
+أثناء \py{fib(0)} الأقصى يسارًا: \textenglish{\py{main} $\to$ \py{fib(4)} $\to$ \py{fib(3)} $\to$ \py{fib(2)} $\to$ \py{fib(0)}}.
+
+وهذا بالضبط محتوى المكدس في تلك اللحظة.
+\end{nasiha}
+
+%================================================
+\qism{مكدس التحكم}
+%================================================
+
+\begin{taarif}[مكدس التحكم]
+يحتوي \kalima{مكدس التحكم} على \textbf{إطار} لكل تنشيط حي.
+
+الاستدعاء \textbf{يدفع} إطارًا إلى المكدس، والتعليمة \py{return} \textbf{تسحب} الإطار الذي في القمة.
+\end{taarif}
+
+يمكننا محاكاة هذا المكدس بلغة \LR{C} بجدول من \py{struct} ومؤشر \py{top}:
+
+\begin{ccode}
+#include <stdio.h>
+
+/* A simulated activation stack: each cell is a frame */
+typedef struct {
+    const char *function;
+    int parameter;
+    int return_line;      /* line number where to resume */
+} Frame;
+
+Frame stack[100];
+int top = 0;              /* number of pushed frames */
+
+void push(const char *function_name, int parameter_value, int return_line) {
+    stack[top].function = function_name;
+    stack[top].parameter = parameter_value;
+    stack[top].return_line = return_line;
+    top++;
+}
+
+void pop(void) {
+    top--;
+}
+
+void show(void) {
+    printf("stack :");
+    for (int i = 0; i < top; i++)
+        printf(" [%s(%d)]", stack[i].function, stack[i].parameter);
+    printf("\n");
+}
+
+int main(void) {
+    push("main", 0, 0);   show();
+    push("fact", 3, 12);  show();
+    push("fact", 2, 7);   show();
+    push("fact", 1, 7);   show();
+    pop();                show();   /* return from fact(1) */
+    pop();                show();
+    pop();                show();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+stack : [main(0)]
+stack : [main(0)] [fact(3)]
+stack : [main(0)] [fact(3)] [fact(2)]
+stack : [main(0)] [fact(3)] [fact(2)] [fact(1)]
+stack : [main(0)] [fact(3)] [fact(2)]
+stack : [main(0)] [fact(3)]
+stack : [main(0)]
+\end{sortie}
+
+إليك ثلاث لقطات، مرسومة عموديًا (القمة في الأسفل، لأن المكدس الحقيقي ينزل):
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (a1) {\ltr{main}};
+  \node[case, below=of a1] (a2) {\textenglish{fact(3)}};
+  \node[above=2mm of a1, font=\scriptsize\bfseries, lawn=gris] {استدعاء \textenglish{fact(3)}};
+  \node[case=rose, left=12mm of a1] (b1) {\ltr{main}};
+  \node[case, below=of b1] (b2) {\textenglish{fact(3)}};
+  \node[case, below=of b2] (b3) {\textenglish{fact(2)}};
+  \node[case, below=of b3, fill=corail!20, draw=corail] (b4) {\textenglish{fact(1)}};
+  \node[above=2mm of b1, font=\scriptsize\bfseries, lawn=gris] {أعلى مكدس};
+  \node[case=rose, left=12mm of b1] (c1) {\ltr{main}};
+  \node[case, below=of c1] (c2) {\textenglish{fact(3)}};
+  \node[case, below=of c2] (c3) {\textenglish{fact(2)}};
+  \node[above=2mm of c1, font=\scriptsize\bfseries, lawn=gris] {\textenglish{fact(1)} أعادت \ltr{1}};
+  \node[right=1mm of b4, font=\scriptsize, lawn=corail] {القمة \ltr{$\leftarrow$}};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+حجم المكدس محدود (غالبًا \textenglish{8 MB} في \LR{Linux}).
+
+العودية \textbf{دون حالة توقف} تدفع إطارات بلا نهاية: يتوقف البرنامج برسالة \py{Segmentation fault}.
+
+هذا هو \emph{فيضان المكدس} \textenglish{(stack overflow)}.
+\end{intabih}
+
+%================================================
+\qism{سجل التنشيط (إطار المكدس)}
+%================================================
+
+\begin{taarif}[سجل التنشيط]
+\kalima{سجل التنشيط} (أو \kalima{إطار المكدس}) هو جزء المكدس المحجوز لتنشيط \textbf{واحد}.
+
+يحتوي على كل ما يحتاجه هذا التنشيط.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[champ=rose] (f1) {الوسائط الفعلية};
+  \node[champ=rose, below=of f1] (f2) {القيمة المعادة};
+  \node[champ=corail, below=of f2] (f3) {عنوان الرجوع};
+  \node[champ=prune, below=of f3] (f4) {رابط التحكم (إطار الدالة المستدعِية)};
+  \node[champ=prune, below=of f4] (f5) {رابط الوصول (عند وجود دوال متداخلة)};
+  \node[champ=menthe, below=of f5] (f6) {السجلات المحفوظة};
+  \node[champ=menthe, below=of f6] (f7) {المتغيرات المحلية};
+  \node[champ=menthe, below=of f7] (f8) {المؤقتات};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=-2mm]f3.south west) -- ([xshift=-2mm]f1.north west);
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=-2mm]f8.south west) -- ([xshift=-2mm]f4.north west);
+  \node[anchor=east, font=\scriptsize, align=right, lawn=gris] at ([xshift=-6mm]f2.west) {تملؤه غالبًا\\الدالة \textbf{المستدعِية}};
+  \path (f4.west) -- coordinate[pos=0.5] (mid48) (f8.west);
+  \node[anchor=east, font=\scriptsize, align=right, lawn=gris] at ([xshift=-6mm]f6.south west) {تملؤه\\الدالة \textbf{المستدعاة}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|>{\raggedleft\arraybackslash}m{3.6cm}|>{\raggedleft\arraybackslash}m{10.2cm}|}
+\hline
+\ras{الحقل} & \ras{الدور} \\ \hline
+الوسائط & القيم التي تمررها الدالة المستدعِية (\py{number} في \py{fact(number)}). \\ \hline
+القيمة المعادة & مكان النتيجة؛ غالبًا سجل (\py{eax} في \textenglish{x86}). \\ \hline
+عنوان الرجوع & عنوان التعليمة التي يجب أن تستأنف منها الدالة المستدعِية. \\ \hline
+رابط التحكم & يشير إلى إطار الدالة \textbf{المستدعِية}، لإيجاده عند الرجوع. \\ \hline
+رابط الوصول & يشير إلى إطار الدالة \textbf{المحيطة} (الفقرة الثامنة). \\ \hline
+السجلات المحفوظة & قيم سجلات يجب استرجاعها عند الرجوع. \\ \hline
+المتغيرات المحلية & المتغيرات المصرّح بها في الدالة (\py{result} في \py{fact}). \\ \hline
+المؤقتات & نتائج وسيطة، مثل \py{number * fact(number - 1)}. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[ملف على كومة مكتب]
+على الغلاف نكتب \textbf{من} أحضره (رابط التحكم) و\textbf{أين نستأنف} (عنوان الرجوع).
+
+في الداخل: الوثائق المحضَرة (الوسائط) والمسودات (المحلية، المؤقتات).
+
+بعد معالجة الملف نزيله، ونستأنف الملف الذي تحته عند الصفحة المسجلة.
+\end{mithal}
+
+\far{السجلان الأساسيان في \textenglish{x86-64}}
+يحتفظ المعالج بمؤشرين على المكدس:
+\begin{itemize}
+  \item \py{rsp} \textenglish{(stack pointer)}: \textbf{قمة} المكدس؛
+  \item \py{rbp} \textenglish{(base pointer)}: \textbf{قاعدة} الإطار الحالي.
+\end{itemize}
+
+تُحدَّد المتغيرات المحلية بإزاحة ثابتة بالنسبة إلى \py{rbp}: \py{-4(\%rbp)}، \py{-8(\%rbp)}، إلخ.
+
+\begin{nasiha}
+المترجم لا يعرف \textbf{أين} سيكون الإطار أثناء التنفيذ.
+
+لكنه يعرف \textbf{إزاحة} كل متغير \emph{داخل} الإطار: لذلك يولّد \py{-4(\%rbp)}.
+\end{nasiha}
+
+%================================================
+\qism{تسلسل الاستدعاء والرجوع}
+%================================================
+
+يتم الاستدعاء على عدة خطوات صغيرة، موزعة بين \kalima{الدالة المستدعِية} و\kalima{الدالة المستدعاة}.
+
+\begin{algo}[تسلسل الاستدعاء]
+\kw{الدالة المستدعِية:}\\
+\ind \textenglish{1.} تقييم الوسائط ووضعها (في السجلات أو في المكدس)؛\\
+\ind \textenglish{2.} \py{call f}: دفع عنوان الرجوع والقفز إلى \py{f}.\\
+\kw{الدالة المستدعاة (المقدمة):}\\
+\ind \textenglish{3.} دفع \py{rbp} القديم (رابط التحكم)؛\\
+\ind \textenglish{4.} \LR{\py{rbp} $\leftarrow$ \py{rsp}}: يبدأ الإطار الجديد هنا؛\\
+\ind \textenglish{5.} حجز مكان المتغيرات المحلية \textenglish{(\py{rsp} $\leftarrow$ \py{rsp} $-$ size)}.
+\end{algo}
+
+\begin{algo}[تسلسل الرجوع]
+\kw{الدالة المستدعاة (الخاتمة):}\\
+\ind \textenglish{1.} وضع النتيجة في \py{eax}؛\\
+\ind \textenglish{2.} \LR{\py{rsp} $\leftarrow$ \py{rbp}} ثم سحب \py{rbp} (إطار الدالة المستدعِية)؛\\
+\ind \textenglish{3.} \py{ret}: سحب عنوان الرجوع والقفز إليه.\\
+\kw{الدالة المستدعِية:}\\
+\ind \textenglish{4.} استرجاع النتيجة من \py{eax} والمواصلة.
+\end{algo}
+
+\far{ما ينتجه \LR{gcc} فعلًا}
+\begin{ccode}
+int sum(int first, int second) {
+    int total = first + second;
+    return total;
+}
+
+int main(void) {
+    int result = sum(3, 4);
+    return result;
+}
+\end{ccode}
+نتيجة الأمر \py{gcc -S -O0 call.c}، دون أسطر التوجيهات (التي تبدأ بنقطة).
+
+أضفنا التعليقات:
+\begin{sortie}
+sum:
+    pushq   %rbp              # 3. save the control link
+    movq    %rsp, %rbp        # 4. new frame
+    movl    %edi, -20(%rbp)   #    store the parameter first
+    movl    %esi, -24(%rbp)   #    store the parameter second
+    movl    -20(%rbp), %edx   #    edx <- first
+    movl    -24(%rbp), %eax   #    eax <- second
+    addl    %edx, %eax        #    eax <- first + second
+    movl    %eax, -4(%rbp)    #    total <- eax   (local variable)
+    movl    -4(%rbp), %eax    # 1. result in eax
+    popq    %rbp              # 2. get back the frame of main
+    ret                       # 3. return to the caller
+main:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    subq    $16, %rsp         # 5. room for the local result
+    movl    $4, %esi          # 1. second argument
+    movl    $3, %edi          # 1. first argument
+    call    sum               # 2. push the return address, jump
+    movl    %eax, -4(%rbp)    # 4. result <- eax
+    movl    -4(%rbp), %eax
+    leave                     #    rsp <- rbp ; popq rbp
+    ret
+\end{sortie}
+
+\begin{intabih}
+في \textenglish{x86-64} تحت \LR{Linux}، تمر الوسائط الصحيحة الست الأولى عبر \textbf{السجلات} (\py{edi}، \py{esi}، إلخ).
+
+ثم تنسخها الدالة المستدعاة في إطارها (\py{-20(\%rbp)}).
+
+فكرة الإطار تبقى نفسها؛ وحدها التفاصيل تختلف من آلة إلى أخرى.
+\end{intabih}
+
+%================================================
+\qism{تمرير الوسائط}
+%================================================
+
+\kalima{الوسيط الشكلي} هو الاسم في التعريف: \py{age} في \py{void show(int age)}.
+
+\kalima{الوسيط الفعلي} هو القيمة المعطاة عند الاستدعاء: \py{my\_age} في \py{show(my\_age)}.
+
+توجد عدة طرق للربط بينهما.
+
+\far{التمرير بالقيمة}
+تستقبل الدالة \textbf{نسخة} من القيمة، تُخزَّن في إطارها.
+
+تعديل النسخة لا يغيّر الأصل. وهذه هي الطريقة \textbf{الوحيدة} في لغة \LR{C}.
+
+\far{التمرير بالعنوان (أو بالمرجع)}
+تستقبل الدالة \textbf{عنوان} المتغير؛ فتستطيع إذن تعديل الأصل.
+
+في لغة \LR{C} نمرر \textbf{مؤشرًا} (\py{\&number2}): إنه تمرير بالقيمة، لكن لقيمة هي عنوان.
+
+\begin{ccode}
+#include <stdio.h>
+
+void by_value(int copy)          { copy = 99; }
+void by_address(int *address)    { *address = 99; }
+
+int main(void) {
+    int number1 = 1, number2 = 1;
+    by_value(number1);
+    by_address(&number2);
+    printf("number1 = %d, number2 = %d\n", number1, number2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+number1 = 1, number2 = 99
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (m1) {\ltr{number1 = 1}};
+  \node[case=rose, below=of m1] (m2) {\ltr{number2 = 99}};
+  \node[above=1mm of m1, font=\scriptsize\bfseries, lawn=gris] {إطار \ltr{main}};
+  \node[case, left=25mm of m1] (v1) {\ltr{copy = 99}};
+  \node[above=1mm of v1, font=\scriptsize\bfseries, lawn=gris] {إطار \ltr{by\_value}};
+  \node[case, left=25mm of m2, yshift=-9mm] (p1) {\ltr{address = \&number2}};
+  \node[below=1mm of p1, font=\scriptsize\bfseries, lawn=gris] {إطار \ltr{by\_address}};
+  \draw[sahm, dashed] (m1.west) -- coordinate (mc) (v1.east);
+  \node[above=1pt of mc, font=\scriptsize, lawn=gris] {نسخة};
+  \draw[sahm, corail] (p1.east) -- (m2.west);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[تبديل متغيرين]
+دون مؤشرات، يستحيل تبديل متغيرين للدالة المستدعِية.
+
+أما بعنوانيهما فالأمر بسيط:
+\begin{ccode}
+#include <stdio.h>
+
+void swap(int *first, int *second) {
+    int temporary = *first;
+    *first = *second;
+    *second = temporary;
+}
+
+int main(void) {
+    int left = 3, right = 7;
+    swap(&left, &right);
+    printf("left = %d, right = %d\n", left, right);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+left = 7, right = 3
+\end{sortie}
+\end{mithal}
+
+\far{التمرير بالاسم (للاطلاع)}
+في التمرير بالاسم، لا يُقيَّم الوسيط عند الاستدعاء.
+
+بل يحل \textbf{نصه} محل الوسيط الشكلي، ويُعاد تقييمه \textbf{عند كل استعمال}.
+
+في لغة \LR{C}، تتصرف ماكروهات المعالج القبلي بهذه الطريقة: \py{\#define SQUARE(x) ((x)*(x))}.
+
+فيصبح \py{SQUARE(counter++)} هو \py{((counter++)*(counter++))}: يزداد \py{counter} مرتين!
+
+\begin{center}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{الطريقة} & \ras{ما تستقبله الدالة} & \ras{في لغة \LR{C}} \\ \hline
+بالقيمة & نسخة من القيمة & \py{void f(int copy)}\newline الاستدعاء: \py{f(number)} \\ \hline
+بالعنوان & عنوان المتغير & \py{void f(int *address)}\newline الاستدعاء: \py{f(\&number)} \\ \hline
+بالاسم & نص الوسيط، يُعاد تقييمه & ماكروهات \py{\#define} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{المدى الساكن ورابط الوصول}
+%================================================
+
+\begin{taarif}[المدى الساكن]
+مع \kalima{المدى الساكن}، يتحدد معنى الاسم بقراءة \textbf{نص} البرنامج.
+
+نبحث عن التصريح في الكتلة الحالية، ثم في الكتلة المحيطة بها، حتى نصل إلى المتغيرات العامة.
+
+لغة \LR{C} ذات مدى ساكن.
+\end{taarif}
+
+في لغة \LR{C} الوضع بسيط: لا يمكن التصريح بدالة \textbf{داخل} دالة أخرى.
+
+فالاسم إذن إما محلي (في الإطار، عند \py{rbp - offset})، وإما عام (عنوان ثابت).
+
+لا نحتاج إلى أي آلية إضافية.
+
+\far{حالة الدوال المتداخلة}
+تسمح بعض اللغات بالتصريح بدالة داخل دالة أخرى.
+
+مثال بشبه الشفرة (هذه \textbf{ليست} لغة \LR{C}):
+
+\begin{grammaire}
+function sort()
+    var values : array             { local to sort }
+    function exchange(i, j)
+        { uses values, which is not in its own frame! }
+    function partition()
+        ... exchange(i, j) ...
+    ... partition() ...
+\end{grammaire}
+
+أثناء تنفيذ \py{exchange}، يحتوي المكدس على: \py{sort}، \py{partition}، \py{exchange}.
+
+لقراءة \py{values}، يجب ألّا تتبع \py{exchange} رابط التحكم: فهو يقود إلى \py{partition}.
+
+بل يجب أن تصعد إلى \py{sort}، الدالة التي \textbf{تحيط بها في النص}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose, minimum width=3.6cm] (t) {\ltr{sort} (تحتوي \ltr{values})};
+  \node[case, minimum width=3.6cm, below=of t] (p) {\ltr{partition}};
+  \node[case, minimum width=3.6cm, below=of p, fill=corail!20, draw=corail] (e) {\ltr{exchange}};
+  \draw[sahm, gris] (e.east) to[out=0, in=0, looseness=2.2] coordinate[pos=0.5] (lc) (p.east);
+  \draw[sahm, menthe] (e.west) to[out=180, in=180, looseness=1.4] coordinate[pos=0.5] (la) (t.west);
+  \node[anchor=west, font=\scriptsize, lawn=gris] at ([xshift=1pt]lc) {رابط التحكم};
+  \node[anchor=east, font=\scriptsize, lawn=menthe] at ([xshift=-1pt]la) {رابط الوصول};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[رابط الوصول]
+\kalima{رابط الوصول} يشير إلى إطار الدالة التي \textbf{تحيط} بالدالة الحالية في النص.
+
+\kalima{رابط التحكم} يشير إلى إطار الدالة التي \textbf{استدعتها}.
+
+وغالبًا ما يكون الرابطان مختلفين.
+\end{taarif}
+
+\begin{nasiha}
+إذا كان المتغير مصرّحًا به على بعد \LR{$k$} مستويات أعلى، تتبع الشفرة \LR{$k$} روابط وصول ثم تضيف الإزاحة.
+
+يعرف المترجم \LR{$k$} والإزاحة منذ الترجمة: يكفي أن يعدّ المستويات.
+\end{nasiha}
+
+%================================================
+\qism{ثلاث طرق لحجز الذاكرة}
+%================================================
+
+\far{\textenglish{1.} الحجز الساكن}
+يُحدَّد المكان \textbf{مرة واحدة ونهائيًا} عند الترجمة.
+
+هذه حالة المتغيرات العامة والمتغيرات المحلية \py{static}: تحتفظ بقيمتها من استدعاء إلى آخر.
+
+\begin{ccode}
+#include <stdio.h>
+
+int count(void) {
+    static int call_count = 0;  /* static area: survives between calls */
+    int local_counter = 0;      /* stack: recreated at every call */
+    call_count++; local_counter++;
+    printf("call_count = %d, local_counter = %d\n", call_count, local_counter);
+    return call_count;
+}
+
+int main(void) {
+    count(); count(); count();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+call_count = 1, local_counter = 1
+call_count = 2, local_counter = 1
+call_count = 3, local_counter = 1
+\end{sortie}
+
+\begin{intabih}
+الحجز الساكن \textbf{كليًا} (دون مكدس) يمنع العودية.
+
+سيكون هناك مكان واحد فقط للمتغير \py{number} في \py{fact}، بينما نحتاج مكانًا لكل تنشيط.
+\end{intabih}
+
+\far{\textenglish{2.} الحجز في المكدس}
+تولد المتغيرات المحلية والوسائط عند الاستدعاء و\textbf{تموت عند الرجوع}.
+
+إنه حجز آلي وسريع جدًا: يكفي تحريك \py{rsp}.
+
+نتيجة خطيرة: إعادة عنوان متغير محلي خطأ.
+
+\begin{ccode}
+#include <stdio.h>
+
+int *bad(void) {
+    int local_value = 42;
+    return &local_value;     /* disappears at the end of the call! */
+}
+
+int main(void) {
+    int *pointer = bad();
+    printf("%p\n", (void *)pointer);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall danger.c -o d
+danger.c:5:12: warning: function returns address of local
+  variable [-Wreturn-local-addr]
+$ ./d
+(nil)
+\end{sortie}
+
+المترجم \textbf{ينبّه}، ثم يعيد مؤشرًا فارغًا مباشرة، لأن العنوان سيكون غير صالح.
+
+إطار \py{bad} لم يعد موجودًا: نسمي هذا \kalima{مؤشرًا معلّقًا} \textenglish{(dangling pointer)}.
+
+\far{\textenglish{3.} الحجز في الكومة}
+نستعمل الكومة عندما يجب أن تبقى معطية \textbf{بعد انتهاء} دالتها، أو عندما لا يُعرف حجمها إلا متأخرًا.
+
+نحجز بالدالة \py{malloc}؛ وتبقى الكتلة حتى \py{free}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *create_array(int size) {
+    int *array = malloc(size * sizeof(int));     /* survives the function */
+    if (array == NULL) exit(1);
+    for (int i = 0; i < size; i++) array[i] = i * i;
+    return array;
+}
+
+int main(void) {
+    int *squares = create_array(5);
+    for (int i = 0; i < 5; i++) printf("%d ", squares[i]);
+    printf("\n");
+    free(squares);      /* give the memory back */
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+0 1 4 9 16
+\end{sortie}
+
+المؤشر \py{array} موجود في المكدس ويختفي عند الرجوع.
+
+لكن \textbf{الكتلة التي يشير إليها} في الكومة وتبقى: يمكننا إعادة عنوانها.
+
+\far{تسرّب الذاكرة}
+إذا نسينا \py{free}، تبقى الكتلة محجوزة مع أن لا أحد يشير إليها.
+
+هذا هو \kalima{تسرّب الذاكرة}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    long lost_bytes = 0;
+    for (int round = 0; round < 1000; round++) {
+        int *block = malloc(1000 * sizeof(int));
+        block[0] = round;
+        lost_bytes += 1000 * sizeof(int);
+        /* free(block) forgotten: every round loses 4000 bytes */
+    }
+    printf("lost memory : %ld bytes\n", lost_bytes);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+lost memory : 4000000 bytes
+\end{sortie}
+
+\far{جامع المهملات}
+في لغة \LR{C}، المبرمج هو من يستدعي \py{free}. وتوجد طريقة أخرى: \kalima{جامع المهملات}.
+
+إنه آلية تنفيذ تحرّر \textbf{تلقائيًا} الكتل التي لم يعد الوصول إليها ممكنًا.
+
+تنطلق خوارزمية «التعليم ثم الكنس» من المؤشرات الحية (المكدس، المتغيرات العامة).
+
+تتبع كل المؤشرات، و\textbf{تعلّم} الكتل التي تصل إليها، ثم \textbf{تحرّر} الباقي.
+
+هذا أكثر أمانًا من \py{free} اليدوي، لكنه يكلّف وقتًا أثناء التنفيذ.
+
+\begin{center}
+\begin{tabular}{|m{2.1cm}|>{\raggedleft\arraybackslash}m{2.7cm}|>{\raggedleft\arraybackslash}m{2.7cm}|>{\raggedleft\arraybackslash}m{6.4cm}|}
+\hline
+\ras{الحجز} & \ras{متى يُقرَّر؟} & \ras{مدة الحياة} & \ras{مثال بلغة \LR{C}} \\ \hline
+ساكن & عند الترجمة & طوال البرنامج & \py{static int call\_count;} \\ \hline
+في المكدس & عند كل استدعاء & استدعاء واحد & \py{int local\_counter;} \\ \hline
+في الكومة & عند الطلب & من \py{malloc} إلى \py{free} & \py{malloc(size * sizeof(int))} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[في أي منطقة؟]
+حدّد منطقة الذاكرة (شفرة، ساكنة، كومة، مكدس) لكل كائن:
+
+(أ) \py{int total;} خارج كل دالة؛ (ب) الوسيط \py{number} للدالة \py{fact}؛ (ج) كتلة \py{malloc(100)}.
+
+(د) \py{static int calls;} داخل دالة؛ (هـ) تعليمات \py{main}.
+
+(و) المؤشر \py{block} في \py{int *block = malloc(4);} المكتوب داخل \py{main}.
+\end{tamrin}
+\begin{hall}
+(أ) ساكنة \quad (ب) مكدس \quad (ج) كومة \quad (د) ساكنة \quad (هـ) شفرة.
+
+(و) مكدس: المتغير \py{block} محلي؛ أما الكتلة التي يشير إليها فهي في الكومة.
+\end{hall}
+
+\begin{tamrin}[شجرة التنشيط]
+ارسم شجرة التنشيط للدالة \py{main} التي تستدعي \py{fib(3)} (الدالة \py{fib} من الدرس).
+
+كم عدد تنشيطات \py{fib}؟ ما أقصى ارتفاع للمكدس (بالإطارات، مع \py{main})؟
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=32mm},
+  level 3/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {\ltr{main}}
+    child {node[noeud] {\textenglish{fib(3)}}
+      child {node[noeud] {\textenglish{fib(2)}}
+        child {node[noeud] {\textenglish{fib(1)}}}
+        child {node[noeud] {\textenglish{fib(0)}}}}
+      child {node[noeud] {\textenglish{fib(1)}}}};
+\end{tikzpicture}
+\end{center}
+\textenglish{5} تنشيطات للدالة \py{fib}.
+
+يكون المكدس في أعلى ارتفاعه أثناء \py{fib(1)} أو \py{fib(0)} السفليين.
+
+يحتوي عندئذ على \py{main}، \py{fib(3)}، \py{fib(2)}، \py{fib(1)}: \textbf{\textenglish{4} إطارات}، وهو أطول مسار من الجذر.
+\end{hall}
+
+\begin{tamrin}[قيمة، عنوان، متغير عام]
+ماذا يطبع هذا البرنامج؟ علّل باستعمال إطارات المكدس.
+\begin{ccode}
+#include <stdio.h>
+
+int global_counter = 5;
+
+void modify(int copy, int *address) {
+    copy = copy + 1;
+    *address = *address + 1;
+    global_counter = global_counter + 1;
+}
+
+int main(void) {
+    int value = 1, target = 1;
+    modify(value, &target);
+    modify(value, &target);
+    printf("value=%d target=%d global_counter=%d\n", value, target, global_counter);
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+value=1 target=3 global_counter=7
+\end{sortie}
+\py{copy} نسخة من \py{value} في إطار \py{modify}: لا يتغير \py{value}.
+
+\py{address} يحتوي عنوان \py{target}: كل استدعاء يضيف \textenglish{1} إلى \py{target}.
+
+\py{global\_counter} في المنطقة الساكنة، مشترك بين الجميع: يزداد هو أيضًا عند كل استدعاء.
+\end{hall}
+
+\begin{tamrin}[إصلاح مؤشر معلّق]
+الدالة \py{bad} في الدرس تعيد عنوان متغير محلي.
+
+أعد كتابتها لتعيد بشكل صحيح عددًا صحيحًا يساوي \textenglish{42}. أعطِ حلّين.
+\end{tamrin}
+\begin{hall}
+الحل الأول: الحجز في \textbf{الكومة} (على الدالة المستدعِية أن تستدعي \py{free}):
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *good(void) {
+    int *block = malloc(sizeof(int));
+    *block = 42;
+    return block;      /* block points into the heap: it survives */
+}
+
+int main(void) {
+    int *result = good();
+    printf("%d\n", *result);
+    free(result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+42
+\end{sortie}
+الحل الثاني: التصريح \py{static int local\_value = 42;}: ينتقل المتغير إلى المنطقة الساكنة.
+
+يبقى موجودًا طوال البرنامج، لكنه مشترك بين كل الاستدعاءات.
+\end{hall}
+
+\begin{tamrin}[إطار الدالة \LR{sum}]
+في شفرة التجميع للدالة \py{sum} (الفقرة السادسة):
+
+(أ) عند أي إزاحة بالنسبة إلى \py{rbp} توجد \py{first} و\py{second} و\py{total}؟
+
+(ب) أي تعليمة تحفظ رابط التحكم؟
+
+(ج) أين يوجد عنوان الرجوع، وأي تعليمة وضعته هناك؟
+\end{tamrin}
+\begin{hall}
+(أ) \py{first} عند \py{-20(\%rbp)}، و\py{second} عند \py{-24(\%rbp)}، و\py{total} عند \py{-4(\%rbp)}.
+
+(ب) \py{pushq \%rbp} تحفظ قاعدة إطار \py{main}؛ و\py{popq \%rbp} تسترجعها.
+
+(ج) فوق \py{rbp} القديم مباشرة، عند \py{8(\%rbp)}؛ دفعته \py{call sum}، وتسحبه \py{ret}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item للدالة العودية نسخة واحدة فقط من متغيراتها المحلية.
+  \item رابط التحكم يشير إلى إطار الدالة المستدعِية.
+  \item في لغة \LR{C}، يمكن تمرير وسيط بالعنوان بفضل المؤشرات.
+  \item الكتلة التي نحصل عليها بالدالة \py{malloc} تُحرَّر تلقائيًا عند \py{return}.
+  \item العناوين التي تطبعها \py{\%p} متطابقة في كل تنفيذ.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ، نسخة لكل تنشيط \quad \textenglish{2)} صحيح \quad
+\textenglish{3)} صحيح (نمرر قيمة عنوان)
+
+\textenglish{4)} خطأ، يجب استدعاء \py{free} \quad \textenglish{5)} خطأ، بسبب \LR{ASLR}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item الذاكرة: \textbf{الشفرة}، \textbf{الساكنة}، \textbf{الكومة} (\py{malloc})، \textbf{المكدس} (الاستدعاءات).
+  \item كل استدعاء ينشئ \textbf{تنشيطًا}؛ و\textbf{شجرة التنشيط} تُظهرها كلها.
+  \item \textbf{المكدس} يحتوي التنشيطات الحية، واحدًا في كل \textbf{إطار}.
+  \item الإطار: الوسائط، عنوان الرجوع، رابط التحكم، (رابط الوصول)، السجلات، المحلية، المؤقتات.
+  \item \py{call} تدفع عنوان الرجوع؛ و\py{pushq \%rbp} / \py{movq \%rsp, \%rbp} تنشئان الإطار.
+  \item لغة \LR{C} تمرر كل شيء \textbf{بالقيمة}؛ والمؤشر يحاكي التمرير \textbf{بالعنوان}.
+  \item ساكن (ثابت)، مكدس (استدعاء واحد)، كومة (حتى \py{free})؛ و\py{free} المنسي \textbf{تسرّب}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

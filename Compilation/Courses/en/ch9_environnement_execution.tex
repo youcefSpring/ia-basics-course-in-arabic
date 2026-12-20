@@ -1,0 +1,976 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+% Local macros for this chapter
+\usetikzlibrary{decorations.pathreplacing}
+\tikzset{
+  zone/.style={draw=#1, fill=#1!12, thick, minimum width=6.6cm,
+    minimum height=1.0cm, align=center, font=\sffamily\small},
+  case/.style={draw=#1, fill=#1!12, thick, minimum width=2.6cm,
+    minimum height=0.62cm, align=center, font=\sffamily\scriptsize},
+  case/.default=prune,
+  champ/.style={draw=#1, fill=#1!10, thick, minimum width=6.6cm, text width=6.3cm,
+    minimum height=0.72cm, align=center, font=\sffamily\small},
+  champ/.default=prune,
+  noeud/.style={draw=prune, fill=lavande, thick, rounded corners=3pt,
+    font=\ttfamily\small, inner sep=3pt},
+}
+
+\begin{document}
+
+\unwan{9}{Run-Time Environment}{Where do variables live while the program runs?}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item describe the four memory areas: code, static data, heap, stack;
+  \item explain what an \textbf{activation} is and draw an \textbf{activation tree};
+  \item describe an \textbf{activation record} (stack frame) and follow the stack;
+  \item read the \py{push}, \py{call}, \py{ret} instructions produced by \py{gcc};
+  \item tell passing by \textbf{value}, by \textbf{address} and by \textbf{name} apart;
+  \item choose between static, stack and heap allocation (\py{malloc} / \py{free}).
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{From translation to execution}
+%================================================
+
+The previous chapters studied the program \textbf{as a text}: words, syntax, types.
+
+Before producing machine code (chapter 10), the compiler must answer a concrete question:
+
+\begin{center}
+\textit{“During execution, \textbf{where} will each variable be stored?”}
+
+\textit{“\textbf{How} will a function find its parameters?”}
+\end{center}
+
+\begin{taarif}[Run-time environment]
+The \kalima{run-time environment} is the set of conventions that organise memory and calls.
+
+It fixes how memory is split, the shape of stack frames and how parameters are passed.
+
+The compiler does not run it: it \textbf{generates the code} that follows these conventions.
+\end{taarif}
+
+\begin{mithal}[An analogy]
+The \textbf{compiler} is the architect of a library: it decides in advance where everything goes.
+
+Shelves = the code; archives = the globals; warehouse = the heap; front desk = the stack.
+
+The \textbf{running program} is the librarian, who follows this plan.
+\end{mithal}
+
+%================================================
+\qism{The four memory areas}
+%================================================
+
+When a C program starts, the system gives it an address space, split into areas:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[zone=corail] (pile) {\textbf{Stack}\\[-1pt]\scriptsize local variables, parameters, return addresses};
+  \node[zone=gris, below=of pile, minimum height=1.5cm, fill=white, dashed] (libre)
+       {\scriptsize free space\\[-2pt]\scriptsize $\downarrow$ the stack grows down \quad the heap grows up $\uparrow$};
+  \node[zone=menthe, below=of libre] (tas) {\textbf{Heap}\\[-1pt]\scriptsize blocks obtained with \texttt{malloc}};
+  \node[zone=rose, below=of tas] (stat) {\textbf{Static data}\\[-1pt]\scriptsize global and \texttt{static} variables};
+  \node[zone=prune, below=of stat] (code) {\textbf{Code}\\[-1pt]\scriptsize machine instructions of the functions};
+  \draw[sahm] ([xshift=5mm]code.south east) -- ([xshift=5mm]pile.north east);
+  \node[anchor=west, font=\scriptsize\sffamily, text=gris] at ([xshift=7mm]pile.north east) {high addresses};
+  \node[anchor=west, font=\scriptsize\sffamily, text=gris] at ([xshift=7mm]code.south east) {low addresses};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]code.west) {size fixed\\at compile time};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]stat.west) {size fixed\\at compile time};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]tas.west) {grows and shrinks\\at run time};
+  \node[anchor=east, font=\scriptsize\sffamily, text=gris, align=right] at ([xshift=-3mm]pile.west) {grows and shrinks\\at run time};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{Area} & \ras{What is stored there} & \ras{Lifetime} \\ \hline
+Code & the instructions of the functions & the whole program \\ \hline
+Static & globals, \py{static} variables & the whole program \\ \hline
+Heap & \py{malloc} blocks & from \py{malloc} until \py{free} \\ \hline
+Stack & locals, parameters & the duration of \textbf{one call} of a function \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Let us check with a real program}
+The \py{\&} operator gives the address of a variable; \py{\%p} prints it in hexadecimal.
+
+Let us put one object in each area:
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int global_value = 10;     /* static data */
+
+void function(void) { }    /* code */
+
+int main(void) {
+    int local_value = 20;                      /* stack */
+    int *heap_block = malloc(sizeof(int));     /* heap  */
+    *heap_block = 30;
+    printf("code   : %p\n", (void *)function);
+    printf("global : %p\n", (void *)&global_value);
+    printf("heap   : %p\n", (void *)heap_block);
+    printf("stack  : %p\n", (void *)&local_value);
+    free(heap_block);
+    return 0;
+}
+\end{ccode}
+Two successive runs on the same machine (Linux, x86-64):
+\begin{sortie}
+code   : 0x5b777e88f1a9        code   : 0x5ef9697d71a9
+global : 0x5b777e892010        global : 0x5ef9697da010
+heap   : 0x5b779c3302a0        heap   : 0x5ef9743f62a0
+stack  : 0x7fff33c0a81c        stack  : 0x7ffc115de20c
+\end{sortie}
+
+\begin{intabih}
+The addresses \textbf{change} at every run: the system places the areas at random (ASLR), for security.
+
+What does not change is the \textbf{order}: code $<$ globals $<$ heap $\ll$ stack.
+
+On your machine the numbers will differ, but the order will be the same.
+\end{intabih}
+
+\begin{nasiha}
+\py{function} and \py{global\_value} are close: \py{0x2e67} bytes apart in the first run.
+
+The compiler fixed their \textbf{relative} position at compile time.
+
+The stack, however, is at the very top of the address space, far from the rest.
+\end{nasiha}
+
+%================================================
+\qism{Procedures and activations}
+%================================================
+
+\begin{taarif}[Activation]
+Each \textbf{call} of a function produces an \kalima{activation} of this function.
+
+The activation starts at the call and ends at the \py{return}: this is its \kalima{lifetime}.
+\end{taarif}
+
+The same function can have \textbf{several activations alive at the same time}: this is the case of a recursive function.
+
+Each activation then has \textbf{its own} copies of the parameters and local variables.
+
+\begin{ccode}
+#include <stdio.h>
+
+int fact(int number) {
+    int result;
+    printf("start fact(%d), number is at address %p\n", number, (void *)&number);
+    if (number <= 1) result = 1;
+    else             result = number * fact(number - 1);
+    printf("end   fact(%d) = %d\n", number, result);
+    return result;
+}
+
+int main(void) {
+    printf("result : %d\n", fact(3));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+start fact(3), number is at address 0x7ffeb90feb0c
+start fact(2), number is at address 0x7ffeb90feadc
+start fact(1), number is at address 0x7ffeb90feaac
+end   fact(1) = 1
+end   fact(2) = 2
+end   fact(3) = 6
+result : 6
+\end{sortie}
+
+Let us read this output carefully:
+\begin{itemize}
+  \item there are \textbf{three variables} \py{number}, at three different addresses: one per activation;
+  \item the addresses \textbf{decrease} by \py{0x30} = 48 bytes at each call: the stack grows down;
+  \item the last activation started is the first one finished: this is the behaviour of a \textbf{stack}.
+\end{itemize}
+
+\far{The activation tree}
+\begin{taarif}[Activation tree]
+An \kalima{activation tree} shows all the activations of one run:
+\begin{itemize}
+  \item each node is an activation; the root is the activation of \py{main};
+  \item node $a$ is the parent of $b$ if $a$ called $b$;
+  \item children are ordered from left to right in the order of the calls.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[The tree of \texttt{fib(4)}]
+\begin{ccode}
+#include <stdio.h>
+
+int depth = 0;
+
+int fib(int rank) {
+    for (int level = 0; level < depth; level++) printf("  ");
+    printf("fib(%d)\n", rank);
+    if (rank < 2) return rank;
+    depth++;
+    int result = fib(rank - 1) + fib(rank - 2);
+    depth--;
+    return result;
+}
+
+int main(void) {
+    printf("= %d\n", fib(4));
+    return 0;
+}
+\end{ccode}
+\begin{minipage}{0.32\linewidth}
+\begin{sortie}
+fib(4)
+  fib(3)
+    fib(2)
+      fib(1)
+      fib(0)
+    fib(1)
+  fib(2)
+    fib(1)
+    fib(0)
+= 3
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}{0.64\linewidth}
+\centering
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=46mm},
+  level 3/.style={sibling distance=23mm},
+  level 4/.style={sibling distance=17mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {main}
+    child {node[noeud] {fib(4)}
+      child {node[noeud] {fib(3)}
+        child {node[noeud] {fib(2)}
+          child {node[noeud] {fib(1)}}
+          child {node[noeud] {fib(0)}}}
+        child {node[noeud] {fib(1)}}}
+      child {node[noeud] {fib(2)}
+        child {node[noeud] {fib(1)}}
+        child {node[noeud] {fib(0)}}}};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+The indentation of the output \textbf{is} the tree, lying on its side.
+
+We read the run by walking around the tree from left to right.
+\end{mithal}
+
+\begin{nasiha}
+At a given moment, the \textbf{live} activations form the path from the root to the current node.
+
+During the leftmost \py{fib(0)}: \py{main} $\to$ \py{fib(4)} $\to$ \py{fib(3)} $\to$ \py{fib(2)} $\to$ \py{fib(0)}.
+
+This is exactly the content of the stack at that moment.
+\end{nasiha}
+
+%================================================
+\qism{The control stack}
+%================================================
+
+\begin{taarif}[Control stack]
+The \kalima{control stack} holds one \textbf{frame} for each live activation.
+
+A call \textbf{pushes} a frame; a \py{return} \textbf{pops} the frame on top.
+\end{taarif}
+
+We can simulate this stack in C with an array of \py{struct} and an index \py{top}:
+
+\begin{ccode}
+#include <stdio.h>
+
+/* A simulated activation stack: each cell is a frame */
+typedef struct {
+    const char *function;
+    int parameter;
+    int return_line;      /* line number where to resume */
+} Frame;
+
+Frame stack[100];
+int top = 0;              /* number of pushed frames */
+
+void push(const char *function_name, int parameter_value, int return_line) {
+    stack[top].function = function_name;
+    stack[top].parameter = parameter_value;
+    stack[top].return_line = return_line;
+    top++;
+}
+
+void pop(void) {
+    top--;
+}
+
+void show(void) {
+    printf("stack :");
+    for (int i = 0; i < top; i++)
+        printf(" [%s(%d)]", stack[i].function, stack[i].parameter);
+    printf("\n");
+}
+
+int main(void) {
+    push("main", 0, 0);   show();
+    push("fact", 3, 12);  show();
+    push("fact", 2, 7);   show();
+    push("fact", 1, 7);   show();
+    pop();                show();   /* return from fact(1) */
+    pop();                show();
+    pop();                show();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+stack : [main(0)]
+stack : [main(0)] [fact(3)]
+stack : [main(0)] [fact(3)] [fact(2)]
+stack : [main(0)] [fact(3)] [fact(2)] [fact(1)]
+stack : [main(0)] [fact(3)] [fact(2)]
+stack : [main(0)] [fact(3)]
+stack : [main(0)]
+\end{sortie}
+
+Drawn vertically (top at the bottom, because the real stack grows down), here are three snapshots:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (a1) {main};
+  \node[case, below=of a1] (a2) {fact(3)};
+  \node[above=2mm of a1, font=\sffamily\scriptsize\bfseries, text=gris] {call of fact(3)};
+  \node[case=rose, right=12mm of a1] (b1) {main};
+  \node[case, below=of b1] (b2) {fact(3)};
+  \node[case, below=of b2] (b3) {fact(2)};
+  \node[case, below=of b3, fill=corail!20, draw=corail] (b4) {fact(1)};
+  \node[above=2mm of b1, font=\sffamily\scriptsize\bfseries, text=gris] {highest stack};
+  \node[case=rose, right=12mm of b1] (c1) {main};
+  \node[case, below=of c1] (c2) {fact(3)};
+  \node[case, below=of c2] (c3) {fact(2)};
+  \node[above=2mm of c1, font=\sffamily\scriptsize\bfseries, text=gris] {fact(1) returned 1};
+  \node[left=1mm of b4, font=\sffamily\scriptsize, text=corail] {top $\to$};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}
+The stack has a limited size (often 8 MB on Linux).
+
+A recursion \textbf{without a base case} pushes frames forever: the program stops with \py{Segmentation fault}.
+
+This is a \emph{stack overflow}.
+\end{intabih}
+
+%================================================
+\qism{The activation record (stack frame)}
+%================================================
+
+\begin{taarif}[Activation record]
+The \kalima{activation record} (or \kalima{stack frame}) is the block of stack reserved for \textbf{one} activation.
+
+It holds everything the activation needs.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[champ=rose] (f1) {actual parameters};
+  \node[champ=rose, below=of f1] (f2) {returned value};
+  \node[champ=corail, below=of f2] (f3) {return address};
+  \node[champ=prune, below=of f3] (f4) {control link (caller's frame)};
+  \node[champ=prune, below=of f4] (f5) {access link (if nested functions)};
+  \node[champ=menthe, below=of f5] (f6) {saved registers};
+  \node[champ=menthe, below=of f6] (f7) {local variables};
+  \node[champ=menthe, below=of f7] (f8) {temporaries};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=2mm]f1.north east) -- ([xshift=2mm]f3.south east)
+    node[midway, right=6pt, font=\scriptsize\sffamily, align=left] {filled mostly\\by the \textbf{caller}};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, gris]
+    ([xshift=2mm]f4.north east) -- ([xshift=2mm]f8.south east)
+    node[midway, right=6pt, font=\scriptsize\sffamily, align=left] {filled by\\the \textbf{callee}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedright\arraybackslash}m{10.2cm}|}
+\hline
+\ras{Field} & \ras{Role} \\ \hline
+Parameters & the values passed by the caller (\py{number} in \py{fact(number)}). \\ \hline
+Returned value & the place of the result; often a register (\py{eax} on x86). \\ \hline
+Return address & the address of the instruction where the caller must resume. \\ \hline
+Control link & points to the frame of the \textbf{caller}, to find it again on return. \\ \hline
+Access link & points to the frame of the \textbf{enclosing} function (section 8). \\ \hline
+Saved registers & register values to restore on return. \\ \hline
+Local variables & the variables declared in the function (\py{result} in \py{fact}). \\ \hline
+Temporaries & intermediate results, such as \py{number * fact(number - 1)}. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[A folder on a desk pile]
+On the cover we write \textbf{who} brought it (control link) and \textbf{where to resume} (return address).
+
+Inside: the documents brought (parameters) and the drafts (locals, temporaries).
+
+Once the folder is handled, we remove it and resume the one below, at the page noted.
+\end{mithal}
+
+\far{The two key registers on x86-64}
+The processor keeps two pointers on the stack:
+\begin{itemize}
+  \item \py{rsp} (\emph{stack pointer}): the \textbf{top} of the stack;
+  \item \py{rbp} (\emph{base pointer}): the \textbf{base} of the current frame.
+\end{itemize}
+
+Local variables are found at a fixed offset from \py{rbp}: \py{-4(\%rbp)}, \py{-8(\%rbp)}…
+
+\begin{nasiha}
+The compiler does not know \textbf{where} the frame will be during execution.
+
+But it knows the \textbf{offset} of each variable \emph{inside} the frame: so it generates \py{-4(\%rbp)}.
+\end{nasiha}
+
+%================================================
+\qism{Calling and return sequences}
+%================================================
+
+A call is made in several small steps, shared between the \kalima{caller} and the \kalima{callee}.
+
+\begin{algo}[Calling sequence]
+\kw{Caller:}\\
+\ind 1. evaluate the arguments and place them (registers or stack);\\
+\ind 2. \py{call f}: push the return address and jump to \py{f}.\\
+\kw{Callee (prologue):}\\
+\ind 3. push the old \py{rbp} (control link);\\
+\ind 4. \py{rbp} $\leftarrow$ \py{rsp}: the new frame starts here;\\
+\ind 5. reserve room for the locals (\py{rsp} $\leftarrow$ \py{rsp} $-$ size).
+\end{algo}
+
+\begin{algo}[Return sequence]
+\kw{Callee (epilogue):}\\
+\ind 1. put the result in \py{eax};\\
+\ind 2. \py{rsp} $\leftarrow$ \py{rbp} then pop \py{rbp} (caller's frame);\\
+\ind 3. \py{ret}: pop the return address and jump to it.\\
+\kw{Caller:}\\
+\ind 4. get the result from \py{eax} and continue.
+\end{algo}
+
+\far{What \texttt{gcc} really produces}
+\begin{ccode}
+int sum(int first, int second) {
+    int total = first + second;
+    return total;
+}
+
+int main(void) {
+    int result = sum(3, 4);
+    return result;
+}
+\end{ccode}
+Output of \py{gcc -S -O0 call.c}, without the directive lines (which start with a dot).
+
+The comments were added:
+\begin{sortie}
+sum:
+    pushq   %rbp              # 3. save the control link
+    movq    %rsp, %rbp        # 4. new frame
+    movl    %edi, -20(%rbp)   #    store the parameter first
+    movl    %esi, -24(%rbp)   #    store the parameter second
+    movl    -20(%rbp), %edx   #    edx <- first
+    movl    -24(%rbp), %eax   #    eax <- second
+    addl    %edx, %eax        #    eax <- first + second
+    movl    %eax, -4(%rbp)    #    total <- eax   (local variable)
+    movl    -4(%rbp), %eax    # 1. result in eax
+    popq    %rbp              # 2. get back the frame of main
+    ret                       # 3. return to the caller
+main:
+    pushq   %rbp
+    movq    %rsp, %rbp
+    subq    $16, %rsp         # 5. room for the local result
+    movl    $4, %esi          # 1. second argument
+    movl    $3, %edi          # 1. first argument
+    call    sum               # 2. push the return address, jump
+    movl    %eax, -4(%rbp)    # 4. result <- eax
+    movl    -4(%rbp), %eax
+    leave                     #    rsp <- rbp ; popq rbp
+    ret
+\end{sortie}
+
+\begin{intabih}
+On x86-64 under Linux, the first six integer arguments go through \textbf{registers} (\py{edi}, \py{esi}…).
+
+The called function then copies them into its frame (\py{-20(\%rbp)}).
+
+The idea of the frame stays the same; only the details change from one machine to another.
+\end{intabih}
+
+%================================================
+\qism{Parameter passing}
+%================================================
+
+The \kalima{formal parameter} is the name in the definition: \py{age} in \py{void show(int age)}.
+
+The \kalima{actual parameter} is the value given at the call: \py{my\_age} in \py{show(my\_age)}.
+
+There are several ways to link the two.
+
+\far{By value}
+The function receives a \textbf{copy} of the value, stored in its frame.
+
+Changing the copy does not change the original. This is the \textbf{only} mode of C.
+
+\far{By address (or by reference)}
+The function receives the \textbf{address} of the variable; so it can change the original.
+
+In C we pass a \textbf{pointer} (\py{\&number2}): it is a pass by value… of an address.
+
+\begin{ccode}
+#include <stdio.h>
+
+void by_value(int copy)          { copy = 99; }
+void by_address(int *address)    { *address = 99; }
+
+int main(void) {
+    int number1 = 1, number2 = 1;
+    by_value(number1);
+    by_address(&number2);
+    printf("number1 = %d, number2 = %d\n", number1, number2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+number1 = 1, number2 = 99
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose] (m1) {number1 = 1};
+  \node[case=rose, below=of m1] (m2) {number2 = 99};
+  \node[above=1mm of m1, font=\sffamily\scriptsize\bfseries, text=gris] {frame of main};
+  \node[case, right=25mm of m1] (v1) {copy = 99};
+  \node[above=1mm of v1, font=\sffamily\scriptsize\bfseries, text=gris] {frame of by\_value};
+  \node[case, right=25mm of m2, yshift=-9mm] (p1) {address = \&number2};
+  \node[below=1mm of p1, font=\sffamily\scriptsize\bfseries, text=gris] {frame of by\_address};
+  \draw[sahm, dashed] (m1.east) -- node[above, font=\scriptsize\sffamily] {copy} (v1.west);
+  \draw[sahm, corail] (p1.west) -- (m2.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Swapping two variables]
+Without pointers, it is impossible to swap two variables of the caller.
+
+With their addresses, it is simple:
+\begin{ccode}
+#include <stdio.h>
+
+void swap(int *first, int *second) {
+    int temporary = *first;
+    *first = *second;
+    *second = temporary;
+}
+
+int main(void) {
+    int left = 3, right = 7;
+    swap(&left, &right);
+    printf("left = %d, right = %d\n", left, right);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+left = 7, right = 3
+\end{sortie}
+\end{mithal}
+
+\far{By name (for general knowledge)}
+In passing by name, the argument is not evaluated at the call.
+
+Its \textbf{text} replaces the formal parameter, and it is evaluated again \textbf{at every use}.
+
+In C, preprocessor macros behave this way: \py{\#define SQUARE(x) ((x)*(x))}.
+
+Then \py{SQUARE(counter++)} becomes \py{((counter++)*(counter++))}: \py{counter} grows twice!
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{5.4cm}|m{5.6cm}|}
+\hline
+\ras{Mode} & \ras{The function receives} & \ras{In C} \\ \hline
+by value & a copy of the value & \py{void f(int copy)}, call \py{f(number)} \\ \hline
+by address & the address of the variable & \py{void f(int *address)}, call \py{f(\&number)} \\ \hline
+by name & the text of the argument, re-evaluated & \py{\#define} macros \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Static scope and access link}
+%================================================
+
+\begin{taarif}[Static scope]
+With \kalima{static scope}, the meaning of a name is decided by reading the \textbf{text} of the program.
+
+We look for the declaration in the current block, then in the enclosing block, up to the globals.
+
+C has static scope.
+\end{taarif}
+
+In C the situation is simple: a function cannot be declared \textbf{inside} another one.
+
+So a name is either local (in the frame, at \py{rbp - offset}) or global (fixed address).
+
+No extra mechanism is needed.
+
+\far{The case of nested functions}
+Some languages allow a function to be declared inside another one.
+
+Example in pseudo-code (this is \textbf{not} C):
+
+\begin{grammaire}
+function sort()
+    var values : array             { local to sort }
+    function exchange(i, j)
+        { uses values, which is not in its own frame! }
+    function partition()
+        ... exchange(i, j) ...
+    ... partition() ...
+\end{grammaire}
+
+During \py{exchange}, the stack holds: \py{sort}, \py{partition}, \py{exchange}.
+
+To read \py{values}, \py{exchange} must \textbf{not} follow the control link: it leads to \py{partition}.
+
+It must go up to \py{sort}, the function that \textbf{encloses it in the text}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[case=rose, minimum width=3.4cm] (t) {sort \quad (holds values)};
+  \node[case, minimum width=3.4cm, below=of t] (p) {partition};
+  \node[case, minimum width=3.4cm, below=of p, fill=corail!20, draw=corail] (e) {exchange};
+  \draw[sahm, gris] (e.west) to[out=180, in=180, looseness=2.2] node[left=1pt, font=\scriptsize\sffamily] {control link} (p.west);
+  \draw[sahm, menthe] (e.east) to[out=0, in=0, looseness=1.4] node[right=1pt, font=\scriptsize\sffamily] {access link} (t.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[Access link]
+The \kalima{access link} points to the frame of the function that \textbf{encloses} the current function in the text.
+
+The \kalima{control link} points to the frame of the function that \textbf{called} it.
+
+The two are often different.
+\end{taarif}
+
+\begin{nasiha}
+If the variable is declared $k$ levels higher, the code follows $k$ access links, then adds the offset.
+
+The compiler knows $k$ and the offset at compile time: it only has to count the levels.
+\end{nasiha}
+
+%================================================
+\qism{Three ways to allocate memory}
+%================================================
+
+\far{1. Static allocation}
+The location is fixed \textbf{once and for all} at compile time.
+
+This is the case of globals and \py{static} locals: they keep their value from one call to the next.
+
+\begin{ccode}
+#include <stdio.h>
+
+int count(void) {
+    static int call_count = 0;  /* static area: survives between calls */
+    int local_counter = 0;      /* stack: recreated at every call */
+    call_count++; local_counter++;
+    printf("call_count = %d, local_counter = %d\n", call_count, local_counter);
+    return call_count;
+}
+
+int main(void) {
+    count(); count(); count();
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+call_count = 1, local_counter = 1
+call_count = 2, local_counter = 1
+call_count = 3, local_counter = 1
+\end{sortie}
+
+\begin{intabih}
+A \textbf{fully} static allocation (no stack) forbids recursion.
+
+There would be only one place for \py{number} in \py{fact}, while one per activation is needed.
+\end{intabih}
+
+\far{2. Stack allocation}
+Locals and parameters are born at the call and \textbf{die at the return}.
+
+It is automatic and very fast: it is enough to move \py{rsp}.
+
+Dangerous consequence: returning the address of a local is an error.
+
+\begin{ccode}
+#include <stdio.h>
+
+int *bad(void) {
+    int local_value = 42;
+    return &local_value;     /* disappears at the end of the call! */
+}
+
+int main(void) {
+    int *pointer = bad();
+    printf("%p\n", (void *)pointer);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+$ gcc -Wall danger.c -o d
+danger.c:5:12: warning: function returns address of local
+  variable [-Wreturn-local-addr]
+$ ./d
+(nil)
+\end{sortie}
+
+The compiler \textbf{warns}, then simply returns a null pointer, because the address would be invalid.
+
+The frame of \py{bad} no longer exists: this is called a \kalima{dangling pointer}.
+
+\far{3. Heap allocation}
+We use the heap when a piece of data must \textbf{outlive} its function, or when its size is known late.
+
+We reserve with \py{malloc}; the block stays until \py{free}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *create_array(int size) {
+    int *array = malloc(size * sizeof(int));     /* survives the function */
+    if (array == NULL) exit(1);
+    for (int i = 0; i < size; i++) array[i] = i * i;
+    return array;
+}
+
+int main(void) {
+    int *squares = create_array(5);
+    for (int i = 0; i < 5; i++) printf("%d ", squares[i]);
+    printf("\n");
+    free(squares);      /* give the memory back */
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+0 1 4 9 16
+\end{sortie}
+
+The pointer \py{array} is on the stack and disappears at the return.
+
+But the \textbf{block it points to} is in the heap and survives: we can return its address.
+
+\far{Memory leaks}
+If we forget \py{free}, the block stays reserved although nobody refers to it any more.
+
+This is a \kalima{memory leak}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    long lost_bytes = 0;
+    for (int round = 0; round < 1000; round++) {
+        int *block = malloc(1000 * sizeof(int));
+        block[0] = round;
+        lost_bytes += 1000 * sizeof(int);
+        /* free(block) forgotten: every round loses 4000 bytes */
+    }
+    printf("lost memory : %ld bytes\n", lost_bytes);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+lost memory : 4000000 bytes
+\end{sortie}
+
+\far{The garbage collector}
+In C, the programmer calls \py{free}. Another solution exists: the \kalima{garbage collector}.
+
+It is a run-time mechanism that \textbf{automatically} frees the blocks that became unreachable.
+
+The “mark and sweep” algorithm starts from the live pointers (stack, globals).
+
+It follows all pointers, \textbf{marks} the blocks reached, then \textbf{frees} the others.
+
+It is safer than \py{free} by hand, but it costs run time.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.1cm}|>{\raggedright\arraybackslash}m{2.7cm}|>{\raggedright\arraybackslash}m{2.7cm}|>{\raggedright\arraybackslash}m{6.4cm}|}
+\hline
+\ras{Allocation} & \ras{When is it decided?} & \ras{Lifetime} & \ras{C example} \\ \hline
+Static & compile time & the whole program & \py{static int call\_count;} \\ \hline
+Stack & at every call & one call & \py{int local\_counter;} \\ \hline
+Heap & on demand & from \py{malloc} to \py{free} & \py{malloc(size * sizeof(int))} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[which area?]
+Give the memory area (code, static, heap, stack) of each object:
+
+(a) \py{int total;} outside any function; (b) the parameter \py{number} of \py{fact}; (c) the block of \py{malloc(100)}.
+
+(d) \py{static int calls;} inside a function; (e) the instructions of \py{main}.
+
+(f) the pointer \py{block} in \py{int *block = malloc(4);} written in \py{main}.
+\end{tamrin}
+\begin{hall}
+(a) static \quad (b) stack \quad (c) heap \quad (d) static \quad (e) code.
+
+(f) stack: the variable \py{block} is local; it is the block it points to that is in the heap.
+\end{hall}
+
+\begin{tamrin}[activation tree]
+Draw the activation tree of \py{main} calling \py{fib(3)} (the course's \py{fib} function).
+
+How many activations of \py{fib}? What is the maximum stack height (in frames, \py{main} included)?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tikzpicture}[level distance=9mm,
+  level 2/.style={sibling distance=32mm},
+  level 3/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+  \node[noeud, fill=blush, draw=rose] {main}
+    child {node[noeud] {fib(3)}
+      child {node[noeud] {fib(2)}
+        child {node[noeud] {fib(1)}}
+        child {node[noeud] {fib(0)}}}
+      child {node[noeud] {fib(1)}}};
+\end{tikzpicture}
+\end{center}
+5 activations of \py{fib}.
+
+The stack is highest during the bottom \py{fib(1)} or \py{fib(0)}.
+
+It then holds \py{main}, \py{fib(3)}, \py{fib(2)}, \py{fib(1)}: \textbf{4 frames}, the longest path from the root.
+\end{hall}
+
+\begin{tamrin}[value, address, global]
+What does this program print? Justify with the stack frames.
+\begin{ccode}
+#include <stdio.h>
+
+int global_counter = 5;
+
+void modify(int copy, int *address) {
+    copy = copy + 1;
+    *address = *address + 1;
+    global_counter = global_counter + 1;
+}
+
+int main(void) {
+    int value = 1, target = 1;
+    modify(value, &target);
+    modify(value, &target);
+    printf("value=%d target=%d global_counter=%d\n", value, target, global_counter);
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+value=1 target=3 global_counter=7
+\end{sortie}
+\py{copy} is a copy of \py{value} in the frame of \py{modify}: \py{value} does not change.
+
+\py{address} holds the address of \py{target}: each call adds 1 to \py{target}.
+
+\py{global\_counter} is in the static area, shared by everyone: it also grows at each call.
+\end{hall}
+
+\begin{tamrin}[fixing a dangling pointer]
+The course's \py{bad} function returns the address of a local.
+
+Rewrite it so that it correctly returns an integer equal to 42. Give two solutions.
+\end{tamrin}
+\begin{hall}
+Solution 1: allocate in the \textbf{heap} (the caller will have to call \py{free}):
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int *good(void) {
+    int *block = malloc(sizeof(int));
+    *block = 42;
+    return block;      /* block points into the heap: it survives */
+}
+
+int main(void) {
+    int *result = good();
+    printf("%d\n", *result);
+    free(result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+42
+\end{sortie}
+Solution 2: declare \py{static int local\_value = 42;}: the variable moves to the static area.
+
+It then exists during the whole program, but it is shared by all the calls.
+\end{hall}
+
+\begin{tamrin}[the frame of \texttt{sum}]
+In the assembly code of \py{sum} (section 6):
+
+(a) at which offset from \py{rbp} are \py{first}, \py{second} and \py{total}?
+
+(b) which instruction saves the control link?
+
+(c) where is the return address, and which instruction put it there?
+\end{tamrin}
+\begin{hall}
+(a) \py{first} at \py{-20(\%rbp)}, \py{second} at \py{-24(\%rbp)}, \py{total} at \py{-4(\%rbp)}.
+
+(b) \py{pushq \%rbp} saves the base of the frame of \py{main}; \py{popq \%rbp} restores it.
+
+(c) just above the old \py{rbp}, at \py{8(\%rbp)}; \py{call sum} pushed it, \py{ret} pops it.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A recursive function has only one copy of its local variables.
+  \item The control link points to the frame of the calling function.
+  \item In C, a parameter can be passed by address thanks to pointers.
+  \item A block obtained with \py{malloc} is freed automatically at the \py{return}.
+  \item The addresses printed with \py{\%p} are the same at every run.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false, one per activation \quad 2) true \quad
+3) true (we pass the value of an address) \quad 4) false, \py{free} is needed \quad
+5) false, because of ASLR}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Memory: \textbf{code}, \textbf{static}, \textbf{heap} (\py{malloc}), \textbf{stack} (calls).
+  \item Each call creates an \textbf{activation}; the \textbf{activation tree} shows them all.
+  \item The \textbf{stack} holds the live activations, one per \textbf{frame}.
+  \item A frame: parameters, return address, control link, (access link), registers, locals, temporaries.
+  \item \py{call} pushes the return address; \py{pushq \%rbp} / \py{movq \%rsp, \%rbp} set up the frame.
+  \item C passes everything \textbf{by value}; a pointer simulates passing \textbf{by address}.
+  \item Static (fixed), stack (one call), heap (until \py{free}); a forgotten \py{free} is a \textbf{leak}.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

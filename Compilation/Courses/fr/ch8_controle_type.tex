@@ -1,0 +1,1205 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../style}
+% Solutions longues : la boite peut se couper entre deux pages (local a ce chapitre)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{12\baselineskip}\noindent}}
+
+% Nœuds d'arbres de types
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+}
+% Règle de typage en forme de fraction : \regle{prémisses}{conclusion}
+\newcommand{\regle}[2]{\dfrac{\ #1\ }{\ #2\ }}
+
+\begin{document}
+
+\unwan{8}{Contrôle de type}{Vérifier que chaque opération reçoit des données qui ont un sens}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item expliquer ce qu'est une \textbf{erreur de type} et pourquoi le compilateur
+        la cherche ;
+  \item décrire les types du C (types de base et types construits) par des
+        \textbf{expressions de type} ;
+  \item distinguer typage \textbf{statique} / \textbf{dynamique} et
+        \textbf{fort} / \textbf{faible} ;
+  \item comparer l'équivalence \textbf{structurelle} et l'équivalence \textbf{par nom} ;
+  \item appliquer des \textbf{règles de typage} aux expressions, instructions et fonctions ;
+  \item reconnaître les \textbf{conversions implicites} et la \textbf{surcharge} ;
+  \item programmer en C un petit \textbf{contrôleur de type} sur un arbre abstrait.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Le problème : une phrase correcte qui n'a pas de sens}
+%================================================
+
+En français, la phrase « \textit{La table mange une idée verte.} » est
+\textbf{grammaticalement} correcte (sujet, verbe, complément) mais elle n'a
+\textbf{pas de sens}.
+
+Il en va de même en C :
+
+\begin{ccode}
+int nombre = 5;
+char *texte = "abc";
+/* syntaxe correcte... mais que veut dire 5 + "abc" ? */
+int somme = nombre + texte;
+\end{ccode}
+
+L'analyseur syntaxique du chapitre 4 accepte cette ligne : c'est bien
+« identificateur \tok{=} expression \tok{+} expression ».
+
+Il faut une nouvelle
+phase, l'\textbf{analyse sémantique}, dont la partie principale est le
+\textbf{contrôle de type}.
+
+\begin{taarif}
+Un \kalima{type} est un ensemble de valeurs \textbf{et} les opérations permises
+sur ces valeurs.
+
+Par exemple \py{int} : des entiers, avec \py{+}, \py{-},
+\py{*}, \py{/}, \py{\%}, \py{<}… Une \kalima{erreur de type} se produit quand une
+opération reçoit une valeur d'un type qu'elle n'accepte pas.
+
+Le \kalima{contrôle de type} (\emph{type checking}) est la phase qui
+\textbf{vérifie} les types et \textbf{calcule} le type de chaque expression.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 15mm, khatwa/.append style={text width=2.3cm}]
+  \node[khatwa=gris] (l) {Analyse\\lexicale};
+  \node[khatwa=gris, right=of l] (s) {Analyse\\syntaxique};
+  \node[khatwa=rose, right=of s, text width=3.1cm] (t) {Contrôle de type\\(analyse\\sémantique)};
+  \node[khatwa=gris, right=of t] (g) {Code\\intermédiaire};
+  \draw[sahm] (l) -- (s);
+  \draw[sahm] (s) -- node[above=1pt, font=\scriptsize\sffamily, text=gris]{AST} (t);
+  \draw[sahm] (t) -- node[above=1pt, font=\scriptsize\sffamily, text=gris]{AST typé} (g);
+\end{tikzpicture}
+\end{center}
+
+\far{Pourquoi contrôler les types ?}
+\begin{itemize}
+  \item \textbf{Trouver des erreurs tôt} : avant même d'exécuter le programme.
+  \item \textbf{Choisir la bonne instruction machine} : \py{2 + 3} et
+        \py{2.5 + 0.25} n'utilisent pas le même circuit du processeur
+        (addition entière ou addition flottante).
+  \item \textbf{Réserver la bonne place en mémoire} : un \py{char} prend 1 octet,
+        un \py{double} en prend 8 (chapitre 9).
+\end{itemize}
+
+%================================================
+\qism{Ce que dit vraiment \texttt{gcc}}
+%================================================
+
+Voici un programme plein d'erreurs de type :
+
+\begin{ccode}
+#include <stdio.h>
+
+int carre(int x) { return x * x; }
+
+int main(void) {
+    int   nombre = 5;
+    char *texte = "abc";
+    int   tableau[3];
+
+    int somme = nombre + texte;   /* int + char* : resultat char* */
+    int resultat = carre("dix");  /* argument du mauvais type */
+    tableau = 4;                  /* on n'affecte pas un tableau */
+    nombre();                     /* nombre n'est pas une fonction */
+    printf("%d %d\n", somme, resultat);
+    return 0;
+}
+\end{ccode}
+
+Messages de \py{gcc -Wall -c erreurs.c} (gcc 11, légèrement abrégés) :
+
+\begin{sortie}
+erreurs.c:10:17: warning: initialization of 'int' from 'char *'
+      makes integer from pointer without a cast [-Wint-conversion]
+erreurs.c:11:26: warning: passing argument 1 of 'carre' makes integer
+      from pointer without a cast [-Wint-conversion]
+erreurs.c:3:15: note: expected 'int' but argument is of type 'char *'
+erreurs.c:12:13: error: assignment to expression with array type
+erreurs.c:13:5: error: called object 'nombre' is not a function or
+      function pointer
+\end{sortie}
+
+\begin{mithal}[Lire ces messages]
+\begin{itemize}
+  \item Ligne 10 : \py{nombre + texte} est permis en C (entier + pointeur = pointeur
+        décalé), mais le résultat est un \py{char *} qu'on range dans un
+        \py{int} : gcc \textbf{avertit} (\emph{warning}).
+  \item Ligne 11 : \py{carre} attend un \py{int}, on lui donne un \py{char *}.
+        gcc rappelle même la déclaration (\emph{note}).
+  \item Ligne 12 : un tableau ne peut pas recevoir une valeur : \textbf{erreur}.
+  \item Ligne 13 : on ne peut « appeler » qu'une fonction : \textbf{erreur}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+Un \textbf{warning} n'arrête pas la compilation : le programme est produit,
+mais il fera probablement n'importe quoi.
+
+Une \textbf{error} l'arrête.
+
+En C, beaucoup de vraies erreurs de type ne sont que des warnings :
+compilez toujours avec \py{-Wall}, et lisez \textbf{tous} les messages.
+\end{intabih}
+
+D'autres exemples (\py{erreurs2.c}) :
+
+\begin{ccode}
+struct Point { int x, y; };
+struct Pixel { int x, y; };
+
+int main(void) {
+    struct Point point = {1, 2};
+    struct Pixel pixel;
+    double reel = 7.5;
+    int reste = reel % 2;   /* % exige deux entiers */
+    pixel = point;          /* deux struct de noms differents */
+    int somme = point + 1;  /* + sur une struct */
+    return reste + somme + pixel.x;
+}
+\end{ccode}
+\begin{sortie}
+erreurs2.c:8:22: error: invalid operands to binary % (have 'double' and 'int')
+erreurs2.c:9:13: error: incompatible types when assigning to type
+      'struct Pixel' from type 'struct Point'
+erreurs2.c:10:23: error: invalid operands to binary + (have 'struct Point'
+      and 'int')
+\end{sortie}
+
+Remarquez que gcc indique à chaque fois \textbf{les types des opérandes}
+(\emph{have 'double' and 'int'}) : il a calculé le type de chaque
+sous-expression.
+
+C'est exactement ce que nous allons apprendre à faire.
+
+%================================================
+\qism{Les types du C}
+%================================================
+
+\far{Types de base}
+Ce sont les types « atomiques », qu'on ne décompose pas :
+\py{char}, \py{int}, \py{float}, \py{double}, \py{void}
+(« pas de valeur »).
+
+Le compilateur ajoute souvent un type spécial
+\kalima{type\_erreur} pour marquer une expression mal typée.
+
+\far{Types construits}
+On fabrique de nouveaux types à partir des anciens grâce à des
+\kalima{constructeurs de types} :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.6cm}|m{4.6cm}|m{6.4cm}|}\hline
+\ras{Constructeur} & \ras{En C} & \ras{Expression de type} \\ \hline
+tableau & \py{int notes[10];} & \texttt{tableau(0..9, int)} \\ \hline
+pointeur & \py{int *pointeur;} & \texttt{pointeur(int)} \\ \hline
+enregistrement & \py{struct \{int age;} \py{float taille;\}} &
+  \texttt{struct((age $\times$ int) $\times$ (taille $\times$ float))} \\ \hline
+fonction & \py{double prix(int, char);} & \texttt{int $\times$ char $\to$ double} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+
+struct Etudiant {
+    char nom[20];
+    int  age;
+    float moyenne;
+};
+
+int suivant(int x) { return x + 1; }
+
+int main(void) {
+    int    tableau[10];
+    int   *pointeur = tableau;
+    int  (*ptr_suivant)(int) = suivant;  /* pointeur vers fonction int -> int */
+    printf("char      : %zu octet\n", sizeof(char));
+    printf("int       : %zu octets\n", sizeof(int));
+    printf("double    : %zu octets\n", sizeof(double));
+    printf("int[10]   : %zu octets\n", sizeof(tableau));
+    printf("int*      : %zu octets\n", sizeof(pointeur));
+    printf("Etudiant  : %zu octets\n", sizeof(struct Etudiant));
+    printf("suivant(4): %d\n", ptr_suivant(4));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+char      : 1 octet
+int       : 4 octets
+double    : 8 octets
+int[10]   : 40 octets
+int*      : 8 octets
+Etudiant  : 28 octets
+suivant(4): 5
+\end{sortie}
+
+\begin{nasiha}
+Le type sert aussi à calculer la \textbf{taille} : un tableau de 10 \py{int}
+fait $10 \times 4 = 40$ octets ; une \py{struct} fait (au moins) la somme de
+ses champs : $20 + 4 + 4 = 28$.
+
+Le compilateur fait ce calcul à partir de
+l'expression de type, sans exécuter le programme.
+\end{nasiha}
+
+%================================================
+\qism{Expressions de type}
+%================================================
+
+\begin{taarif}[Expression de type]
+Une \kalima{expression de type} est soit un type de base, soit le résultat d'un
+constructeur appliqué à des expressions de type.
+
+On peut la dessiner comme un
+\textbf{arbre}, exactement comme un AST : les constructeurs sont les nœuds,
+les types de base sont les feuilles.
+\end{taarif}
+
+\begin{mithal}[La déclaration \texttt{char *trouver(int, float);}]
+\py{trouver} est une fonction qui prend un \py{int} et un \py{float}, et qui rend un
+pointeur vers \py{char}.
+
+Son expression de type est
+\[ \texttt{int} \times \texttt{float} \ \to\ \texttt{pointeur(char)} \]
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=30mm},
+  level 2/.style={sibling distance=16mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {$\to$}
+  child { node[nt] {$\times$}
+    child { node[te] {int} }
+    child { node[te] {float} } }
+  child { node[nt] {pointeur}
+    child { node[te] {char} } };
+\end{tikzpicture}
+\end{center}
+\end{mithal}
+
+En C, une \py{struct} est représentée dans le compilateur par une
+\py{struct}… et une expression de type par un arbre de pointeurs :
+
+\begin{ccode}
+typedef enum { INT, FLOAT, CHAR, POINTEUR, TABLEAU, FONCTION } Constructeur;
+
+typedef struct TypeExpr {
+    Constructeur constructeur;     /* type de base ou constructeur */
+    int taille;                    /* nombre de cases si TABLEAU   */
+    struct TypeExpr *sous_type;    /* element, cible ou parametre  */
+    struct TypeExpr *type_resultat; /* resultat d'une FONCTION   */
+} TypeExpr;
+\end{ccode}
+
+%================================================
+\qism{Système de types : statique ou dynamique, fort ou faible}
+%================================================
+
+\begin{taarif}[Système de types]
+Un \kalima{système de types} est l'ensemble des \textbf{règles} qui donnent un
+type à chaque construction du langage.
+
+Le contrôleur de type est le programme
+qui \textbf{applique} ces règles.
+\end{taarif}
+
+\far{Statique ou dynamique : \emph{quand} contrôle-t-on ?}
+\begin{itemize}
+  \item \kalima{Typage statique} : les types sont vérifiés \textbf{à la compilation}.
+
+        Chaque variable a un type fixe, déclaré : \py{int nombre;}. C'est le cas du C.
+  \item \kalima{Typage dynamique} : les types sont vérifiés \textbf{à l'exécution},
+        au moment où l'opération a lieu.
+
+        Chaque valeur transporte alors son type avec elle.
+\end{itemize}
+
+On peut \textbf{simuler} le typage dynamique en C avec une \kalima{union étiquetée}.
+
+Chaque valeur garde une étiquette (\py{etiquette}) qui dit son type.
+
+Le test de type est fait \textbf{par le programme}, pendant qu'il tourne.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Une valeur qui porte son type avec elle : c'est une "union etiquetee" */
+typedef enum { ENTIER, CHAINE } Etiquette;
+typedef struct {
+    Etiquette etiquette;  /* le type, connu seulement a l'execution */
+    union { int entier; const char *chaine; } contenu;
+} Valeur;
+
+/* addition "dynamique" : le test de type a lieu PENDANT l'execution */
+void additionner(Valeur gauche, Valeur droite) {
+    if (gauche.etiquette == ENTIER && droite.etiquette == ENTIER)
+        printf("resultat : %d\n", gauche.contenu.entier + droite.contenu.entier);
+    else
+        printf("erreur de type a l'execution : + attend deux entiers\n");
+}
+
+int main(void) {
+    Valeur nombre = { ENTIER, { .entier = 5 } };
+    Valeur autre_nombre = { ENTIER, { .entier = 1 } };
+    Valeur texte = { CHAINE, { .chaine = "a" } };
+    additionner(nombre, autre_nombre);
+    additionner(nombre, texte);
+    nombre = texte;  /* nombre "change de type" : permis */
+    printf("nombre est maintenant une %s\n",
+           nombre.etiquette == CHAINE ? "chaine" : "entier");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+resultat : 6
+erreur de type a l'execution : + attend deux entiers
+nombre est maintenant une chaine
+\end{sortie}
+
+\begin{mithal}[Ce que montre ce programme]
+L'erreur « entier + chaîne » n'est découverte que \textbf{quand la ligne s'exécute}.
+
+Si cette ligne est dans une branche rarement prise, le bug peut rester caché longtemps.
+
+Avec de vrais \py{int} et \py{char *}, \py{gcc} l'aurait signalé \textbf{avant} toute exécution.
+
+En échange, le typage dynamique est plus souple : \py{nombre} a pu « changer de type ».
+\end{mithal}
+
+\far{Fort ou faible : \emph{à quel point} est-on strict ?}
+\begin{itemize}
+  \item \kalima{Typage fort} : toute opération entre types incompatibles est refusée
+        ou signalée.
+
+        Aucune erreur de type ne passe inaperçue.
+  \item \kalima{Typage faible} : le langage convertit souvent en silence,
+        ou laisse relire la mémoire sous un autre type.
+
+        Le C est plutôt \textbf{faible}.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    /* deux types pour la meme memoire */
+    union { float reel; int entier; } memoire;
+    memoire.reel = 1.0f;
+    /* on relit les octets d'un float comme un int */
+    printf("%d\n", memoire.entier);
+    if (memoire.entier = 0)  /* affectation au lieu de == : accepte */
+        printf("jamais affiche\n");
+    printf("memoire.entier = %d\n", memoire.entier);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+1065353216
+memoire.entier = 0
+\end{sortie}
+
+\begin{mithal}[Trois faiblesses du C dans un seul programme]
+\begin{itemize}
+  \item Le \py{union} relit les octets du \py{float} 1.0 comme un \py{int} : on obtient 1065353216.
+  \item \py{if (memoire.entier = 0)} est accepté : une affectation sert de condition.
+
+        gcc ne donne qu'un \emph{warning} : \emph{suggest parentheses around assignment}.
+  \item Plus haut, \py{nombre + texte} (entier + pointeur) n'était lui aussi qu'un warning.
+\end{itemize}
+\end{mithal}
+
+\begin{nasiha}
+Ces deux axes sont \textbf{indépendants}.
+
+Le C est \textbf{statique} (contrôle à la compilation) \emph{et} plutôt \textbf{faible}.
+
+Un système est dit \kalima{sûr} (\emph{sound}) si un programme accepté
+ne peut jamais provoquer d'erreur de type à l'exécution.
+\end{nasiha}
+
+%================================================
+\qism{Équivalence des types}
+%================================================
+
+Une question revient sans cesse : \textbf{deux types sont-ils « les mêmes » ?}
+Par exemple, pour savoir si l'affectation \py{pixel = point} est permise.
+
+\begin{taarif}[Deux équivalences]
+\begin{itemize}
+  \item \kalima{Équivalence structurelle} : deux types sont équivalents s'ils
+        ont \textbf{la même structure}, c'est-à-dire le même arbre d'expression
+        de type (mêmes constructeurs, mêmes types de base).
+  \item \kalima{Équivalence par nom} : deux types sont équivalents seulement
+        s'ils portent \textbf{le même nom} (la même déclaration).
+\end{itemize}
+\end{taarif}
+
+\far{Le C utilise les deux}
+\begin{itemize}
+  \item Pour les \py{struct} : équivalence \textbf{par nom}.
+
+\py{struct Point}
+        et \py{struct Pixel} ont les mêmes champs, mais \py{pixel = point} est refusé
+        (message vu plus haut : \emph{incompatible types}).
+  \item Pour \py{typedef} : ce n'est qu'un \textbf{synonyme}, pas un nouveau type.
+
+        L'équivalence se fait sur la structure qui est derrière.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+
+typedef int Entier;  /* simple synonyme de int */
+typedef int *PtrEntier;
+
+int main(void) {
+    Entier    age = 10;
+    int       copie = age;        /* accepte : Entier et int, meme type */
+    PtrEntier ptr_copie = &copie;
+    int      *ptr_int = ptr_copie;  /* accepte : meme type int*         */
+    printf("%d %d\n", copie, *ptr_int);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+10 10
+\end{sortie}
+
+\far{Tester l'équivalence structurelle en C}
+L'algorithme est une simple comparaison récursive de deux arbres :
+
+\begin{ccode}
+/* rend 1 si type1 et type2 ont la meme structure */
+int equivalent(TypeExpr *type1, TypeExpr *type2) {
+    /* constructeurs differents */
+    if (type1->constructeur != type2->constructeur) return 0;
+    switch (type1->constructeur) {
+    case INT: case FLOAT: case CHAR:
+        return 1;  /* meme type de base */
+    case POINTEUR:
+        return equivalent(type1->sous_type, type2->sous_type);
+    case TABLEAU:
+        return type1->taille == type2->taille
+            && equivalent(type1->sous_type, type2->sous_type);
+    case FONCTION:
+        return equivalent(type1->sous_type, type2->sous_type)
+            && equivalent(type1->type_resultat, type2->type_resultat);
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{intabih}
+L'équivalence par nom est plus \textbf{stricte} et protège mieux : un
+\py{struct Celsius \{double valeur;\}} et un \py{struct Euros \{double valeur;\}} ne
+seront jamais mélangés par erreur.
+
+L'équivalence structurelle est plus
+\textbf{souple}.
+
+Avec des types récursifs (listes chaînées), la comparaison
+structurelle naïve peut boucler sans fin : c'est une des raisons pour
+lesquelles C compare les \py{struct} par leur nom.
+\end{intabih}
+
+%================================================
+\qism{Les règles de typage}
+%================================================
+
+Une règle de typage s'écrit comme une fraction :
+\textbf{au-dessus}, ce qu'il faut savoir (les \emph{prémisses}) ;
+\textbf{au-dessous}, ce qu'on en déduit.
+
+On lit $e : t$ « $e$ a le type $t$ ».
+
+\begin{mithal}[Une règle se lit comme un \texttt{if}]
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{int}}{e_1 + e_2 : \texttt{int}} \]
+« \textbf{si} $e_1$ est un \py{int} \textbf{et} $e_2$ est un \py{int},
+\textbf{alors} $e_1 + e_2$ est un \py{int}. » En C, c'est littéralement :
+\py{if (type\_gauche == T\_INT \&\& type\_droit == T\_INT) return T\_INT;}
+\end{mithal}
+
+C'est une \textbf{DDS} du chapitre 7 : l'attribut synthétisé \texttt{E.type}
+remonte des feuilles vers la racine.
+
+\far{Règles pour les expressions}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.2cm}|m{10.4cm}|}\hline
+\ras{Production} & \ras{Règle sémantique} \\ \hline
+$E \fl \tok{nb}$ & \texttt{E.type = int} \\ \hline
+$E \fl \tok{reel}$ & \texttt{E.type = float} \\ \hline
+$E \fl \tok{id}$ & \texttt{E.type = chercher(id.nom)} \hfill{\color{gris}\small table des symboles} \\ \hline
+$E \fl E_1 \ \%\ E_2$ & \texttt{si E$_1$.type = int et E$_2$.type = int alors int sinon type\_erreur} \\ \hline
+$E \fl E_1 < E_2$ & \texttt{si E$_1$, E$_2$ numériques alors bool sinon type\_erreur} \\ \hline
+$E \fl E_1\,[\,E_2\,]$ & \texttt{si E$_1$.type = tableau(n, t) et E$_2$.type = int alors t} \\ \hline
+$E \fl *\,E_1$ & \texttt{si E$_1$.type = pointeur(t) alors t sinon type\_erreur} \\ \hline
+$E \fl \&\,E_1$ & \texttt{E.type = pointeur(E$_1$.type)} \\ \hline
+$E \fl E_1\,(\,E_2\,)$ & \texttt{si E$_1$.type = s $\to$ t et E$_2$.type = s alors t} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Typer \texttt{*pointeur + notes[indice]} avec \texttt{int *pointeur; int notes[10]; int indice;}]
+\begin{enumerate}
+  \item \py{pointeur} : \texttt{pointeur(int)}, donc \py{*pointeur} : \texttt{int} (règle de \py{*}).
+  \item \py{notes} : \texttt{tableau(0..9, int)} et \py{indice} : \texttt{int},
+        donc \py{notes[indice]} : \texttt{int} (règle des crochets).
+  \item \texttt{int + int} : le tout est un \texttt{int}.
+\end{enumerate}
+\end{mithal}
+
+\far{Règles pour les instructions}
+Une instruction n'a pas de valeur : son type est \texttt{void} si elle est
+correcte, \texttt{type\_erreur} sinon.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{10cm}|}\hline
+\ras{Production} & \ras{Règle sémantique} \\ \hline
+$S \fl \tok{id} = E$ & \texttt{si id.type = E.type alors void sinon type\_erreur} \\ \hline
+$S \fl \tok{if}\ (E)\ S_1$ & \texttt{si E.type = bool alors S$_1$.type sinon type\_erreur} \\ \hline
+$S \fl \tok{while}\ (E)\ S_1$ & \texttt{si E.type = bool alors S$_1$.type sinon type\_erreur} \\ \hline
+$S \fl S_1\ ;\ S_2$ & \texttt{si S$_1$.type = void et S$_2$.type = void alors void} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+En C, il n'y a pas de vrai type \py{bool} dans les conditions : n'importe quel
+nombre est accepté (\py{0} = faux, le reste = vrai).
+
+C'est pour cela que \py{if (x = 0)} (affectation au lieu de \py{==}) compile !
+
+Dans notre mini-langage, on choisit la règle \textbf{stricte} : la condition doit être \py{bool}.
+\end{intabih}
+
+\far{Règles pour les fonctions}
+Pour une \textbf{déclaration} \py{t f(s x) \{ ... return e; \}}, on vérifie
+que chaque \py{return e} rend une valeur de type \py{t}, puis on range
+\texttt{f : s $\to$ t} dans la table des symboles.
+
+Pour un \textbf{appel}
+\py{f(e)}, on applique la règle de l'appel ci-dessus : le type de l'argument
+doit être celui du paramètre.
+
+C'est la règle que gcc a appliquée à
+\py{carre("dix")}.
+
+%================================================
+\qism{Conversions implicites}
+%================================================
+
+Que fait-on de \py{age + taille} quand \py{age} est un \py{int} et \py{taille} un
+\py{double} ?
+
+Le processeur ne sait additionner que deux entiers \emph{ou}
+deux flottants.
+
+\begin{taarif}[Coercition]
+Une \kalima{conversion implicite} (ou \kalima{coercition}) est une conversion
+de type que le \textbf{compilateur ajoute lui-même}, sans que le programmeur
+l'écrive.
+
+Une \kalima{conversion explicite} (\emph{cast}) est écrite par le
+programmeur : \py{(double) i}.
+\end{taarif}
+
+En C, la règle est la \kalima{promotion} vers le type « le plus large » :
+\py{char} $\to$ \py{int} $\to$ \py{float} $\to$ \py{double}.
+
+\[ \regle{e_1 : \texttt{int} \qquad e_2 : \texttt{double}}
+         {e_1 + e_2 : \texttt{double}\quad\text{(on insère \texttt{(double)} devant } e_1)} \]
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int    sept = 7, deux = 2;
+    double deux_reel = 2.0;
+    char   lettre = 'A';
+
+    printf("sept / deux       = %d\n", sept / deux);  /* int / int */
+    printf("sept / deux_reel  = %.2f\n", sept / deux_reel);  /* int converti */
+    /* conversion explicite */
+    printf("(double)sept/deux = %.2f\n", (double)sept / deux);
+    printf("lettre + 1        = %d\n", lettre + 1);  /* char -> int */
+    int tronque = 3.99;  /* double -> int */
+    printf("tronque           = %d\n", tronque);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+sept / deux       = 3
+sept / deux_reel  = 3.50
+(double)sept/deux = 3.50
+lettre + 1        = 66
+tronque           = 3
+\end{sortie}
+
+\begin{mithal}[Ce que le compilateur a décidé, ligne par ligne]
+\begin{itemize}
+  \item \py{sept / deux} : deux \py{int} $\Rightarrow$ division \textbf{entière} : 3.
+  \item \py{sept / deux\_reel} : \py{int} et \py{double} $\Rightarrow$ \py{sept} est
+        converti en \py{7.0}, division flottante : 3.5.
+  \item \py{lettre + 1} : \py{'A'} (code 65) est promu en \py{int} : 66.
+  \item \py{int tronque = 3.99} : conversion \textbf{rétrécissante} : la partie
+        décimale est perdue, sans erreur !
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}
+Avec seulement \py{-Wall}, gcc ne dit rien pour \py{int tronque = 3.99;}.
+
+Il faut \py{-Wconversion} :
+\begin{sortie}
+conversions.c:12:13: warning: conversion from 'double' to 'int' changes
+      value from '3.9900000000000002e+0' to '3' [-Wfloat-conversion]
+\end{sortie}
+Les conversions qui \textbf{élargissent} (\py{int} $\to$ \py{double}) sont sans
+danger ; celles qui \textbf{rétrécissent} (\py{double} $\to$ \py{int}) perdent
+de l'information.
+\end{intabih}
+
+%================================================
+\qism{La surcharge}
+%================================================
+
+\begin{taarif}[Surcharge]
+Un symbole est \kalima{surchargé} s'il désigne \textbf{plusieurs opérations
+différentes} selon le type de ses opérandes.
+
+Le contrôleur de type doit alors
+\textbf{choisir} la bonne opération : c'est la \kalima{résolution de la surcharge}.
+\end{taarif}
+
+En C, l'opérateur \py{+} est surchargé : il y a l'addition entière,
+l'addition flottante, et même « pointeur + entier » (avancer dans un tableau).
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Le meme symbole + : trois operations machine differentes */
+int main(void) {
+    int    somme_int = 2 + 3;          /* addition entiere */
+    double somme_double = 2.5 + 0.25;  /* addition flottante */
+    int    tableau[5] = {10, 20, 30, 40, 50};
+    int   *pointeur = tableau + 3;  /* pointeur + entier : adresse */
+    printf("%d %.2f %d\n", somme_int, somme_double, *pointeur);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+5 2.75 40
+\end{sortie}
+
+\py{tableau + 3} ne vaut pas « adresse de \py{tableau} plus 3 octets » mais
+« adresse de \py{tableau} plus $3 \times$ \py{sizeof(int)} = 12 octets » :
+seul le \textbf{type} \py{int *} permet au compilateur de le savoir.
+
+\begin{nasiha}
+Le C ne permet pas d'écrire deux fonctions de même nom,
+comme \py{afficher(int)} et \py{afficher(double)}.
+
+Depuis C11, le mot-clé \py{\_Generic} permet de choisir une expression selon
+le type :
+\begin{ccode}
+#include <stdio.h>
+
+/* C11 : _Generic choisit une expression selon le TYPE de valeur */
+#define nom_type(valeur) _Generic((valeur), \
+    int: "int", double: "double", char *: "char*", default: "autre")
+
+int main(void) {
+    printf("%s\n", nom_type(42));
+    printf("%s\n", nom_type(4.2));
+    printf("%s\n", nom_type("42"));
+    printf("%s\n", nom_type('4'));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+int
+double
+char*
+int
+\end{sortie}
+Surprise de la dernière ligne : en C, une constante caractère comme \py{'4'}
+est de type \py{int}, pas \py{char} !
+\end{nasiha}
+
+%================================================
+\qism{Un contrôleur de type en C}
+%================================================
+
+Construisons un contrôleur complet pour un mini-langage à trois types :
+\py{int}, \py{float}, \py{bool}, plus \py{ERREUR}.
+
+Il a trois parties :
+\begin{enumerate}
+  \item une \textbf{table des symboles} qui mémorise le type de chaque variable
+        déclarée ;
+  \item un \textbf{AST} des expressions (comme au chapitre 7) ;
+  \item une fonction récursive \py{verifier} qui applique les règles de typage
+        et \textbf{rend} le type (attribut synthétisé).
+\end{enumerate}
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------- 1. Les types du mini-langage ---------- */
+typedef enum { T_INT, T_FLOAT, T_BOOL, T_ERREUR } Type;
+const char *nomType[] = { "int", "float", "bool", "ERREUR" };
+
+/* ---------- 2. La table des symboles ---------- */
+typedef struct { char nom[16]; Type type; } Symbole;
+Symbole table[50];
+int nbSymboles = 0;
+
+void declarer(const char *nom, Type type) {
+    strcpy(table[nbSymboles].nom, nom);
+    table[nbSymboles].type = type;
+    nbSymboles++;
+}
+
+/* rend 1 et range le type dans *type si le nom est declare, 0 sinon */
+int chercher(const char *nom, Type *type) {
+    for (int i = 0; i < nbSymboles; i++)
+        if (strcmp(table[i].nom, nom) == 0) { *type = table[i].type; return 1; }
+    return 0;
+}
+
+/* ---------- 3. L'arbre abstrait des expressions ---------- */
+typedef enum { CST_INT, CST_FLOAT, CST_BOOL, VAR, OP } Sorte;
+typedef struct Noeud {
+    Sorte sorte;
+    char  texte[16];  /* nombre, nom de variable ou operateur */
+    struct Noeud *gauche, *droit;
+} Noeud;
+
+Noeud *creer_noeud(Sorte sorte, const char *texte, Noeud *gauche, Noeud *droit) {
+    Noeud *noeud = malloc(sizeof(Noeud));
+    noeud->sorte = sorte;
+    strcpy(noeud->texte, texte);
+    noeud->gauche = gauche;
+    noeud->droit = droit;
+    return noeud;
+}
+#define ENT(texte)  creer_noeud(CST_INT,   texte, NULL, NULL)
+#define REEL(texte) creer_noeud(CST_FLOAT, texte, NULL, NULL)
+#define ID(texte)   creer_noeud(VAR,       texte, NULL, NULL)
+#define BIN(symbole, fils_gauche, fils_droit) \
+        creer_noeud(OP, symbole, fils_gauche, fils_droit)
+
+void ecrire(Noeud *noeud) {  /* affichage avec parentheses */
+    if (noeud->sorte != OP) { printf("%s", noeud->texte); return; }
+    printf("(");
+    ecrire(noeud->gauche);
+    printf(" %s ", noeud->texte);
+    ecrire(noeud->droit);
+    printf(")");
+}
+\end{ccode}
+
+\far{Le cœur : la fonction \texttt{verifier}}
+Chaque \py{case} du \py{switch} et chaque \py{if} correspond à \textbf{une règle
+de typage} du tableau précédent.
+
+\begin{ccode}
+/* ---------- 4. Le controleur de type ---------- */
+int estNumerique(Type type) { return type == T_INT || type == T_FLOAT; }
+
+void erreur(const char *message, Noeud *noeud) {
+    printf("   erreur : %s dans ", message); ecrire(noeud); printf("\n");
+}
+
+Type verifier(Noeud *noeud) {
+    Type type;
+    switch (noeud->sorte) {
+    case CST_INT:   return T_INT;
+    case CST_FLOAT: return T_FLOAT;
+    case CST_BOOL:  return T_BOOL;
+    case VAR:
+        if (chercher(noeud->texte, &type)) return type;
+        printf("   erreur : '%s' n'est pas declaree\n", noeud->texte);
+        return T_ERREUR;
+    case OP: break;
+    }
+    Type type_gauche = verifier(noeud->gauche);
+    Type type_droit  = verifier(noeud->droit);
+    /* pas d'erreur en cascade */
+    if (type_gauche == T_ERREUR || type_droit == T_ERREUR) return T_ERREUR;
+    const char *operateur = noeud->texte;
+
+    if (strcmp(operateur, "+") == 0 || strcmp(operateur, "-") == 0 ||
+        strcmp(operateur, "*") == 0 || strcmp(operateur, "/") == 0) {
+        if (!estNumerique(type_gauche) || !estNumerique(type_droit)) {
+            erreur("operandes non numeriques", noeud); return T_ERREUR;
+        }
+        if (type_gauche == T_INT && type_droit == T_INT) return T_INT;
+        if (type_gauche != type_droit)
+            printf("   note : conversion int -> float inseree\n");
+        return T_FLOAT;
+    }
+    if (strcmp(operateur, "%") == 0) {
+        if (type_gauche == T_INT && type_droit == T_INT) return T_INT;
+        erreur("% exige deux int", noeud); return T_ERREUR;
+    }
+    if (strcmp(operateur, "<") == 0 || strcmp(operateur, "==") == 0) {
+        if (estNumerique(type_gauche) && estNumerique(type_droit)) return T_BOOL;
+        erreur("comparaison de non-nombres", noeud); return T_ERREUR;
+    }
+    if (strcmp(operateur, "&&") == 0 || strcmp(operateur, "||") == 0) {
+        if (type_gauche == T_BOOL && type_droit == T_BOOL) return T_BOOL;
+        erreur("&& et || exigent des bool", noeud); return T_ERREUR;
+    }
+    erreur("operateur inconnu", noeud);
+    return T_ERREUR;
+}
+\end{ccode}
+
+\begin{nasiha}
+La ligne « pas d'erreur en cascade » est importante : si un sous-arbre est déjà
+faux, on rend \py{T\_ERREUR} \textbf{sans} afficher de nouveau message.
+
+Sinon, une seule faute de frappe produirait dix messages en chaîne.
+\end{nasiha}
+
+\far{Les instructions et le programme de test}
+
+\begin{ccode}
+/* ---------- 5. Controle des instructions ---------- */
+void affectation(const char *nom, Noeud *expr) {
+    Type type_variable, type_expression;
+    printf("%s = ", nom); ecrire(expr); printf("\n");
+    if (!chercher(nom, &type_variable)) {
+        printf("   erreur : '%s' n'est pas declaree\n", nom);
+        return;
+    }
+    type_expression = verifier(expr);
+    if (type_expression == T_ERREUR) return;
+    if (type_variable == type_expression) printf("   ok\n");
+    else if (type_variable == T_FLOAT && type_expression == T_INT)
+        printf("   ok (conversion int -> float)\n");
+    else printf("   erreur : on ne peut pas ranger un %s dans un %s\n",
+                nomType[type_expression], nomType[type_variable]);
+}
+
+void si(Noeud *condition) {
+    printf("si "); ecrire(condition); printf("\n");
+    Type type = verifier(condition);
+    if (type == T_BOOL) printf("   ok\n");
+    else if (type != T_ERREUR)
+        printf("   erreur : la condition est %s, bool attendu\n", nomType[type]);
+}
+
+int main(void) {
+    declarer("i", T_INT); declarer("x", T_FLOAT); declarer("ok", T_BOOL);
+
+    printf("--- expressions ---\n");
+    Noeud *expressions[] = {
+        BIN("+", ID("i"), BIN("*", ENT("2"), ID("i"))),
+        BIN("+", ID("x"), ID("i")),
+        BIN("&&", BIN("<", ID("i"), ID("x")), ID("ok")),
+        BIN("+", ID("i"), ID("ok")),
+        BIN("*", ID("y"), ENT("2")),
+        BIN("%", ID("i"), REEL("2.5")),
+    };
+    for (int i = 0; i < 6; i++) {
+        ecrire(expressions[i]); printf("\n");
+        Type type = verifier(expressions[i]);
+        printf("   => type %s\n", nomType[type]);
+    }
+
+    printf("--- instructions ---\n");
+    affectation("x", BIN("+", ID("i"), ENT("1")));
+    affectation("i", BIN("*", ID("x"), ENT("2")));
+    si(ID("i"));
+    si(BIN("<", ID("i"), ENT("10")));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+--- expressions ---
+(i + (2 * i))
+   => type int
+(x + i)
+   note : conversion int -> float inseree
+   => type float
+((i < x) && ok)
+   => type bool
+(i + ok)
+   erreur : operandes non numeriques dans (i + ok)
+   => type ERREUR
+(y * 2)
+   erreur : 'y' n'est pas declaree
+   => type ERREUR
+(i % 2.5)
+   erreur : % exige deux int dans (i % 2.5)
+   => type ERREUR
+--- instructions ---
+x = (i + 1)
+   ok (conversion int -> float)
+i = (x * 2)
+   note : conversion int -> float inseree
+   erreur : on ne peut pas ranger un float dans un int
+si i
+   erreur : la condition est int, bool attendu
+si (i < 10)
+   ok
+\end{sortie}
+
+\begin{mithal}[Suivre \texttt{(i < x) \&\& ok} pas à pas]
+\begin{enumerate}
+  \item \py{verifier} descend jusqu'aux feuilles : \py{i} $\to$ \py{int}
+        (table), \py{x} $\to$ \py{float} (table).
+  \item Nœud \py{<} : deux numériques $\Rightarrow$ \py{bool}.
+  \item Feuille \py{ok} $\to$ \py{bool}.
+  \item Nœud \py{\&\&} : \py{bool} et \py{bool} $\Rightarrow$ \py{bool}.
+\end{enumerate}
+L'information monte des feuilles vers la racine : \py{verifier} est un
+\textbf{parcours postfixe} de l'AST, comme \py{evaluer} au chapitre 7.
+\end{mithal}
+
+\begin{intabih}
+Un vrai compilateur ne se contente pas d'afficher « conversion insérée » :
+il \textbf{modifie l'AST} en ajoutant un nœud \texttt{int\_vers\_float} au-dessus
+de \py{i}.
+
+Le générateur de code (chapitre 10) verra ce nœud et produira
+l'instruction machine de conversion.
+\end{intabih}
+
+%================================================
+\qism{Exercices}
+%================================================
+
+\begin{tamrin}[expressions de type]
+Donnez l'expression de type de chaque déclaration C :
+
+(a) \py{char nom[30];}
+
+(b) \py{int **matrice;}
+
+(c) \py{double moyenne(int notes[], int nb\_notes);}
+
+(d) \py{struct \{ int jour; char mois[10]; \} date;}
+\end{tamrin}
+\begin{hall}
+
+(a) \texttt{tableau(0..29, char)} ;
+
+(b) \texttt{pointeur(pointeur(int))} ;
+
+(c) \texttt{pointeur(int) $\times$ int $\to$ double} (en paramètre, un tableau
+est passé comme un pointeur) ;
+
+(d) \texttt{struct((jour $\times$ int) $\times$ (mois $\times$ tableau(0..9, char)))}.
+\end{hall}
+
+\begin{tamrin}[appliquer les règles]
+Avec \py{int indice; float moyenne; bool trouve; int notes[5]; int *pointeur;} et les règles du cours,
+donnez le type de chaque expression, ou \texttt{type\_erreur} :
+
+(1) \py{indice * 2 + moyenne}
+
+(2) \py{notes[indice] \% 3}
+
+(3) \py{*pointeur < moyenne}
+
+(4) \py{trouve + 1}
+
+(5) \py{notes[moyenne]}
+
+(6) \py{\&indice}
+\end{tamrin}
+\begin{hall}
+
+(1) \py{indice*2} : \py{int}, puis \py{int + float} $\to$ \py{float} (coercition) ;
+
+(2) \py{int \% int} $\to$ \py{int} ;
+
+(3) \py{*pointeur} : \py{int}, comparaison $\to$ \py{bool} ;
+
+(4) \texttt{type\_erreur} (\py{bool} n'est pas numérique dans notre langage) ;
+
+(5) \texttt{type\_erreur} (l'indice doit être \py{int}) ;
+
+(6) \texttt{pointeur(int)}.
+\end{hall}
+
+\begin{tamrin}[équivalences]
+On déclare \py{typedef int *PtrAge;} \py{typedef int *PtrNote;}
+
+\py{struct Celsius \{int valeur;\};} \py{struct Kelvin \{int valeur;\};}
+
+Quels couples sont équivalents (1) structurellement, (2) en C ?
+
+Couples : \py{PtrAge}/\py{PtrNote}, \py{PtrAge}/\py{int *}, \py{struct Celsius}/\py{struct Kelvin}.
+\end{tamrin}
+\begin{hall}
+Structurellement, les trois couples sont équivalents (mêmes arbres).
+
+En C : \py{PtrAge}, \py{PtrNote} et \py{int *} sont le \textbf{même} type (\py{typedef}
+n'est qu'un synonyme) ; \py{struct Celsius} et \py{struct Kelvin} sont \textbf{différents}
+(équivalence par nom pour les \py{struct}).
+\end{hall}
+
+\begin{tamrin}[deviner la sortie]
+Sans exécuter, donnez ce qu'affiche ce programme, puis expliquez chaque ligne
+par les règles de conversion.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void) {
+    int dividende = 7, diviseur = 2;
+    printf("%d\n", dividende / diviseur * diviseur);
+    printf("%.1f\n", dividende / diviseur * 2.0);
+    printf("%.1f\n", dividende / (diviseur * 2.0));
+    printf("%d\n", 'a' - 'A');
+    printf("%d\n", (int)2.7 + (int)-2.7);
+    return 0;
+}
+\end{ccode}
+\end{tamrin}
+\begin{hall}
+\begin{sortie}
+6
+6.0
+1.8
+32
+0
+\end{sortie}
+
+(1) \py{7/2} est entier : 3, puis $3\times2=6$.
+
+(2) \py{7/2} vaut encore 3 \textbf{avant} la conversion : $3 \times 2.0 = 6.0$.
+
+(3) \py{diviseur*2.0} = 4.0, donc \py{7} est converti : $7/4.0 = 1.75$, affiché 1.8.
+
+(4) codes ASCII : $97 - 65 = 32$.
+
+(5) le \emph{cast} vers \py{int} tronque vers zéro : $2 + (-2) = 0$.
+\end{hall}
+
+\begin{tamrin}[étendre le contrôleur : le NON logique]
+Ajoutez à \py{verifier} l'opérateur unaire \py{!} : \py{!e} est \py{bool} si
+\py{e} est \py{bool}, une erreur sinon.
+
+Le nœud aura un seul fils (\py{gauche}),
+avec \py{droit == NULL}.
+
+Testez \py{!ok}, \py{!i}, \py{(!ok) \&\& (i < 3)}.
+\end{tamrin}
+\begin{hall}
+Règle : $\regle{e : \texttt{bool}}{!e : \texttt{bool}}$.
+
+On ajoute ce test
+\textbf{avant} la ligne qui vérifie les deux fils, et une ligne à \py{ecrire} :
+\begin{ccode}
+    /* dans verifier, juste apres le switch : */
+    if (strcmp(noeud->texte, "!") == 0) {  /* unaire : un seul fils */
+        Type type_gauche = verifier(noeud->gauche);
+        if (type_gauche == T_ERREUR) return T_ERREUR;
+        if (type_gauche == T_BOOL) return T_BOOL;
+        erreur("! exige un bool", noeud); return T_ERREUR;
+    }
+
+    /* dans ecrire, apres le premier if : */
+    if (noeud->droit == NULL) {            /* operateur unaire */
+        printf("%s", noeud->texte);
+        ecrire(noeud->gauche);
+        return;
+    }
+\end{ccode}
+On teste avec \py{declarer("i", T\_INT);} et \py{declarer("ok", T\_BOOL);}.
+
+Les trois tests s'écrivent \py{BIN("!", ID("ok"), NULL)}, etc. :
+\begin{sortie}
+!ok
+   => type bool
+!i
+   erreur : ! exige un bool dans !i
+   => type ERREUR
+(!ok && (i < 3))
+   => type bool
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[lire les messages de gcc]
+Pour chaque ligne, dites quelle règle de typage est violée :
+
+\py{double reel = 1.5; reel \% 2;}
+
+\py{struct Point point; point + 1;}
+
+\py{int tableau[3]; tableau = 4;}
+
+\py{int nombre; nombre();}
+\end{tamrin}
+\begin{hall}
+\py{reel \% 2} : la règle de \py{\%} exige deux \py{int}.
+
+\py{point + 1} : \py{+} exige des opérandes numériques (ou pointeur + entier).
+
+\py{tableau = 4} : on ne peut affecter qu'à une variable « simple », pas à un tableau
+entier.
+
+\py{nombre()} : la règle de l'appel exige que \py{nombre} soit de type
+\texttt{s $\to$ t} (fonction), or c'est un \py{int}.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+Vrai ou faux ?
+\begin{enumerate}
+  \item Un programme sans erreur de syntaxe n'a pas d'erreur de type.
+  \item Le C est un langage à typage statique.
+  \item En C, deux \py{struct} ayant exactement les mêmes champs sont
+        du même type.
+  \item Dans \py{2 + 3.5}, le compilateur convertit \py{2} en \py{2.0}.
+  \item Avec une union étiquetée, le test de type a lieu à l'exécution.
+  \item \py{typedef} crée un nouveau type, incompatible avec l'ancien.
+\end{enumerate}
+{\small\color{gris} \Treponses{} : 1) faux \quad 2) vrai \quad 3) faux,
+équivalence par nom \quad 4) vrai, coercition \quad 5) vrai, c'est du typage dynamique \quad 6) faux, c'est un synonyme}
+
+\Needspace*{22\baselineskip}
+\begin{khulasa}
+\begin{itemize}
+  \item Le \textbf{contrôle de type} vérifie que chaque opération reçoit des
+        valeurs du bon type et calcule le type de chaque expression.
+  \item Types de \textbf{base} (\py{int}, \py{char}, \py{double}…) et types
+        \textbf{construits} (tableau, pointeur, \py{struct}, fonction), décrits par
+        des \textbf{expressions de type} (des arbres).
+  \item \textbf{Statique} (à la compilation, C) / \textbf{dynamique} (à
+        l'exécution, union étiquetée) ; \textbf{fort} / \textbf{faible} : deux axes
+        indépendants.
+  \item Équivalence \textbf{structurelle} (même arbre) ou \textbf{par nom}
+        (même déclaration) ; C : par nom pour les \py{struct}, \py{typedef} =
+        synonyme.
+  \item Les \textbf{règles de typage} forment une DDS : \texttt{E.type} est
+        synthétisé ; en C, \py{verifier} est un parcours récursif de l'AST.
+  \item \textbf{Coercition} : conversion ajoutée par le compilateur
+        (\py{int} $\to$ \py{double}) ; \textbf{surcharge} : un même symbole,
+        plusieurs opérations, choisies selon les types.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

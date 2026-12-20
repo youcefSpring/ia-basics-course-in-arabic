@@ -1,0 +1,937 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../style}
+
+% Chapter-local shortcuts
+\newcommand{\Ep}{\NT{E'}}
+\newcommand{\Tp}{\NT{T'}}
+\newcommand{\ens}[1]{\{\,#1\,\}}
+
+\begin{document}
+
+\unwan{5}{Top-Down Parsing}{Building the tree from the root to the leaves: recursive descent and LL(1)}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain the idea of \textbf{top-down} parsing;
+  \item write a \textbf{recursive-descent parser} in C (one function per non-terminal);
+  \item remove \textbf{left recursion} and \textbf{left-factor} a grammar;
+  \item compute the \Premier{} and \Suivant{} sets step by step;
+  \item build the \textbf{LL(1) parsing table} and run the parse of a word;
+  \item recognise an \textbf{LL(1)} grammar and program a table-driven parser in C.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{The idea: guess the derivation while reading from left to right}
+%================================================
+
+From chapter 4: a word belongs to the language if there is a \textbf{derivation} from the start symbol.
+
+The parser must find this derivation, that is the \textbf{derivation tree}.
+
+\begin{taarif}[Top-down parsing]
+A \kalima{top-down} parser builds the tree \textbf{from the root} (the start symbol) \textbf{to the leaves}.
+
+It produces a \textbf{leftmost derivation}.
+
+At each step, it chooses the rule to apply to the leftmost non-terminal.
+\end{taarif}
+
+\begin{mithal}[The “guess the rule” game]
+Grammar: $S \fl a\,S\,b \mid \eps$. Word to parse: \texttt{aabb}.
+\begin{itemize}
+  \item We start from $S$. The first character read is \tok{a}.
+
+        The only rule starting with \tok{a} is $S \fl aSb$. We get $aSb$.
+  \item The first \tok{a} is recognised. The next character is \tok{a} again.
+
+        We choose $S \fl aSb$ again. We get $aaSbb$.
+  \item The next character is \tok{b}: no rule of $S$ starts with \tok{b}.
+
+        So we choose $S \fl \eps$. We get $aabb$. Done!
+\end{itemize}
+\[ S \der aSb \der aaSbb \der aabb \]
+\end{mithal}
+
+That is the key point: the parser looks at \textbf{a single character ahead}.
+
+This character is called the \kalima{lookahead symbol}.
+
+This is exactly what \textbf{LL(1)} means:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.6cm}|m{11.4cm}|}
+\hline
+\ras{Letter} & \ras{Meaning} \\ \hline
+\textbf{L} & the input is read from \emph{Left to right} \\ \hline
+\textbf{L} & a \emph{Leftmost} derivation is built \\ \hline
+\textbf{(1)} & \textbf{1} symbol of lookahead is used to decide \\ \hline
+\end{tabular}
+\end{center}
+
+There are two ways to program this idea:
+\begin{enumerate}
+  \item \kalima{recursive descent}: one C function per non-terminal;
+  \item \kalima{table-driven LL(1) parsing}: a stack, a table, a loop.
+\end{enumerate}
+
+%================================================
+\qism{Recursive descent in C}
+%================================================
+
+Let us take again the arithmetic expression grammar from chapter 1.
+
+Here \tok{id} denotes an identifier, for example \texttt{a}:
+
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | id
+\end{grammaire}
+
+\far{The principle}
+\begin{itemize}
+  \item each \textbf{non-terminal} $A$ becomes a \textbf{C function} \py{A()};
+  \item in the body, we walk through the right side of the rule;
+  \item a \textbf{terminal} is \emph{checked then consumed}, a \textbf{non-terminal} is \emph{called};
+  \item when $A$ has several rules, an \py{if} on the current character chooses one.
+\end{itemize}
+
+\far{First try, and first disaster}
+Let us translate $E \fl E + T$ naively:
+
+\begin{ccode}
+void E(void) {
+    E();            /* E -> E + T : we start by calling E ...  */
+    expect('+');    /* ... which starts by calling E ...       */
+    T();            /* ... which starts by calling E ... (forever) */
+}
+\end{ccode}
+
+\begin{intabih}
+\py{E()} calls itself \textbf{before reading any character}.
+
+Nothing changes between two calls: the recursion is infinite (\emph{stack overflow}).
+
+The cause: the rule $E \fl E + T$ is \kalima{left-recursive}. The grammar must be transformed.
+\end{intabih}
+
+%================================================
+\qism{Preparing the grammar (1): removing left recursion}
+%================================================
+
+\begin{taarif}[Left recursion]
+A grammar is \kalima{left-recursive} if there is a derivation $A \der^{+} A\,\alpha$.
+
+In other words, $A$ can be rewritten into a word that \textbf{starts with $A$ itself}.
+
+The simplest case (\emph{immediate}) is a rule $A \fl A\,\alpha$.
+\end{taarif}
+
+\far{The transformation rule}
+Let us look at what the rules $A \fl A\alpha \mid \beta$ produce ($\beta$ does not start with $A$):
+\[ A \der A\alpha \der A\alpha\alpha \der \dots \der \beta\,\alpha\alpha\cdots\alpha \]
+So the language is: \textbf{one $\beta$, followed by zero or more $\alpha$}.
+
+We can generate it “from the right” with a new non-terminal $A'$:
+
+\begin{center}
+\begin{tikzpicture}
+  \node[khatwa=corail, text width=4.0cm] (a) {$A \fl A\,\alpha \mid \beta$\\[2pt]\footnotesize left-recursive};
+  \node[khatwa=menthe, text width=4.6cm, right=1.6cm of a] (b) {$A \fl \beta\,A'$\\$A' \fl \alpha\,A' \mid \eps$\\[2pt]\footnotesize right-recursive};
+  \draw[sahm] (a) -- (b);
+\end{tikzpicture}
+\end{center}
+
+More generally, if $A \fl A\alpha_1 \mid \dots \mid A\alpha_m \mid \beta_1 \mid \dots \mid \beta_n$:
+\[ A \fl \beta_1 A' \mid \dots \mid \beta_n A' \qquad\qquad
+   A' \fl \alpha_1 A' \mid \dots \mid \alpha_m A' \mid \eps \]
+
+\begin{mithal}[Expression grammar]
+For $E \fl E + T \mid T$: $\alpha = {+}\,T$ and $\beta = T$.
+
+For $T \fl T * F \mid F$: $\alpha = {*}\,F$ and $\beta = F$. We get:
+\begin{grammaire}
+E  $\fl$ T E'
+E' $\fl$ + T E' | $\varepsilon$
+T  $\fl$ F T'
+T' $\fl$ * F T' | $\varepsilon$
+F  $\fl$ ( E ) | id
+\end{grammaire}
+It is \textbf{the same language} (the same words), with a grammar we can parse top-down.
+
+We will use it throughout the chapter.
+\end{mithal}
+
+\begin{nasiha}
+Read $E' \fl {+}\,T\,E' \mid \eps$ as a \textbf{loop}: “as long as I see \tok{+}, I read a \NT{T}”.
+
+In C: \py{T(); while (current\_token == '+') \{ advance(); T(); \}}.
+\end{nasiha}
+
+%================================================
+\qism{Preparing the grammar (2): left factoring}
+%================================================
+
+Second obstacle: two rules of the same non-terminal that \textbf{start the same way}.
+
+\begin{mithal}[The conditional statement]
+\begin{grammaire}
+I $\fl$ if C then I else I
+   | if C then I
+\end{grammaire}
+When reading \tok{if}, we cannot choose: both rules start with \tok{if C then I}.
+
+We would have to read the whole statement to know whether an \tok{else} comes.
+\end{mithal}
+
+\begin{taarif}[Left factoring]
+If $A \fl \alpha\beta_1 \mid \alpha\beta_2$ (common prefix $\alpha \neq \eps$), we factor $\alpha$ out.
+
+We \textbf{delay the choice}:
+\[ A \fl \alpha\,A' \qquad\qquad A' \fl \beta_1 \mid \beta_2 \]
+\end{taarif}
+
+\begin{mithal}[Continued]
+Here $\alpha = $ \tok{if C then I}, $\beta_1 = $ \tok{else I}, $\beta_2 = \eps$:
+\begin{grammaire}
+I  $\fl$ if C then I I'
+I' $\fl$ else I | $\varepsilon$
+\end{grammaire}
+The choice “with \tok{else}” or “without \tok{else}” is now made \textbf{after} reading \tok{if C then I}.
+
+We simply look whether the next symbol is \tok{else}.
+\end{mithal}
+
+%================================================
+\qism{The complete recursive-descent parser}
+%================================================
+
+With the transformed grammar, each rule translates directly.
+
+To keep it simple, an \tok{id} is one letter, and spaces are ignored.
+
+The function \py{trace} prints each call, indented by depth: we see \textbf{the tree being built}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+const char *cursor;      /* reading position in the text       */
+char current_token;      /* current character (the token)      */
+int depth = 0;           /* depth, used to indent the trace    */
+
+void advance(void) {                 /* move to the next token */
+    do { current_token = *cursor++; } while (current_token == ' ');
+}
+void error(const char *message) {
+    printf("Error: %s (read '%c')\n", message,
+           current_token ? current_token : '$');
+    exit(1);
+}
+void expect(char expected) {         /* check and consume a terminal */
+    if (current_token == expected) advance();
+    else error("unexpected terminal");
+}
+void trace(const char *name) {
+    printf("%*s%s\n", 2 * depth, "", name);
+}
+
+void E(void); void E_prime(void); void T(void); void T_prime(void); void F(void);
+
+void E(void) {                       /* E  -> T E'           */
+    trace("E"); depth++;
+    T(); E_prime();
+    depth--;
+}
+void E_prime(void) {                 /* E' -> + T E' | eps   */
+    trace("E'"); depth++;
+    if (current_token == '+') { expect('+'); T(); E_prime(); }
+    depth--;
+}
+void T(void) {                       /* T  -> F T'           */
+    trace("T"); depth++;
+    F(); T_prime();
+    depth--;
+}
+void T_prime(void) {                 /* T' -> * F T' | eps   */
+    trace("T'"); depth++;
+    if (current_token == '*') { expect('*'); F(); T_prime(); }
+    depth--;
+}
+void F(void) {                       /* F  -> ( E ) | id     */
+    trace("F"); depth++;
+    if (current_token == '(') { expect('('); E(); expect(')'); }
+    else if (isalpha(current_token)) { trace("id"); advance(); }
+    else error("expected an id or '('");
+    depth--;
+}
+
+int main(void) {
+    cursor = "a + b * c";
+    advance();
+    E();
+    if (current_token == '\0') printf("Word accepted.\n");
+    else error("extra characters");
+    return 0;
+}
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.36\linewidth}
+With \py{"a + b * c"}:
+\begin{sortie}
+E
+  T
+    F
+      id
+    T'
+  E'
+    T
+      F
+        id
+      T'
+        F
+          id
+        T'
+    E'
+Word accepted.
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\linewidth}
+With \py{"a + * c"}:
+\begin{sortie}
+E
+  T
+    F
+      id
+    T'
+  E'
+    T
+      F
+Error: expected an id or '(' (read '*')
+\end{sortie}
+\end{minipage}
+
+\far{How to read this program}
+\begin{itemize}
+  \item \py{current\_token} is the \textbf{lookahead symbol}: we look at it before choosing a rule, without consuming it.
+  \item \py{expect(expected)} plays the role of a terminal in a rule.
+
+        It means: “I must see \py{expected} here; if so, I move on”.
+  \item \py{E\_prime()} and \py{T\_prime()} have no \py{else}.
+
+        If the character is not \tok{+} (or \tok{*}), we apply the $\eps$ rule: \textbf{we do nothing}.
+  \item The C \textbf{call stack} plays the role of the parser's stack.
+
+        It remembers “where we are” in each rule.
+\end{itemize}
+
+\begin{intabih}
+In \py{E\_prime()}, choosing $\eps$ “as soon as it is not \tok{+}” works here.
+
+In general, we must know \textbf{exactly} for which symbols each rule applies.
+
+This is what the \Premier{} and \Suivant{} sets give us.
+\end{intabih}
+
+%================================================
+\qism{LL(1) parsing: the principle}
+%================================================
+
+Recursive descent “hides” the stack in the function calls.
+
+The LL(1) parser makes it \textbf{explicit}: it is a pushdown automaton driven by a \textbf{table}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 10mm]
+  \node[khatwa=menthe, text width=6.0cm] (in) {Input buffer:\ \ \ltr{\texttt{id + id * id \$}}};
+  \node[khatwa=rose, below=of in, text width=3.4cm] (prog) {Parsing program\\(a loop)};
+  \node[khatwa=prune, left=18mm of prog, text width=2.2cm, minimum height=2.4cm] (pile) {Stack\\[4pt]\ltr{\texttt{T}}\\\ltr{\texttt{E'}}\\\ltr{\texttt{\$}}};
+  \node[khatwa=corail, right=14mm of prog, text width=2.8cm] (tab) {Table\\$M[X,a]$};
+  \node[khatwa=gris, below=of prog, text width=3.4cm] (out) {Output: rules applied};
+  \draw[sahm] (in) -- node[right, font=\footnotesize]{current symbol $a$} (prog);
+  \draw[sahm, <->] (pile) -- node[above, font=\footnotesize]{top $X$} (prog);
+  \draw[sahm, <->] (prog) -- (tab);
+  \draw[sahm] (prog) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item the \kalima{buffer} holds the word to parse, ending with \tok{\$} (end);
+  \item the \kalima{stack} holds what \emph{remains to be recognised}.
+
+        At the start: \tok{\$} at the bottom, the start symbol on top;
+  \item the \kalima{table} $M[X, a]$ says which rule to apply.
+
+        $X$ is the non-terminal on top, $a$ the current symbol.
+\end{itemize}
+
+\begin{algo}[LL(1) parser]
+push \tok{\$}, then the start symbol $S$; $a \leftarrow$ first input symbol\\
+\kw{Repeat}\\
+\ind $X \leftarrow$ top of the stack\\
+\ind \kw{If} $X = $ \tok{\$} \kw{and} $a = $ \tok{\$} \kw{Then} \textbf{accept} and stop\\
+\ind \kw{Else If} $X$ is a terminal \kw{Then}\\
+\ind\ind \kw{If} $X = a$ \kw{Then} pop $X$; $a \leftarrow$ next symbol
+           \kw{Else} \textbf{error}\\
+\ind \kw{Else} \quad (* $X$ is a non-terminal *)\\
+\ind\ind \kw{If} $M[X,a] = X \fl Y_1 Y_2 \dots Y_k$ \kw{Then}\\
+\ind\ind\ind pop $X$; push $Y_k, \dots, Y_2, Y_1$ \quad ($Y_1$ on top)\\
+\ind\ind \kw{Else} \textbf{error} (empty cell)\\
+\kw{Until} stop
+\end{algo}
+
+\begin{nasiha}
+Why push the right side \textbf{in reverse}?
+
+Because the symbol to recognise \emph{first} ($Y_1$) must be \textbf{on top} of the stack.
+\end{nasiha}
+
+We still need to know how to \textbf{fill the table}. For this, we use two tools.
+
+%================================================
+\qism{The \Premier{} set}
+%================================================
+
+\begin{taarif}[\Premier]
+$\Premier(\alpha)$ is the set of \textbf{terminals that can start} a word derived from $\alpha$.
+
+If $\alpha$ can derive $\eps$ (the empty word), we also add $\eps$.
+\end{taarif}
+
+\far{How to compute it}
+\begin{enumerate}
+  \item If $a$ is a terminal: $\Premier(a) = \ens{a}$.
+  \item If $X \fl \eps$ is a rule: add $\eps$ to $\Premier(X)$.
+  \item If $X \fl Y_1 Y_2 \dots Y_k$:
+    \begin{itemize}
+      \item add $\Premier(Y_1)$ without $\eps$;
+      \item if $Y_1$ can be empty ($\eps \in \Premier(Y_1)$), add $\Premier(Y_2)$ without $\eps$; and so on;
+      \item if \textbf{all} the $Y_i$ can be empty, add $\eps$.
+    \end{itemize}
+  \item Repeat until no set changes any more.
+\end{enumerate}
+
+\begin{mithal}[Step-by-step computation on the expression grammar]
+We start with the non-terminals whose rules start with a terminal.
+\begin{itemize}
+  \item $F \fl (\,E\,) \mid \tok{id}$: both rules start with a terminal.\\
+        $\Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $T' \fl *\,F\,T' \mid \eps$: \quad $\Premier(T') = \ens{\tok{*},\ \eps}$.
+  \item $E' \fl +\,T\,E' \mid \eps$: \quad $\Premier(E') = \ens{\tok{+},\ \eps}$.
+  \item $T \fl F\,T'$: we take $\Premier(F)$. $F$ cannot be empty, so we stop.\\
+        $\Premier(T) = \Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $E \fl T\,E'$: likewise, $\Premier(E) = \Premier(T) = \ens{\tok{(},\ \tok{id}}$.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{The \Suivant{} set}
+%================================================
+
+\Premier{} is not enough: for a rule $A \fl \eps$, we must know \textbf{what can come after} $A$.
+
+\begin{taarif}[\Suivant]
+$\Suivant(A)$ holds the terminals that can appear \textbf{just to the right} of $A$ in a derivation.
+
+For the start symbol $S$, the end marker \tok{\$} is in $\Suivant(S)$.
+\end{taarif}
+
+\far{How to compute it}
+\begin{enumerate}
+  \item Put \tok{\$} in $\Suivant(S)$.
+  \item For each rule $A \fl \alpha\,B\,\beta$ ($B$ a non-terminal): add $\Premier(\beta)$ \textbf{without} $\eps$ to $\Suivant(B)$.
+  \item For each rule $A \fl \alpha\,B$, or $A \fl \alpha\,B\,\beta$ with $\eps \in \Premier(\beta)$: add $\Suivant(A)$ to $\Suivant(B)$.\\
+        (\emph{what follows $A$ can follow $B$, since $B$ is at the end of $A$}).
+  \item Repeat until nothing changes.
+\end{enumerate}
+
+\begin{intabih}
+\Suivant{} \textbf{never} contains $\eps$. On the other hand, it often contains \tok{\$}.
+\end{intabih}
+
+\begin{mithal}[Step-by-step computation]
+We go through the rules and note what is to the right of each non-terminal.
+\begin{enumerate}
+  \item $E$ is the start symbol: \tok{\$} $\in \Suivant(E)$.
+  \item $F \fl (\,E\,)$: $E$ is followed by \tok{)}.
+        So $\Suivant(E) = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$: $E'$ is at the end, so $\Suivant(E') \supseteq \Suivant(E)$:
+        $\Suivant(E') = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$: $T$ is followed by $E'$.
+        We add $\Premier(E') \setminus \ens{\eps} = \ens{\tok{+}}$.
+
+        Since $E'$ can be empty, we also add $\Suivant(E)$.\\
+        $\Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$: $T'$ is at the end: $\Suivant(T') = \Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$: $F$ is followed by $T'$: we add $\ens{\tok{*}}$.
+
+        Then (since $T'$ can be empty) we add $\Suivant(T)$.\\
+        $\Suivant(F) = \ens{\tok{*},\ \tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item The rules $E' \fl + T E'$ and $T' \fl * F T'$ add nothing new.
+        Nothing changes any more.
+\end{enumerate}
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{4.4cm}|>{\centering\arraybackslash}m{4.4cm}|}
+\hline
+\ras{Non-terminal} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$E$  & \tok{(} \ \tok{id}        & \tok{)} \ \tok{\$} \\ \hline
+$E'$ & \tok{+} \ $\eps$          & \tok{)} \ \tok{\$} \\ \hline
+$T$  & \tok{(} \ \tok{id}        & \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+$T'$ & \tok{*} \ $\eps$          & \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+$F$  & \tok{(} \ \tok{id}        & \tok{*} \ \tok{+} \ \tok{)} \ \tok{\$} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Building the parsing table}
+%================================================
+
+\begin{algo}[building the LL(1) table]
+\kw{For} each rule $A \fl \alpha$ \kw{Do}\\
+\ind \kw{For} each terminal $a \in \Premier(\alpha)$ \kw{Do}
+     \ put $A \fl \alpha$ in $M[A, a]$\\
+\ind \kw{If} $\eps \in \Premier(\alpha)$ \kw{Then}\\
+\ind\ind \kw{For} each $b \in \Suivant(A)$ (including \tok{\$}) \kw{Do}
+     \ put $A \fl \alpha$ in $M[A, b]$\\
+\kw{EndFor}\\
+Every cell left empty means \textbf{syntax error}.
+\end{algo}
+
+In plain words: we apply $A \fl \alpha$ when the current symbol \textbf{can start} $\alpha$.
+
+And if $\alpha$ can be empty, also when the current symbol \textbf{can follow} $A$.
+
+\begin{mithal}[Filling, rule by rule]
+\begin{itemize}
+  \item $E \fl T E'$: $\Premier(TE') = \ens{\tok{(}, \tok{id}}$ $\to$ cells $M[E,\tok{(}]$ and $M[E,\tok{id}]$.
+  \item $E' \fl + T E'$: $\Premier = \ens{\tok{+}}$ $\to$ cell $M[E',\tok{+}]$.
+  \item $E' \fl \eps$: we use $\Suivant(E') = \ens{\tok{)}, \tok{\$}}$ $\to$ $M[E',\tok{)}]$ and $M[E',\tok{\$}]$.
+  \item $T \fl F T'$: $\to$ $M[T,\tok{(}]$ and $M[T,\tok{id}]$.
+  \item $T' \fl * F T'$: $\to$ $M[T',\tok{*}]$.
+  \item $T' \fl \eps$: $\Suivant(T') = \ens{\tok{+}, \tok{)}, \tok{\$}}$ $\to$ three cells.
+  \item $F \fl (E)$: $\to$ $M[F,\tok{(}]$; \quad $F \fl \tok{id}$: $\to$ $M[F,\tok{id}]$.
+\end{itemize}
+\end{mithal}
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|}
+\hline
+\ras{} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} \\ \hline
+$E$  & $E \fl TE'$ &  &  & $E \fl TE'$ &  &  \\ \hline
+$E'$ &  & $E' \fl {+}TE'$ &  &  & $E' \fl \eps$ & $E' \fl \eps$ \\ \hline
+$T$  & $T \fl FT'$ &  &  & $T \fl FT'$ &  &  \\ \hline
+$T'$ &  & $T' \fl \eps$ & $T' \fl {*}FT'$ &  & $T' \fl \eps$ & $T' \fl \eps$ \\ \hline
+$F$  & $F \fl \tok{id}$ &  &  & $F \fl (E)$ &  &  \\ \hline
+\end{tabular}
+\end{center}
+
+Each cell holds \textbf{at most one} rule: the parser must never hesitate.
+
+%================================================
+\qism{Running the parse of \texttt{id + id * id}}
+%================================================
+
+We write the stack with its \textbf{top on the right}.
+
+Non-terminal on top: we look in the table. Terminal on top: it must match the current symbol, and we “read” it.
+
+\begin{center}
+\small
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{0.7cm}|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedleft\arraybackslash}m{3.4cm}|>{\raggedright\arraybackslash}m{4.4cm}|}
+\hline
+\ras{No.} & \ras{Stack} & \ras{Input} & \ras{Action} \\ \hline
+1  & \$ $E$            & \ltr{id + id * id \$} & $E \fl T E'$ \\ \hline
+2  & \$ $E'$ $T$        & \ltr{id + id * id \$} & $T \fl F T'$ \\ \hline
+3  & \$ $E'$ $T'$ $F$   & \ltr{id + id * id \$} & $F \fl \tok{id}$ \\ \hline
+4  & \$ $E'$ $T'$ id    & \ltr{id + id * id \$} & read \tok{id} \\ \hline
+5  & \$ $E'$ $T'$       & \ltr{+ id * id \$}    & $T' \fl \eps$ \\ \hline
+6  & \$ $E'$            & \ltr{+ id * id \$}    & $E' \fl + T E'$ \\ \hline
+7  & \$ $E'$ $T$ +      & \ltr{+ id * id \$}    & read \tok{+} \\ \hline
+8  & \$ $E'$ $T$        & \ltr{id * id \$}      & $T \fl F T'$ \\ \hline
+9  & \$ $E'$ $T'$ $F$   & \ltr{id * id \$}      & $F \fl \tok{id}$ \\ \hline
+10 & \$ $E'$ $T'$ id    & \ltr{id * id \$}      & read \tok{id} \\ \hline
+11 & \$ $E'$ $T'$       & \ltr{* id \$}         & $T' \fl * F T'$ \\ \hline
+12 & \$ $E'$ $T'$ $F$ * & \ltr{* id \$}         & read \tok{*} \\ \hline
+13 & \$ $E'$ $T'$ $F$   & \ltr{id \$}           & $F \fl \tok{id}$ \\ \hline
+14 & \$ $E'$ $T'$ id    & \ltr{id \$}           & read \tok{id} \\ \hline
+15 & \$ $E'$ $T'$       & \ltr{\$}              & $T' \fl \eps$ \\ \hline
+16 & \$ $E'$            & \ltr{\$}              & $E' \fl \eps$ \\ \hline
+17 & \$                 & \ltr{\$}              & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Read the “Action” column from top to bottom, keeping only the rules.
+
+You get the \textbf{leftmost derivation}: $E \der TE' \der FT'E' \der \tok{id}\,T'E' \der \dots$
+\end{nasiha}
+
+%================================================
+\qism{LL(1) grammars}
+%================================================
+
+\begin{taarif}[LL(1) grammar]
+A grammar is \kalima{LL(1)} if its LL(1) parsing table has \textbf{no cell with two rules}.
+
+In other words, there is no \kalima{conflict}.
+\end{taarif}
+
+We can check it without building the table. For each pair of rules $A \fl \alpha \mid \beta$ of the same non-terminal:
+\begin{enumerate}
+  \item $\Premier(\alpha)$ and $\Premier(\beta)$ are \textbf{disjoint} (no common terminal);
+  \item at most one of the two can derive $\eps$;
+  \item if $\beta$ can give $\eps$, then $\Premier(\alpha)$ and $\Suivant(A)$ are disjoint.
+\end{enumerate}
+
+\far{Three kinds of grammars that are never LL(1)}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.0cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{Defect} & \ras{Example} & \ras{Why it fails} \\ \hline
+left-recursive & $E \fl E + T \mid T$ & $\Premier(E+T) = \Premier(T)$: same cell \\ \hline
+not factored & $I \fl \tok{if}\,C\,\tok{then}\,I \mid \tok{if}\,C\,\tok{then}\,I\,\tok{else}\,I$ & both rules in $M[I, \tok{if}]$ \\ \hline
+ambiguous & $E \fl E + E \mid \tok{id}$ & two trees $\Rightarrow$ two possible choices \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[A stubborn conflict: the “dangling else”]
+Even factored, the \tok{if} grammar stays ambiguous.
+
+In short form (\tok{i} = \tok{if}, \tok{t} = \tok{then}, \tok{e} = \tok{else}):
+\begin{grammaire}
+S  $\fl$ i E t S S' | a
+S' $\fl$ e S | $\varepsilon$
+E  $\fl$ b
+\end{grammaire}
+$\Premier(S') = \ens{\tok{e}, \eps}$ and $\Suivant(S') = \Suivant(S) = \ens{\tok{e}, \tok{\$}}$.
+
+$M[S', \tok{e}]$ receives $S' \fl \tok{e}\,S$ (since \tok{e} $\in \Premier(\tok{e}S)$).
+
+It also receives $S' \fl \eps$ (since \tok{e} $\in \Suivant(S')$): two rules, the grammar is not LL(1).
+\end{mithal}
+
+\begin{nasiha}
+In practice, we keep $S' \fl \tok{e}\,S$: the \tok{else} goes to the \textbf{nearest} \tok{if}.
+
+This is the C rule, and it is what a recursive descent does with \py{if (current\_token == ELSE) \{ ... \}}.
+\end{nasiha}
+
+%================================================
+\qism{A table-driven LL(1) parser in C}
+%================================================
+
+Let us translate the algorithm. Symbols are integers (\py{enum}): terminals, then non-terminals.
+
+The table \py{ll1\_table} (the table $M$ of the course) is a two-dimensional array of \textbf{rule numbers}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Terminals 0..5, non-terminals 6..10 */
+enum { ID, PLUS, TIMES, LPAREN, RPAREN, END,
+       E, E_PRIME, T, T_PRIME, F };
+const char *symbol_name[] = { "id", "+", "*", "(", ")", "$",
+                              "E", "E'", "T", "T'", "F" };
+
+/* Right-hand sides of the 8 rules (-1 marks the end) */
+int right_side[9][4] = {
+    { -1 },                          /* 0 : empty cell = error */
+    { T, E_PRIME, -1 },              /* 1 : E  -> T E'         */
+    { PLUS, T, E_PRIME, -1 },        /* 2 : E' -> + T E'       */
+    { -1 },                          /* 3 : E' -> epsilon      */
+    { F, T_PRIME, -1 },              /* 4 : T  -> F T'         */
+    { TIMES, F, T_PRIME, -1 },       /* 5 : T' -> * F T'       */
+    { -1 },                          /* 6 : T' -> epsilon      */
+    { LPAREN, E, RPAREN, -1 },       /* 7 : F  -> ( E )        */
+    { ID, -1 },                      /* 8 : F  -> id           */
+};
+
+/* Table M[non-terminal][terminal] : rule number, 0 = error */
+int ll1_table[5][6] = {
+/*            id  +  *  (  )  $  */
+/* E  */    {  1, 0, 0, 1, 0, 0 },
+/* E' */    {  0, 2, 0, 0, 3, 3 },
+/* T  */    {  4, 0, 0, 4, 0, 0 },
+/* T' */    {  0, 6, 5, 0, 6, 6 },
+/* F  */    {  8, 0, 0, 7, 0, 0 },
+};
+
+int stack[100], top = -1;
+void push(int symbol) { stack[++top] = symbol; }
+
+/* Print one trace line: stack | remaining input | action */
+void show(int *input, int position, const char *label) {
+    char line[64] = "";
+    for (int rank = 0; rank <= top; rank++) {
+        strcat(line, symbol_name[stack[rank]]); strcat(line, " ");
+    }
+    printf("%-16s|", line);
+    line[0] = '\0';
+    for (int rank = position; ; rank++) {
+        strcat(line, " "); strcat(line, symbol_name[input[rank]]);
+        if (input[rank] == END) break;
+    }
+    printf("%-16s| %s\n", line, label);
+}
+
+int main(void) {
+    int input[] = { ID, PLUS, ID, TIMES, ID, END };   /* id + id * id $ */
+    int position = 0;                                 /* symbol read    */
+    char label[40];
+    push(END); push(E);
+    printf("%-16s|%-16s| %s\n", "Stack", " Input", "Action");
+    while (1) {
+        int top_symbol = stack[top];
+        int read_symbol = input[position];
+        if (top_symbol == END && read_symbol == END) {
+            show(input, position, "ACCEPT"); return 0;
+        }
+        if (top_symbol < E) {                 /* top = terminal */
+            if (top_symbol != read_symbol) {
+                show(input, position, "ERROR"); return 1;
+            }
+            sprintf(label, "read %s", symbol_name[read_symbol]);
+            show(input, position, label);
+            top--; position++;
+        } else {                              /* top = non-terminal */
+            int rule_number = ll1_table[top_symbol - E][read_symbol];
+            if (rule_number == 0) {
+                show(input, position, "ERROR"); return 1;
+            }
+            int *rhs = right_side[rule_number];
+            int length = 0;
+            strcpy(label, symbol_name[top_symbol]);
+            strcat(label, " ->");
+            while (rhs[length] != -1) {
+                strcat(label, " ");
+                strcat(label, symbol_name[rhs[length]]);
+                length++;
+            }
+            if (length == 0) strcat(label, " eps");
+            show(input, position, label);
+            top--;
+            for (int rank = length - 1; rank >= 0; rank--)
+                push(rhs[rank]);              /* in reverse order! */
+        }
+    }
+}
+\end{ccode}
+
+\begin{sortie}
+Stack           | Input          | Action
+$ E             | id + id * id $ | E -> T E'
+$ E' T          | id + id * id $ | T -> F T'
+$ E' T' F       | id + id * id $ | F -> id
+$ E' T' id      | id + id * id $ | read id
+$ E' T'         | + id * id $    | T' -> eps
+$ E'            | + id * id $    | E' -> + T E'
+$ E' T +        | + id * id $    | read +
+$ E' T          | id * id $      | T -> F T'
+$ E' T' F       | id * id $      | F -> id
+$ E' T' id      | id * id $      | read id
+$ E' T'         | * id $         | T' -> * F T'
+$ E' T' F *     | * id $         | read *
+$ E' T' F       | id $           | F -> id
+$ E' T' id      | id $           | read id
+$ E' T'         | $              | T' -> eps
+$ E'            | $              | E' -> eps
+$               | $              | ACCEPT
+\end{sortie}
+
+This is \textbf{exactly} the trace computed by hand.
+
+With the wrong input \py{\{ ID, PLUS, TIMES, ID, END \}} (\texttt{id + * id}), the parse stops on an empty cell:
+\begin{sortie}
+...
+$ E' T +        | + * id $       | read +
+$ E' T          | * id $         | ERROR
+\end{sortie}
+
+\begin{nasiha}
+\textbf{The program does not depend on the grammar}: only the data \py{right\_side} and \py{ll1\_table} change.
+
+So we can \emph{generate} these C arrays automatically from a grammar.
+\end{nasiha}
+
+\far{Recursive descent or table?}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{} & \ras{Recursive descent} & \ras{Table-driven LL(1)} \\ \hline
+Stack & hidden (C call stack) & explicit (array \py{stack}) \\ \hline
+Writing & by hand, very readable & generated from the grammar \\ \hline
+Adding actions & easy (code in each function) & less natural \\ \hline
+Used by & C compilers (GCC) & parser generators \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Exercises}
+%================================================
+
+\begin{tamrin}[left recursion]
+Remove left recursion from: (a) $S \fl S\,a \mid b$; (b) $L \fl L\,,\,S \mid S$.
+\end{tamrin}
+\begin{hall}
+(a) $\alpha = a$, $\beta = b$: \quad $S \fl b\,S'$, \quad $S' \fl a\,S' \mid \eps$.
+The language is $b\,a^*$.
+
+(b) $\alpha = {,}\,S$, $\beta = S$: \quad $L \fl S\,L'$, \quad $L' \fl {,}\,S\,L' \mid \eps$.
+\end{hall}
+
+\begin{tamrin}[factoring]
+Left-factor: $A \fl a\,b\,c \mid a\,b\,d \mid e$.
+\end{tamrin}
+\begin{hall}
+Common prefix $ab$: \quad $A \fl a\,b\,A' \mid e$, \quad $A' \fl c \mid d$.
+\end{hall}
+
+\begin{tamrin}[a small LL(1) grammar]
+For $S \fl a\,S\,b \mid \eps$: compute \Premier{} and \Suivant{}, build the table, then parse \texttt{aabb}.
+\end{tamrin}
+\begin{hall}
+$\Premier(S) = \ens{a, \eps}$; \quad $\Suivant(S) = \ens{b, \tok{\$}}$ (\tok{\$}: start symbol; $b$: rule $aSb$).
+
+Table: $M[S,a] = S \fl aSb$; \quad $M[S,b] = M[S,\tok{\$}] = S \fl \eps$. No conflict: LL(1).
+
+\begin{center}
+\small
+\rowcolors{2}{white}{lavande}
+\begin{tabular}{|m{2.4cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{3.0cm}|}
+\hline
+\ras{Stack} & \ras{Input} & \ras{Action} \\ \hline
+\$ $S$       & \ltr{aabb\$} & $S \fl aSb$ \\ \hline
+\$ $b\,S\,a$ & \ltr{aabb\$} & read $a$ \\ \hline
+\$ $b\,S$    & \ltr{abb\$}  & $S \fl aSb$ \\ \hline
+\$ $b\,b\,S\,a$ & \ltr{abb\$} & read $a$ \\ \hline
+\$ $b\,b\,S$ & \ltr{bb\$}   & $S \fl \eps$ \\ \hline
+\$ $b\,b$    & \ltr{bb\$}   & read $b$ \\ \hline
+\$ $b$       & \ltr{b\$}    & read $b$ \\ \hline
+\$           & \ltr{\$}     & \textbf{accept} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[C declarations]
+Here is a simplified grammar of C declarations (\texttt{int a, b, c;}):
+\begin{grammaire}
+D  $\fl$ T L ;
+T  $\fl$ int | char
+L  $\fl$ id L'
+L' $\fl$ , id L' | $\varepsilon$
+\end{grammaire}
+Compute \Premier{} and \Suivant{}, then the LL(1) table. Is it LL(1)?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|>{\centering\arraybackslash}m{2cm}|>{\centering\arraybackslash}m{3.4cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$D$  & \tok{int} \tok{char} & \tok{\$} \\ \hline
+$T$  & \tok{int} \tok{char} & \tok{id} \\ \hline
+$L$  & \tok{id}             & \tok{;} \\ \hline
+$L'$ & \tok{,} \ $\eps$     & \tok{;} \\ \hline
+\end{tabular}
+\end{center}
+Table: $M[D,\tok{int}] = M[D,\tok{char}] = D \fl TL;$
+
+$M[T,\tok{int}] = T \fl \tok{int}$ \quad $M[T,\tok{char}] = T \fl \tok{char}$ \quad $M[L,\tok{id}] = L \fl \tok{id}\,L'$
+
+$M[L',\tok{,}] = L' \fl {,}\,\tok{id}\,L'$ \quad $M[L',\tok{;}] = L' \fl \eps$.
+
+One rule per cell: the grammar is \textbf{LL(1)}.
+\end{hall}
+
+\begin{tamrin}[nested lists]
+Let $S \fl (\,L\,) \mid a$ and $L \fl L\,,\,S \mid S$.
+
+(a) Why is it not LL(1)?
+
+(b) Transform it, then compute \Premier{}, \Suivant{} and the table.
+\end{tamrin}
+\begin{hall}
+(a) $L \fl L,S$ is left-recursive: $\Premier(L,S) = \Premier(S) = \ens{\tok{(}, a}$, hence a conflict.
+
+(b) $S \fl (\,L\,) \mid a$, \quad $L \fl S\,L'$, \quad $L' \fl {,}\,S\,L' \mid \eps$.
+
+$\Premier(S) = \Premier(L) = \ens{\tok{(}, a}$, \ $\Premier(L') = \ens{\tok{,}, \eps}$.
+
+$\Suivant(S) = \ens{\tok{,}, \tok{)}, \tok{\$}}$, \ $\Suivant(L) = \Suivant(L') = \ens{\tok{)}}$.
+
+Table: $M[S,\tok{(}] = S \fl (L)$, \ $M[S,a] = S \fl a$, \ $M[L,\tok{(}] = M[L,a] = L \fl SL'$.
+
+$M[L',\tok{,}] = L' \fl {,}SL'$, \ $M[L',\tok{)}] = L' \fl \eps$. It is LL(1).
+\end{hall}
+
+\begin{tamrin}[recursive descent in C]
+Write in C the functions \py{S()}, \py{L()} and \py{L\_prime()} of the transformed grammar of the previous exercise.
+
+Use the functions \py{expect} and \py{error} of the course.
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+void S(void);
+void L_prime(void) {                 /* L' -> , S L' | eps  */
+    if (current_token == ',') { expect(','); S(); L_prime(); }
+}
+void L(void) {                       /* L  -> S L'          */
+    S(); L_prime();
+}
+void S(void) {                       /* S  -> ( L ) | a     */
+    if (current_token == '(')      { expect('('); L(); expect(')'); }
+    else if (current_token == 'a') { expect('a'); }
+    else error("expected '(' or 'a'");
+}
+\end{ccode}
+With \py{cursor = "(a,(a,a))"}, the call \py{S()} ends with \py{current\_token == '\textbackslash 0'}: the word is accepted.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+True or false?
+\begin{enumerate}
+  \item A left-recursive grammar can be LL(1).
+  \item $\Suivant(A)$ can contain $\eps$.
+  \item In the LL(1) parser, the right side of a rule is pushed in reverse.
+  \item An ambiguous grammar is never LL(1).
+  \item In a recursive descent, a rule $A \fl \eps$ means “do nothing”.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: 1) false \quad 2) false, it only holds terminals and \tok{\$}
+\quad 3) true \quad 4) true \quad 5) true}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Top-down} parsing starts from the start symbol and builds a leftmost derivation.
+
+        \textbf{LL(1)} looks one symbol ahead.
+  \item First of all: \textbf{remove left recursion} and \textbf{left-factor}.
+
+        $A \fl A\alpha \mid \beta$ becomes $A \fl \beta A'$, $A' \fl \alpha A' \mid \eps$.
+  \item \textbf{Recursive descent}: one C function per non-terminal, an \py{if} on the current symbol to choose the rule.
+  \item \Premier$(\alpha)$: what $\alpha$ can start with; \Suivant$(A)$: what can come just after $A$.
+  \item Table: $A \fl \alpha$ goes into the columns of $\Premier(\alpha)$.
+
+        It also goes into those of $\Suivant(A)$ if $\alpha$ can be empty.
+  \item A grammar is \textbf{LL(1)} if no cell holds two rules.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

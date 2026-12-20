@@ -1,0 +1,743 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+
+% اختصارات خاصة بهذا الفصل
+\renewcommand{\Premier}{\ifmmode\textsc{First}\else\LR{\textsc{First}}\fi}
+\renewcommand{\Suivant}{\ifmmode\textsc{Follow}\else\LR{\textsc{Follow}}\fi}
+\newcommand{\Ep}{\NT{E'}}
+\newcommand{\Tp}{\NT{T'}}
+\newcommand{\ens}[1]{\{\,#1\,\}}
+\newcommand{\lat}[1]{\textenglish{#1}}
+\renewcommand{\ltr}[1]{\textenglish{#1}}  % \LR inverse les parentheses seules
+
+\begin{document}
+
+\unwan{5}{التحليل التنازلي}{بناء الشجرة من الجذر نحو الأوراق: النزول العودي و\lat{LL(1)}}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح فكرة التحليل \textbf{التنازلي}؛
+  \item تكتب بلغة \textenglish{C} \textbf{محللًا بالنزول العودي} (دالة لكل رمز غير نهائي)؛
+  \item تحذف \textbf{العودية اليسارية} وتقوم بـ\textbf{التحليل إلى عوامل يسارية}؛
+  \item تحسب المجموعتين \Premier{} و\Suivant{} خطوة بخطوة؛
+  \item تبني \textbf{جدول التحليل \lat{LL(1)}} وتنفّذ تحليل كلمة؛
+  \item تتعرف على نحو \textbf{\lat{LL(1)}} وتبرمج بلغة \textenglish{C} محللًا يقوده جدول.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{الفكرة: تخمين الاشتقاق أثناء القراءة من اليسار إلى اليمين}
+%================================================
+
+رأينا في الفصل الرابع أن الكلمة تنتمي إلى اللغة إذا وُجد \textbf{اشتقاق} لها من رمز البداية.
+
+على المحلل النحوي أن يجد هذا الاشتقاق، أي \textbf{شجرة الاشتقاق}.
+
+\begin{taarif}[التحليل التنازلي]
+المحلل \kalima{التنازلي} يبني الشجرة \textbf{من الجذر} (رمز البداية) \textbf{نحو الأوراق}.
+
+إنه ينتج \textbf{اشتقاقًا أيسر}.
+
+في كل خطوة يختار القاعدة التي تُطبَّق على الرمز غير النهائي الأقصى يسارًا.
+\end{taarif}
+
+\begin{mithal}[لعبة «خمّن القاعدة»]
+النحو: $S \fl a\,S\,b \mid \eps$. الكلمة المراد تحليلها: \textenglish{\texttt{aabb}}.
+\begin{itemize}
+  \item ننطلق من $S$. أول حرف مقروء هو \tok{a}.
+
+        القاعدة الوحيدة التي تبدأ بـ\tok{a} هي $S \fl aSb$. نحصل على $aSb$.
+  \item تعرّفنا على أول \tok{a}. الحرف الموالي هو \tok{a} أيضًا.
+
+        نختار من جديد $S \fl aSb$. نحصل على $aaSbb$.
+  \item الحرف الموالي هو \tok{b}: لا توجد قاعدة لـ$S$ تبدأ بـ\tok{b}.
+
+        إذن نختار $S \fl \eps$. نحصل على $aabb$. نجحنا!
+\end{itemize}
+\[ S \der aSb \der aaSbb \der aabb \]
+\end{mithal}
+
+هذا هو الأساس: المحلل ينظر إلى \textbf{حرف واحد فقط مسبقًا}.
+
+يُسمّى هذا الحرف \kalima{رمز الاستباق} \textenglish{(lookahead)}.
+
+وهذا بالضبط معنى \textbf{\lat{LL(1)}}:
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.6cm}|m{11.4cm}|}
+\hline
+\ras{الحرف} & \ras{المعنى} \\ \hline
+\textbf{L} & نقرأ المدخل من اليسار إلى اليمين \textenglish{(\emph{Left to right})} \\ \hline
+\textbf{L} & نبني الاشتقاق الأيسر \textenglish{(\emph{Leftmost})} \\ \hline
+\textbf{\lat{(1)}} & ننظر إلى رمز \textbf{واحد} مسبقًا لنقرّر \\ \hline
+\end{tabular}
+\end{center}
+
+هناك طريقتان لبرمجة هذه الفكرة:
+\begin{enumerate}
+  \item \kalima{النزول العودي}: دالة بلغة \textenglish{C} لكل رمز غير نهائي؛
+  \item \kalima{التحليل \lat{LL(1)} بالجدول}: مكدس، وجدول، وحلقة.
+\end{enumerate}
+
+%================================================
+\qism{النزول العودي بلغة \textenglish{C}}
+%================================================
+
+لنأخذ من جديد نحو التعابير الحسابية من الفصل الأول.
+
+هنا يدل \tok{id} على معرّف، مثلًا \textenglish{\texttt{a}}:
+
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | id
+\end{grammaire}
+
+\far{المبدأ}
+\begin{itemize}
+  \item كل \textbf{رمز غير نهائي} $A$ يصبح \textbf{دالة بلغة \textenglish{C}} \py{A()}؛
+  \item في جسم الدالة نمرّ على الطرف الأيمن للقاعدة؛
+  \item \textbf{الرمز النهائي} \emph{نتحقق منه ثم نستهلكه}، و\textbf{الرمز غير النهائي} \emph{نستدعيه}؛
+  \item عندما تكون لـ$A$ عدة قواعد، يختار شرط \py{if} على الحرف الحالي واحدة منها.
+\end{itemize}
+
+\far{محاولة أولى، وكارثة أولى}
+لنترجم القاعدة $E \fl E + T$ ترجمة ساذجة:
+
+\begin{ccode}
+void E(void) {
+    E();            /* E -> E + T : we start by calling E ...  */
+    expect('+');    /* ... which starts by calling E ...       */
+    T();            /* ... which starts by calling E ... (forever) */
+}
+\end{ccode}
+
+\begin{intabih}
+الدالة \py{E()} تستدعي نفسها \textbf{قبل أن تقرأ أي حرف}.
+
+لا شيء يتغير بين استدعاءين: العودية لا نهائية \textenglish{(\emph{stack overflow})}.
+
+السبب: القاعدة $E \fl E + T$ \kalima{عودية يسارية}. يجب تحويل النحو.
+\end{intabih}
+
+%================================================
+\qism{تحضير النحو (\textenglish{1}): حذف العودية اليسارية}
+%================================================
+
+\begin{taarif}[العودية اليسارية]
+يكون النحو \kalima{عوديًا يساريًا} إذا وُجد اشتقاق $A \der^{+} A\,\alpha$.
+
+بعبارة أخرى، يمكن أن يُعاد كتابة $A$ في كلمة \textbf{تبدأ بـ$A$ نفسه}.
+
+أبسط حالة (\emph{العودية المباشرة}) هي قاعدة من الشكل $A \fl A\,\alpha$.
+\end{taarif}
+
+\far{قاعدة التحويل}
+لننظر ماذا تُنتج القاعدتان $A \fl A\alpha \mid \beta$ (حيث $\beta$ لا يبدأ بـ$A$):
+\[ A \der A\alpha \der A\alpha\alpha \der \dots \der \beta\,\alpha\alpha\cdots\alpha \]
+إذن اللغة هي: \textbf{$\beta$ واحد، متبوع بصفر أو أكثر من $\alpha$}.
+
+يمكننا توليدها «من اليمين» بواسطة رمز غير نهائي جديد $A'$:
+
+\begin{center}
+\begin{tikzpicture}
+  \node[khatwa=corail, text width=4.0cm] (a) {$A \fl A\,\alpha \mid \beta$\\[2pt]\footnotesize عودية يسارية};
+  \node[khatwa=menthe, text width=4.6cm, left=1.6cm of a] (b) {$A \fl \beta\,A'$\\$A' \fl \alpha\,A' \mid \eps$\\[2pt]\footnotesize عودية يمينية};
+  \draw[sahm] (a) -- (b);
+\end{tikzpicture}
+\end{center}
+
+بصفة عامة، إذا كان $A \fl A\alpha_1 \mid \dots \mid A\alpha_m \mid \beta_1 \mid \dots \mid \beta_n$:
+\[ A \fl \beta_1 A' \mid \dots \mid \beta_n A' \qquad\qquad
+   A' \fl \alpha_1 A' \mid \dots \mid \alpha_m A' \mid \eps \]
+
+\begin{mithal}[نحو التعابير]
+بالنسبة لـ$E \fl E + T \mid T$: لدينا $\alpha = {+}\,T$ و$\beta = T$.
+
+بالنسبة لـ$T \fl T * F \mid F$: لدينا $\alpha = {*}\,F$ و$\beta = F$. نحصل على:
+\begin{grammaire}
+E  $\fl$ T E'
+E' $\fl$ + T E' | $\varepsilon$
+T  $\fl$ F T'
+T' $\fl$ * F T' | $\varepsilon$
+F  $\fl$ ( E ) | id
+\end{grammaire}
+إنها \textbf{اللغة نفسها} (الكلمات نفسها)، بنحو يمكن تحليله تنازليًا.
+
+سنستعمله طوال هذا الفصل.
+\end{mithal}
+
+\begin{nasiha}
+اقرأ $E' \fl {+}\,T\,E' \mid \eps$ على أنها \textbf{حلقة}: «ما دمت أرى \tok{+}، أقرأ \NT{T}».
+
+بلغة \textenglish{C}: \py{T(); while (current\_token == '+') \{ advance(); T(); \}}.
+\end{nasiha}
+
+%================================================
+\qism{تحضير النحو (\textenglish{2}): التحليل إلى عوامل يسارية}
+%================================================
+
+العائق الثاني: قاعدتان لرمز غير نهائي واحد \textbf{تبدآن بالشيء نفسه}.
+
+\begin{mithal}[التعليمة الشرطية]
+\begin{grammaire}
+I $\fl$ if C then I else I
+   | if C then I
+\end{grammaire}
+عند قراءة \tok{if} لا يمكننا الاختيار: القاعدتان تبدآن بـ\textenglish{\tok{if C then I}}.
+
+كان علينا قراءة التعليمة كلها لنعرف هل سيأتي \tok{else}.
+\end{mithal}
+
+\begin{taarif}[التحليل إلى عوامل يسارية]
+إذا كان $A \fl \alpha\beta_1 \mid \alpha\beta_2$ (بادئة مشتركة $\alpha \neq \eps$)، نُخرج $\alpha$ عاملًا مشتركًا.
+
+بذلك \textbf{نؤجّل الاختيار}:
+\[ A \fl \alpha\,A' \qquad\qquad A' \fl \beta_1 \mid \beta_2 \]
+\end{taarif}
+
+\begin{mithal}[تتمة]
+هنا $\alpha = $ \textenglish{\tok{if C then I}}، و$\beta_1 = $ \textenglish{\tok{else I}}، و$\beta_2 = \eps$:
+\begin{grammaire}
+I  $\fl$ if C then I I'
+I' $\fl$ else I | $\varepsilon$
+\end{grammaire}
+الاختيار بين «مع \tok{else}» و«دون \tok{else}» يتم الآن \textbf{بعد} قراءة \textenglish{\tok{if C then I}}.
+
+يكفي أن ننظر هل الرمز الموالي هو \tok{else}.
+\end{mithal}
+
+%================================================
+\qism{المحلل الكامل بالنزول العودي}
+%================================================
+
+مع النحو المحوَّل، تُترجم كل قاعدة مباشرة.
+
+للتبسيط، \tok{id} حرف واحد، والفراغات تُتجاهل.
+
+الدالة \py{trace} تطبع كل استدعاء مزاحًا حسب العمق: نرى \textbf{الشجرة وهي تُبنى}.
+
+\begin{ccode}
+@@CODE ch5/descent.c@@
+\end{ccode}
+
+\noindent
+\begin{minipage}[t]{0.36\linewidth}
+مع \py{"a + b * c"}:
+\begin{sortie}
+@@OUT ch5/descent@@
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\linewidth}
+مع \py{"a + * c"}:
+\begin{sortie}
+@@OUT ch5/descent_err@@
+\end{sortie}
+\end{minipage}
+
+\far{كيف نقرأ هذا البرنامج}
+\begin{itemize}
+  \item \py{current\_token} هو \textbf{رمز الاستباق}: ننظر إليه قبل اختيار القاعدة، دون أن نستهلكه.
+  \item \py{expect(expected)} تؤدي دور الرمز النهائي في القاعدة.
+
+        معناها: «يجب أن أرى \py{expected} هنا؛ إن كان كذلك أتقدم».
+  \item ليس للدالتين \py{E\_prime()} و\py{T\_prime()} فرع \py{else}.
+
+        إذا لم يكن الحرف \tok{+} (أو \tok{*})، نطبّق القاعدة $\eps$: \textbf{لا نفعل شيئًا}.
+  \item \textbf{مكدس الاستدعاءات} في لغة \textenglish{C} يؤدي دور مكدس المحلل.
+
+        فهو يتذكر «أين وصلنا» في كل قاعدة.
+\end{itemize}
+
+\begin{intabih}
+في \py{E\_prime()}، اختيار $\eps$ «بمجرد أن لا يكون الحرف \tok{+}» ينجح هنا.
+
+لكن بصفة عامة، يجب أن نعرف \textbf{بدقة} عند أي رموز تُطبَّق كل قاعدة.
+
+هذا ما تعطيه المجموعتان \Premier{} و\Suivant{}.
+\end{intabih}
+
+%================================================
+\qism{التحليل \lat{LL(1)}: المبدأ}
+%================================================
+
+النزول العودي «يُخفي» المكدس في استدعاءات الدوال.
+
+أما المحلل \lat{LL(1)} فيجعله \textbf{صريحًا}: إنه آلي ذو مكدس يقوده \textbf{جدول}.
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 10mm]
+  \node[khatwa=menthe, text width=6.0cm] (in) {مخزن المدخل: \ltr{\texttt{id + id * id \$}}};
+  \node[khatwa=rose, below=of in, text width=3.4cm] (prog) {برنامج التحليل\\(حلقة)};
+  \node[khatwa=prune, right=18mm of prog, text width=2.2cm, minimum height=2.4cm] (pile) {المكدس\\[4pt]\ltr{\texttt{T}}\\\ltr{\texttt{E'}}\\\ltr{\texttt{\$}}};
+  \node[khatwa=corail, left=14mm of prog, text width=2.8cm] (tab) {الجدول\\\textenglish{$M[X,a]$}};
+  \node[khatwa=gris, below=of prog, text width=3.4cm] (out) {المخرج: القواعد المطبّقة};
+  \draw[sahm] (in) -- node[left, font=\footnotesize]{الرمز الحالي $a$} (prog);
+  \draw[sahm, <->] (pile) -- node[above, font=\footnotesize]{القمة $X$} (prog);
+  \draw[sahm, <->] (prog) -- (tab);
+  \draw[sahm] (prog) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \kalima{المخزن} يحتوي الكلمة المراد تحليلها، منتهية بـ\tok{\$} (النهاية)؛
+  \item \kalima{المكدس} يحتوي ما \emph{بقي للتعرف عليه}.
+
+        في البداية: \tok{\$} في القاع، ورمز البداية في القمة؛
+  \item \kalima{الجدول} $M[X, a]$ يقول أي قاعدة نطبّق.
+
+        $X$ هو الرمز غير النهائي في القمة، و$a$ الرمز الحالي.
+\end{itemize}
+
+\begin{algo}[المحلل \lat{LL(1)}]
+ضع \tok{\$} في المكدس ثم رمز البداية $S$؛ $a \leftarrow$ أول رمز في المدخل\\
+\kw{كرّر}\\
+\ind $X \leftarrow$ قمة المكدس\\
+\ind \kw{إذا} كان $X = $ \tok{\$} \kw{و} $a = $ \tok{\$} \kw{فإن} \textbf{اقبل} وتوقف\\
+\ind \kw{وإلا إذا} كان $X$ رمزًا نهائيًا \kw{فإن}\\
+\ind\ind \kw{إذا} كان $X = a$ \kw{فإن} اسحب $X$؛ $a \leftarrow$ الرمز الموالي
+           \kw{وإلا} \textbf{خطأ}\\
+\ind \kw{وإلا} \quad ($X$ رمز غير نهائي)\\
+\ind\ind \kw{إذا} كان $M[X,a] = X \fl Y_1 Y_2 \dots Y_k$ \kw{فإن}\\
+\ind\ind\ind اسحب $X$؛ ضع $Y_k, \dots, Y_2, Y_1$ \quad ($Y_1$ في القمة)\\
+\ind\ind \kw{وإلا} \textbf{خطأ} (خانة فارغة)\\
+\kw{حتى} التوقف
+\end{algo}
+
+\begin{nasiha}
+لماذا نضع الطرف الأيمن في المكدس \textbf{بالعكس}؟
+
+لأن الرمز الذي يجب التعرف عليه \emph{أولًا} ($Y_1$) يجب أن يكون \textbf{في القمة}.
+\end{nasiha}
+
+بقي أن نعرف كيف \textbf{نملأ الجدول}. لهذا نستعمل أداتين.
+
+%================================================
+\qism{المجموعة \Premier{}}
+%================================================
+
+\begin{taarif}[\Premier]
+$\Premier(\alpha)$ هي مجموعة \textbf{الرموز النهائية التي يمكن أن تبدأ بها} كلمة مشتقة من $\alpha$.
+
+إذا كان $\alpha$ يمكن أن يُشتق منه $\eps$ (الكلمة الفارغة)، نضيف أيضًا $\eps$.
+\end{taarif}
+
+\far{كيف نحسبها}
+\begin{enumerate}
+  \item إذا كان $a$ رمزًا نهائيًا: $\Premier(a) = \ens{a}$.
+  \item إذا كانت $X \fl \eps$ قاعدة: نضيف $\eps$ إلى $\Premier(X)$.
+  \item إذا كانت $X \fl Y_1 Y_2 \dots Y_k$:
+    \begin{itemize}
+      \item نضيف $\Premier(Y_1)$ دون $\eps$؛
+      \item إذا كان $Y_1$ يمكن أن يكون فارغًا ($\eps \in \Premier(Y_1)$)، نضيف $\Premier(Y_2)$ دون $\eps$؛ وهكذا؛
+      \item إذا كانت \textbf{كل} الرموز $Y_i$ يمكن أن تكون فارغة، نضيف $\eps$.
+    \end{itemize}
+  \item نكرر حتى لا تتغير أي مجموعة.
+\end{enumerate}
+
+\begin{mithal}[حساب خطوة بخطوة على نحو التعابير]
+نبدأ بالرموز غير النهائية التي تبدأ قواعدها برمز نهائي.
+\begin{itemize}
+  \item $F \fl (\,E\,) \mid \tok{id}$: القاعدتان تبدآن برمز نهائي.\\
+        $\Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $T' \fl *\,F\,T' \mid \eps$: \quad $\Premier(T') = \ens{\tok{*},\ \eps}$.
+  \item $E' \fl +\,T\,E' \mid \eps$: \quad $\Premier(E') = \ens{\tok{+},\ \eps}$.
+  \item $T \fl F\,T'$: نأخذ $\Premier(F)$. لا يمكن أن يكون $F$ فارغًا، فنتوقف.\\
+        $\Premier(T) = \Premier(F) = \ens{\tok{(},\ \tok{id}}$.
+  \item $E \fl T\,E'$: بالمثل، $\Premier(E) = \Premier(T) = \ens{\tok{(},\ \tok{id}}$.
+\end{itemize}
+\end{mithal}
+
+%================================================
+\qism{المجموعة \Suivant{}}
+%================================================
+
+لا تكفي \Premier{}: في القاعدة $A \fl \eps$ يجب أن نعرف \textbf{ما الذي يمكن أن يأتي بعد} $A$.
+
+\begin{taarif}[\Suivant]
+$\Suivant(A)$ تحتوي الرموز النهائية التي يمكن أن تظهر \textbf{مباشرة على يمين} $A$ في اشتقاق ما.
+
+بالنسبة لرمز البداية $S$، رمز النهاية \tok{\$} ينتمي إلى $\Suivant(S)$.
+\end{taarif}
+
+\far{كيف نحسبها}
+\begin{enumerate}
+  \item نضع \tok{\$} في $\Suivant(S)$.
+  \item لكل قاعدة $A \fl \alpha\,B\,\beta$ ($B$ رمز غير نهائي): نضيف $\Premier(\beta)$ \textbf{دون} $\eps$ إلى $\Suivant(B)$.
+  \item لكل قاعدة $A \fl \alpha\,B$، أو $A \fl \alpha\,B\,\beta$ مع $\eps \in \Premier(\beta)$: نضيف $\Suivant(A)$ إلى $\Suivant(B)$.\\
+        (\emph{ما يتبع $A$ يمكن أن يتبع $B$، لأن $B$ في نهاية $A$}).
+  \item نكرر حتى الاستقرار.
+\end{enumerate}
+
+\begin{intabih}
+\Suivant{} \textbf{لا تحتوي أبدًا} على $\eps$. في المقابل، كثيرًا ما تحتوي على \tok{\$}.
+\end{intabih}
+
+\begin{mithal}[حساب خطوة بخطوة]
+نمرّ على القواعد ونسجّل ما يوجد على يمين كل رمز غير نهائي.
+\begin{enumerate}
+  \item $E$ هو رمز البداية: \tok{\$} $\in \Suivant(E)$.
+  \item $F \fl (\,E\,)$: $E$ متبوع بـ\tok{)}.
+        إذن $\Suivant(E) = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$: $E'$ في النهاية، إذن $\Suivant(E') \supseteq \Suivant(E)$:
+        $\Suivant(E') = \ens{\tok{\$},\ \tok{)}}$.
+  \item $E \fl T\,E'$: $T$ متبوع بـ$E'$.
+        نضيف $\Premier(E') \setminus \ens{\eps} = \ens{\tok{+}}$.
+
+        وبما أن $E'$ يمكن أن يكون فارغًا، نضيف أيضًا $\Suivant(E)$.\\
+        $\Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$: $T'$ في النهاية: $\Suivant(T') = \Suivant(T) = \ens{\tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item $T \fl F\,T'$: $F$ متبوع بـ$T'$: نضيف $\ens{\tok{*}}$.
+
+        ثم (لأن $T'$ يمكن أن يكون فارغًا) نضيف $\Suivant(T)$.\\
+        $\Suivant(F) = \ens{\tok{*},\ \tok{+},\ \tok{\$},\ \tok{)}}$.
+  \item القاعدتان $E' \fl + T E'$ و$T' \fl * F T'$ لا تضيفان شيئًا جديدًا.
+        بلغنا الاستقرار.
+\end{enumerate}
+\end{mithal}
+
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{4.4cm}|>{\centering\arraybackslash}m{4.4cm}|}
+\hline
+\ras{الرمز غير النهائي} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$E$  & \textenglish{\tok{(} \ \tok{id}}        & \textenglish{\tok{)} \ \tok{\$}} \\ \hline
+$E'$ & \textenglish{\tok{+} \ $\eps$}          & \textenglish{\tok{)} \ \tok{\$}} \\ \hline
+$T$  & \textenglish{\tok{(} \ \tok{id}}        & \textenglish{\tok{+} \ \tok{)} \ \tok{\$}} \\ \hline
+$T'$ & \textenglish{\tok{*} \ $\eps$}          & \textenglish{\tok{+} \ \tok{)} \ \tok{\$}} \\ \hline
+$F$  & \textenglish{\tok{(} \ \tok{id}}        & \textenglish{\tok{*} \ \tok{+} \ \tok{)} \ \tok{\$}} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{بناء جدول التحليل}
+%================================================
+
+\begin{algo}[بناء جدول \lat{LL(1)}]
+\kw{من أجل} كل قاعدة $A \fl \alpha$ \kw{افعل}\\
+\ind \kw{من أجل} كل رمز نهائي $a \in \Premier(\alpha)$ \kw{افعل}
+     \ ضع $A \fl \alpha$ في $M[A, a]$\\
+\ind \kw{إذا} كان $\eps \in \Premier(\alpha)$ \kw{فإن}\\
+\ind\ind \kw{من أجل} كل $b \in \Suivant(A)$ (بما فيه \tok{\$}) \kw{افعل}
+     \ ضع $A \fl \alpha$ في $M[A, b]$\\
+\kw{نهاية من أجل}\\
+كل خانة تبقى فارغة تعني \textbf{خطأ نحويًا}.
+\end{algo}
+
+بوضوح: نطبّق $A \fl \alpha$ عندما يكون الرمز الحالي \textbf{يمكن أن يبدأ} $\alpha$.
+
+وإذا كان $\alpha$ يمكن أن يكون فارغًا، نطبّقها أيضًا عندما يكون الرمز الحالي \textbf{يمكن أن يتبع} $A$.
+
+\begin{mithal}[الملء، قاعدة بقاعدة]
+\begin{itemize}
+  \item $E \fl T E'$: $\Premier(TE') = \ens{\tok{(}, \tok{id}}$ $\to$ الخانتان $M[E,\tok{(}]$ و$M[E,\tok{id}]$.
+  \item $E' \fl + T E'$: $\Premier = \ens{\tok{+}}$ $\to$ الخانة $M[E',\tok{+}]$.
+  \item $E' \fl \eps$: نستعمل $\Suivant(E') = \ens{\tok{)}, \tok{\$}}$ $\to$ $M[E',\tok{)}]$ و$M[E',\tok{\$}]$.
+  \item $T \fl F T'$: $\to$ $M[T,\tok{(}]$ و$M[T,\tok{id}]$.
+  \item $T' \fl * F T'$: $\to$ $M[T',\tok{*}]$.
+  \item $T' \fl \eps$: $\Suivant(T') = \ens{\tok{+}, \tok{)}, \tok{\$}}$ $\to$ ثلاث خانات.
+  \item $F \fl (E)$: $\to$ $M[F,\tok{(}]$؛ \quad $F \fl \tok{id}$: $\to$ $M[F,\tok{id}]$.
+\end{itemize}
+\end{mithal}
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|>{\centering\arraybackslash}m{1.75cm}|}
+\hline
+\ras{} & \ras{\ltr{id}} & \ras{+} & \ras{*} & \ras{(} & \ras{)} & \ras{\$} \\ \hline
+$E$  & $E \fl TE'$ &  &  & $E \fl TE'$ &  &  \\ \hline
+$E'$ &  & $E' \fl {+}TE'$ &  &  & $E' \fl \eps$ & $E' \fl \eps$ \\ \hline
+$T$  & $T \fl FT'$ &  &  & $T \fl FT'$ &  &  \\ \hline
+$T'$ &  & $T' \fl \eps$ & $T' \fl {*}FT'$ &  & $T' \fl \eps$ & $T' \fl \eps$ \\ \hline
+$F$  & $F \fl \tok{id}$ &  &  & $F \fl (E)$ &  &  \\ \hline
+\end{tabular}
+\end{center}
+
+كل خانة تحتوي \textbf{قاعدة واحدة على الأكثر}: يجب ألا يتردد المحلل أبدًا.
+
+%================================================
+\qism{تنفيذ تحليل \textenglish{\texttt{id + id * id}}}
+%================================================
+
+نكتب المكدس و\textbf{قمته على اليمين}.
+
+إذا كانت القمة رمزًا غير نهائي: نبحث في الجدول. وإذا كانت رمزًا نهائيًا: يجب أن تساوي الرمز الحالي، و«نقرأه».
+
+\begin{center}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}m{0.7cm}|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedleft\arraybackslash}m{3.4cm}|>{\raggedright\arraybackslash}m{4.4cm}|}
+\hline
+\ras{الرقم} & \ras{المكدس} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{1}  & \textenglish{\$ $E$}            & \ltr{id + id * id \$} & $E \fl T E'$ \\ \hline
+\textenglish{2}  & \textenglish{\$ $E'$ $T$}        & \ltr{id + id * id \$} & $T \fl F T'$ \\ \hline
+\textenglish{3}  & \textenglish{\$ $E'$ $T'$ $F$}   & \ltr{id + id * id \$} & $F \fl \tok{id}$ \\ \hline
+\textenglish{4}  & \textenglish{\$ $E'$ $T'$ id}    & \ltr{id + id * id \$} & قراءة \tok{id} \\ \hline
+\textenglish{5}  & \textenglish{\$ $E'$ $T'$}       & \ltr{+ id * id \$}    & $T' \fl \eps$ \\ \hline
+\textenglish{6}  & \textenglish{\$ $E'$}            & \ltr{+ id * id \$}    & $E' \fl + T E'$ \\ \hline
+\textenglish{7}  & \textenglish{\$ $E'$ $T$ +}      & \ltr{+ id * id \$}    & قراءة \tok{+} \\ \hline
+\textenglish{8}  & \textenglish{\$ $E'$ $T$}        & \ltr{id * id \$}      & $T \fl F T'$ \\ \hline
+\textenglish{9}  & \textenglish{\$ $E'$ $T'$ $F$}   & \ltr{id * id \$}      & $F \fl \tok{id}$ \\ \hline
+\textenglish{10} & \textenglish{\$ $E'$ $T'$ id}    & \ltr{id * id \$}      & قراءة \tok{id} \\ \hline
+\textenglish{11} & \textenglish{\$ $E'$ $T'$}       & \ltr{* id \$}         & $T' \fl * F T'$ \\ \hline
+\textenglish{12} & \textenglish{\$ $E'$ $T'$ $F$ *} & \ltr{* id \$}         & قراءة \tok{*} \\ \hline
+\textenglish{13} & \textenglish{\$ $E'$ $T'$ $F$}   & \ltr{id \$}           & $F \fl \tok{id}$ \\ \hline
+\textenglish{14} & \textenglish{\$ $E'$ $T'$ id}    & \ltr{id \$}           & قراءة \tok{id} \\ \hline
+\textenglish{15} & \textenglish{\$ $E'$ $T'$}       & \ltr{\$}              & $T' \fl \eps$ \\ \hline
+\textenglish{16} & \textenglish{\$ $E'$}            & \ltr{\$}              & $E' \fl \eps$ \\ \hline
+\textenglish{17} & \textenglish{\$}                 & \ltr{\$}              & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+اقرأ عمود «العملية» من الأعلى إلى الأسفل، مع الاحتفاظ بالقواعد فقط.
+
+ستحصل على \textbf{الاشتقاق الأيسر}: \textenglish{$E \der TE' \der FT'E' \der \tok{id}\,T'E' \der \dots$}
+\end{nasiha}
+
+%================================================
+\qism{أنحاء \lat{LL(1)}}
+%================================================
+
+\begin{taarif}[نحو \lat{LL(1)}]
+يكون النحو \kalima{\lat{LL(1)}} إذا كان جدول تحليله \lat{LL(1)} \textbf{لا يحتوي خانة بها قاعدتان}.
+
+بعبارة أخرى، لا يوجد أي \kalima{تعارض}.
+\end{taarif}
+
+يمكننا التحقق من ذلك دون بناء الجدول. لكل زوج من القواعد $A \fl \alpha \mid \beta$ لنفس الرمز غير النهائي:
+\begin{enumerate}
+  \item $\Premier(\alpha)$ و$\Premier(\beta)$ \textbf{منفصلتان} (لا رمز نهائي مشترك)؛
+  \item على الأكثر واحدة منهما يمكن أن يُشتق منها $\eps$؛
+  \item إذا كان $\beta$ يمكن أن يعطي $\eps$، فإن $\Premier(\alpha)$ و$\Suivant(A)$ منفصلتان.
+\end{enumerate}
+
+\far{ثلاثة أنواع من الأنحاء ليست \lat{LL(1)} أبدًا}
+\begin{center}
+\begin{tabular}{|m{3.0cm}|m{6.2cm}|m{4.6cm}|}
+\hline
+\ras{العيب} & \ras{مثال} & \ras{سبب الفشل} \\ \hline
+عودية يسارية & $E \fl E + T \mid T$ & \textenglish{$\Premier(E+T) = \Premier(T)$}: الخانة نفسها \\ \hline
+غير محلَّلة إلى عوامل & \textenglish{$I \fl \tok{if}\,C\,\tok{then}\,I \mid \tok{if}\,C\,\tok{then}\,I\,\tok{else}\,I$} & القاعدتان في \textenglish{$M[I, \tok{if}]$} \\ \hline
+غامضة & $E \fl E + E \mid \tok{id}$ & شجرتان، إذن اختياران ممكنان \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[تعارض عنيد: مشكلة \textenglish{else} المعلّقة]
+حتى بعد التحليل إلى عوامل، يبقى نحو \tok{if} غامضًا.
+
+باختصار (\tok{i} = \tok{if}، \tok{t} = \tok{then}، \tok{e} = \tok{else}):
+\begin{grammaire}
+S  $\fl$ i E t S S' | a
+S' $\fl$ e S | $\varepsilon$
+E  $\fl$ b
+\end{grammaire}
+$\Premier(S') = \ens{\tok{e}, \eps}$ و$\Suivant(S') = \Suivant(S) = \ens{\tok{e}, \tok{\$}}$.
+
+الخانة $M[S', \tok{e}]$ تستقبل $S' \fl \tok{e}\,S$ (لأن \tok{e} $\in \Premier(\tok{e}S)$).
+
+وتستقبل أيضًا $S' \fl \eps$ (لأن \tok{e} $\in \Suivant(S')$): قاعدتان، فالنحو ليس \lat{LL(1)}.
+\end{mithal}
+
+\begin{nasiha}
+عمليًا نحتفظ بـ$S' \fl \tok{e}\,S$: الـ\tok{else} يرتبط بالـ\tok{if} \textbf{الأقرب}.
+
+هذه قاعدة لغة \textenglish{C}، وهذا ما يفعله النزول العودي بـ\py{if (current\_token == ELSE) \{ ... \}}.
+\end{nasiha}
+
+%================================================
+\qism{محلل \lat{LL(1)} يقوده جدول، بلغة \textenglish{C}}
+%================================================
+
+لنترجم الخوارزمية. الرموز أعداد صحيحة (\py{enum}): الرموز النهائية ثم غير النهائية.
+
+الجدول \py{ll1\_table} (الجدول $M$ في الدرس) جدول ذو بعدين يحتوي \textbf{أرقام القواعد}.
+
+\begin{ccode}
+@@CODE ch5/ll1.c@@
+\end{ccode}
+
+\begin{sortie}
+@@OUT ch5/ll1@@
+\end{sortie}
+
+هذا \textbf{بالضبط} التنفيذ الذي حسبناه يدويًا.
+
+مع المدخل الخاطئ \py{\{ ID, PLUS, TIMES, ID, END \}} (\textenglish{\texttt{id + * id}})، يتوقف التحليل عند خانة فارغة:
+\begin{sortie}
+...
+$ E' T +        | + * id $       | read +
+$ E' T          | * id $         | ERROR
+\end{sortie}
+
+\begin{nasiha}
+\textbf{البرنامج لا يتعلق بالنحو}: تتغير فقط المعطيات \py{right\_side} و\py{ll1\_table}.
+
+يمكننا إذن \emph{توليد} هذه الجداول آليًا انطلاقًا من نحو.
+\end{nasiha}
+
+\far{النزول العودي أم الجدول؟}
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{5.2cm}|m{5.2cm}|}
+\hline
+\ras{} & \ras{النزول العودي} & \ras{\lat{LL(1)} بالجدول} \\ \hline
+المكدس & مخفي (مكدس استدعاءات \textenglish{C}) & صريح (الجدول \py{stack}) \\ \hline
+الكتابة & يدوية، مقروءة جدًا & مولَّدة من النحو \\ \hline
+إضافة أفعال & سهلة (شفرة في كل دالة) & أقل طبيعية \\ \hline
+يستعمله & مترجمات \textenglish{C} \textenglish{(GCC)} & مولّدات المحللات \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[العودية اليسارية]
+احذف العودية اليسارية من: (أ) $S \fl S\,a \mid b$؛ (ب) $L \fl L\,,\,S \mid S$.
+\end{tamrin}
+\begin{hall}
+(أ) $\alpha = a$، $\beta = b$: \quad $S \fl b\,S'$، \quad $S' \fl a\,S' \mid \eps$.
+اللغة هي $b\,a^*$.
+
+(ب) $\alpha = {,}\,S$، $\beta = S$: \quad $L \fl S\,L'$، \quad $L' \fl {,}\,S\,L' \mid \eps$.
+\end{hall}
+
+\begin{tamrin}[التحليل إلى عوامل]
+حلّل إلى عوامل يسارية: $A \fl a\,b\,c \mid a\,b\,d \mid e$.
+\end{tamrin}
+\begin{hall}
+البادئة المشتركة $ab$: \quad $A \fl a\,b\,A' \mid e$، \quad $A' \fl c \mid d$.
+\end{hall}
+
+\begin{tamrin}[نحو \lat{LL(1)} صغير]
+من أجل $S \fl a\,S\,b \mid \eps$: احسب \Premier{} و\Suivant{}، وابنِ الجدول، ثم حلّل \textenglish{\texttt{aabb}}.
+\end{tamrin}
+\begin{hall}
+$\Premier(S) = \ens{a, \eps}$؛ \quad $\Suivant(S) = \ens{b, \tok{\$}}$ (\tok{\$}: رمز البداية؛ $b$: القاعدة $aSb$).
+
+الجدول: $M[S,a] = S \fl aSb$؛ \quad $M[S,b] = M[S,\tok{\$}] = S \fl \eps$. لا تعارض: النحو \lat{LL(1)}.
+
+\begin{center}
+\small
+\begin{tabular}{|m{2.4cm}|>{\raggedleft\arraybackslash}m{2.0cm}|m{3.0cm}|}
+\hline
+\ras{المكدس} & \ras{المدخل} & \ras{العملية} \\ \hline
+\textenglish{\$ $S$}       & \ltr{aabb\$} & $S \fl aSb$ \\ \hline
+\textenglish{\$ $b\,S\,a$} & \ltr{aabb\$} & قراءة $a$ \\ \hline
+\textenglish{\$ $b\,S$}    & \ltr{abb\$}  & $S \fl aSb$ \\ \hline
+\textenglish{\$ $b\,b\,S\,a$} & \ltr{abb\$} & قراءة $a$ \\ \hline
+\textenglish{\$ $b\,b\,S$} & \ltr{bb\$}   & $S \fl \eps$ \\ \hline
+\textenglish{\$ $b\,b$}    & \ltr{bb\$}   & قراءة $b$ \\ \hline
+\textenglish{\$ $b$}       & \ltr{b\$}    & قراءة $b$ \\ \hline
+\textenglish{\$}           & \ltr{\$}     & \textbf{قبول} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{tamrin}[تصريحات \textenglish{C}]
+هذا نحو مبسَّط للتصريحات في لغة \textenglish{C} (\textenglish{\texttt{int a, b, c;}}):
+\begin{grammaire}
+D  $\fl$ T L ;
+T  $\fl$ int | char
+L  $\fl$ id L'
+L' $\fl$ , id L' | $\varepsilon$
+\end{grammaire}
+احسب \Premier{} و\Suivant{}، ثم جدول \lat{LL(1)}. هل النحو \lat{LL(1)}؟
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tabular}{|>{\centering\arraybackslash}m{2cm}|>{\centering\arraybackslash}m{3.4cm}|>{\centering\arraybackslash}m{3.4cm}|}
+\hline
+\ras{} & \ras{\Premier} & \ras{\Suivant} \\ \hline
+$D$  & \textenglish{\tok{int} \tok{char}} & \tok{\$} \\ \hline
+$T$  & \textenglish{\tok{int} \tok{char}} & \tok{id} \\ \hline
+$L$  & \tok{id}             & \tok{;} \\ \hline
+$L'$ & \textenglish{\tok{,} \ $\eps$}     & \tok{;} \\ \hline
+\end{tabular}
+\end{center}
+الجدول: \textenglish{$M[D,\tok{int}] = M[D,\tok{char}] = D \fl TL;$}
+
+\textenglish{$M[T,\tok{int}] = T \fl \tok{int}$ \quad $M[T,\tok{char}] = T \fl \tok{char}$ \quad $M[L,\tok{id}] = L \fl \tok{id}\,L'$}
+
+\textenglish{$M[L',\tok{,}] = L' \fl {,}\,\tok{id}\,L'$ \quad $M[L',\tok{;}] = L' \fl \eps$}.
+
+قاعدة واحدة في كل خانة: النحو \textbf{\lat{LL(1)}}.
+\end{hall}
+
+\begin{tamrin}[القوائم المتداخلة]
+ليكن $S \fl (\,L\,) \mid a$ و$L \fl L\,,\,S \mid S$.
+
+(أ) لماذا ليس هذا النحو \lat{LL(1)}؟
+
+(ب) حوّله، ثم احسب \Premier{} و\Suivant{} والجدول.
+\end{tamrin}
+\begin{hall}
+(أ) $L \fl L,S$ عودية يسارية: $\Premier(L,S) = \Premier(S) = \ens{\tok{(}, a}$، ومنه تعارض.
+
+(ب) $S \fl (\,L\,) \mid a$، \quad $L \fl S\,L'$، \quad $L' \fl {,}\,S\,L' \mid \eps$.
+
+$\Premier(S) = \Premier(L) = \ens{\tok{(}, a}$، \ $\Premier(L') = \ens{\tok{,}, \eps}$.
+
+$\Suivant(S) = \ens{\tok{,}, \tok{)}, \tok{\$}}$، \ $\Suivant(L) = \Suivant(L') = \ens{\tok{)}}$.
+
+الجدول: $M[S,\tok{(}] = S \fl (L)$، \ $M[S,a] = S \fl a$، \ $M[L,\tok{(}] = M[L,a] = L \fl SL'$.
+
+$M[L',\tok{,}] = L' \fl {,}SL'$، \ $M[L',\tok{)}] = L' \fl \eps$. النحو \lat{LL(1)}.
+\end{hall}
+
+\begin{tamrin}[النزول العودي بلغة \textenglish{C}]
+اكتب بلغة \textenglish{C} الدوال \py{S()} و\py{L()} و\py{L\_prime()} للنحو المحوَّل في التمرين السابق.
+
+استعمل الدالتين \py{expect} و\py{error} من الدرس.
+\end{tamrin}
+\begin{hall}
+\begin{ccode}
+void S(void);
+void L_prime(void) {                 /* L' -> , S L' | eps  */
+    if (current_token == ',') { expect(','); S(); L_prime(); }
+}
+void L(void) {                       /* L  -> S L'          */
+    S(); L_prime();
+}
+void S(void) {                       /* S  -> ( L ) | a     */
+    if (current_token == '(')      { expect('('); L(); expect(')'); }
+    else if (current_token == 'a') { expect('a'); }
+    else error("expected '(' or 'a'");
+}
+\end{ccode}
+مع \py{cursor = "(a,(a,a))"}، ينتهي الاستدعاء \py{S()} و\py{current\_token == '\textbackslash 0'}: الكلمة مقبولة.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item يمكن لنحو عودي يساري أن يكون \lat{LL(1)}.
+  \item يمكن أن تحتوي $\Suivant(A)$ على $\eps$.
+  \item في المحلل \lat{LL(1)}، نضع الطرف الأيمن للقاعدة في المكدس بالعكس.
+  \item النحو الغامض ليس \lat{LL(1)} أبدًا.
+  \item في النزول العودي، القاعدة $A \fl \eps$ تعني «لا نفعل شيئًا».
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} خطأ \quad \textenglish{2)} خطأ، فهي لا تحتوي إلا رموزًا نهائية و\tok{\$}
+\quad \textenglish{3)} صحيح \quad \textenglish{4)} صحيح \quad \textenglish{5)} صحيح}
+
+\begin{khulasa}
+\begin{itemize}
+  \item التحليل \textbf{التنازلي} ينطلق من رمز البداية ويبني اشتقاقًا أيسر.
+
+        المحلل \textbf{\lat{LL(1)}} ينظر إلى رمز واحد مسبقًا.
+  \item قبل كل شيء: \textbf{نحذف العودية اليسارية} و\textbf{نحلّل إلى عوامل يسارية}.
+
+        $A \fl A\alpha \mid \beta$ تصبح $A \fl \beta A'$، $A' \fl \alpha A' \mid \eps$.
+  \item \textbf{النزول العودي}: دالة \textenglish{C} لكل رمز غير نهائي، وشرط \py{if} على الرمز الحالي لاختيار القاعدة.
+  \item \Premier$(\alpha)$: بماذا يمكن أن يبدأ $\alpha$؛ \Suivant$(A)$: ما يمكن أن يأتي مباشرة بعد $A$.
+  \item الجدول: $A \fl \alpha$ توضع في أعمدة $\Premier(\alpha)$.
+
+        وتوضع أيضًا في أعمدة $\Suivant(A)$ إذا كان $\alpha$ يمكن أن يكون فارغًا.
+  \item يكون النحو \textbf{\lat{LL(1)}} إذا لم تحتوِ أي خانة على قاعدتين.
+\end{itemize}
+\end{khulasa}
+
+\end{document}

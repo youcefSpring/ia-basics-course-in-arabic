@@ -1,0 +1,1148 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../style}
+% الحلول الطويلة: يمكن أن تنقسم العلبة بين صفحتين (خاص بهذا الفصل)
+\renewtcolorbox{hall}{enhanced, breakable, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  after skip=10pt, before={\par\addvspace{4pt}\Needspace*{6\baselineskip}\noindent}}
+
+% علبة خاصة بمصادر Yacc (دون mathescape: يبقى $$ و $1 نصًا)
+\newtcblisting{yacc}{enhanced, breakable, before={\par\Needspace*{5\baselineskip}\noindent}, arc=2.5mm,
+  boxrule=0pt, frame hidden, colback=blush,
+  borderline \cote={2.5pt}{0pt}{rose!70},
+  listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, upquote=true},
+  left=12pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=rose, text=white, rounded corners=1.5mm, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-5pt]frame.north east) {\ltr{Yacc}};},
+  before skip=8pt, after skip=8pt}
+% عقد الشجرة المزيّنة
+\tikzset{
+  nt/.style={draw=prune, fill=lavande, rounded corners=3pt, inner sep=3pt,
+    font=\small\sffamily, align=center},
+  te/.style={draw=rose, fill=blush, rounded corners=3pt, inner sep=3pt,
+    font=\small\ttfamily},
+  att/.style={font=\scriptsize\bfseries\sffamily, lawn=menthe!70!black},
+}
+
+% Latin text with digits inside TikZ nodes (RTL): English mode + box
+\newcommand{\en}[1]{\textenglish{\mbox{#1}}}
+
+\begin{document}
+
+\unwan{7}{الترجمة الموجهة بالنحو}{إعطاء معنى للشجرة: الحساب أثناء التحليل}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تُلحق \textbf{صفات} برموز النحو و\textbf{قواعد دلالية} بالإنتاجات؛
+  \item تميّز بين الصفات \textbf{المركّبة} والصفات \textbf{الموروثة}؛
+  \item ترسم \textbf{شجرة مزيّنة} و\textbf{مخطط تبعية}؛
+  \item تتعرف على تعريف من النوع \LR{S} أو من النوع \LR{L}؛
+  \item تكتب \textbf{مخطط ترجمة} (أفعال دلالية)؛
+  \item تبرمج بلغة \LR{C} آلة حاسبة، ومترجمًا من الكتابة الوسطية إلى اللاحقة،
+        وبناء \textbf{شجرة مجردة}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{المشكلة: محلل لا يقول إلا «نعم» أو «لا»}
+%================================================
+
+في الفصول من الرابع إلى السادس، كانت محللاتنا تجيب عن سؤال واحد:
+\textit{هل الجملة صحيحة؟} بالنسبة إلى \LR{\texttt{2+3*4}} تقول «نعم».
+
+لكن على المترجم أن يذهب أبعد: عليه أن \textbf{يترجم}.
+
+يريد أن يعرف أن قيمة \LR{\texttt{2+3*4}} هي \LR{\texttt{14}}، أو أن ينتج الشفرة
+\LR{\texttt{2 3 4 * +}}، أو أن يبني شجرة في الذاكرة.
+
+\begin{taarif}
+\kalima{الترجمة الموجهة بالنحو} تعني القيام بعمل الترجمة
+\textbf{باتباع البنية النحوية}: نربط بكل قاعدة من قواعد النحو حسابًا صغيرًا.
+
+عندما يتعرف المحلل على القاعدة، يُطلق الحساب.
+\end{taarif}
+
+\begin{mithal}[الفكرة في صورة]
+يقول النحو \emph{كيف} بُنيت الجملة:
+«المجموع تعبير، ثم \LR{\tok{+}}، ثم حدّ».
+
+وتضيف الترجمة \emph{ماذا يعني ذلك}:
+«قيمة المجموع هي قيمة التعبير \textbf{زائد} قيمة الحدّ».
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 9mm, khatwa/.append style={text width=3.1cm}]
+  \node[khatwa=gris] (s) {النص المصدر\\\en{2+3*4}};
+  \node[khatwa=prune, left=of s] (a) {المحلل\\النحوي};
+  \node[khatwa=rose, below=of a, text width=4.2cm] (r) {قواعد دلالية\\ملحقة بالإنتاجات};
+  \node[khatwa=menthe, left=of a] (t) {الترجمة:\\\en{14 \ | \ 234*+}\\أو شجرة};
+  \draw[sahm] (s) -- (a); \draw[sahm] (a) -- (t); \draw[sahm] (r) -- (a);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{الصفات والقواعد الدلالية}
+%================================================
+
+\begin{taarif}[الصفة]
+\kalima{الصفة} معلومة ملحقة برمز من رموز النحو،
+مثل حقل ملحق بـ \py{struct} في لغة \LR{C}.
+
+نكتب \LR{\texttt{X.a}} ونعني
+«الصفة \LR{\texttt{a}} للرمز \LR{\texttt{X}}».
+
+أمثلة: \LR{\texttt{E.val}} (قيمة تعبير)، \LR{\texttt{T.type}}
+(نوع)، \LR{\texttt{E.code}} (شفرة منتَجة)، \LR{\texttt{nb.value}}
+(القيمة التي يعطيها المحلل المعجمي).
+\end{taarif}
+
+\begin{taarif}[التعريف الموجه بالنحو]
+\kalima{التعريف الموجه بالنحو} نحوٌ يكون فيه
+كل إنتاج \LR{$A \fl \alpha$} مصحوبًا بـ\kalima{قواعد دلالية}
+تحسب صفات رموز هذا الإنتاج.
+\end{taarif}
+
+\far{مثال أول: الآلة الحاسبة}
+نعود إلى نحو التعابير من الفصل الأول.
+
+عندما يظهر الرمز نفسه مرتين في قاعدة، نرقّم الثاني: \LR{\texttt{E}$_1$}.
+
+\begin{center}
+\begin{tabular}{|m{4.4cm}|m{6.4cm}|}\hline
+\ras{الإنتاج} & \ras{القاعدة الدلالية} \\ \hline
+\LR{$L \fl E\ \tok{\textbackslash n}$} & \LR{\texttt{print(E.val)}} \\ \hline
+\LR{$E \fl E_1 + T$} & \LR{\texttt{E.val = E$_1$.val + T.val}} \\ \hline
+\LR{$E \fl T$} & \LR{\texttt{E.val = T.val}} \\ \hline
+\LR{$T \fl T_1 * F$} & \LR{\texttt{T.val = T$_1$.val * F.val}} \\ \hline
+\LR{$T \fl F$} & \LR{\texttt{T.val = F.val}} \\ \hline
+\LR{$F \fl ( E )$} & \LR{\texttt{F.val = E.val}} \\ \hline
+\LR{$F \fl \tok{nb}$} & \LR{\texttt{F.val = nb.value}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+اقرأ كل سطر كجملة: «إذا تعرفتُ على \LR{\texttt{E + T}}،
+فقيمة الكل هي مجموع قيم الأجزاء».
+
+قيمة \LR{\tok{nb}} تأتي من \textbf{المحلل المعجمي} (الفصل الثالث):
+هو الذي حوّل الحرفين \LR{\texttt{'4'}} و\LR{\texttt{'2'}} إلى
+العدد الصحيح \LR{\texttt{42}}.
+\end{nasiha}
+
+%================================================
+\qism{الشجرة المزيّنة}
+%================================================
+
+\begin{taarif}[الشجرة المزيّنة]
+\kalima{الشجرة المزيّنة} (أو \emph{المشروحة}) شجرة اشتقاق
+كتبنا بجانب كل عقدة فيها قيمة صفاتها.
+\end{taarif}
+
+هذه الشجرة المزيّنة للتعبير \LR{\texttt{3*5+4}} مع الآلة الحاسبة.
+
+نقرؤها \textbf{من الأسفل إلى الأعلى}: تعطي الأوراق الأعداد، ثم
+تحسب كل عقدة قيمتها انطلاقًا من أبنائها.
+
+\begin{center}
+\begin{tikzpicture}[level distance=11mm,
+  level 1/.style={sibling distance=40mm},
+  level 2/.style={sibling distance=22mm},
+  level 3/.style={sibling distance=18mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {\en{E.val = 19}}
+  child { node[nt] {\en{E.val = 15}}
+    child { node[nt] {\en{T.val = 15}}
+      child { node[nt] {\en{T.val = 3}}
+        child { node[nt] {\en{F.val = 3}}
+          child { node[te] {\en{nb.value = 3}} } } }
+      child { node[te] {\en{*}} }
+      child { node[nt] {\en{F.val = 5}}
+        child { node[te] {\en{nb.value = 5}} } } } }
+  child { node[te] {\en{+}} }
+  child { node[nt] {\en{T.val = 4}}
+    child { node[nt] {\en{F.val = 4}}
+      child { node[te] {\en{nb.value = 4}} } } };
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[القراءة خطوة بخطوة]
+\begin{enumerate}
+  \item للأوراق الثلاث \LR{\tok{nb}} القيم \textenglish{3} و\textenglish{5} و\textenglish{4} (يعطيها المحلل المعجمي).
+  \item \LR{$F \fl \tok{nb}$} تنسخ: \LR{\texttt{F.val}} = \textenglish{3} و\textenglish{5} و\textenglish{4}.
+  \item \LR{$T \fl F$} تنسخ: أول \LR{\texttt{T.val}} = \textenglish{3}.
+  \item \LR{$T \fl T_1 * F$} تحسب: \LR{$3 \times 5 = 15$}.
+  \item \LR{$E \fl T$} تنسخ \textenglish{15}؛ و\LR{$T \fl F$} تعطي \textenglish{4} على اليمين.
+  \item \LR{$E \fl E_1 + T$} تحسب: \LR{$15 + 4 = 19$}.
+
+إنها قيمة الجذر.
+\end{enumerate}
+\end{mithal}
+
+%================================================
+\qism{الصفات المركّبة والصفات الموروثة}
+%================================================
+
+في الآلة الحاسبة، المعلومة \textbf{تصعد} دائمًا: تحسب العقدة
+قيمتها انطلاقًا من أبنائها.
+
+لكن أحيانًا يجب أن \textbf{تنزل} المعلومة أو أن تنتقل \textbf{من اليسار إلى اليمين}.
+
+\begin{taarif}[مركّبة ، موروثة]
+\begin{itemize}
+  \item تكون الصفة \kalima{مركّبة} إذا حُسبت انطلاقًا من
+        صفات \textbf{أبناء} العقدة (المعلومة تصعد \LR{$\uparrow$}).
+  \item تكون الصفة \kalima{موروثة} إذا حُسبت انطلاقًا من صفات
+        \textbf{أب} العقدة و/أو \textbf{إخوتها} (المعلومة تنزل
+        \LR{$\downarrow$} أو تنتقل جانبيًا \LR{$\rightarrow$}).
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[لماذا نحتاج إلى صفات موروثة؟]
+في التصريح \py{float a, b, c;} بلغة \LR{C}، تُكتب الكلمة \py{float}
+\textbf{مرة واحدة فقط}، في أقصى اليسار.
+
+ومع ذلك يجب أن يحصل كل متغير من المتغيرات الثلاثة على هذا النوع.
+
+إذن يجب أن \textbf{تسافر} معلومة «النوع»
+من \py{float} إلى القائمة \py{a, b, c}: إنها صفة موروثة.
+\end{mithal}
+
+\begin{center}
+\begin{tabular}{|m{4.0cm}|m{8.2cm}|}\hline
+\ras{الإنتاج} & \ras{القواعد الدلالية} \\ \hline
+\LR{$D \fl T\ L$} & \LR{\texttt{L.inh = T.type}} \hfill {\color{gris}\small موروثة} \\ \hline
+\LR{$T \fl \tok{int}$} & \LR{\texttt{T.type = integer}} \hfill {\color{gris}\small مركّبة} \\ \hline
+\LR{$T \fl \tok{float}$} & \LR{\texttt{T.type = real}} \hfill {\color{gris}\small مركّبة} \\ \hline
+\LR{$L \fl L_1\ ,\ \tok{id}$} & \LR{\texttt{L$_1$.inh = L.inh ; add(id.name, L.inh)}} \\ \hline
+\LR{$L \fl \tok{id}$} & \LR{\texttt{add(id.name, L.inh)}} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{في لغة \LR{C}: الموروثة وسيط، والمركّبة قيمة مُعادة}
+
+هذه \textbf{أهم} ملاحظة في هذا الفصل.
+
+عندما نبرمج محللًا بدوال عودية (الفصل الخامس):
+\begin{itemize}
+  \item تصبح الصفة \textbf{الموروثة} \textbf{وسيطًا} للدالة:
+        يعطيها الأب لابنه عند استدعائه؛
+  \item تصبح الصفة \textbf{المركّبة} \textbf{القيمة المُعادة}:
+        يعيدها الابن إلى أبيه.
+\end{itemize}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* D -> T L      L.type = T.type      (inherited attribute)
+   L -> L , id   add(id, L.type)
+   L -> id       add(id, L.type)                         */
+
+void add(const char *name, const char *type) {
+    printf("table : %-3s of type %s\n", name, type);
+}
+
+/* L receives its type as a PARAMETER: the inherited attribute */
+void identifier_list(char names[][8], int name_count, const char *inherited_type) {
+    for (int i = 0; i < name_count; i++)
+        add(names[i], inherited_type);
+}
+
+int main(void) {
+    /* parsed declaration:  float a, b, c ; */
+    const char *type_of_T = "float";  /* T.type (synthesized) */
+    char names[3][8] = { "a", "b", "c" };
+    identifier_list(names, 3, type_of_T);  /* L.type = T.type */
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+table : a   of type float
+table : b   of type float
+table : c   of type float
+\end{sortie}
+
+\begin{intabih}
+للاختصار، لا يقرأ هذا البرنامج النص فعلًا: القائمة
+\py{a, b, c} مخزّنة مسبقًا في جدول.
+
+المهم هو
+\textbf{مسار المعلومة}: يُنتَج \py{type\_of\_T} على اليسار، ثم
+\textbf{يُمرَّر كوسيط} إلى \py{identifier\_list}.
+
+والمحلل الحقيقي يفعل الشيء نفسه تمامًا.
+\end{intabih}
+
+%================================================
+\qism{مخطط التبعية}
+%================================================
+
+قبل حساب صفة، يجب أن تكون الصفات التي تعتمد عليها
+محسوبة \textbf{مسبقًا}.
+
+لرؤية ذلك، نرسم مخططًا.
+
+\begin{taarif}[مخطط التبعية]
+لـ\kalima{مخطط التبعية} لشجرةٍ رأسٌ لكل صفة، وسهم
+\LR{$b \to c$} كلما كان حساب \LR{$c$} \textbf{يستعمل} \LR{$b$}.
+
+\kalima{ترتيب التقييم} الصحيح هو ترتيب تُحسب فيه كل صفة
+\textbf{بعد} كل الصفات التي تشير إليها (الترتيب الطوبولوجي).
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+بالنسبة إلى \py{float a, b} (الأسهم الخضراء تبعيات، والخطوط الرمادية الشجرة):
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % الشجرة (خطوط رمادية)
+  \node[nt] (D)  at (4,4.4) {\en{D}};
+  \node[nt] (T)  at (1.4,2.8) {\en{T \ \textbf{\color{menthe!70!black}type}}};
+  \node[nt] (L)  at (6.4,2.8) {\en{\textbf{\color{menthe!70!black}inh} \ L}};
+  \node[te] (f)  at (1.4,1.0) {\en{float}};
+  \node[nt] (L1) at (5.0,1.0) {\en{\textbf{\color{menthe!70!black}inh} \ L$_1$}};
+  \node[te] (v)  at (6.6,1.0) {\en{\texttt{','}}};
+  \node[te] (b)  at (8.0,1.0) {\en{id (b)}};
+  \node[te] (a)  at (5.0,-0.6) {\en{id (a)}};
+  \draw[gris, thick] (D)--(T) (D)--(L) (T)--(f) (L.south)--(L1.north) (L)--(v) (L)--(b) (L1)--(a);
+  % التبعيات (أسهم خضراء)
+  \draw[sahm, menthe, very thick] (T.east) to[bend right=12] node[att, below]{\en{1}} (L.west);
+  \draw[sahm, menthe, very thick] (L.west) to[bend right=35] node[att, left]{\en{2}} (L1.west);
+  % الأفعال (أحمر)
+  \node[att, lawn=corail] (aj2) at (9.6,2.8) {\en{add(b, real)}};
+  \node[att, lawn=corail] (aj1) at (2.4,-0.6) {\en{add(a, real)}};
+  \draw[sahm, corail] (L.east) -- (aj2.west);
+  \draw[sahm, corail] (L1.south west) -- (aj1.east);
+\end{tikzpicture}
+\end{center}
+
+ترتيب صحيح: \LR{\texttt{T.type} $\to$ \texttt{L.inh} $\to$ \texttt{L$_1$.inh}}،
+ثم الاستدعاءان \LR{\texttt{add}}.
+
+حساب \LR{\texttt{L.inh}} \textbf{قبل}
+\LR{\texttt{T.type}} مستحيل.
+
+\begin{intabih}
+إذا احتوى المخطط على \textbf{حلقة} (\LR{\texttt{a}} تعتمد على \LR{\texttt{b}} التي
+تعتمد على \LR{\texttt{a}})، فلا يوجد أي ترتيب: التعريف غير صحيح.
+
+العائلتان الآتيتان تضمنان عدم وجود حلقة أبدًا.
+\end{intabih}
+
+%================================================
+\qism{التعريفات من النوع \LR{S} ومن النوع \LR{L}}
+%================================================
+
+\far{التعريفات من النوع \LR{S}}
+\begin{taarif}[النوع \LR{S}]
+يكون التعريف الموجه بالنحو من \kalima{النوع \LR{S}} \LR{(S-attributed)} إذا كانت \textbf{كل} صفاته مركّبة.
+\end{taarif}
+
+يمكننا عندئذ حساب كل شيء \textbf{من الأسفل إلى الأعلى}، في مرور
+\emph{لاحق} واحد (الأبناء قبل الأب).
+
+وهذا بالضبط الترتيب الذي
+يقوم فيه المحلل \textbf{التصاعدي} \LR{LR} (الفصل السادس) بالاختزالات.
+
+يحتفظ المحلل بـ\textbf{مكدّس قيم} بجانب مكدّس الحالات:
+عند كل اختزال، ينزع قيم الأبناء ويدفع قيمة الأب.
+
+\begin{mithal}[مكدّس القيم أثناء التحليل \LR{LR} للتعبير \LR{\texttt{3*5+4}}]
+\begin{center}
+\begin{tabular}{|m{3.2cm}|m{2.0cm}|m{4.4cm}|m{3.4cm}|}\hline
+\ras{المكدّس (رموز)} & \ras{المدخل} & \ras{الفعل} & \ras{مكدّس القيم} \\ \hline
+ & \LR{\texttt{3*5+4}} & إزاحة \LR{\tok{nb}} & \textenglish{3} \\ \hline
+\LR{\tok{nb}} & \LR{\texttt{*5+4}} & اختزال \LR{$F \fl \tok{nb}$} & \textenglish{3} \\ \hline
+\LR{F} & \LR{\texttt{*5+4}} & اختزال \LR{$T \fl F$} & \textenglish{3} \\ \hline
+\LR{T} & \LR{\texttt{*5+4}} & إزاحة \LR{\tok{*}} ثم \LR{\tok{nb}} & \textenglish{3 \ \_ \ 5} \\ \hline
+\LR{T * \tok{nb}} & \LR{\texttt{+4}} & اختزال \LR{$F \fl \tok{nb}$} & \textenglish{3 \ \_ \ 5} \\ \hline
+\LR{T * F} & \LR{\texttt{+4}} & اختزال \LR{$T \fl T * F$} & \LR{\textbf{15}} \\ \hline
+\LR{T} & \LR{\texttt{+4}} & اختزال \LR{$E \fl T$} & \textenglish{15} \\ \hline
+\LR{E} & \LR{\texttt{+4}} & إزاحة \LR{\tok{+}} ثم \LR{\tok{nb}} & \textenglish{15 \ \_ \ 4} \\ \hline
+\LR{E + \tok{nb}} & & اختزال \LR{$F \fl \tok{nb}$} و\LR{$T \fl F$} & \textenglish{15 \ \_ \ 4} \\ \hline
+\LR{E + T} & & اختزال \LR{$E \fl E + T$} & \LR{\textbf{19}} \\ \hline
+\end{tabular}
+\end{center}
+الرمز \LR{\_} يشير إلى خانة عامل، ولا قيمة له.
+\end{mithal}
+
+\far{التعريفات من النوع \LR{L}}
+\begin{taarif}[النوع \LR{L}]
+يكون التعريف الموجه بالنحو من \kalima{النوع \LR{L}} \LR{(L-attributed)} إذا كانت، في كل إنتاج
+\LR{$A \fl X_1 X_2 \dots X_n$}، كل صفة موروثة لـ\LR{$X_i$} لا تعتمد إلا على:
+\begin{itemize}
+  \item الصفات \textbf{الموروثة} للأب \LR{$A$}؛
+  \item صفات الإخوة الواقعين \textbf{على اليسار}: \LR{$X_1, \dots, X_{i-1}$}.
+\end{itemize}
+(الحرف \LR{L} يأتي من \LR{\emph{Left}}: المعلومة تنتقل من اليسار إلى اليمين.)
+\end{taarif}
+
+كل تعريف من النوع \LR{S} هو أيضًا من النوع \LR{L}.
+
+يُحسب التعريف من النوع \LR{L}
+في مرور واحد \textbf{بالعمق، من اليسار إلى اليمين}:
+وهذا بالضبط ترتيب المحلل \textbf{التنازلي العودي}
+(الفصل الخامس).
+
+التصريح \py{float a, b} أعلاه من النوع \LR{L}:
+\LR{\texttt{L.inh}} تعتمد على \LR{\texttt{T.type}}، و\LR{\texttt{T}} على يسار \LR{\texttt{L}}.
+
+\begin{center}
+\begin{tabular}{|m{3.2cm}|m{4.6cm}|m{5.8cm}|}\hline
+\ras{العائلة} & \ras{الصفات المسموحة} & \ras{المحلل المناسب} \\ \hline
+النوع \LR{S} & مركّبة فقط & تصاعدي \LR{LR}: حساب عند كل اختزال \\ \hline
+النوع \LR{L} & مركّبة + موروثة من الأب أو من اليسار &
+  تنازلي \LR{LL} أو عودي: الموروثة وسيط، والمركّبة قيمة مُعادة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{حالة كلاسيكية: حذف العودية اليسارية}
+في الفصل الخامس، عوّضنا \LR{$E \fl E - T \mid T$} (عودية يسارية،
+ممنوعة في \LR{LL}) بـ:
+\[ E \fl T\,R \qquad R \fl -\,T\,R_1 \mid \eps \]
+المشكلة: يجب أن تكون قيمة \LR{$20-5-3$} هي \LR{$(20-5)-3 = 12$}، لكن الشجرة
+صارت تميل إلى اليمين.
+
+الحل: صفة موروثة \LR{\texttt{R.inh}}
+تحمل «النتيجة المحسوبة حتى الآن».
+
+\begin{center}
+\begin{tabular}{|m{3.8cm}|m{8.6cm}|}\hline
+\ras{الإنتاج} & \ras{القواعد الدلالية} \\ \hline
+\LR{$E \fl T\ R$} & \LR{\texttt{R.inh = T.val ; E.val = R.syn}} \\ \hline
+\LR{$R \fl -\ T\ R_1$} & \LR{\texttt{R$_1$.inh = R.inh - T.val ; R.syn = R$_1$.syn}} \\ \hline
+\LR{$R \fl \eps$} & \LR{\texttt{R.syn = R.inh}} \\ \hline
+\LR{$T \fl \tok{nb}$} & \LR{\texttt{T.val = nb.value}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+const char *cursor;
+
+/* T -> nb            T.val = nb.value                          */
+int term(void) {
+    int number = 0;
+    while (isdigit(*cursor)) {
+        number = number * 10 + (*cursor - '0');
+        cursor++;
+    }
+    return number;
+}
+
+/* R -> - T R1        R1.inh = R.inh - T.val ;  R.syn = R1.syn
+   R -> epsilon       R.syn  = R.inh                            */
+int rest(int inherited_value) {  /* inh : inherited attribute */
+    if (*cursor == '-') {
+        cursor++;
+        int term_value = term();
+        printf("   R.inh = %d, T.val = %d\n", inherited_value, term_value);
+        return rest(inherited_value - term_value);  /* R1.inh = R.inh - T.val */
+    }
+    return inherited_value;  /* epsilon : syn = inh */
+}
+
+/* E -> T R           R.inh = T.val ;  E.val = R.syn            */
+int expression(void) {
+    int term_value = term();
+    return rest(term_value);
+}
+
+int main(void) {
+    cursor = "20-5-3";
+    printf("20-5-3 :\n");
+    int result = expression();
+    printf("value = %d\n", result);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+20-5-3 :
+   R.inh = 20, T.val = 5
+   R.inh = 15, T.val = 3
+value = 12
+\end{sortie}
+
+\begin{nasiha}
+انظر إلى ترويسة الدالة \py{int rest(int inherited\_value)}: إنها تقول كل شيء.
+
+\py{inherited\_value} هي الصفة \textbf{الموروثة} (تدخل)، والقيمة التي تعيدها
+\py{return} هي الصفة \textbf{المركّبة} (تخرج).
+\end{nasiha}
+
+%================================================
+\qism{آلة حاسبة كاملة بلغة \LR{C}}
+%================================================
+
+لنجمع كل شيء.
+
+نكتب محللًا تنازليًا عوديًا للنحو
+\[ E \fl T\ \{\ +\ T\ \}\qquad T \fl F\ \{\ *\ F\ \} \qquad F \fl (\ E\ ) \mid \tok{nb} \]
+حيث تعني الحاضنتان \textenglish{\texttt{\{ \}}} «مكرّر صفر مرة أو أكثر»
+(حلقة \py{while} في لغة \LR{C}).
+
+كل دالة \textbf{تعيد} القيمة
+المركّبة لرمزها غير النهائي.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+const char *cursor;  /* cursor on the current character */
+
+int expression(void);  /* forward declaration (recursion) */
+
+/* F -> ( E ) | nb     ;   F.val = E.val  or  nb.value */
+int factor(void) {
+    if (*cursor == '(') {
+        cursor++;  /* consume '(' */
+        int value = expression();
+        if (*cursor != ')') { printf("error : ')' expected\n"); exit(1); }
+        cursor++;  /* consume ')' */
+        return value;
+    }
+    if (isdigit(*cursor)) {
+        int value = 0;
+        while (isdigit(*cursor)) {
+            value = value * 10 + (*cursor - '0');
+            cursor++;
+        }
+        return value;  /* synthesized attribute of the number */
+    }
+    printf("error : unexpected character '%c'\n", *cursor);
+    exit(1);
+}
+
+/* T -> F { * F }      ;   T.val = product of the F.val */
+int term(void) {
+    int value = factor();
+    while (*cursor == '*') { cursor++; value = value * factor(); }
+    return value;
+}
+
+/* E -> T { + T }      ;   E.val = sum of the T.val */
+int expression(void) {
+    int value = term();
+    while (*cursor == '+') { cursor++; value = value + term(); }
+    return value;
+}
+
+int main(void) {
+    const char *examples[] = { "2+3*4", "(2+3)*4", "7", "10*(1+2)*3" };
+    for (int i = 0; i < 4; i++) {
+        cursor = examples[i];
+        printf("%-12s = %d\n", examples[i], expression());
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+2+3*4        = 14
+(2+3)*4      = 20
+7            = 7
+10*(1+2)*3   = 90
+\end{sortie}
+
+\begin{mithal}[لماذا يعطي \LR{\texttt{2+3*4}} القيمة \textenglish{14}؟]
+تستدعي \py{expression} الدالة \py{term}، التي تقرأ \py{2} وتعيد \textenglish{2} (لا يوجد \py{*} بعده).
+
+ترى \py{expression} الرمز \py{+}، فتستدعي \py{term} من جديد.
+
+تقرأ \py{term} هذه المرة \py{3}، وترى \py{*}،
+وتقرأ \py{4} وتعيد \LR{$3\times4=12$}.
+
+تحسب \py{expression} القيمة \LR{$2+12=14$}.
+
+\textbf{أولوية} \py{*} على \py{+} تأتي من النحو:
+الدالة \py{term}، الأعمق، هي التي تعالج الضرب أولًا.
+\end{mithal}
+
+%================================================
+\qism{مخططات الترجمة}
+%================================================
+
+يقول التعريف الموجه بالنحو \emph{ماذا} نحسب، دون أن يقول \emph{متى}.
+
+أما مخطط الترجمة فيحدد أيضًا \textbf{اللحظة}.
+
+\begin{taarif}[مخطط الترجمة]
+\kalima{مخطط الترجمة} نحوٌ ندرج فيه
+\kalima{أفعالًا دلالية}، مكتوبة بين حاضنتين، \textbf{داخل}
+الأطراف اليمنى للإنتاجات.
+
+يُنفَّذ الفعل في اللحظة الدقيقة
+التي يمر فيها التحليل بذلك الموضع من القاعدة.
+\end{taarif}
+
+\far{الترجمة من الكتابة الوسطية إلى اللاحقة}
+في الكتابة \kalima{اللاحقة} (أو \emph{البولندية العكسية})، يُكتب العامل
+\textbf{بعد} معامليه: \LR{\texttt{9-5}} تصبح \LR{\texttt{95-}}.
+
+لم نعد نحتاج إلى الأقواس، وتنفيذها سهل جدًا بمكدّس؛
+لهذا تستعملها آلات افتراضية كثيرة.
+
+\begin{grammaire}
+expr $\fl$ term rest
+rest $\fl$ + term { print('+') } rest
+     |  - term { print('-') } rest
+     |  $\eps$
+term $\fl$ digit { print(digit) }
+\end{grammaire}
+
+\begin{mithal}[تتبع على \LR{\texttt{9-5+2}}]
+\begin{enumerate}
+  \item تقرأ \LR{\texttt{term}} العدد \textenglish{9} وتنفذ \LR{\texttt{print('9')}}، فالخرج: \LR{\texttt{9}}
+  \item تقرأ \LR{\texttt{rest}} الرمز \LR{\tok{-}}، ثم تقرأ \LR{\texttt{term}} العدد \textenglish{5}، فالخرج \LR{\texttt{95}}
+  \item يأتي الفعل \LR{\texttt{print('-')}} \textbf{بعد} الحدّ، فالخرج \LR{\texttt{95-}}
+  \item تقرأ \LR{\texttt{rest}} الرمز \LR{\tok{+}}، وتقرأ \LR{\texttt{term}} العدد \textenglish{2}، فالخرج \LR{\texttt{95-2}}
+  \item الفعل \LR{\texttt{print('+')}}، فالخرج \LR{\texttt{95-2+}}
+  \item \LR{\texttt{rest} $\fl \eps$}: النهاية.
+\end{enumerate}
+\end{mithal}
+
+في لغة \LR{C}، تصبح القاعدة \LR{\texttt{rest}} العودية من اليمين مجرد
+حلقة، ويصبح كل فعل تعليمة توضع \textbf{في الموضع نفسه}:
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+#include <stdlib.h>
+
+const char *cursor;
+
+void error(void) { printf("\nsyntax error\n"); exit(1); }
+
+/* term -> digit   { print(digit) } */
+void term(void) {
+    if (isdigit(*cursor)) { putchar(*cursor); cursor++; }
+    else error();
+}
+
+/* expr -> term rest
+   rest -> + term { print('+') } rest
+         | - term { print('-') } rest
+         | epsilon                          */
+void expr(void) {
+    term();
+    while (*cursor == '+' || *cursor == '-') {
+        char operator = *cursor;
+        cursor++;
+        term();
+        putchar(operator);  /* semantic action AFTER the 2nd term */
+    }
+}
+
+int main(void) {
+    const char *examples[] = { "9-5+2", "1+2+3", "8", "4-1-1" };
+    for (int i = 0; i < 4; i++) {
+        cursor = examples[i];
+        printf("%-7s -> ", examples[i]);
+        expr();
+        if (*cursor != '\0') error();
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+9-5+2   -> 95-2+
+1+2+3   -> 12+3+
+8       -> 8
+4-1-1   -> 41-1-
+\end{sortie}
+
+\begin{intabih}
+\textbf{موضع} الفعل يغيّر كل شيء.
+
+إذا نقلنا \py{putchar(operator)}
+\textbf{قبل} الاستدعاء \py{term()}، يُكتب العامل بين معامليه:
+\LR{\texttt{9-5+2}} تعطي من جديد \LR{\texttt{9-5+2}}، أي الكتابة الوسطية.
+
+تذكّر: الفعل \textbf{بعد} المعاملات يعني كتابة لاحقة.
+\end{intabih}
+
+%================================================
+\qism{بناء شجرة مجردة}
+%================================================
+
+تحتوي شجرة الاشتقاق على عقد كثيرة لا فائدة منها في ما بعد
+(\LR{\NT{T} $\to$ \NT{F} $\to$ \tok{nb}} لعدد بسيط، والأقواس، إلخ).
+
+تفضّل المراحل الآتية (الأنواع، توليد الشفرة) شجرة
+\textbf{مهذّبة}.
+
+\begin{taarif}[الشجرة المجردة]
+\kalima{شجرة النحو المجردة} \LR{(AST)}
+لا تحتفظ إلا بالأساسي: كل \textbf{عامل} عقدة داخلية،
+و\textbf{معاملاته} أبناؤه، والأعداد والمتغيرات أوراق.
+
+تختفي الأقواس والرموز غير النهائية الوسيطة.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[level distance=10mm,
+  level 1/.style={sibling distance=22mm},
+  level 2/.style={sibling distance=16mm},
+  level 3/.style={sibling distance=12mm},
+  edge from parent/.style={draw=gris, thick}]
+\node[nt] {\en{+}}
+  child { node[te] {\en{2}} }
+  child { node[nt] {\en{*}}
+    child { node[te] {\en{3}} }
+    child { node[nt] {\en{+}}
+      child { node[te] {\en{4}} }
+      child { node[te] {\en{1}} } } };
+\end{tikzpicture}
+\hspace{1.2cm}
+\begin{minipage}{6cm}
+\small الشجرة المجردة لـ \textenglish{\texttt{2+3*(4+1)}}: \textenglish{7} عقد فقط.\\
+وشجرة الاشتقاق الكاملة فيها أكثر من \textenglish{20}.
+\end{minipage}
+\end{center}
+
+الترجمة هنا أيضًا تعريف من النوع \LR{S}: الصفة المركّبة
+\LR{\texttt{E.tree}} \textbf{مؤشر} نحو عقدة.
+
+\begin{center}
+\begin{tabular}{|m{3.4cm}|m{8.8cm}|}\hline
+\ras{الإنتاج} & \ras{القاعدة الدلالية} \\ \hline
+\LR{$E \fl E_1 + T$} & \LR{\texttt{E.tree = binary\_node('+', E$_1$.tree, T.tree)}} \\ \hline
+\LR{$T \fl T_1 * F$} & \LR{\texttt{T.tree = binary\_node('*', T$_1$.tree, F.tree)}} \\ \hline
+\LR{$F \fl ( E )$} & \LR{\texttt{F.tree = E.tree}} \hfill {\color{gris}\small تختفي الأقواس} \\ \hline
+\LR{$F \fl \tok{nb}$} & \LR{\texttt{F.tree = leaf(nb.value)}} \\ \hline
+\end{tabular}
+\end{center}
+
+في لغة \LR{C}، العقدة \py{struct} تُنشأ بـ\py{malloc}؛ وأبناؤها
+\textbf{مؤشرات} نحو عقد أخرى.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+/* A node of the abstract syntax tree */
+typedef struct Node {
+    char operator;               /* '+', '*' or 'n' for a number */
+    int  value;                  /* used if operator == 'n' */
+    struct Node *left, *right;   /* left and right children */
+} Node;
+
+Node *leaf(int number) {
+    Node *node = malloc(sizeof(Node));
+    node->operator = 'n';
+    node->value = number;
+    node->left = node->right = NULL;
+    return node;
+}
+
+Node *binary_node(char operator, Node *left, Node *right) {
+    Node *node = malloc(sizeof(Node));
+    node->operator = operator;
+    node->value = 0;
+    node->left = left;
+    node->right = right;
+    return node;
+}
+
+const char *cursor;
+Node *expression(void);
+
+Node *factor(void) {  /* F.tree */
+    if (*cursor == '(') {
+        cursor++;
+        Node *tree = expression();
+        cursor++;
+        return tree;
+    }
+    int number = 0;
+    while (isdigit(*cursor)) {
+        number = number * 10 + (*cursor - '0');
+        cursor++;
+    }
+    return leaf(number);
+}
+Node *term(void) {
+    Node *tree = factor();
+    while (*cursor == '*') {
+        cursor++;
+        tree = binary_node('*', tree, factor());
+    }
+    return tree;
+}
+Node *expression(void) {
+    Node *tree = term();
+    while (*cursor == '+') {
+        cursor++;
+        tree = binary_node('+', tree, term());
+    }
+    return tree;
+}
+
+/* Indented printing: the depth is an inherited attribute */
+void print_tree(Node *node, int depth) {
+    for (int i = 0; i < depth; i++) printf("   ");
+    if (node->operator == 'n') printf("%d\n", node->value);
+    else {
+        printf("%c\n", node->operator);
+        print_tree(node->left, depth + 1);
+        print_tree(node->right, depth + 1);
+    }
+}
+
+int evaluate(Node *node) {  /* synthesized attribute val */
+    if (node->operator == 'n') return node->value;
+    int left_value = evaluate(node->left);
+    int right_value = evaluate(node->right);
+    if (node->operator == '+') return left_value + right_value;
+    return left_value * right_value;
+}
+
+void free_tree(Node *node) {
+    if (node == NULL) return;
+    free_tree(node->left); free_tree(node->right); free(node);
+}
+
+int main(void) {
+    cursor = "2+3*(4+1)";
+    Node *tree = expression();
+    print_tree(tree, 0);
+    printf("value = %d\n", evaluate(tree));
+    free_tree(tree);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
++
+   2
+   *
+      3
+      +
+         4
+         1
+value = 17
+\end{sortie}
+
+\begin{nasiha}
+لاحظ نوعي الصفات في البرنامج نفسه:
+\py{depth} في \py{print\_tree} \textbf{تنزل} من الأب إلى الابن (موروثة)،
+والقيمة التي تعيدها \py{evaluate} \textbf{تصعد} (مركّبة).
+
+بعد بناء الشجرة المجردة، تصبح كل المراحل الآتية للمترجم
+مجرد \textbf{مرورات عودية} على هذه الشجرة.
+\end{nasiha}
+
+%================================================
+\qism{عمليًا: أفعال \LR{Yacc}}
+%================================================
+
+الأداة \textbf{\LR{Yacc}} (أو نسختها \LR{GNU}، أي \textbf{\LR{Bison}})، التي رأيناها في الفصل الرابع،
+تنتج محللًا من النوع \textenglish{LALR(1)}.
+
+نعطيها النحو \textbf{و}الأفعال
+الدلالية بلغة \LR{C}.
+
+لكل رمز قيمة:
+\py{\$\$} تعني صفة الطرف الأيسر، و\py{\$1} و\py{\$2} و\py{\$3}
+صفات رموز الطرف الأيمن بالترتيب.
+
+\begin{yacc}
+%token NB
+%left '+'
+%left '*'
+%%
+line : expr '\n'          { printf("%d\n", $1); }
+     ;
+expr : expr '+' expr      { $$ = $1 + $3; }
+     | expr '*' expr      { $$ = $1 * $3; }
+     | '(' expr ')'       { $$ = $2; }
+     | NB                 { $$ = $1; }   /* value provided by Lex */
+     ;
+%%
+\end{yacc}
+
+\begin{mithal}[قراءة \LR{\texttt{\$\$ = \$1 + \$3}}]
+في \LR{\texttt{expr : expr '+' expr}}، \py{\$1} قيمة أول
+\LR{\texttt{expr}}، و\py{\$2} هو \LR{\texttt{'+'}}، و\py{\$3} قيمة
+\LR{\texttt{expr}} الثانية.
+
+إنها حرفيًا القاعدة
+\LR{\texttt{E.val = E$_1$.val + T.val}}.
+
+يُنفَّذ الفعل لحظة
+\textbf{الاختزال}، وتُدفع \py{\$\$} في مكدّس القيم: تحقق \LR{Yacc}
+بالضبط جدول «مكدّس القيم» الذي رأيناه أعلاه.
+\end{mithal}
+
+\begin{intabih}
+\LR{Yacc} محلل تصاعدي: إنه مصمم للتعريفات
+من \textbf{النوع \LR{S}}.
+
+الصفات الموروثة ممكنة فيه لكنها صعبة.
+
+التوجيهات \py{\%left} تحل غموض النحو
+(الأولوية والتجميعية، انظر الفصل الرابع).
+
+لم يُنفَّذ هذا الملف هنا (\LR{Bison} غير مثبّت على جهاز
+التحضير)؛ يُترجم بالأمر \py{bison -d calc.y} ثم \py{gcc}.
+\end{intabih}
+
+%================================================
+\qism{تمارين}
+%================================================
+
+\begin{tamrin}[شجرة مزيّنة]
+باستعمال تعريف الآلة الحاسبة، ارسم الشجرة المزيّنة لـ \textenglish{\texttt{(2+4)*3}}
+وأعط قيمة كل عقدة.
+\end{tamrin}
+\begin{hall}
+الأوراق: \textenglish{2} و\textenglish{4} و\textenglish{3}.
+
+داخل القوس: \LR{\texttt{T.val}=2} تعطي \LR{\texttt{E.val}=2}،
+ثم \LR{\texttt{E.val} $= 2 + 4 = 6$}.
+
+بعد ذلك \LR{\texttt{F.val} $=$ \texttt{E.val} $= 6$}
+(القاعدة \LR{$F \fl (E)$})، ثم \LR{\texttt{T.val}=6}.
+
+ثم \LR{$T \fl T_1 * F$}: \LR{$6 \times 3 = 18$}؛ وأخيرًا \LR{$E \fl T$}: قيمة الجذر \textbf{\textenglish{18}}.
+\end{hall}
+
+\begin{tamrin}[الأعداد الثنائية]
+اكتب تعريفًا موجهًا بالنحو يحسب القيمة العشرية لعدد ثنائي بالنحو
+\LR{$N \fl N\,b \mid b$}، \LR{$b \fl 0 \mid 1$}.
+
+هل الصفة مركّبة أم موروثة؟
+
+برمجه بلغة \LR{C}.
+\end{tamrin}
+\begin{hall}
+\LR{\texttt{b.val}} = \textenglish{0} أو \textenglish{1}؛ \LR{$N \fl b$}: \LR{\texttt{N.val = b.val}}؛
+\LR{$N \fl N_1\,b$}: \LR{\texttt{N.val = 2 * N$_1$.val + b.val}}.
+
+الصفة \textbf{مركّبة} (تعريف من النوع \LR{S}).
+
+بما أن النحو عودي من اليسار، نقرأ العدد من اليسار إلى اليمين
+بحلقة:
+\begin{ccode}
+#include <stdio.h>
+
+/* N -> N b    N.val = 2 * N1.val + b.val
+   N -> b      N.val = b.val                */
+int binary_value(const char *digits) {
+    int result = 0;
+    for (int i = 0; digits[i] != '\0'; i++)
+        result = 2 * result + (digits[i] - '0');
+    return result;
+}
+
+int main(void) {
+    const char *examples[] = { "101", "1101", "0", "11111111" };
+    for (int i = 0; i < 4; i++)
+        printf("%-9s -> %d\n", examples[i], binary_value(examples[i]));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+101       -> 5
+1101      -> 13
+0         -> 0
+11111111  -> 255
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[\LR{S} أم \LR{L}؟]
+لكل تعريف، قل هل هو من النوع \LR{S} أو من النوع \LR{L} أو لا هذا ولا ذاك:
+
+(أ) الآلة الحاسبة؛
+
+(ب) التصريح \py{float a, b}؛
+
+(ج) \LR{$A \fl B\,C$} مع \LR{\texttt{B.h = C.s}}.
+\end{tamrin}
+\begin{hall}
+(أ) من النوع \LR{S} (إذن من النوع \LR{L} أيضًا).
+
+(ب) من النوع \LR{L} وليس \LR{S}: \LR{\texttt{L.inh}} موروثة، تأتي من \LR{\texttt{T}}
+الواقع على اليسار.
+
+(ج) لا هذا ولا ذاك: الصفة الموروثة لـ\LR{\texttt{B}} تعتمد على \LR{\texttt{C}}،
+الواقع على \textbf{يمينه}.
+
+المرور من اليسار إلى اليمين لا يعرف بعدُ
+\LR{\texttt{C.s}} عندما يزور \LR{\texttt{B}}.
+\end{hall}
+
+\begin{tamrin}[الكتابة اللاحقة مع الأولويات]
+وسّع المترجم من الكتابة الوسطية إلى اللاحقة ليشمل العاملين \py{*} و\py{/}
+(الأولويين) والأقواس.
+
+جرّب \LR{\texttt{2+3*4}} و\textenglish{\texttt{(2+3)*4}}
+و\LR{\texttt{9-8/2*3}}.
+\end{tamrin}
+\begin{hall}
+نضيف مستوى \py{factor}، كما في الآلة الحاسبة؛
+ويبقى كل \py{putchar(operator)} \textbf{بعد} المعامل الثاني.
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+const char *cursor;
+void expr(void);
+
+void factor(void) {
+    if (*cursor == '(') { cursor++; expr(); cursor++; }  /* ( expr ) */
+    else { putchar(*cursor); cursor++; }                 /* digit */
+}
+void term(void) {
+    factor();
+    while (*cursor == '*' || *cursor == '/') {
+        char operator = *cursor++;
+        factor();
+        putchar(operator);
+    }
+}
+void expr(void) {
+    term();
+    while (*cursor == '+' || *cursor == '-') {
+        char operator = *cursor++;
+        term();
+        putchar(operator);
+    }
+}
+
+int main(void) {
+    const char *examples[] = { "2+3*4", "(2+3)*4", "9-8/2*3" };
+    for (int i = 0; i < 3; i++) {
+        cursor = examples[i];
+        printf("%-8s -> ", examples[i]);
+        expr();
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+2+3*4    -> 234*+
+(2+3)*4  -> 23+4*
+9-8/2*3  -> 982/3*-
+\end{sortie}
+اختفت الأقواس من الخرج: الكتابة اللاحقة لا تحتاج إليها.
+\end{hall}
+
+\begin{tamrin}[صفات على الشجرة المجردة]
+اكتب دالتين عوديتين على الشجرة المجردة: \py{leaves} (عدد الأوراق)
+و\py{height} (الارتفاع، \textenglish{0} للورقة).
+
+ما هي قواعدهما الدلالية؟
+
+جرّبهما على شجرة \textenglish{\texttt{2+3*(4+1)}}.
+\end{tamrin}
+\begin{hall}
+القواعد (مركّبة): ورقة: \LR{\texttt{l = 1, h = 0}}؛
+عقدة: \LR{\texttt{l = l$_L$ + l$_R$, h = 1 + max(h$_L$, h$_R$)}}.
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    char operator;
+    int  value;
+    struct Node *left, *right;
+} Node;
+
+Node *new_node(char operator, int number, Node *left, Node *right) {
+    Node *node = malloc(sizeof(Node));
+    node->operator = operator;
+    node->value = number;
+    node->left = left;
+    node->right = right;
+    return node;
+}
+
+/* leaves = 1 for a leaf, sum over the children otherwise */
+int leaves(Node *node) {
+    if (node->operator == 'n') return 1;
+    return leaves(node->left) + leaves(node->right);
+}
+/* height = 0 for a leaf, 1 + max of the children otherwise */
+int height(Node *node) {
+    if (node->operator == 'n') return 0;
+    int left_height = height(node->left);
+    int right_height = height(node->right);
+    if (left_height > right_height) return 1 + left_height;
+    return 1 + right_height;
+}
+
+int main(void) {
+    /* tree of 2+3*(4+1) built by hand */
+    Node *four_plus_one = new_node('+', 0, new_node('n', 4, NULL, NULL),
+                                         new_node('n', 1, NULL, NULL));
+    Node *product = new_node('*', 0, new_node('n', 3, NULL, NULL),
+                                   four_plus_one);
+    Node *tree = new_node('+', 0, new_node('n', 2, NULL, NULL), product);
+    printf("leaves = %d, height = %d\n", leaves(tree), height(tree));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+leaves = 4, height = 3
+\end{sortie}
+\end{hall}
+
+\begin{tamrin}[\LR{Yacc}]
+أضف إلى مصدر \LR{Yacc} قاعدتي الطرح والقسمة،
+بالأولوية الصحيحة.
+
+ماذا يجب أن نفعل في حالة القسمة على صفر؟
+\end{tamrin}
+\begin{hall}
+نكتب \py{\%left '+' '-'} ثم \py{\%left '*' '/'} (السطر الأسفل هو
+الأعلى أولوية)، ونضيف:
+\begin{yacc}
+expr : expr '-' expr   { $$ = $1 - $3; }
+     | expr '/' expr   { if ($3 == 0) { yyerror("division by zero"); $$ = 0; }
+                         else $$ = $1 / $3; }
+\end{yacc}
+اختبار القسمة على صفر \textbf{تحقق دلالي}:
+النحو صحيح، والمشكلة في المعنى.
+\end{hall}
+
+%================================================
+\qism{\Tquiz}
+%================================================
+
+صحيح أم خطأ؟
+\begin{enumerate}
+  \item تُحسب الصفة المركّبة انطلاقًا من صفات الأبناء.
+  \item التعريف من النوع \LR{L} لا يحتوي إلا على صفات موروثة.
+  \item في محلل عودي بلغة \LR{C}، تصبح الصفة الموروثة وسيطًا.
+  \item في \LR{Yacc}، تعني \py{\$\$} قيمة أول رمز في الطرف الأيمن.
+  \item تحتوي الشجرة المجردة لـ \textenglish{\texttt{(7)}} على عقدة لكل قوس.
+\end{enumerate}
+{\small\color{gris} \Treponses{}: \textenglish{1)} صحيح \quad \textenglish{2)} خطأ، قد يحتوي على
+صفات مركّبة \quad \textenglish{3)} صحيح \quad \textenglish{4)} خطأ، تلك \py{\$1}؛ و\py{\$\$} هي
+الطرف الأيسر \quad \textenglish{5)} خطأ، الشجرة المجردة ورقة واحدة \textenglish{7}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item يُلحق \textbf{التعريف الموجه بالنحو} قواعد بالإنتاجات؛ وتُظهر \textbf{الشجرة المزيّنة} القيم.
+  \item \textbf{المركّبة}: تأتي من الأبناء (تصعد)؛ \textbf{الموروثة}: تأتي من
+        الأب أو الإخوة (تنزل).
+  \item يعطي \textbf{مخطط التبعية} ترتيب الحساب؛ ويجب ألا يحتوي على حلقة.
+  \item \textbf{النوع \LR{S}}: تحليل تصاعدي (مكدّس قيم، \LR{Yacc})؛
+        \textbf{النوع \LR{L}}: تحليل تنازلي
+        (الموروثة وسيط، والمركّبة \py{return}).
+  \item \textbf{مخطط الترجمة}: موضع الفعل يحدد لحظة تنفيذه.
+  \item تُبنى \textbf{الشجرة المجردة} بـ\py{struct} و\py{malloc}، ثم نمر عليها عوديًا.
+\end{itemize}
+\end{khulasa}
+
+\end{document}
