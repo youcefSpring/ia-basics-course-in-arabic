@@ -89,3 +89,6 @@ boutique en ligne **Ni9ab Store**. Ils sont dans `Slides/exos_ch1.py` …
 `python3 gen.py --check --only 3`.
 
 Les couleurs et la mise en page sont dans `Slides/slides_style.tex`.
+
+Texte à dire (speech, en anglais) : un fichier par chapitre, `Slides/speech_en_ch1.txt` … `speech_en_ch6.txt`.
+Chaque bloc `[Slide N]` porte le même numéro que la diapo dans `slides_en.pdf` (16 à 22 minutes par chapitre).
