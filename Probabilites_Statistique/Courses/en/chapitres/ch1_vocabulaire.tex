@@ -1,0 +1,696 @@
+%================================================
+% Chapter 1: Basic notions and statistical vocabulary
+%================================================
+\unwan{1}{Statistical vocabulary}{Population, variables, statistical tables and graphical representations}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item identify the population, the individual, the sample and the variable studied;
+  \item classify a variable: qualitative (nominal, ordinal) or quantitative (discrete, continuous);
+  \item build a table of counts, frequencies and cumulative counts;
+  \item choose and draw the right chart: pie, bar (organ pipes), strip, stick, histogram, polygon;
+  \item count frequencies and draw a chart with a loop in C.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Why statistics?}
+%================================================
+
+A teacher has the 40 grades of his section: a long list of numbers that is hard to read.
+
+\kalima{Descriptive statistics} summarises these data with tables, charts and a few numbers.
+
+For a computer scientist, a data series is simply a C array: \cc{int grades[40]}.
+
+This chapter teaches how to \textbf{organise} and \textbf{draw} these data; chapter 2 will teach how to \textbf{summarise them with numbers}.
+
+%================================================
+\qism{Basic concepts}
+%================================================
+
+\far{Population and individual}
+\begin{taarif}
+The \kalima{population} is the set of all the elements studied.
+
+Each element of the population is an \kalima{individual} (or statistical unit).
+
+The total number of individuals is the \kalima{total count} (sample size), written $n$ (or $N$).
+\end{taarif}
+
+\begin{mithal}[A first-year section]
+Population: the 40 students of the section; individual: one student; $n = 40$.
+
+An individual is not always a person: a file, a car, a day, a roll of a die.
+\end{mithal}
+
+\far{Sample}
+\begin{taarif}
+A \kalima{sample} is the part of the population that is actually observed.
+
+We use it when the population is too large (all the students of the country, all the chips of a factory).
+\end{taarif}
+
+\begin{intabih}
+A sample must be chosen \textbf{at random} to represent the population.
+
+Asking only the members of the computer club tells nothing about the whole university.
+\end{intabih}
+
+\far{Variable (or character) and categories}
+\begin{taarif}
+A \kalima{variable} (or \kalima{character}) is the property measured on each individual.
+
+The \kalima{categories} (modalities) are the different possible values of the variable.
+\end{taarif}
+
+\begin{mithal}
+Variable ``number of siblings'': categories 0, 1, 2, 3, 4.
+
+Variable ``favourite operating system'': categories Windows, Linux, macOS, Android.
+\end{mithal}
+
+\far{Types of variables}
+
+A variable is \kalima{qualitative} if its categories are words (labels).
+
+It is \kalima{quantitative} if its categories are numbers that are measured or counted.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  boite/.style={draw=#1, fill=#1!10, thick, rounded corners=5pt, align=center,
+    minimum height=0.9cm, text width=3.3cm, font=\small\bfseries},
+  ex/.style={align=center, text width=3.5cm, font=\footnotesize, text=gris}]
+  \node[boite=prune, text width=3cm] (v) at (0,0) {Variable};
+  \node[boite=rose] (ql) at (-4.2,-1.5) {Qualitative\\\normalfont(words)};
+  \node[boite=menthe] (qt) at (4.2,-1.5) {Quantitative\\\normalfont(numbers)};
+  \node[boite=rose] (no) at (-6.2,-3.2) {Nominal\\\normalfont no order};
+  \node[boite=rose] (or) at (-2.2,-3.2) {Ordinal\\\normalfont natural order};
+  \node[boite=menthe] (di) at (2.2,-3.2) {Discrete\\\normalfont isolated values};
+  \node[boite=menthe] (co) at (6.2,-3.2) {Continuous\\\normalfont a whole interval};
+  \node[ex] at (-6.2,-4.4) {sex, wilaya,\\blood group};
+  \node[ex] at (-2.2,-4.4) {honours, level\\(weak, average, good)};
+  \node[ex] at (2.2,-4.4) {number of children,\\number of errors};
+  \node[ex] at (6.2,-4.4) {height, grade /20,\\execution time};
+  \draw[sahm] (v) -- (ql); \draw[sahm] (v) -- (qt);
+  \draw[sahm] (ql) -- (no); \draw[sahm] (ql) -- (or);
+  \draw[sahm] (qt) -- (di); \draw[sahm] (qt) -- (co);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[The link with C types]
+A discrete variable fits well in an \cc{int}: we \textbf{count} (0, 1, 2\dots).
+
+A continuous variable fits in a \cc{double}: we \textbf{measure} (12.75 s; 1.82 m).
+
+A qualitative variable fits in a string \cc{char *} or a code (\cc{enum}).
+\end{nasiha}
+
+\begin{intabih}[A number is not always quantitative]
+A postal code or a phone number is written with digits, but it is a \textbf{label}.
+
+Averaging two postal codes makes no sense: the variable is qualitative.
+\end{intabih}
+
+%================================================
+\qism{Statistical tables}
+%================================================
+
+Raw data is a list, in the order in which it was collected.
+
+We arrange it in a \kalima{statistical table}: one row per category.
+
+\far{Count, frequency and percentage}
+\begin{taarif}
+The \kalima{count} (absolute frequency) $n_i$ of a category $x_i$ is the number of individuals having this category.
+
+The \kalima{frequency} (relative frequency) $f_i$ is the share of these individuals in the population.
+\end{taarif}
+
+\begin{formule}[Frequency and percentage]
+$\displaystyle n=\sum_{i=1}^{k} n_i \qquad f_i=\frac{n_i}{n} \qquad \sum_{i=1}^{k} f_i = 1 \qquad \text{percentage} = 100\, f_i$
+\end{formule}
+
+Here $k$ is the number of categories; the symbol $\Sigma$ reads ``sum'', like a \cc{for} loop that adds up.
+
+\far{Cumulative counts and frequencies}
+\begin{taarif}
+The \kalima{cumulative count} $N_i$ is the number of individuals whose value is \textbf{less than or equal} to $x_i$.
+
+The \kalima{cumulative frequency} is $F_i = N_i / n$.
+\end{taarif}
+
+\begin{formule}
+$N_i = n_1 + n_2 + \dots + n_i \qquad F_i = f_1 + f_2 + \dots + f_i \qquad N_k = n,\ F_k = 1$
+\end{formule}
+
+Cumulative values only make sense if the categories are \textbf{ordered} (quantitative or ordinal).
+
+\begin{mithal}[Number of siblings of 20 students]
+Raw data: 2, 1, 0, 3, 1, 2, 4, 1, 3, 2, 0, 1, 2, 3, 1, 4, 2, 0, 1, 3.
+
+We count how many times each value appears, then we accumulate:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+0 & 3 & 0.15 & 15 & 3 & 0.15 \\ \hline
+1 & 6 & 0.30 & 30 & 9 & 0.45 \\ \hline
+2 & 5 & 0.25 & 25 & 14 & 0.70 \\ \hline
+3 & 4 & 0.20 & 20 & 18 & 0.90 \\ \hline
+4 & 2 & 0.10 & 10 & 20 & 1.00 \\ \hline
+\textbf{Total} & \textbf{20} & \textbf{1} & \textbf{100} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+Reading: $N_3 = 14$ students have \textbf{at most} 2 siblings; $F_3 = 70\,\%$.
+\end{mithal}
+
+\far{Counting frequencies in C}
+
+Each value read is used as an \textbf{index}: \cc{count[value]++} adds 1 to the right cell.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_STUDENTS 20
+#define MAX_VALUE 4   /* largest number of siblings */
+
+int main(void)
+{
+    /* raw series: number of siblings of 20 students */
+    int siblings[NB_STUDENTS] = {2, 1, 0, 3, 1, 2, 4, 1, 3, 2,
+                                 0, 1, 2, 3, 1, 4, 2, 0, 1, 3};
+    int count[MAX_VALUE + 1] = {0};   /* n_i, all 0 at start */
+    int i, cumul = 0;
+
+    /* 1) count: each value read adds 1 to its cell */
+    for (i = 0; i < NB_STUDENTS; i++)
+        count[siblings[i]]++;
+
+    /* 2) print n_i, f_i, percentage and cumulative count */
+    printf("x_i  n_i   f_i    %%    N_i\n");
+    for (i = 0; i <= MAX_VALUE; i++) {
+        double frequency = (double)count[i] / NB_STUDENTS;
+        cumul += count[i];
+        printf("%3d  %3d  %.2f  %3.0f  %3d\n",
+               i, count[i], frequency, 100 * frequency, cumul);
+    }
+    printf("Total: %d students\n", cumul);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+x_i  n_i   f_i    %    N_i
+  0    3  0.15   15    3
+  1    6  0.30   30    9
+  2    5  0.25   25   14
+  3    4  0.20   20   18
+  4    2  0.10   10   20
+Total: 20 students
+\end{sortie}
+
+\begin{intabih}[Integer division]
+\cc{count[i] / NB\_STUDENTS} between two \cc{int} gives 0 (for example $3/20 = 0$ in C).
+
+The \cc{(double)} cast forces a real division: $3/20 = 0.15$.
+\end{intabih}
+
+\far{Grouping into classes}
+
+When the variable is continuous (or has too many values), we group the values into \kalima{classes} $[a\,;\,b[$.
+
+\begin{taarif}
+For a class $[a\,;\,b[$: $a$ and $b$ are the \kalima{bounds} (lower and upper).
+
+The \kalima{width} is $b - a$; the \kalima{midpoint} (centre) is the middle of the class.
+\end{taarif}
+
+\begin{formule}[Width and midpoint of a class]
+$a_i = b - a \qquad\qquad c_i = \dfrac{a + b}{2}$
+\end{formule}
+
+\begin{mithal}[Grades of 40 students grouped into 5 classes]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{Class} & \ras{$a_i$} & \ras{$c_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+$[0\,;4[$ & 4 & 2 & 3 & 0.075 & 3 & 0.075 \\ \hline
+$[4\,;8[$ & 4 & 6 & 7 & 0.175 & 10 & 0.250 \\ \hline
+$[8\,;12[$ & 4 & 10 & 14 & 0.350 & 24 & 0.600 \\ \hline
+$[12\,;16[$ & 4 & 14 & 11 & 0.275 & 35 & 0.875 \\ \hline
+$[16\,;20]$ & 4 & 18 & 5 & 0.125 & 40 & 1.000 \\ \hline
+\textbf{Total} & -- & -- & \textbf{40} & \textbf{1} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+The grade 12 goes into $[12\,;16[$ and not into $[8\,;12[$: the right bound is excluded.
+\end{mithal}
+
+%================================================
+\qism{Representing a qualitative variable}
+%================================================
+
+Running example: 40 students are asked for their favourite operating system.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{System} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{Angle $= f_i\times 360°$} \\ \hline
+Windows & 18 & 0.45 & 45 & $0.45\times 360 = 162°$ \\ \hline
+Linux & 12 & 0.30 & 30 & $0.30\times 360 = 108°$ \\ \hline
+macOS & 6 & 0.15 & 15 & $0.15\times 360 = 54°$ \\ \hline
+Android & 4 & 0.10 & 10 & $0.10\times 360 = 36°$ \\ \hline
+\textbf{Total} & \textbf{40} & \textbf{1} & \textbf{100} & \textbf{360°} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Pie chart (circular sectors)}
+
+The whole disc (360°) represents the whole population; each category gets one sector.
+
+\begin{formule}[Angle of a sector]
+$\alpha_i = f_i \times 360° = \dfrac{n_i}{n}\times 360°$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \def\r{2.1}
+  \fill[prune!65] (0,0) -- (90:\r) arc (90:252:\r) -- cycle;
+  \fill[rose!70] (0,0) -- (252:\r) arc (252:360:\r) -- cycle;
+  \fill[menthe!70] (0,0) -- (0:\r) arc (0:54:\r) -- cycle;
+  \fill[corail!55] (0,0) -- (54:\r) arc (54:90:\r) -- cycle;
+  \foreach \a in {90,252,0,54} \draw[white, line width=1.2pt] (0,0) -- (\a:\r);
+  \node[white, font=\small\bfseries] at (171:1.3) {162°};
+  \node[white, font=\small\bfseries] at (306:1.3) {108°};
+  \node[white, font=\small\bfseries] at (27:1.4) {54°};
+  \node[white, font=\scriptsize\bfseries] at (72:1.55) {36°};
+  \node[anchor=east] at (171:2.35) {Windows 45\,\%};
+  \node[anchor=north west] at (306:2.25) {Linux 30\,\%};
+  \node[anchor=west] at (27:2.3) {macOS 15\,\%};
+  \node[anchor=south west] at (72:2.25) {Android 10\,\%};
+\end{tikzpicture}
+
+{\small\color{gris}Favourite system of 40 students: one sector per category, angle proportional to the count.}
+\end{center}
+
+\begin{nasiha}[The angle in C]
+One line is enough: \cc{angle = (double)count[i] / total * 360;}
+
+The sum of the angles must always give 360°: this is a good test of the program.
+\end{nasiha}
+
+\far{Bar chart (organ pipes)}
+
+Each category is a rectangle (a ``pipe'') of the same width, separated from the others.
+
+The \textbf{height} is proportional to the count (or to the frequency).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=5.4cm, bar width=12mm,
+  symbolic x coords={Windows,Linux,macOS,Android}, xtick=data,
+  ymin=0, ymax=20, ylabel={count $n_i$}, enlarge x limits=0.18]
+  \addplot[fill=prune!55, draw=prune] coordinates {(Windows,18) (Linux,12) (macOS,6) (Android,4)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Organ pipes: the order of the categories is free, the pipes do not touch.}
+\end{center}
+
+\begin{intabih}
+For a qualitative variable, the horizontal axis has no unit: the order of the pipes can be changed.
+
+They are often sorted by decreasing count to make reading easier.
+\end{intabih}
+
+\far{Strip chart (bar diagram)}
+
+The whole population is a single horizontal strip (100\,\%), cut into pieces.
+
+The \textbf{length} of each piece is proportional to the frequency.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  % strip of 12 cm: 1 % = 0.12 cm
+  \fill[prune!65] (0,0) rectangle (5.4,1);
+  \fill[rose!70] (5.4,0) rectangle (9,1);
+  \fill[menthe!70] (9,0) rectangle (10.8,1);
+  \fill[corail!55] (10.8,0) rectangle (12,1);
+  \draw[white, line width=1.2pt] (5.4,0) -- (5.4,1) (9,0) -- (9,1) (10.8,0) -- (10.8,1);
+  \node[white, font=\small\bfseries] at (2.7,0.5) {45\,\%};
+  \node[white, font=\small\bfseries] at (7.2,0.5) {30\,\%};
+  \node[white, font=\small\bfseries] at (9.9,0.5) {15\,\%};
+  \node[white, font=\small\bfseries] at (11.4,0.5) {10\,\%};
+  \node[below] at (2.7,0) {Windows};
+  \node[below] at (7.2,0) {Linux};
+  \node[below] at (9.9,0) {macOS};
+  \node[below] at (11.4,0) {Android};
+  \draw[gris, |-|] (0,1.35) -- node[above]{100\,\% = 12 cm} (12,1.35);
+\end{tikzpicture}
+
+{\small\color{gris}Strip of 12 cm: Windows takes $0.45\times 12 = 5.4$ cm, Linux $3.6$ cm, macOS $1.8$ cm, Android $1.2$ cm.}
+\end{center}
+
+\begin{nasiha}[Which chart to choose?]
+Pie or strip: to see the \textbf{share} of each category in the whole.
+
+Organ pipes: to \textbf{compare} the categories with each other.
+\end{nasiha}
+
+%================================================
+\qism{Representing a discrete quantitative variable}
+%================================================
+
+\far{The stick diagram}
+
+On the horizontal axis, we place the values $x_i$ (this axis now has a real scale).
+
+At each $x_i$, we draw a \textbf{thin vertical line} of height $n_i$ (or $f_i$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.4cm, ymin=0, ymax=7, xmin=0, xmax=4,
+  xtick={0,1,2,3,4}, ytick={0,1,...,7},
+  xlabel={number of siblings $x_i$}, ylabel={count $n_i$}]
+  \addplot+[ycomb, prune, line width=3pt, mark=*, mark options={fill=rose, draw=rose, scale=1.3},
+    nodes near coords, nodes near coords style={font=\small\bfseries, color=prune}]
+    coordinates {(0,3) (1,6) (2,5) (3,4) (4,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Stick diagram of the 20 students (same table as in section 3).}
+\end{center}
+
+\begin{intabih}[Stick or pipe?]
+A discrete variable takes \textbf{only} the values 0, 1, 2\dots: nothing between 1 and 2.
+
+That is why we draw thin lines (sticks) and not rectangles stuck together.
+\end{intabih}
+
+\far{The cumulative count curve (step function)}
+
+For a discrete variable, $N(x)$ = number of individuals with value $\le x$ stays constant between two values, then jumps.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.2cm, ymin=0, ymax=21, xmin=-1, xmax=5,
+  xtick={0,1,2,3,4}, ytick={0,3,9,14,18,20},
+  xlabel={$x$}, ylabel={$N(x)$}, enlargelimits=false]
+  \addplot[const plot, menthe!80!black, line width=1.5pt]
+    coordinates {(-1,0) (0,3) (1,9) (2,14) (3,18) (4,20) (5,20)};
+  \addplot[only marks, mark=*, rose, mark size=2.2pt]
+    coordinates {(0,3) (1,9) (2,14) (3,18) (4,20)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Cumulative step function: each step has the height $n_i$ of the corresponding stick.}
+\end{center}
+
+%================================================
+\qism{Representing a continuous quantitative variable}
+%================================================
+
+\far{The histogram (classes of equal width)}
+
+Each class is a rectangle standing on the interval $[a\,;b[$; the rectangles are \textbf{stuck together}.
+
+When all widths are equal, the height is simply the count $n_i$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.6cm, ymin=0, ymax=16, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, xlabel={grade /20}, ylabel={count $n_i$}]
+  \addplot[ybar interval, fill=prune!45, draw=prune]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:2,3) {3};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:6,7) {7};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:10,14) {14};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:14,11) {11};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:18,5) {5};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Histogram of the grades of 40 students: the class $[8\,;12[$ is the most frequent (modal class).}
+\end{center}
+
+The output of the C program below gives exactly these counts from the 40 raw grades.
+
+\far{Grouping into classes and drawing in C}
+
+The class index is obtained by a division: the grade 9.5 gives $\lfloor 9.5 / 4 \rfloor = 2$, so the class $[8\,;12[$.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_GRADES 40
+#define NB_CLASSES 5
+#define WIDTH 4.0   /* classes [0,4[ [4,8[ ... [16,20] */
+
+int main(void)
+{
+    double grades[NB_GRADES] = {
+        10, 12, 5, 14, 9, 2.5, 13.5, 16, 11.5, 6.5,
+        8.5, 15, 10.5, 7, 17.5, 11, 12.5, 3, 9.5, 4.5,
+        13, 8, 18, 10, 14.5, 7.5, 11.75, 15.5, 1.5, 9.25,
+        19, 6, 12.25, 10.25, 5.5, 13.75, 11, 20, 8.75, 14.25};
+    int count[NB_CLASSES] = {0};
+    int i, j, cls;
+
+    for (i = 0; i < NB_GRADES; i++) {
+        cls = (int)(grades[i] / WIDTH);   /* 9.5 / 4 -> 2 */
+        if (cls == NB_CLASSES)            /* the grade 20 */
+            cls = NB_CLASSES - 1;         /* goes into [16,20] */
+        count[cls]++;
+    }
+
+    /* horizontal bar chart: one star = one student */
+    for (i = 0; i < NB_CLASSES; i++) {
+        char end = (i == NB_CLASSES - 1) ? ']' : '[';
+        printf("[%2.0f,%2.0f%c %2d | ", i * WIDTH,
+               (i + 1) * WIDTH, end, count[i]);
+        for (j = 0; j < count[i]; j++)
+            printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+[ 0, 4[  3 | ***
+[ 4, 8[  7 | *******
+[ 8,12[ 14 | **************
+[12,16[ 11 | ***********
+[16,20]  5 | *****
+\end{sortie}
+
+Turn the page by 90°: the rows of stars form the histogram above!
+
+\far{The histogram (classes of unequal widths)}
+
+Time (in minutes) spent by 40 students on a lab session, with classes of different widths:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Class (min)} & \ras{$n_i$} & \ras{$a_i$} & \ras{Density $d_i = n_i/a_i$} & \ras{Adjusted count ($a_0=10$)} \\ \hline
+$[0\,;20[$ & 4 & 20 & 0.2 & 2 \\ \hline
+$[20\,;30[$ & 6 & 10 & 0.6 & 6 \\ \hline
+$[30\,;40[$ & 10 & 10 & 1.0 & 10 \\ \hline
+$[40\,;60[$ & 12 & 20 & 0.6 & 6 \\ \hline
+$[60\,;100]$ & 8 & 40 & 0.2 & 2 \\ \hline
+\textbf{Total} & \textbf{40} & -- & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}
+In a histogram, it is the \textbf{area} of the rectangle (not its height) that is proportional to the count.
+
+If the widths differ, the height must be the \kalima{density} $d_i$, or the \kalima{adjusted count}.
+\end{taarif}
+
+\begin{formule}[Height of a rectangle]
+$d_i = \dfrac{n_i}{a_i} \qquad\qquad n_i^{\,c} = n_i \times \dfrac{a_0}{a_i}\quad (a_0 = \text{reference width})$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=13, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={time (min)}, ylabel={$n_i$},
+  title={\small\color{corail}\textbf{Wrong}: height $= n_i$}]
+  \addplot[ybar interval, fill=corail!35, draw=corail]
+    coordinates {(0,4) (20,6) (30,10) (40,12) (60,8) (100,8)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=11, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={time (min)}, ylabel={adjusted count},
+  title={\small\color{menthe!80!black}\textbf{Right}: height $= n_i\times 10/a_i$}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,2) (20,6) (30,10) (40,6) (60,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}On the left, the wide class $[60\,;100]$ looks huge; on the right, the area (and so the count) is respected.}
+\end{center}
+
+\begin{intabih}
+Without adjustment, a wide class looks much more populated than it really is.
+
+Check: area of $[60\,;100]$ on the right $= 40 \times 0.2 = 8$ students, which is indeed $n_5$.
+\end{intabih}
+
+\far{The frequency polygon}
+
+We join with segments the \textbf{midpoints of the top sides} of the rectangles (points $(c_i\,;\,n_i)$).
+
+We close the polygon on the axis, at the midpoint of an empty class added on each side.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.6cm, ymin=0, ymax=16, xmin=-2, xmax=22,
+  xtick={-2,2,6,10,14,18,22}, xlabel={grade /20 (class midpoints)}, ylabel={count $n_i$}]
+  \addplot[ybar interval, fill=prune!15, draw=prune!40]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \addplot[rose, line width=1.6pt, mark=*, mark options={fill=white, draw=rose}]
+    coordinates {(-2,0) (2,3) (6,7) (10,14) (14,11) (18,5) (22,0)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Frequency polygon of the 40 grades: it starts at $(-2\,;0)$ and ends at $(22\,;0)$.}
+\end{center}
+
+\begin{nasiha}
+The polygon shows the \textbf{shape} of the distribution: here, a single hump around 10.
+
+With two series (two sections), we overlay two polygons to compare them easily.
+\end{nasiha}
+
+\far{The cumulative curve (ogive): preparing the median}
+
+We plot the points (upper bound; $F_i$) and join them with segments, starting from $(0\,;0)$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.8cm, ymin=0, ymax=100, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, ytick={0,25,50,75,100},
+  xlabel={grade /20}, ylabel={$F$ (\%)}, enlargelimits=0.05]
+  \addplot[menthe!80!black, line width=1.6pt, mark=*, mark options={fill=menthe}]
+    coordinates {(0,0) (4,7.5) (8,25) (12,60) (16,87.5) (20,100)};
+  \draw[corail, dashed, thick] (axis cs:0,50) -- (axis cs:10.86,50) -- (axis cs:10.86,0);
+  \node[corail, font=\small\bfseries, anchor=south west] at (axis cs:10.9,2) {$\approx 10.9$};
+  \node[gris, font=\scriptsize, anchor=south west] at (axis cs:0.3,51) {50\,\% of the students};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Ogive of cumulative frequencies: 25\,\% at 8, 60\,\% at 12, 100\,\% at 20.}
+\end{center}
+
+We read that about half of the students have less than 10.9: this is the \kalima{median}.
+
+The exact computation (by interpolation) will be done in chapter 2: $8 + 4\times\dfrac{50-25}{60-25} \approx 10.86$.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{Type of variable} & \ras{Chart of counts} & \ras{Cumulative chart} \\ \hline
+qualitative nominal & pie, organ pipes, strip & -- (no order) \\ \hline
+qualitative ordinal & organ pipes (in order), strip & possible \\ \hline
+discrete quantitative & stick diagram & step curve \\ \hline
+continuous quantitative & histogram, polygon & ogive (segments) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Solved exercises}
+%================================================
+
+\begin{tamrin}[Vocabulary]
+200 students chosen at random among the 3\,000 enrolled at a university are interviewed.
+
+Give the population, the individual, the sample, then the type of each variable:
+
+a) the home wilaya; b) the baccalaureate honours; c) the number of failed subjects; d) the height in cm; e) the postal code.
+\end{tamrin}
+\begin{hall}
+Population: the 3\,000 enrolled students; individual: one student; sample: the 200 interviewed ($n = 200$).
+
+a) qualitative nominal; b) qualitative ordinal (pass < fairly good < good < very good).
+
+c) discrete quantitative (we count); d) continuous quantitative (we measure).
+
+e) qualitative nominal: they are digits, but an average of postal codes makes no sense.
+\end{hall}
+
+\begin{tamrin}[Blood groups]
+Among 50 donors: A = 20, B = 8, AB = 2, O = 20.
+
+1) Build the table of frequencies and angles. 2) What length for each piece of a 10 cm strip?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Group} & \ras{$n_i$} & \ras{$f_i$} & \ras{Angle $f_i\times 360°$} & \ras{Strip $f_i\times 10$ cm} \\ \hline
+A & 20 & 0.40 & 144° & 4 cm \\ \hline
+B & 8 & 0.16 & 57.6° & 1.6 cm \\ \hline
+AB & 2 & 0.04 & 14.4° & 0.4 cm \\ \hline
+O & 20 & 0.40 & 144° & 4 cm \\ \hline
+\textbf{Total} & \textbf{50} & \textbf{1} & \textbf{360°} & \textbf{10 cm} \\ \hline
+\end{tabular}
+\end{center}
+
+Check: the sum of the angles is indeed 360° and the sum of the lengths is 10 cm.
+\end{hall}
+
+\begin{tamrin}[Histogram with unequal classes]
+Size (in KB) of 75 files: $[0\,;10[$: 15; $[10\,;20[$: 20; $[20\,;50[$: 30; $[50\,;100]$: 10.
+
+1) Compute the adjusted counts (reference $a_0 = 10$) and draw the histogram. 2) Give the cumulative counts $N_i$.
+\end{tamrin}
+\begin{hall}
+\begin{minipage}[c]{0.47\linewidth}
+\centering
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Class} & \ras{$n_i$} & \ras{$a_i$} & \ras{$n_i \times \frac{10}{a_i}$} & \ras{$N_i$} \\ \hline
+$[0\,;10[$ & 15 & 10 & 15 & 15 \\ \hline
+$[10\,;20[$ & 20 & 10 & 20 & 35 \\ \hline
+$[20\,;50[$ & 30 & 30 & 10 & 65 \\ \hline
+$[50\,;100]$ & 10 & 50 & 2 & 75 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.2cm, height=4.6cm, ymin=0, ymax=22, xmin=0, xmax=100,
+  xtick={0,10,20,50,100}, xlabel={size (KB)}, ylabel={adjusted count}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,15) (10,20) (20,10) (50,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+The class $[20\,;50[$ has the largest count (30), but it is three times wider: its height is only 10.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Population = all the individuals studied; sample = the observed part; variable = what is measured.
+  \item Qualitative (nominal / ordinal): words; quantitative (discrete / continuous): numbers.
+  \item $f_i = n_i / n$, $\sum f_i = 1$; cumulative $N_i = n_1 + \dots + n_i$ (only if the categories are ordered).
+  \item Class $[a\,;b[$: width $b-a$, midpoint $(a+b)/2$.
+  \item Qualitative: pie (angle $= f_i \times 360°$), organ pipes, strip of length $\propto f_i$.
+  \item Discrete: sticks; continuous: histogram (area $\propto n_i$, height $= n_i/a_i$ if unequal classes), polygon, ogive.
+  \item In C: \cc{count[value]++} inside a loop counts the $n_i$; \cc{(double)} avoids integer division.
+\end{itemize}
+\end{khulasa}

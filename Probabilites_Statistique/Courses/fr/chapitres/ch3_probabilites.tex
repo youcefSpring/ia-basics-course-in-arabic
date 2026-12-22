@@ -1,0 +1,1112 @@
+%================================================
+% Chapitre 3 : Calcul des probabilités
+%================================================
+\unwan{3}{Calcul des probabilités}{Dénombrement, événements, axiomes, probabilités conditionnelles, indépendance et formule de Bayes}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item compter des cas avec le principe multiplicatif, les arrangements, les permutations et les combinaisons ;
+  \item décrire une expérience aléatoire : univers $\Omega$, événements, opérations sur les événements ;
+  \item utiliser les axiomes de Kolmogorov et leurs conséquences ;
+  \item construire une probabilité sur un univers fini (équiprobable ou non) ;
+  \item calculer une probabilité conditionnelle, tester l'indépendance, appliquer la formule de Bayes ;
+  \item vérifier un calcul de probabilité par une simulation en C avec \cc{rand()}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Analyse combinatoire : savoir compter}
+%================================================
+
+Pour calculer une probabilité, il faut souvent \textbf{compter} des cas.
+
+L'analyse combinatoire donne des formules pour compter sans tout énumérer.
+
+En C, compter revient souvent à écrire des boucles imbriquées : la combinatoire prédit le nombre de tours.
+
+\far{Principe fondamental (principe multiplicatif)}
+
+\begin{taarif}[Principe multiplicatif]
+Une tâche se fait en deux étapes : $n_1$ choix pour la première, puis $n_2$ choix pour la seconde.
+
+Le nombre total de façons est $n_1 \times n_2$.
+
+Avec $k$ étapes : $n_1 \times n_2 \times \dots \times n_k$.
+\end{taarif}
+
+\begin{mithal}[Identifiant d'un poste de TP]
+Un identifiant est formé d'une lettre (A ou B) suivie d'un chiffre (1, 2 ou 3).
+
+L'arbre ci-dessous montre les $2 \times 3 = 6$ identifiants possibles.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  level 1/.style={sibling distance=2.1cm, level distance=2.6cm},
+  level 2/.style={sibling distance=0.7cm, level distance=2.8cm},
+  grow=right, edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {B}
+      child {node (b3) {3}}
+      child {node {2}}
+      child {node {1}}}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {A}
+      child {node {3}}
+      child {node {2}}
+      child {node (a1) {1}}};
+  \foreach \t/\y in {A1/1.75, A2/1.05, A3/0.35, B1/-0.35, B2/-1.05, B3/-1.75}
+    \node[text=prune, font=\small\bfseries] at (7.0,\y) {\t};
+  \node[font=\small, text=gris] at (2.6,-2.1) {2 choix};
+  \node[font=\small, text=gris] at (5.4,-2.1) {3 choix chacun};
+\end{tikzpicture}
+\end{center}
+
+
+En C, deux boucles imbriquées (\cc{for} sur la lettre, \cc{for} sur le chiffre) font $2 \times 3 = 6$ tours.
+
+\far{Factorielle}
+
+\begin{formule}[Factorielle]
+$n! = n \times (n-1) \times \dots \times 2 \times 1 \qquad \text{et par convention} \quad 0! = 1$
+\end{formule}
+
+Exemples : $3! = 6$, $\;5! = 120$, $\;10! = 3\,628\,800$. La factorielle grandit très vite : $20! \approx 2{,}4 \times 10^{18}$.
+
+\far{Arrangements}
+
+On choisit $k$ objets parmi $n$, \textbf{dans un ordre} (une liste ordonnée).
+
+\kalima{Avec répétition}, chaque position reprend l'un des $n$ objets : $n \times n \times \dots \times n$ ($k$ fois).
+
+\begin{formule}[Arrangements avec répétition]
+$n^k$
+\end{formule}
+
+Exemples : un code PIN de 4 chiffres : $10^4 = 10\,000$ codes ; un octet (8 bits) : $2^8 = 256$ valeurs, comme \cc{unsigned char}.
+
+\kalima{Sans répétition}, un objet choisi ne revient plus : $n$ choix, puis $n-1$, puis $n-2$\dots{} On note $A_n^k$ ($k \le n$).
+
+\begin{formule}[Arrangements sans répétition]
+$A_n^k = n \times (n-1) \times \dots \times (n-k+1) = \dfrac{n!}{(n-k)!}$
+\end{formule}
+
+\begin{mithal}[Podium]
+10 coureurs disputent une course. Combien de podiums (1\textsuperscript{er}, 2\textsuperscript{e}, 3\textsuperscript{e}) possibles ?
+
+$A_{10}^3 = 10 \times 9 \times 8 = 720$ : l'ordre compte et un coureur n'a qu'une place.
+\end{mithal}
+
+\far{Permutations}
+
+Une \kalima{permutation} de $n$ objets distincts est une façon de les ranger \textbf{tous} : c'est un arrangement $A_n^n$.
+
+\begin{formule}[Permutations sans répétition]
+$P_n = A_n^n = n!$
+\end{formule}
+
+Exemple : 5 étudiants sur 5 chaises : $5! = 120$ placements. Trier 5 valeurs distinctes, c'est trouver la bonne permutation parmi 120.
+
+\kalima{Avec répétition} : parmi les $n$ objets, $n_1$ sont identiques, $n_2$ identiques, \dots{} Échanger deux objets identiques ne change rien, on divise donc par $n_1!\,n_2!\cdots n_r!$.
+
+\begin{formule}[Permutations avec répétition]
+$\dfrac{n!}{n_1!\; n_2! \cdots n_r!} \qquad \text{avec } n_1 + n_2 + \dots + n_r = n$
+\end{formule}
+
+\begin{mithal}[Anagrammes]
+Le mot ANANAS a 6 lettres : 3 fois A, 2 fois N, 1 fois S.
+
+Nombre d'anagrammes : $\dfrac{6!}{3!\,2!\,1!} = \dfrac{720}{12} = 60$.
+\end{mithal}
+
+\far{Combinaisons}
+
+\begin{taarif}[Combinaison]
+Une \kalima{combinaison} de $k$ objets parmi $n$ est un \textbf{sous-ensemble} de $k$ objets : l'ordre ne compte pas, pas de répétition.
+
+Chaque combinaison donne $k!$ arrangements (on range ses $k$ objets) : $A_n^k = k! \times C_n^k$.
+\end{taarif}
+
+\begin{formule}[Combinaisons]
+$C_n^k = \dbinom{n}{k} = \dfrac{A_n^k}{k!} = \dfrac{n!}{k!\,(n-k)!}$
+\end{formule}
+
+\begin{mithal}[Délégués]
+On choisit 3 délégués dans un groupe de 10 étudiants (sans rôle particulier).
+
+$C_{10}^3 = \dfrac{10 \times 9 \times 8}{3 \times 2 \times 1} = \dfrac{720}{6} = 120$ groupes de délégués.
+
+Le podium (720) et les délégués (120) diffèrent d'un facteur $3! = 6$ : l'ordre.
+\end{mithal}
+
+Propriétés utiles :
+
+\begin{formule}[Propriétés des combinaisons]
+$C_n^0 = C_n^n = 1 \qquad C_n^k = C_n^{n-k} \qquad C_n^k = C_{n-1}^{k-1} + C_{n-1}^{k} \quad \text{(relation de Pascal)}$
+\end{formule}
+
+$C_n^k = C_n^{n-k}$ : choisir les $k$ délégués revient à choisir les $n-k$ non-délégués.
+
+Sur la ligne $n = 10$ du triangle ci-dessous : $1, 10, 45, 120, 210, 252, 210, \dots$ (symétrique, maximum au milieu).
+
+\far{Triangle de Pascal et formule du binôme}
+
+La relation de Pascal construit les $C_n^k$ ligne par ligne : chaque nombre est la somme des deux nombres au-dessus.
+
+\begin{center}
+\begin{tikzpicture}[x=0.95cm, y=0.56cm]
+  \foreach \ligne [count=\n from 0] in {{1},{1,1},{1,2,1},{1,3,3,1},{1,4,6,4,1},{1,5,10,10,5,1},{1,6,15,20,15,6,1}} {
+    \node[text=gris, font=\small] at (-4.6,-\n) {$n=\n$};
+    \foreach \v [count=\k from 0] in \ligne
+      \node[font=\small\bfseries, text=encre, circle, inner sep=1.5pt, minimum size=6.5mm,
+            fill=lavande] (p\n-\k) at ({\k-\n/2},-\n) {\v};
+  }
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-2) {};
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-3) {};
+  \node[circle, fill=rose, text=white, font=\small\bfseries, minimum size=6.5mm, inner sep=1.5pt] at (p6-3) {20};
+  \draw[-{Stealth}, rose, thick] (p5-2) -- (p6-3);
+  \draw[-{Stealth}, rose, thick] (p5-3) -- (p6-3);
+  \node[font=\small, text=rose, anchor=west] at (3.6,-5.5) {$10 + 10 = 20$};
+\end{tikzpicture}
+
+{\small\color{gris} La ligne $n$ contient $C_n^0, C_n^1, \dots, C_n^n$ ; ici $C_6^3 = C_5^2 + C_5^3$.}
+\end{center}
+
+\begin{formule}[Formule du binôme de Newton]
+$(a+b)^n = \displaystyle\sum_{k=0}^{n} C_n^k\, a^k\, b^{n-k}$
+\end{formule}
+
+\begin{mithal}
+$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$ : les coefficients 1, 3, 3, 1 forment la ligne $n=3$.
+
+Avec $a = b = 1$ : $\sum_k C_n^k = 2^n$, le nombre total de sous-ensembles d'un ensemble à $n$ éléments.
+\end{mithal}
+
+Le triangle de Pascal se programme avec un seul tableau, mis à jour de droite à gauche :
+
+\begin{minipage}[c]{0.63\linewidth}
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_LIGNES 8
+
+int main(void)
+{
+    unsigned long long ligne[NB_LIGNES] = {0};
+
+    for (int n = 0; n < NB_LIGNES; n++) {
+        ligne[n] = 1;           /* C(n,n) = 1 */
+        /* Pascal, de droite à gauche */
+        for (int k = n - 1; k > 0; k--)
+            ligne[k] = ligne[k] + ligne[k - 1];
+        printf("n=%d : ", n);
+        for (int k = 0; k <= n; k++)
+            printf("%llu ", ligne[k]);
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.34\linewidth}
+\begin{sortie}
+n=0 : 1
+n=1 : 1 1
+n=2 : 1 2 1
+n=3 : 1 3 3 1
+n=4 : 1 4 6 4 1
+n=5 : 1 5 10 10 5 1
+n=6 : 1 6 15 20 15 6 1
+n=7 : 1 7 21 35 35 21 7 1
+\end{sortie}
+\end{minipage}
+
+\far{Dénombrement en C}
+
+Calculer $C_n^k$ par $n!/(k!(n-k)!)$ est une mauvaise idée en C : $n!$ déborde dès $n = 21$.
+
+On utilise \cc{unsigned long long} (64 bits, jusqu'à $\approx 1{,}8 \times 10^{19}$) et une formule \textbf{itérative}.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* n! calculé avec une boucle (exact jusqu'à 20!) */
+unsigned long long factorielle(int n)
+{
+    unsigned long long resultat = 1;
+    for (int i = 2; i <= n; i++)
+        resultat = resultat * i;
+    return resultat;
+}
+
+/* A(n,k) = n x (n-1) x ... x (n-k+1) : k facteurs seulement */
+unsigned long long arrangement(int n, int k)
+{
+    unsigned long long resultat = 1;
+    for (int i = 0; i < k; i++)
+        resultat = resultat * (n - i);
+    return resultat;
+}
+
+/* C(n,k) itératif : chaque division tombe juste */
+unsigned long long combinaison(int n, int k)
+{
+    if (k > n - k)
+        k = n - k;                 /* C(n,k) = C(n,n-k) */
+    unsigned long long resultat = 1;
+    for (int i = 1; i <= k; i++)
+        resultat = resultat * (n - k + i) / i;
+    return resultat;
+}
+
+int main(void)
+{
+    printf("20!     = %llu\n", factorielle(20));
+    printf("21!     = %llu  (faux : depassement)\n", factorielle(21));
+    printf("A(10,3) = %llu\n", arrangement(10, 3));
+    printf("C(10,3) = %llu\n", combinaison(10, 3));
+    printf("C(49,6) = %llu\n", combinaison(49, 6));
+    printf("C(60,30)= %llu\n", combinaison(60, 30));
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+20!     = 2432902008176640000
+21!     = 14197454024290336768  (faux : depassement)
+A(10,3) = 720
+C(10,3) = 120
+C(49,6) = 13983816
+C(60,30)= 118264581564861424
+\end{sortie}
+
+\begin{intabih}[Dépassement de capacité]
+La vraie valeur de $21!$ est $51\,090\,942\,171\,709\,440\,000$ : elle dépasse $2^{64}$.
+
+Le C ne signale rien : le résultat est simplement faux (calcul modulo $2^{64}$).
+\end{intabih}
+
+\begin{nasiha}[Pourquoi la division tombe juste ?]
+Après le tour $i$, \cc{resultat} vaut exactement $C_{n-k+i}^{\,i}$, un entier.
+
+On multiplie \textbf{avant} de diviser, sinon \cc{(n-k+i)/i} serait tronqué. $C_{60}^{30}$ est calculé sans jamais passer par $60!$.
+\end{nasiha}
+
+\far{Choisir la bonne formule}
+
+Deux questions suffisent : \textbf{l'ordre compte-t-il ?} et \textbf{la répétition est-elle permise ?}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[font=\small, node distance=1cm]
+  \node[decision, minimum width=3.4cm] (ordre) at (0,0) {L'ordre\\compte ?};
+  \node[decision, minimum width=3cm] (rep1) at (-4,-1.9) {Répétition ?};
+  \node[decision, minimum width=3cm] (rep2) at (4,-1.9) {Répétition ?};
+  \node[traitement, text width=2.9cm] (f1) at (-6,-4.2) {arrangement avec répétition\\[2pt]$n^k$};
+  \node[traitement, text width=2.9cm] (f2) at (-2,-4.2) {arrangement\\[2pt]$A_n^k = \frac{n!}{(n-k)!}$\\[1pt]{\footnotesize si $k=n$ : $n!$}};
+  \node[traitement, text width=2.9cm] (f3) at (2,-4.2) {combinaison\\[2pt]$C_n^k = \frac{n!}{k!(n-k)!}$};
+  \node[traitement, text width=2.9cm, draw=gris, fill=white] (f4) at (6,-4.2) {combinaison avec répétition\\[2pt]$C_{n+k-1}^{k}$};
+  \draw[sahm] (ordre) -| node[pos=0.25, above, text=menthe]{oui} (rep1);
+  \draw[sahm] (ordre) -| node[pos=0.25, above, text=corail]{non} (rep2);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, text=menthe]{oui} (f1);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, text=corail]{non} (f2);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, text=corail]{non} (f3);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, text=menthe]{oui} (f4);
+\end{tikzpicture}
+
+{\small\color{gris} Exemples : code PIN $\to n^k$ ; podium $\to A_n^k$ ; délégués, loto $\to C_n^k$ (la dernière case est hors programme).}
+
+\end{minipage}
+\end{center}
+
+%================================================
+\qism{Espace probabilisable}
+%================================================
+
+\far{Expérience aléatoire et univers}
+
+\begin{taarif}[Expérience aléatoire]
+Une \kalima{expérience aléatoire} est une expérience dont on connaît tous les résultats possibles, mais dont on ne peut pas prévoir le résultat.
+
+On peut la répéter dans les mêmes conditions : lancer un dé, tirer une carte, appeler \cc{rand()}.
+\end{taarif}
+
+\begin{taarif}[Univers]
+L'\kalima{univers} $\Omega$ est l'ensemble de tous les résultats possibles.
+
+Un résultat $\omega \in \Omega$ s'appelle une \kalima{éventualité} (ou issue).
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{5.2cm}|m{6.6cm}|m{2.2cm}|}
+\hline
+\ras{Expérience} & \ras{Univers $\Omega$} & \ras{$\text{card}(\Omega)$} \\ \hline
+lancer une pièce & $\{P, F\}$ & 2 \\ \hline
+lancer un dé & $\{1, 2, 3, 4, 5, 6\}$ & 6 \\ \hline
+lancer deux dés (rouge, bleu) & $\{(i, j) : 1 \le i, j \le 6\}$ & 36 \\ \hline
+tirer une carte d'un jeu de 52 & les 52 cartes & 52 \\ \hline
+lancer une pièce jusqu'à pile & $\{1, 2, 3, \dots\}$ (rang du premier pile) & infini \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Événements élémentaires et composés}
+
+\begin{taarif}[Événement]
+Un \kalima{événement} est une partie $A \subset \Omega$ : un ensemble de résultats.
+
+Un événement \kalima{élémentaire} contient un seul résultat : $\{\omega\}$.
+
+Un événement \kalima{composé} contient plusieurs résultats.
+\end{taarif}
+
+\begin{mithal}[Lancer d'un dé]
+$A$ = « obtenir un nombre pair » $= \{2, 4, 6\}$ : événement composé.
+
+$B$ = « obtenir 6 » $= \{6\}$ : événement élémentaire.
+
+$\Omega$ est l'\kalima{événement certain} ; $\emptyset$ est l'\kalima{événement impossible} (« obtenir 7 »).
+\end{mithal}
+
+Si le résultat obtenu est $\omega$, l'événement $A$ est \kalima{réalisé} lorsque $\omega \in A$.
+
+On obtient 4 : $A = \{2,4,6\}$ est réalisé, $B = \{6\}$ ne l'est pas.
+
+En C, un événement est un \textbf{test} : \cc{if (de \% 2 == 0)} vérifie si $A$ est réalisé.
+
+\far{Algèbre des événements}
+
+Les opérations sur les événements sont les opérations sur les ensembles :
+
+\begin{center}
+\begin{tikzpicture}[scale=0.62, font=\small]
+  \newcommand{\cadre}[1]{%
+      \draw[gris, thick] (0,0) rectangle (4.8,3);
+      \draw[prune, thick] (1.6,1.5) circle (1.25);
+      \draw[rose, thick] (3.2,1.5) circle (1.25);
+      \node at (0.95,2.45) {$A$}; \node at (3.95,2.45) {$B$};
+      \node[text=gris] at (4.45,0.3) {$\Omega$};
+      \node[below] at (2.4,-0.1) {#1};}
+  \begin{scope}
+    \fill[prune!35] (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);
+    \cadre{$A \cup B$ : $A$ ou $B$}
+  \end{scope}
+  \begin{scope}[xshift=6.4cm]
+    \begin{scope}\clip (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);\end{scope}
+    \cadre{$A \cap B$ : $A$ et $B$}
+  \end{scope}
+  \begin{scope}[xshift=12.8cm]
+    \fill[prune!35, even odd rule] (0,0) rectangle (4.8,3) (1.6,1.5) circle (1.25);
+    \cadre{$\bar{A}$ : non $A$}
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{2.6cm}|m{4.6cm}|m{4.4cm}|}
+\hline
+\ras{Notation} & \ras{Langage} & \ras{Réalisé quand…} & \ras{En C} \\ \hline
+$A \cup B$ & $A$ ou $B$ & au moins l'un des deux est réalisé & \cc{a || b} \\ \hline
+$A \cap B$ & $A$ et $B$ & les deux sont réalisés & \cc{a \&\& b} \\ \hline
+$\bar{A}$ & contraire de $A$ & $A$ n'est pas réalisé & \cc{!a} \\ \hline
+$A \subset B$ & $A$ implique $B$ & si $A$ est réalisé, $B$ l'est & \\ \hline
+$A \setminus B$ & $A$ sauf $B$ & $A$ réalisé mais pas $B$ & \cc{a \&\& !b} \\ \hline
+\end{tabular}
+\end{center}
+
+Dé : $A = \{2,4,6\}$, $C = \{4,5,6\}$ donnent $A \cup C = \{2,4,5,6\}$, $\;A \cap C = \{4,6\}$, $\;\bar{A} = \{1,3,5\}$.
+
+\begin{formule}[Lois de De Morgan]
+$\overline{A \cup B} = \bar{A} \cap \bar{B} \qquad\qquad \overline{A \cap B} = \bar{A} \cup \bar{B}$
+\end{formule}
+
+« Ni $A$ ni $B$ » est le contraire de « $A$ ou $B$ ».
+
+C'est la même règle qu'en C : \cc{!(a || b)} équivaut à \cc{!a \&\& !b}.
+
+\far{Événements incompatibles et système complet}
+
+\begin{taarif}[Événements incompatibles]
+$A$ et $B$ sont \kalima{incompatibles} (ou disjoints) s'ils ne peuvent pas être réalisés ensemble : $A \cap B = \emptyset$.
+\end{taarif}
+
+« Obtenir 1 » et « obtenir un nombre pair » sont incompatibles ; « pair » et « au moins 4 » ne le sont pas (4 et 6).
+
+\begin{taarif}[Système complet d'événements]
+$A_1, A_2, \dots, A_n$ forment un \kalima{système complet} (une partition de $\Omega$) si :
+\begin{itemize}
+  \item ils sont deux à deux incompatibles : $A_i \cap A_j = \emptyset$ pour $i \ne j$ ;
+  \item leur réunion est $\Omega$ : $A_1 \cup A_2 \cup \dots \cup A_n = \Omega$.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8, font=\small]
+  \fill[prune!20] (0,0) rectangle (2.5,3);
+  \fill[rose!25] (2.5,0) -- (2.5,3) -- (5,3) -- (4.2,0) -- cycle;
+  \fill[menthe!25] (4.2,0) -- (5,3) -- (8,3) -- (8,0) -- cycle;
+  \draw[gris, thick] (0,0) rectangle (8,3);
+  \draw[gris, thick] (2.5,0) -- (2.5,3) (4.2,0) -- (5,3);
+  \node at (1.25,1.5) {$A_1 = \{1,2\}$};
+  \node at (3.6,1.5) {$A_2$};
+  \node at (6.3,1.5) {$A_3 = \{4,5,6\}$};
+  \node at (3.6,-0.4) {$A_2 = \{3\}$};
+  \node[text=gris] at (7.7,0.3) {$\Omega$};
+\end{tikzpicture}
+
+{\small\color{gris} Pour un dé : $\{1,2\}$, $\{3\}$, $\{4,5,6\}$ découpent $\Omega$ sans chevauchement ni oubli.}
+\end{center}
+
+Exemples simples : $\{A, \bar{A}\}$ est toujours un système complet ; « malade » et « sain » aussi.
+
+\far{Tribu et espace probabilisable}
+
+On veut attribuer une probabilité aux événements : il faut préciser \textbf{lesquels}.
+
+\begin{taarif}[Tribu (ou $\sigma$-algèbre)]
+Une \kalima{tribu} $\mathcal{A}$ sur $\Omega$ est un ensemble de parties de $\Omega$ tel que :
+\begin{enumerate}
+  \item $\Omega \in \mathcal{A}$ ;
+  \item si $A \in \mathcal{A}$ alors $\bar{A} \in \mathcal{A}$ (stable par contraire) ;
+  \item si $A_1, A_2, \dots \in \mathcal{A}$ alors $\bigcup_i A_i \in \mathcal{A}$ (stable par réunion dénombrable).
+\end{enumerate}
+\end{taarif}
+
+\begin{formule}[Espace probabilisable]
+Le couple $(\Omega, \mathcal{A})$ s'appelle un \kalima{espace probabilisable}.
+\end{formule}
+
+\begin{nasiha}[Univers fini]
+Pièce : $\Omega = \{P, F\}$ et $\mathcal{A} = \mathcal{P}(\Omega) = \{\emptyset, \{P\}, \{F\}, \Omega\}$ : $2^2 = 4$ événements.
+
+Si $\Omega$ est fini avec $n$ éléments, on prend toujours $\mathcal{A} = \mathcal{P}(\Omega)$ : tout sous-ensemble est un événement.
+
+Il y a alors $2^n$ événements (un bit « dedans/dehors » par résultat, comme un masque de $n$ bits).
+\end{nasiha}
+
+\far{Concept de probabilité : l'approche fréquentielle}
+
+On répète $n$ fois une expérience ; l'événement $A$ est réalisé $n_A$ fois.
+
+La \kalima{fréquence relative} de $A$ est $f_n(A) = n_A / n$ (comme la fréquence $f_i$ des chapitres 1 et 2).
+
+Quand $n$ devient grand, $f_n(A)$ se stabilise autour d'un nombre : c'est la \kalima{probabilité} de $A$.
+
+Vérifions-le en C : on lance une pièce $100\,000$ fois avec \cc{rand()}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int paliers[] = {10, 20, 50, 100, 200, 500, 1000, 2000,
+                     5000, 10000, 20000, 50000, 100000};
+    int nb_paliers = 13, p = 0;
+    int nb_piles = 0;
+
+    srand(42);                          /* graine fixe : résultats reproductibles */
+    printf("     n  piles  frequence\n");
+    for (int lancer = 1; lancer <= 100000; lancer++) {
+        if (rand() % 2 == 0)            /* 0 = pile, 1 = face */
+            nb_piles++;
+        if (p < nb_paliers && lancer == paliers[p]) {
+            printf("%6d  %5d  %.4f\n", lancer, nb_piles,
+                   (double)nb_piles / lancer);
+            p++;
+        }
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.355\linewidth}
+\begin{sortie}
+     n  piles  frequence
+    10      5  0.5000
+    20     12  0.6000
+    50     23  0.4600
+   100     47  0.4700
+   200     89  0.4450
+   500    241  0.4820
+  1000    472  0.4720
+  2000    957  0.4785
+  5000   2456  0.4912
+ 10000   4980  0.4980
+ 20000  10013  0.5007
+ 50000  25181  0.5036
+100000  50068  0.5007
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.625\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=6.4cm, xmode=log, log basis x=10, ymin=0.42, ymax=0.62,
+  xlabel={nombre de lancers $n$ (échelle logarithmique)}, ylabel={fréquence de pile},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2, /pgf/number format/use comma},
+  enlargelimits=0.05]
+\addplot[rose, thick, dashed, domain=8:120000, samples=2] {0.5};
+\addplot[prune, thick, mark=*, mark size=1.8pt] coordinates {
+  (10,0.5) (20,0.6) (50,0.46) (100,0.47) (200,0.445) (500,0.482) (1000,0.472)
+  (2000,0.4785) (5000,0.4912) (10000,0.498) (20000,0.5007) (50000,0.5036) (100000,0.5007)};
+\node[rose, font=\small, anchor=south] at (axis cs:3000,0.53) {probabilité $= 0{,}5$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} Fréquence de pile en fonction de $n$ (sortie du programme) : les écarts à $0{,}5$ diminuent.}
+\end{center}
+
+\begin{intabih}
+Avec peu de lancers, la fréquence peut être loin de $0{,}5$ ($0{,}60$ pour $n=20$).
+
+\cc{rand()} dépend de la bibliothèque C : ailleurs, les nombres peuvent différer, pas la convergence.
+\end{intabih}
+
+%================================================
+\qism{Espace probabilisé}
+%================================================
+
+\far{Définition : les axiomes de Kolmogorov}
+
+\begin{taarif}[Probabilité]
+Une \kalima{probabilité} sur $(\Omega, \mathcal{A})$ est une fonction $P : \mathcal{A} \to [0, 1]$ telle que :
+\begin{enumerate}
+  \item $P(\Omega) = 1$ ;
+  \item pour tout $A \in \mathcal{A}$ : $P(A) \ge 0$ ;
+  \item si $A_1, A_2, \dots$ sont deux à deux incompatibles : $P\big(\bigcup_i A_i\big) = \sum_i P(A_i)$.
+\end{enumerate}
+Le triplet $(\Omega, \mathcal{A}, P)$ est un \kalima{espace probabilisé}.
+\end{taarif}
+
+Ces trois règles imitent les fréquences : une fréquence est positive, vaut 1 pour $\Omega$, et s'additionne pour des cas disjoints.
+
+\far{Conséquences de la définition}
+
+\begin{formule}[Règles de calcul]
+$\begin{array}{ll}
+P(\emptyset) = 0 & P(\bar{A}) = 1 - P(A) \\[4pt]
+A \subset B \ \Rightarrow\ P(A) \le P(B) & P(A \cup B) = P(A) + P(B) - P(A \cap B)
+\end{array}$
+\end{formule}
+
+Justifications courtes :
+\begin{itemize}
+  \item $A$ et $\bar{A}$ sont incompatibles et $A \cup \bar{A} = \Omega$, donc $P(A) + P(\bar{A}) = 1$ ;
+  \item $\emptyset = \bar{\Omega}$, donc $P(\emptyset) = 1 - 1 = 0$ ;
+  \item si $A \subset B$ : $B = A \cup (B \setminus A)$, donc $P(B) = P(A) + P(B \setminus A) \ge P(A)$ ;
+  \item dans $P(A) + P(B)$, la partie commune $A \cap B$ est comptée deux fois : on la retire une fois.
+\end{itemize}
+
+
+\begin{mithal}[Étudiants]
+Dans une promotion : $P(\text{aime le C}) = 0{,}6$, $P(\text{aime les maths}) = 0{,}5$, $P(\text{les deux}) = 0{,}3$.
+
+$P(\text{C ou maths}) = 0{,}6 + 0{,}5 - 0{,}3 = 0{,}8$.
+
+$P(\text{ni l'un ni l'autre}) = 1 - 0{,}8 = 0{,}2$ (De Morgan puis complémentaire).
+\end{mithal}
+
+\far{Probabilité conditionnelle (première approche)}
+
+Savoir qu'un événement $B$ est réalisé change la probabilité de $A$ : on se restreint à $B$.
+
+On définit $P(A \mid B) = P(A \cap B)/P(B)$ si $P(B) > 0$. Exemple (dé) : $P(6 \mid \text{pair}) = \dfrac{1/6}{3/6} = \dfrac{1}{3}$.
+
+La section 5 développe cette notion (formule encadrée, arbres, Bayes).
+
+\far{Événements indépendants}
+
+\begin{taarif}[Indépendance de deux événements]
+$A$ et $B$ sont \kalima{indépendants} si savoir que $B$ est réalisé ne change pas la probabilité de $A$ : $P(A \mid B) = P(A)$.
+
+Définition équivalente (valable même si $P(B) = 0$) :
+\end{taarif}
+
+\begin{formule}[Indépendance]
+$P(A \cap B) = P(A) \times P(B)$
+\end{formule}
+
+\begin{intabih}[Incompatibles $\neq$ indépendants]
+Si $A$ et $B$ sont incompatibles avec $P(A) > 0$ et $P(B) > 0$, ils ne sont \textbf{pas} indépendants.
+
+En effet $P(A \cap B) = 0$ alors que $P(A)\,P(B) > 0$ : savoir $B$ réalisé rend $A$ impossible.
+\end{intabih}
+
+\far{Expériences indépendantes}
+
+Deux expériences sont \kalima{indépendantes} quand le résultat de l'une n'influence pas l'autre.
+
+Exemples : deux lancers de dé, deux tirages \textbf{avec remise}, deux appels à \cc{rand()} (en pratique).
+
+\begin{formule}[Expériences indépendantes]
+$P(\text{$A$ à la 1\textsuperscript{re} et $B$ à la 2\textsuperscript{e}}) = P(A) \times P(B)$
+\end{formule}
+
+\begin{mithal}
+On lance deux fois un dé : $P(\text{deux 6}) = \tfrac{1}{6} \times \tfrac{1}{6} = \tfrac{1}{36}$.
+
+On tire deux cartes \textbf{avec remise} : $P(\text{deux as}) = \tfrac{4}{52} \times \tfrac{4}{52} = \tfrac{1}{169}$.
+
+\textbf{Sans remise}, les tirages ne sont plus indépendants : $\tfrac{4}{52} \times \tfrac{3}{51} = \tfrac{1}{221}$.
+\end{mithal}
+
+%================================================
+\qism{Construction d'une probabilité}
+%================================================
+
+Sur un univers fini $\Omega = \{\omega_1, \dots, \omega_n\}$, il suffit de donner la probabilité de chaque résultat.
+
+\begin{formule}[Probabilité sur un univers fini]
+$p_i = P(\{\omega_i\}) \ge 0, \qquad \displaystyle\sum_{i=1}^{n} p_i = 1, \qquad P(A) = \sum_{\omega_i \in A} p_i$
+\end{formule}
+
+C'est comme un tableau \cc{double p[n]} : la probabilité d'un événement est la somme des cases qui lui appartiennent.
+
+\far{Équiprobabilité : formule de Laplace}
+
+\begin{taarif}[Équiprobabilité]
+Si tous les résultats ont la même chance (dé équilibré, pièce honnête, tirage « au hasard »), alors $p_i = \dfrac{1}{n}$.
+\end{taarif}
+
+\begin{formule}[Formule de Laplace]
+$P(A) = \dfrac{\text{card}(A)}{\text{card}(\Omega)} = \dfrac{\text{nombre de cas favorables}}{\text{nombre de cas possibles}}$
+\end{formule}
+
+\begin{mithal}[Somme de deux dés]
+$\Omega$ contient $6 \times 6 = 36$ couples équiprobables (dé rouge, dé bleu).
+
+La somme 7 s'obtient par $(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)$ : $P(S = 7) = \dfrac{6}{36} = \dfrac{1}{6}$.
+
+La somme 2 ne s'obtient que par $(1,1)$ : $P(S = 2) = \dfrac{1}{36}$.
+\end{mithal}
+
+Loto (6 numéros parmi 49) : $P(\text{6 bons}) = 1 / C_{49}^6 = 1/13\,983\,816 \approx 7{,}2 \times 10^{-8}$ (voir la sortie de la section 1).
+
+La simulation suivante lance deux dés $36\,000$ fois et compare les fréquences aux probabilités de Laplace.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_LANCERS 36000
+
+int main(void)
+{
+    int effectif[13] = {0};             /* effectif[s] pour s = 2..12 */
+
+    srand(42);
+    for (int i = 0; i < NB_LANCERS; i++) {
+        int de1 = rand() % 6 + 1;
+        int de2 = rand() % 6 + 1;
+        effectif[de1 + de2]++;
+    }
+    printf("somme  frequence  theorie\n");
+    for (int s = 2; s <= 12; s++) {
+        int cas_favorables = (s <= 7) ? s - 1 : 13 - s;
+        printf("%5d  %9.4f  %7.4f\n", s,
+               (double)effectif[s] / NB_LANCERS, cas_favorables / 36.0);
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.35\linewidth}
+\begin{sortie}
+somme  frequence  theorie
+    2     0.0278   0.0278
+    3     0.0542   0.0556
+    4     0.0826   0.0833
+    5     0.1125   0.1111
+    6     0.1388   0.1389
+    7     0.1683   0.1667
+    8     0.1385   0.1389
+    9     0.1111   0.1111
+   10     0.0844   0.0833
+   11     0.0551   0.0556
+   12     0.0268   0.0278
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.63\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10.4cm, height=6.6cm, ybar, bar width=2.9mm, xtick={2,...,12}, ymin=0, ymax=0.19,
+  xlabel={somme $S$ des deux dés}, ylabel={probabilité},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2, /pgf/number format/use comma},
+  legend style={font=\small, draw=gris!40, at={(0.98,0.97)}, anchor=north east}]
+\addplot[fill=prune!55, draw=prune] coordinates {(2,0.0278) (3,0.0542) (4,0.0826) (5,0.1125) (6,0.1388)
+  (7,0.1683) (8,0.1385) (9,0.1111) (10,0.0844) (11,0.0551) (12,0.0268)};
+\addplot[fill=rose!45, draw=rose] coordinates {(2,0.0278) (3,0.0556) (4,0.0833) (5,0.1111) (6,0.1389)
+  (7,0.1667) (8,0.1389) (9,0.1111) (10,0.0833) (11,0.0556) (12,0.0278)};
+\legend{fréquence simulée, théorie $k/36$}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} Loi de la somme de deux dés : simulation ($36\,000$ lancers) et formule de Laplace presque confondues.}
+\end{center}
+
+\begin{intabih}
+Les sommes ne sont \textbf{pas} équiprobables : appliquez Laplace aux 36 couples, pas aux 11 sommes.
+\end{intabih}
+
+\far{Probabilité non uniforme : un dé truqué}
+
+Les $p_i$ peuvent être différents : on les donne alors comme des \kalima{poids}.
+
+\begin{mithal}[Dé truqué]
+Un dé est truqué : le 6 sort 4 fois plus souvent que le 1, le 5 deux fois plus souvent.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{Face $i$} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{Total} \\ \hline
+$p_i$ & $0{,}1$ & $0{,}1$ & $0{,}1$ & $0{,}1$ & $0{,}2$ & $0{,}4$ & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+Les $p_i$ sont positifs et leur somme vaut 1 : c'est bien une probabilité.
+
+$P(\text{pair}) = p_2 + p_4 + p_6 = 0{,}1 + 0{,}1 + 0{,}4 = 0{,}6$ (et non $0{,}5$).
+
+$P(\text{au moins 5}) = 0{,}2 + 0{,}4 = 0{,}6$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, bar width=8mm, xtick={1,...,6}, ymin=0, ymax=0.48, height=6.2cm,
+  xlabel={face $i$}, ylabel={$p_i$},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/use comma},
+  nodes near coords={\pgfmathprintnumber[fixed, precision=1, use comma]{\pgfplotspointmeta}}]
+\addplot[fill=prune!55, draw=prune] coordinates {(1,0.1) (2,0.1) (3,0.1) (4,0.1) (5,0.2) (6,0.4)};
+\addplot[rose, thick, dashed, sharp plot, nodes near coords={}, domain=0.5:6.5, samples=2] {1/6};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} Loi du dé truqué ; la ligne pointillée montre $1/6 \approx 0{,}167$, la loi d'un dé équilibré.}
+\end{center}
+
+%================================================
+\qism{Probabilités conditionnelles et indépendance}
+%================================================
+
+\far{Probabilité conditionnelle}
+
+\begin{mithal}[Salle de TP]
+Une salle de TP compte 30 étudiants : 12 filles ($F$), et 18 étudiants qui connaissent déjà le C ($C$).
+
+Parmi les 12 filles, 8 connaissent le C. On choisit un étudiant au hasard.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.82, font=\small]
+  \fill[prune!25] (2.6,1.8) circle (1.6);
+  \fill[rose!25] (4.6,1.8) circle (1.75);
+  \begin{scope}\clip (2.6,1.8) circle (1.6); \fill[corail!45] (4.6,1.8) circle (1.75);\end{scope}
+  \draw[gris, thick] (0,0) rectangle (7.6,3.7);
+  \draw[prune, very thick] (2.6,1.8) circle (1.6);
+  \draw[rose, thick] (4.6,1.8) circle (1.75);
+  \node at (1.8,1.8) {\textbf{4}};
+  \node at (3.5,1.8) {\textbf{8}};
+  \node at (5.4,1.8) {\textbf{10}};
+  \node at (6.9,0.4) {\textbf{8}};
+  \node[text=prune] at (0.75,3.3) {$F$ (12)};
+  \node[text=rose] at (6.75,3.3) {$C$ (18)};
+  \node[text=gris] at (0.4,0.35) {$\Omega$};
+  \node[anchor=west, align=left] at (8.2,1.8) {sachant $F$, l'univers se réduit\\au disque $F$ (12 étudiants) ;\\[3pt]
+    parmi eux, 8 connaissent le C :\\[3pt]
+    $P(C \mid F) = \dfrac{8}{12} = \dfrac{2}{3}$};
+\end{tikzpicture}
+
+{\small\color{gris} Diagramme de Venn de la salle : $4 + 8 + 10 + 8 = 30$ étudiants.}
+\end{center}
+
+\begin{formule}[Probabilité de $A$ sachant $B$]
+$P(A \mid B) = \dfrac{P(A \cap B)}{P(B)} \qquad (P(B) > 0)$
+\end{formule}
+
+Ici : $P(C \mid F) = \dfrac{P(C \cap F)}{P(F)} = \dfrac{8/30}{12/30} = \dfrac{8}{12} = \dfrac{2}{3}$.
+
+Sans information : $P(C) = 18/30 = 0{,}6$. Savoir « fille » fait passer la probabilité à $0{,}67$.
+
+\begin{intabih}[$P(A \mid B) \ne P(B \mid A)$]
+$P(F \mid C) = \dfrac{8}{18} = \dfrac{4}{9} \approx 0{,}44$, très différent de $P(C \mid F) \approx 0{,}67$.
+
+Confondre les deux est l'erreur la plus fréquente ; la formule de Bayes permet de passer de l'une à l'autre.
+\end{intabih}
+
+Pour $B$ fixé, $A \mapsto P(A \mid B)$ est une probabilité : par exemple $P(\bar{C} \mid F) = 1 - 2/3 = 1/3$.
+
+\far{Indépendance}
+
+\begin{mithal}[Cartes]
+On tire une carte dans un jeu de 52. $A$ = « cœur », $B$ = « as ».
+
+$P(A) = \dfrac{13}{52} = \dfrac{1}{4}$, $\quad P(B) = \dfrac{4}{52} = \dfrac{1}{13}$, $\quad P(A \cap B) = P(\text{as de cœur}) = \dfrac{1}{52}$.
+
+$P(A) \times P(B) = \dfrac{1}{4} \times \dfrac{1}{13} = \dfrac{1}{52} = P(A \cap B)$ : $A$ et $B$ sont indépendants.
+\end{mithal}
+
+Dans la salle de TP : $P(C \mid F) = 2/3 \neq P(C) = 0{,}6$, donc $C$ et $F$ ne sont \textbf{pas} indépendants.
+
+Si $A$ et $B$ sont indépendants, alors $A$ et $\bar{B}$, $\bar{A}$ et $B$, $\bar{A}$ et $\bar{B}$ le sont aussi.
+
+\far{Indépendance mutuelle}
+
+\begin{taarif}[Indépendance mutuelle]
+$A_1, \dots, A_n$ sont \kalima{mutuellement indépendants} si, pour \textbf{toute} sous-famille $A_{i_1}, \dots, A_{i_k}$ :
+
+$P(A_{i_1} \cap \dots \cap A_{i_k}) = P(A_{i_1}) \times \dots \times P(A_{i_k})$.
+\end{taarif}
+
+Pour trois événements, il faut les trois égalités « deux à deux » \textbf{et} $P(A \cap B \cap C) = P(A)P(B)P(C)$.
+
+\begin{mithal}[Deux à deux ne suffit pas]
+On lance deux pièces : $\Omega = \{PP, PF, FP, FF\}$, équiprobable.
+
+$A$ = « 1\textsuperscript{re} pièce pile » $= \{PP, PF\}$, $\;B$ = « 2\textsuperscript{e} pièce pile » $= \{PP, FP\}$, $\;C$ = « les deux pièces identiques » $= \{PP, FF\}$.
+
+Chacun a la probabilité $\frac{1}{2}$, et $A \cap B = A \cap C = B \cap C = \{PP\}$ de probabilité $\frac{1}{4} = \frac{1}{2} \times \frac{1}{2}$.
+
+Donc $A, B, C$ sont indépendants deux à deux.
+
+Mais $A \cap B \cap C = \{PP\}$ : $P(A \cap B \cap C) = \frac{1}{4} \neq \frac{1}{8} = P(A)P(B)P(C)$.
+
+Ils ne sont pas mutuellement indépendants : si $A$ et $B$ sont réalisés, $C$ est certain.
+\end{mithal}
+
+\far{Probabilités composées et arbres}
+
+En multipliant la formule de $P(B \mid A)$ par $P(A)$, on obtient :
+
+\begin{formule}[Probabilités composées]
+$P(A \cap B) = P(A) \times P(B \mid A)$
+\end{formule}
+
+\begin{formule}[Formule des probabilités composées (règle de la chaîne)]
+$P(A_1 \cap A_2 \cap \dots \cap A_n) = P(A_1)\; P(A_2 \mid A_1)\; P(A_3 \mid A_1 \cap A_2) \cdots P(A_n \mid A_1 \cap \dots \cap A_{n-1})$
+\end{formule}
+
+On la lit sur un \kalima{arbre de probabilités} : on multiplie les probabilités le long d'un chemin.
+
+\begin{mithal}[Urne]
+Une urne contient 3 boules rouges ($R$) et 2 bleues ($B$). On tire 2 boules \textbf{sans remise}.
+
+Après un premier tirage rouge, il reste 2 rouges et 2 bleues : $P(R_2 \mid R_1) = 2/4$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=right,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[text=menthe!80!black, font=\bfseries] {$B_1$}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$1/4$}}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$3/4$}}
+      edge from parent node[lab, below left] {$2/5$}}
+    child {node[text=rose, font=\bfseries] {$R_1$}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$2/4$}}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$2/4$}}
+      edge from parent node[lab, above left] {$3/5$}};
+  \node[anchor=west] at (6.6,1.625) {$P(R_1 \cap R_2) = \frac{3}{5} \times \frac{2}{4} = 0{,}3$};
+  \node[anchor=west] at (6.6,0.575) {$P(R_1 \cap B_2) = \frac{3}{5} \times \frac{2}{4} = 0{,}3$};
+  \node[anchor=west] at (6.6,-0.575) {$P(B_1 \cap R_2) = \frac{2}{5} \times \frac{3}{4} = 0{,}3$};
+  \node[anchor=west] at (6.6,-1.625) {$P(B_1 \cap B_2) = \frac{2}{5} \times \frac{1}{4} = 0{,}1$};
+\end{tikzpicture}
+
+{\small\color{gris} Les probabilités des feuilles ont pour somme $0{,}3 + 0{,}3 + 0{,}3 + 0{,}1 = 1$.}
+\end{center}
+
+Règles d'un arbre : les branches issues d'un même nœud ont une somme égale à 1 ; on multiplie le long d'un chemin ; on additionne les chemins qui mènent à l'événement voulu.
+
+Avec trois tirages : $P(R_1 \cap R_2 \cap R_3) = \frac{3}{5} \times \frac{2}{4} \times \frac{1}{3} = \frac{1}{10}$ (règle de la chaîne).
+
+\far{Formule des probabilités totales}
+
+\begin{formule}[Probabilités totales]
+Si $A_1, \dots, A_n$ est un système complet d'événements : $\;P(B) = \displaystyle\sum_{i=1}^{n} P(A_i)\, P(B \mid A_i)$
+\end{formule}
+
+On additionne tous les chemins de l'arbre qui finissent par $B$.
+
+Urne : $P(R_2) = P(R_1)P(R_2 \mid R_1) + P(B_1)P(R_2 \mid B_1) = 0{,}3 + 0{,}3 = 0{,}6 = 3/5$.
+
+Sans connaître la première boule, la deuxième est rouge avec la même probabilité que la première !
+
+\far{Formule de Bayes}
+
+On connaît $P(B \mid A_i)$ et on veut « remonter » vers la cause : $P(A_i \mid B)$.
+
+\begin{formule}[Formule de Bayes]
+$P(A_i \mid B) = \dfrac{P(A_i)\, P(B \mid A_i)}{P(B)} = \dfrac{P(A_i)\, P(B \mid A_i)}{\sum_{j} P(A_j)\, P(B \mid A_j)}$
+\end{formule}
+
+\begin{mithal}[Test médical]
+Une maladie touche 1\,\% de la population : $P(M) = 0{,}01$.
+
+Le test est positif pour 90\,\% des malades : $P(+ \mid M) = 0{,}90$.
+
+Il est aussi positif, à tort, pour 5\,\% des personnes saines : $P(+ \mid \bar{M}) = 0{,}05$.
+
+Une personne a un test positif. Quelle est la probabilité qu'elle soit malade ?
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=right,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[text=menthe!80!black, font=\bfseries] {$\bar{M}$}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0{,}95$}}
+      child {node[font=\bfseries, text=corail] {$+$} edge from parent node[lab, above] {$0{,}05$}}
+      edge from parent node[lab, below left] {$0{,}99$}}
+    child {node[text=rose, font=\bfseries] {$M$}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0{,}10$}}
+      child {node[font=\bfseries, text=corail] {$+$} edge from parent node[lab, above] {$0{,}90$}}
+      edge from parent node[lab, above left] {$0{,}01$}};
+  \node[anchor=west] at (6.6,1.625) {$P(M \cap +) = 0{,}01 \times 0{,}90 = 0{,}009$};
+  \node[anchor=west] at (6.6,0.575) {$P(M \cap -) = 0{,}001$};
+  \node[anchor=west] at (6.6,-0.575) {$P(\bar{M} \cap +) = 0{,}99 \times 0{,}05 = 0{,}0495$};
+  \node[anchor=west] at (6.6,-1.625) {$P(\bar{M} \cap -) = 0{,}9405$};
+\end{tikzpicture}
+\end{center}
+
+Probabilités totales : $P(+) = 0{,}009 + 0{,}0495 = 0{,}0585$.
+
+Bayes : $P(M \mid +) = \dfrac{0{,}009}{0{,}0585} \approx 0{,}154$.
+
+Surprise : avec un test positif, on n'a qu'environ \textbf{15\,\%} de chances d'être malade.
+
+Le graphique explique pourquoi, sur $10\,000$ personnes (100 malades, 9\,900 saines) :
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=12cm, height=3.6cm, xbar stacked, bar width=7mm,
+  xmin=0, xmax=640, ymin=0.4, ymax=1.6, ytick=\empty,
+  axis lines=left, axis line style={gris!70}, xmajorgrids, grid style={gris!20},
+  xlabel={nombre de tests positifs parmi $10\,000$ personnes}, label style={font=\small},
+  tick label style={font=\small},
+  legend style={font=\small, draw=gris!40, at={(0.5,1.08)}, anchor=south, legend columns=2},
+  nodes near coords, nodes near coords style={font=\small\bfseries, color=white}]
+\addplot[fill=rose, draw=rose] coordinates {(90,1)};
+\addplot[fill=menthe!75, draw=menthe] coordinates {(495,1)};
+\legend{malades positifs (90), sains positifs (495)}
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} Parmi les 585 positifs, seulement 90 sont malades : $90/585 \approx 0{,}154$.}
+\end{center}
+
+Les sains sont si nombreux que leurs 5\,\% d'erreurs (495) dépassent largement les vrais malades détectés (90).
+
+\far{Vérifier Bayes par simulation}
+
+On simule un million de personnes : chacune est malade avec probabilité $0{,}01$, puis passe le test.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_PERSONNES 1000000
+#define ALEA ((double)rand() / ((double)RAND_MAX + 1))  /* dans [0, 1[ */
+
+int main(void)
+{
+    int nb_positifs = 0, nb_malades_positifs = 0;
+
+    srand(42);
+    for (int i = 0; i < NB_PERSONNES; i++) {
+        int malade = ALEA < 0.01;                  /* P(M) = 0,01 */
+        int positif = malade ? ALEA < 0.90         /* P(+|M) = 0,90 */
+                             : ALEA < 0.05;        /* P(+|non M) = 0,05 */
+        if (positif) {
+            nb_positifs++;
+            if (malade)
+                nb_malades_positifs++;
+        }
+    }
+    printf("positifs           : %d\n", nb_positifs);
+    printf("malades et positifs: %d\n", nb_malades_positifs);
+    printf("P(M | +) simulee   : %.4f\n", (double)nb_malades_positifs / nb_positifs);
+    printf("P(M | +) Bayes     : %.4f\n", 0.009 / 0.0585);
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+positifs           : 58628
+malades et positifs: 8977
+P(M | +) simulee   : 0.1531
+P(M | +) Bayes     : 0.1538
+\end{sortie}
+
+$P(M \mid +)$ est une fréquence \textbf{parmi les positifs} : on divise par \cc{nb\_positifs}, pas par \cc{NB\_PERSONNES}.
+
+%================================================
+\qism{Exercices corrigés}
+%================================================
+
+\begin{tamrin}[Dénombrement]
+On forme un comité de 3 personnes dans un groupe de 6 filles et 4 garçons.
+\begin{enumerate}
+  \item Combien de comités possibles ?
+  \item Combien de comités avec exactement 2 filles ?
+  \item Combien avec au moins un garçon ? En déduire la probabilité, si le comité est tiré au hasard.
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item L'ordre ne compte pas, pas de répétition : $C_{10}^3 = 120$.
+  \item 2 filles parmi 6 et 1 garçon parmi 4 (principe multiplicatif) : $C_6^2 \times C_4^1 = 15 \times 4 = 60$.
+  \item Contraire : « aucun garçon » = 3 filles, $C_6^3 = 20$ comités. Donc $120 - 20 = 100$.
+
+  Probabilité (Laplace) : $\dfrac{100}{120} = \dfrac{5}{6} \approx 0{,}83$.
+\end{enumerate}
+\end{hall}
+
+\begin{tamrin}[Bayes : pièces défectueuses]
+Une usine produit des cartes électroniques sur deux machines.
+
+La machine $M_1$ fabrique 60\,\% des cartes, dont 2\,\% sont défectueuses ; la machine $M_2$ fabrique 40\,\%, dont 5\,\% sont défectueuses.
+\begin{enumerate}
+  \item On prend une carte au hasard. Probabilité qu'elle soit défectueuse ($D$) ?
+  \item La carte est défectueuse. Probabilité qu'elle vienne de $M_1$ ? de $M_2$ ?
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item $\{M_1, M_2\}$ est un système complet. Probabilités totales :
+
+  $P(D) = 0{,}6 \times 0{,}02 + 0{,}4 \times 0{,}05 = 0{,}012 + 0{,}020 = 0{,}032$.
+  \item Bayes : $P(M_1 \mid D) = \dfrac{0{,}012}{0{,}032} = 0{,}375$ et $P(M_2 \mid D) = \dfrac{0{,}020}{0{,}032} = 0{,}625$.
+
+  $M_2$ produit moins, mais elle est responsable de 62,5\,\% des défauts.
+\end{enumerate}
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Compter : $n_1 \times n_2 \times \dots$ ; $\;n^k$ ; $\;A_n^k = n!/(n-k)!$ ; $\;n!$ ; $\;C_n^k = n!/(k!(n-k)!)$ (sans ordre).
+  \item En C : \cc{unsigned long long} et $C_n^k$ itératif ; $n!$ déborde dès $n = 21$.
+  \item Un événement est une partie de $\Omega$ ; $\cup$, $\cap$, $\bar{\ }$ correspondent à \cc{||}, \cc{\&\&}, \cc{!} ; De Morgan.
+  \item $(\Omega, \mathcal{A}, P)$ : $P(\bar{A}) = 1 - P(A)$, $\;P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+  \item Univers fini équiprobable : $P(A) = $ favorables / possibles ; sinon $P(A) = \sum_{\omega_i \in A} p_i$.
+  \item $P(A \mid B) = P(A \cap B)/P(B)$ ; indépendance : $P(A \cap B) = P(A)P(B)$ ; deux à deux $\neq$ mutuelle.
+  \item Arbre : multiplier le long d'un chemin, additionner les chemins ; Bayes remonte à la cause.
+  \item Simulation avec \cc{rand()} : fréquences $\approx$ probabilités quand $n$ est grand.
+\end{itemize}
+\end{khulasa}

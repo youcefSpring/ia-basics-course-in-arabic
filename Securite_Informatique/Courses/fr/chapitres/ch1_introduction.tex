@@ -1,0 +1,451 @@
+%================================================
+% Chapitre 1 : Introduction à la sécurité
+%================================================
+\definecolor{brand-clamav}{HTML}{D7262C}
+\definecolor{brand-wireshark}{HTML}{1679A7}
+\definecolor{brand-openvpn}{HTML}{EA7E20}
+\definecolor{brand-wireguard}{HTML}{88171A}
+\definecolor{brand-keepassxc}{HTML}{5A9E2F}
+
+\unwan{1}{Introduction à la sécurité}{Concepts, objectifs, menaces, attaques et défenses}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Donnée}{une information gardée par un ordinateur}{tes notes sur PROGRES, tes photos}
+\mot{Système informatique}{des machines, des logiciels et des données qui travaillent ensemble}{le réseau de l'université}
+\mot{Réseau}{des appareils reliés pour échanger des données}{le Wi-Fi de la cité U, Internet}
+\mot{Serveur}{un ordinateur allumé jour et nuit qui rend un service}{le serveur de PROGRES}
+\mot{Compte}{ton identité sur un service : un nom et un mot de passe}{ton compte \sw{facebook}{Facebook}}
+\mot{Adresse IP}{le « numéro de téléphone » d'un appareil sur un réseau}{\texttt{192.168.1.10}}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[Comment lire une carte ?]
+Dans ce cours, certaines idées sont dessinées en \textbf{cartes}.
+
+\textbf{Au centre} (ou \textbf{en haut}) : l'idée principale. Les numéros \textbf{1, 2, 3} : l'ordre de lecture.
+
+Sur une \textbf{flèche} : un choix. Au bout de la flèche : le résultat.
+
+Les couleurs : \textcolor{menthe}{\textbf{vert}} = bien, protégé ; \textcolor{corail}{\textbf{rouge}} = danger, attaque.
+\end{nasiha}
+
+%================================================
+\qism{Définitions : sécurité et sûreté de fonctionnement}
+%================================================
+
+Ton PC, ton téléphone et les serveurs de l'université gardent des données précieuses.
+
+Deux sortes de problèmes peuvent les toucher : une \textbf{attaque} (quelqu'un le fait exprès) ou une \textbf{panne} (un accident).
+
+\begin{taarif}[Sécurité informatique]
+La \kalima{sécurité informatique} protège les données et les systèmes contre les actions \textbf{volontaires} et \textbf{malveillantes}.
+
+Exemple : un pirate qui vole ton compte \sw{whatsapp}{WhatsApp}.
+\end{taarif}
+
+\begin{taarif}[Sûreté de fonctionnement]
+La \kalima{sûreté de fonctionnement} garantit qu'un système \textbf{marche correctement}, même avec des pannes ou des erreurs \textbf{accidentelles}.
+
+Exemple : le disque dur de ton PC portable tombe en panne la veille de la soutenance du PFE.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Critère} & \ras{Sécurité} & \ras{Sûreté de fonctionnement} \\ \hline
+\textbf{Contre quoi ?} & les attaques volontaires & les pannes et les erreurs accidentelles \\ \hline
+\textbf{Qui est la cause ?} & une personne malveillante & le matériel, la nature, une erreur humaine \\ \hline
+\textbf{Exemple} & un pirate vole ton mot de passe & une coupure d'électricité efface ton travail \\ \hline
+\textbf{Solutions} & mot de passe, chiffrement, pare-feu & sauvegarde, onduleur, matériel en double \\ \hline
+\end{tabular}
+\end{center}
+
+La sûreté de fonctionnement a plusieurs qualités. Voici les trois plus importantes :
+
+\cartearbre{Sûreté de fonctionnement}{prune/{Fiabilité}/{marcher longtemps sans panne}, soleil/{Disponibilité}/{être prêt quand on en a besoin}, rose/{Maintenabilité}/{être facile et rapide à réparer}}
+
+\begin{mithal}[Le PFE de Yacine]
+Yacine garde son mémoire sur une seule clé USB. La clé se casse : c'est un problème de \textbf{sûreté}.
+
+Une semaine plus tard, il branche la nouvelle clé au cybercafé et elle attrape un virus : c'est un problème de \textbf{sécurité}.
+
+La solution pour les deux : des \textbf{sauvegardes} à plusieurs endroits, et un antivirus.
+\end{mithal}
+
+%================================================
+\qism{Principaux concepts de la sécurité}
+%================================================
+
+Pour parler de sécurité, on utilise six mots précis.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{6.4cm}|L{5.3cm}|}
+\hline
+\ras{Concept} & \ras{Définition} & \ras{Exemple : le Wi-Fi de la cité U} \\ \hline
+\textbf{Actif} & ce qui a de la valeur et qu'il faut protéger & ton compte PROGRES \\ \hline
+\textbf{Vulnérabilité} & une faiblesse du système & le Wi-Fi est ouvert, sans mot de passe \\ \hline
+\textbf{Menace} & ce qui peut exploiter la faiblesse & un voisin qui écoute le réseau \\ \hline
+\textbf{Attaque} & la menace passe à l'action & il lit ce que tu envoies \\ \hline
+\textbf{Contre-mesure} & ce qu'on fait pour se protéger & utiliser HTTPS ou un VPN \\ \hline
+\textbf{Risque} & la chance que ça arrive × les dégâts & élevé : réseau public, compte important \\ \hline
+\end{tabular}
+\end{center}
+
+Ces concepts sont liés. Une menace cherche une vulnérabilité pour toucher un actif. La contre-mesure ferme la faiblesse :
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=corail, text width=26mm] (m) at (0,0) {Menace};
+  \node[khatwa=soleil, text width=26mm] (v) at (55,0) {Vulnérabilité};
+  \node[khatwa=prune, text width=26mm] (a) at (110,0) {Actif};
+  \draw[sahm, very thick, corail] (m) -- node[above, font=\scriptsize\bfseries]{exploite} (v);
+  \draw[sahm, very thick, corail] (v) -- node[above, font=\scriptsize\bfseries]{pour toucher} (a);
+  \node[khatwa=menthe, text width=30mm] (c) at (55,-22) {Contre-mesure};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (c) -- node[right, font=\scriptsize\bfseries, text=menthe]{ferme la faille} (v);
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[Le risque]
+\[ \text{Risque} = \text{Menace} \times \text{Vulnérabilité} \times \text{Impact} \]
+\end{formule}
+
+Si un seul facteur vaut presque zéro, le risque devient presque nul.
+
+Exemple : ton PC n'est \textbf{jamais} connecté à Internet. La menace venant d'Internet est presque nulle, donc le risque aussi.
+
+\begin{intabih}
+Le risque zéro n'existe pas. La sécurité cherche à rendre le risque \textbf{acceptable}, pour un coût raisonnable.
+\end{intabih}
+
+%================================================
+\qism{Objectifs de la sécurité informatique}
+%================================================
+
+Que veut-on protéger, exactement ? On répond avec cinq objectifs. Les trois premiers forment le célèbre triangle \textbf{CID} (en anglais : CIA).
+
+\carteetoile{Objectifs de la sécurité}{prune/{Confidentialité}/{seules les bonnes personnes lisent}, soleil/{Intégrité}/{personne ne modifie en cachette}, menthe/{Disponibilité}/{le service marche quand on en a besoin}, rose/{Authentification}/{prouver qui on est}, corail/{Non-répudiation}/{on ne peut pas nier son action}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{4.6cm}|L{4cm}|L{2.8cm}|}
+\hline
+\ras{Objectif} & \ras{La question} & \ras{Exemple : BaridiMob} & \ras{Outil} \\ \hline
+\textbf{Confidentialité} & qui peut lire ? & ton solde reste secret & chiffrement \\ \hline
+\textbf{Intégrité} & le message a-t-il changé ? & 1 000 DA ne devient pas 100 000 DA & hachage \\ \hline
+\textbf{Disponibilité} & le service répond-il ? & l'appli marche la nuit de l'Aïd & serveurs en double \\ \hline
+\textbf{Authentification} & qui es-tu ? & le code reçu par SMS & mot de passe, 2FA \\ \hline
+\textbf{Non-répudiation} & peux-tu nier ? & le virement est signé & signature électronique \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Vérifier l'intégrité d'un fichier}
+On calcule une \kalima{empreinte} du fichier (on en reparlera au chapitre 2). Si le fichier change, même d'un seul caractère, l'empreinte change complètement.
+
+Voici un vrai essai : on calcule l'empreinte de \texttt{rapport.txt}, puis on change « v1 » en « v2 ».
+
+\begin{shell}
+echo "Rapport PFE v1" > rapport.txt ; sha256sum rapport.txt
+echo "Rapport PFE v2" > rapport.txt ; sha256sum rapport.txt
+\end{shell}
+\begin{sortie}
+22dae6a20c4a27bb60f8bdc0426514a9ab4631ef098822bd5a307e80c498762c  rapport.txt
+c00b2cabff70736e87b893a7d88e57e7073a914e70731c6b6848522ec7e4c476  rapport.txt
+\end{sortie}
+
+Un seul caractère a changé, mais les deux empreintes n'ont rien en commun. C'est ainsi qu'on détecte une modification.
+
+%================================================
+\qism{Les menaces informatiques}
+%================================================
+
+\far{Qu'est-ce qu'une attaque ?}
+\begin{taarif}[Attaque]
+Une \kalima{attaque} est une action volontaire qui exploite une vulnérabilité pour nuire à un objectif de sécurité : lire en secret, modifier, bloquer ou usurper.
+\end{taarif}
+
+La personne qui attaque s'appelle l'\kalima{attaquant} (on dit aussi « pirate »).
+
+\far{Les logiciels malveillants}
+Un \kalima{logiciel malveillant} (en anglais : \emph{malware}) est un programme écrit pour nuire. En voici les quatre familles classiques :
+
+\cartearbre{Logiciels malveillants}{corail/{Virus}/{se colle à un fichier ; il a besoin de toi pour se lancer}, rose/{Ver}/{se copie tout seul par le réseau}, soleil/{Cheval de Troie}/{se cache dans un logiciel qui a l'air utile}, prune/{Logiciel espion}/{observe en silence et envoie tes données}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.3cm}|L{2.6cm}|L{2.6cm}|L{3cm}|L{3cm}|}
+\hline
+\ras{Critère} & \ras{Virus} & \ras{Ver} & \ras{Cheval de Troie} & \ras{Logiciel espion} \\ \hline
+\textbf{Besoin d'un fichier hôte ?} & oui & non & non & non \\ \hline
+\textbf{Se copie tout seul ?} & oui, si on lance le fichier & oui, par le réseau & non & non \\ \hline
+\textbf{Son but} & infecter, abîmer & se répandre vite & ouvrir une porte & voler en silence \\ \hline
+\textbf{Exemple} & un \texttt{.exe} infecté sur une clé USB & un ver qui saute de PC en PC & un jeu « gratuit » piraté & une appli qui lit tes SMS \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Le rançongiciel]
+Un \kalima{rançongiciel} (\emph{ransomware}) chiffre tous tes fichiers, puis demande de l'argent pour les rendre.
+
+La meilleure défense : une \textbf{sauvegarde} récente, gardée hors du PC.
+\end{intabih}
+
+\far{Origine des attaques}
+Une attaque peut venir de l'\textbf{extérieur} (Internet) ou de l'\textbf{intérieur} (une personne qui a déjà un accès).
+
+\carteetoile{Qui attaque ?}{soleil/{Les curieux}/{ils testent des outils trouvés sur Internet}, corail/{Les cybercriminels}/{ils veulent de l'argent}, rose/{Les hacktivistes}/{ils défendent une cause}, prune/{Les États}/{espionnage, sabotage}, menthe/{Les internes}/{un employé fâché ou distrait}}
+
+\far{Qui peut être visé ?}
+\textbf{Tout le monde.} Un attaquant ne cherche pas toujours une cible célèbre. Il cherche souvent la cible la \textbf{plus facile}.
+\begin{itemize}
+  \item \textbf{Toi} : ton compte \sw{facebook}{Facebook}, ta carte CIB, tes photos.
+  \item \textbf{Les entreprises} : les fichiers clients, l'argent.
+  \item \textbf{Les universités et les administrations} : les notes, les données personnelles.
+  \item \textbf{Les hôpitaux et les services publics} : ils doivent rester disponibles.
+\end{itemize}
+
+\far{Les étapes d'une attaque}
+Une attaque réfléchie suit souvent cinq étapes. Les connaître aide à \textbf{l'arrêter tôt}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \i/\x/\t/\col in {1/0/Reconnaître\\(collecter des infos)/prune, 2/31/Balayer\\(chercher les failles)/soleil, 3/62/Entrer\\(exploiter une faille)/rose, 4/93/Rester\\(garder l'accès)/corail, 5/124/Effacer\\les traces/encre}{
+    \node[khatwa=\col, text width=24mm, minimum height=14mm, font=\bfseries\scriptsize] (e\i) at (\x,0) {\t};
+    \node[circle, fill=\col, text=white, font=\bfseries\scriptsize, inner sep=1.3pt] at (\x-13,7.5) {\i};}
+  \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[sahm, very thick] (e\a) -- (e\b);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Étape} & \ras{L'attaquant\dots} & \ras{La défense} \\ \hline
+\textbf{1. Reconnaître} & cherche des infos publiques (noms, e-mails) & publier moins d'infos personnelles \\ \hline
+\textbf{2. Balayer} & cherche les services ouverts et les failles & pare-feu, fermer les services inutiles \\ \hline
+\textbf{3. Entrer} & exploite une faille ou un mot de passe faible & mises à jour, mots de passe forts \\ \hline
+\textbf{4. Rester} & installe une porte dérobée & antivirus, détection d'intrusion \\ \hline
+\textbf{5. Effacer} & supprime les journaux (logs) & garder les journaux sur un autre serveur \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Les taxonomies des attaques}
+Une \kalima{taxonomie} est une façon de \textbf{classer}. On peut classer les attaques de plusieurs façons.
+
+\textbf{1. Passive ou active ?}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Critère} & \ras{Attaque passive} & \ras{Attaque active} \\ \hline
+\textbf{L'attaquant\dots} & écoute, observe & modifie, bloque, invente \\ \hline
+\textbf{Les données} & ne changent pas & changent \\ \hline
+\textbf{Facile à voir ?} & non, très discrète & oui, souvent \\ \hline
+\textbf{Exemple} & lire les messages sur un Wi-Fi ouvert & bloquer le site des inscriptions \\ \hline
+\textbf{Défense} & chiffrer & détecter, réagir \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2. Selon l'effet sur le message.} Ali envoie un message à Sara. L'attaquant peut agir de quatre façons :
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, p/.style={circle, draw=prune, fill=lavande, minimum size=7mm, inner sep=0pt, font=\scriptsize\bfseries}, pir/.style={circle, draw=corail, fill=corail!12, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, text=corail}]
+  \foreach \c/\t/\o in {0/Interruption/Disponibilité, 40/Interception/Confidentialité, 80/Modification/Intégrité, 120/Fabrication/Authenticité}{
+    \node[font=\scriptsize\bfseries, text=encre] at (\c+12,13) {\t};
+    \node[p] (a\c) at (\c,0) {Ali}; \node[p] (s\c) at (\c+24,0) {Sara};
+    \node[font=\tiny, text=gris] at (\c+12,-12) {touche : \o};}
+  % interruption
+  \draw[prune, thick, -{Stealth}] (a0) -- (9,0); \draw[corail, line width=1.5pt] (10,-2.5) -- (14,2.5) (10,2.5) -- (14,-2.5);
+  % interception
+  \draw[prune, thick, -{Stealth}] (a40) -- (s40); \node[pir] (x40) at (52,-7) {X}; \draw[corail, thick, -{Stealth}] (52,0) -- (x40);
+  % modification
+  \node[pir] (x80) at (92,-7) {X}; \draw[prune, thick, -{Stealth}] (a80) -- (x80); \draw[corail, thick, -{Stealth}] (x80) -- (s80);
+  % fabrication
+  \node[pir] (x120) at (132,-7) {X}; \draw[corail, thick, -{Stealth}] (x120) -- (s120); \draw[gris, dashed] (a120) -- (s120);
+\end{tikzpicture}
+\end{center}
+
+X est l'attaquant. Chaque attaque touche un objectif de sécurité différent.
+
+\textbf{3. Selon la cible.} C'est la classification la plus utilisée. On la détaille maintenant.
+
+\far{Les différents types d'attaques}
+\cartearbre{Types d'attaques}{prune/{Réseau}/{écouter, usurper, bloquer}, soleil/{Système}/{failles, droits d'administrateur}, corail/{Mots de passe}/{deviner ou voler}, rose/{Site web}/{injecter du code}, menthe/{Applications}/{bugs, applis modifiées}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.6cm}|L{6.6cm}|L{5.5cm}|}
+\hline
+\ras{Type} & \ras{Exemples (définis simplement)} & \ras{Défense} \\ \hline
+\textbf{Réseau} & \textbf{écoute} (lire les paquets qui passent) ; \textbf{usurpation} (se faire passer pour une autre machine) ; \textbf{homme du milieu} (se placer entre deux personnes) ; \textbf{déni de service} (DoS : inonder un serveur pour le bloquer) & chiffrement (HTTPS, VPN), pare-feu, détection d'intrusion \\ \hline
+\textbf{Système} & exploiter une faille non corrigée ; \textbf{élévation de privilèges} (devenir administrateur) ; porte dérobée & mises à jour, comptes sans droits d'administrateur \\ \hline
+\textbf{Mots de passe} & \textbf{force brute} (essayer toutes les combinaisons) ; \textbf{dictionnaire} (essayer les mots courants) ; vol par hameçonnage ; réutilisation du même mot de passe & mots de passe longs et uniques, gestionnaire de mots de passe, 2FA \\ \hline
+\textbf{Site web} & \textbf{injection SQL} (glisser une commande dans un formulaire) ; \textbf{XSS} (glisser un script dans une page) ; défiguration du site & vérifier toutes les entrées, requêtes préparées \\ \hline
+\textbf{Applications} & \textbf{dépassement de tampon} (écrire plus loin que prévu en mémoire) ; applis piratées ou modifiées (APK) & code vérifié, installer depuis le store officiel \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le SMS « Vous avez gagné »]
+Amina reçoit : « Félicitations ! Vous avez gagné 50 000 DA. Confirmez votre compte BaridiMob ici : \texttt{bit.ly/\dots} ».
+
+Le lien ouvre une fausse page qui ressemble à la vraie. Elle demande l'identifiant et le mot de passe.
+
+C'est de l'\kalima{hameçonnage} (\emph{phishing}). La bonne réaction : ne pas cliquer. On ouvre toujours l'appli officielle soi-même.
+\end{mithal}
+
+\textbf{Un mot de passe solide.} L'outil libre \texttt{cracklib-check} dit si un mot de passe est trop facile. Voici un vrai essai sur cette machine :
+
+\begin{shell}
+printf 'azerty123\nyasmine2004\nK7#pvL!q29_Zm\n' | cracklib-check
+\end{shell}
+\begin{sortie}
+azerty123: it is based on a dictionary word
+yasmine2004: OK
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{intabih}[Un outil n'est pas parfait]
+L'outil accepte \texttt{yasmine2004}. Pourtant, un prénom suivi d'une année est très facile à deviner pour quelqu'un qui te connaît.
+
+Une bonne règle : une \textbf{phrase longue}, ou un mot de passe aléatoire gardé dans un gestionnaire comme \swl{keepassxc}{KeePassXC}. Et un mot de passe \textbf{différent} pour chaque compte.
+\end{intabih}
+
+\far{Les moyens de lancer une attaque}
+Par où l'attaque entre-t-elle ? Souvent par l'\textbf{humain}, pas par la machine.
+
+\carteetoile{Les portes d'entrée}{corail/{Ingénierie sociale}/{tromper une personne : faux SMS, faux appel}, rose/{Pièce jointe}/{un fichier piégé dans un e-mail}, soleil/{Clé USB}/{la clé passe de PC en PC au cybercafé}, prune/{Wi-Fi public}/{un réseau ouvert ou un faux point d'accès}, menthe/{Applis non officielles}/{une APK téléchargée hors du store}}
+
+\begin{nasiha}
+L'\kalima{ingénierie sociale} est l'art de manipuler les gens. Personne de sérieux (banque, université, Algérie Poste) ne te demande ton mot de passe par SMS ou par téléphone.
+\end{nasiha}
+
+%================================================
+\qism{Méthodes de défense}
+%================================================
+
+Aucune défense ne suffit seule. On empile plusieurs couches : c'est la \kalima{défense en profondeur}, comme les murs d'une vieille casbah.
+
+\cartechemins{Une menace}{corail/{Un logiciel malveillant}/{\textbf{antivirus} : il le reconnaît et le bloque}, soleil/{Une connexion non voulue}/{\textbf{pare-feu} : il filtre le trafic}, prune/{Une écoute sur le Wi-Fi}/{\textbf{VPN} : un tunnel chiffré}, rose/{Une intrusion en cours}/{\textbf{IDS / IPS} : il détecte et alerte}}
+
+\far{L'antivirus}
+Un \kalima{antivirus} cherche les logiciels malveillants sur le disque et dans la mémoire. Il utilise deux méthodes :
+\begin{itemize}
+  \item les \textbf{signatures} : il compare chaque fichier à une liste de malwares connus ;
+  \item le \textbf{comportement} : il surveille un programme qui agit de façon suspecte, par exemple s'il chiffre des centaines de fichiers d'un coup.
+\end{itemize}
+
+Sous \sw{linux}{Linux}, l'antivirus libre le plus connu est \swl{clamav}{ClamAV}. Pour analyser le dossier de ta clé USB :
+\begin{shell}
+clamscan -r /media/yacine/CLE_USB    # -r : analyser aussi les sous-dossiers
+\end{shell}
+
+\begin{intabih}
+Les signatures doivent être \textbf{à jour}. Un antivirus vieux de six mois ne connaît pas les nouveaux malwares.
+\end{intabih}
+
+\far{Le pare-feu}
+Un \kalima{pare-feu} (\emph{firewall}) se place entre ton réseau et Internet. Il laisse passer ou bloque chaque connexion selon des \textbf{règles}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=soleil, text width=24mm] (net) at (0,0) {Internet};
+  \node[draw=corail, fill=corail!12, thick, minimum width=9mm, minimum height=24mm, font=\scriptsize\bfseries, text=corail, align=center] (fw) at (52,0) {P\\A\\R\\E\\-\\F\\E\\U};
+  \node[khatwa=prune, text width=28mm] (lan) at (104,0) {Ton PC / réseau local};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (13,6) -- node[above, font=\scriptsize\bfseries, text=menthe]{site web demandé : OK} (47,6);
+  \draw[menthe, line width=1.6pt, -{Stealth}] (57,6) -- (89,6);
+  \draw[corail, line width=1.6pt, -{Stealth}] (13,-6) -- node[below, pos=0.4, font=\scriptsize\bfseries, text=corail]{connexion inconnue : bloquée} (46,-6);
+  \draw[corail, line width=1.6pt] (44,-8.5) -- (48,-3.5) (44,-3.5) -- (48,-8.5);
+\end{tikzpicture}
+\end{center}
+
+Sous \sw{linux}{Linux} Mint et Ubuntu, le pare-feu simple s'appelle \texttt{ufw}. Ces commandes demandent les droits d'administrateur :
+\begin{shell}
+sudo ufw enable            # activer le pare-feu
+sudo ufw default deny incoming   # refuser les connexions entrantes par défaut
+sudo ufw status verbose    # voir les règles actives
+\end{shell}
+
+\far{Les réseaux privés virtuels (VPN)}
+Un \kalima{VPN} crée un \textbf{tunnel chiffré} entre ton appareil et un serveur de confiance. Sur le Wi-Fi de la cité U, personne ne peut lire ce qui passe dans le tunnel.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=24mm] (pc) at (0,0) {Ton appareil};
+  \node[khatwa=menthe, text width=24mm] (srv) at (120,0) {Serveur VPN};
+  \fill[menthe!15, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \draw[menthe, line width=1.2pt, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \node[font=\scriptsize\bfseries, text=menthe] at (60,0) {tunnel chiffré : \texttt{x7\#Kq9!\dots}};
+  \node[circle, draw=corail, fill=corail!12, font=\scriptsize\bfseries, text=corail, minimum size=7mm, inner sep=0pt] (esp) at (60,-15) {X};
+  \draw[corail, thick, dashed, -{Stealth}] (esp) -- (60,-6);
+  \node[font=\scriptsize, text=corail, anchor=west] at (65,-15) {l'espion ne voit que du charabia};
+\end{tikzpicture}
+\end{center}
+
+Deux VPN libres très utilisés : \lgw{openvpn}{1.9cm} et \lgw{wireguard}{2cm}.
+
+\far{La détection d'intrusion (IDS et IPS)}
+Un \kalima{système de détection d'intrusion} (IDS) surveille le réseau ou un serveur, et donne l'\textbf{alarme} quand il voit une activité anormale. Il fonctionne comme une caméra de surveillance.
+
+Un \kalima{système de prévention d'intrusion} (IPS) va plus loin : il \textbf{bloque} aussi l'attaque, comme un vigile.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Critère} & \ras{IDS (détection)} & \ras{IPS (prévention)} \\ \hline
+\textbf{Il fait quoi ?} & observe et alerte & observe, alerte et bloque \\ \hline
+\textbf{Comparaison} & une caméra de surveillance & un vigile à la porte \\ \hline
+\textbf{Risque} & l'attaque continue si personne ne réagit & une erreur peut bloquer un utilisateur honnête \\ \hline
+\textbf{Outils libres} & Snort, Suricata & Snort, Suricata (mode IPS) \\ \hline
+\end{tabular}
+\end{center}
+
+L'analyseur libre \swl{wireshark}{Wireshark} aide aussi les administrateurs à comprendre ce qui passe sur un réseau. On l'utilise seulement sur \textbf{son propre} réseau, ou avec une autorisation.
+
+\far{Les bonnes habitudes}
+Les outils ne servent à rien sans les bonnes habitudes :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.8cm}|L{10.9cm}|}
+\hline
+\ras{Habitude} & \ras{Pourquoi ?} \\ \hline
+\textbf{Mettre à jour} & une mise à jour ferme les failles connues \\ \hline
+\textbf{Sauvegarder} & règle 3-2-1 : 3 copies, sur 2 supports, dont 1 hors de la maison \\ \hline
+\textbf{Double authentification} & même si on vole ton mot de passe, il manque le code du téléphone \\ \hline
+\textbf{Droits limités} & on travaille avec un compte normal, pas administrateur \\ \hline
+\textbf{Se méfier} & lien bizarre, pièce jointe inattendue, offre « trop belle » : on ne clique pas \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Sécurité = contre les attaques volontaires ; sûreté de fonctionnement = contre les pannes.
+  \item Une menace exploite une vulnérabilité pour toucher un actif ; la contre-mesure réduit le risque.
+  \item Objectifs : confidentialité, intégrité, disponibilité, authentification, non-répudiation.
+  \item Malwares : virus (besoin d'un hôte), ver (se propage seul), cheval de Troie (déguisé), espion (vole en silence).
+  \item Une attaque : reconnaître, balayer, entrer, rester, effacer les traces.
+  \item Défense en profondeur : antivirus, pare-feu, VPN, IDS/IPS, mises à jour, sauvegardes, 2FA.
+\end{itemize}
+\end{khulasa}
+
+\far{Testez-vous}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item Le serveur des inscriptions est bloqué par des milliers de fausses requêtes. Quel objectif est touché ?
+  \item Quelle est la différence entre un virus et un ver ?
+  \item Un réseau Wi-Fi sans mot de passe : est-ce une menace ou une vulnérabilité ?
+  \item Un IDS peut-il arrêter une attaque tout seul ?
+  \item Pourquoi faut-il un mot de passe différent pour chaque compte ?
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item La \textbf{disponibilité} : c'est un déni de service (DoS).
+  \item Le virus a besoin d'un fichier hôte et d'une action de l'utilisateur ; le ver se copie tout seul par le réseau.
+  \item Une \textbf{vulnérabilité} (une faiblesse). La menace, c'est la personne qui peut l'exploiter.
+  \item Non : un IDS détecte et alerte. C'est l'IPS qui bloque.
+  \item Si un site se fait voler sa base de mots de passe, l'attaquant essaiera le même mot de passe partout (réutilisation).
+\end{enumerate}
+\end{hall}

@@ -1,0 +1,181 @@
+%================================================
+% Chapitre 3 : Systèmes d'exploitation libres (niveau A0)
+%================================================
+\unwan{3}{Systèmes d'exploitation libres}{GNU/Linux, distributions, installation et commandes de base}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Système d'exploitation}{le logiciel principal ; il démarre en premier et fait marcher le PC}{Windows, \sw{android}{Android}, \sw{linux}{Linux}}
+\mot{Fichier}{un document gardé dans le PC}{une photo, un PDF de cours}
+\mot{Dossier}{une « boîte » qui range des fichiers}{le dossier \texttt{Téléchargements}}
+\mot{Clé USB}{une petite mémoire qu'on branche sur le PC}{clé de 8 Go}
+\mot{RAM}{la mémoire rapide du PC ; plus elle est grande, plus le PC est rapide}{4 Go, 8 Go}
+\mot{Terminal}{une fenêtre où on écrit des ordres au PC}{la fenêtre « Terminal » d'\sw{ubuntu}{Ubuntu}}
+\mot{Commande}{un ordre écrit dans le terminal}{\texttt{ls}, \texttt{cd}}
+\end{mots}
+\end{prerequis}
+
+%================================================
+\qism{Introduction à GNU/Linux}
+%================================================
+
+Le \kalima{système d'exploitation} est le chef du PC.
+
+Il fait le lien entre la machine (écran, clavier, Wi-Fi) et tes applications.
+
+\sw{windows}{Windows}, \sw{android}{Android} et \sw{gnu}{GNU}/Linux sont des systèmes d'exploitation.
+
+\bandelogos{tux/Linux, gnu/GNU, android/Android, ubuntu/Ubuntu, mint/Linux Mint, arch/Arch Linux}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \tikzset{couche/.style={draw=#1, fill=#1!12, thick, rounded corners=3pt, minimum width=110mm, minimum height=7.5mm, font=\small}}
+  \node[couche=rose] at (0,24) {\textbf{Applications} : \sw{firefox}{Firefox}, \sw{libreoffice}{LibreOffice}, \sw{vlc}{VLC}};
+  \node[couche=prune] at (0,15) {\textbf{Outils \sw{gnu}{GNU}} : des petits logiciels utiles};
+  \node[couche=menthe] at (0,6) {\textbf{Noyau \sw{linux}{Linux}} : le cœur, il parle à la machine};
+  \node[couche=soleil] at (0,-3) {\textbf{Machine} : écran, clavier, mémoire, disque};
+  \draw[gris, very thick, {Stealth[length=3mm]}-{Stealth[length=3mm]}] (60,-3) -- node[right, font=\scriptsize, text=gris, align=left]{chaque couche\\aide celle\\du dessus} (60,24);
+\end{tikzpicture}
+\end{center}
+
+\far{Windows ou Linux ?}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Critère} & \ras{Windows} & \ras{GNU/Linux} \\ \hline
+\textbf{Prix} & payant & gratuit \\ \hline
+\textbf{Code source} & caché & donné à tous \\ \hline
+\textbf{Virus} & souvent & très rare \\ \hline
+\textbf{Installer une appli} & chercher un fichier \texttt{.exe} sur Internet & la prendre dans une « boutique » sûre \\ \hline
+\textbf{Où le trouver ?} & PC des magasins & serveurs, téléphones \sw{android}{Android}, vieux PC \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Tu utilises déjà \sw{linux}{Linux}]
+Ton téléphone \sw{android}{Android} utilise le noyau \sw{linux}{Linux}.
+
+Souvent, ton modem Wi-Fi et ta smart TV aussi.
+\end{mithal}
+
+%================================================
+\qism{Des distributions pour l'éducation}
+%================================================
+
+\begin{taarif}[Distribution]
+Une \kalima{distribution} est un « pack » prêt à installer.
+
+Elle contient : le noyau \sw{linux}{Linux}, les outils \sw{gnu}{GNU}, un bureau (fenêtres, icônes) et des applications.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \x/\t/\col in {0/Noyau \sw{linux}{Linux}/menthe, 32/Outils \sw{gnu}{GNU}/prune, 64/Bureau/soleil, 96/Applications/rose}{
+    \node[khatwa=\col, text width=24mm] at (\x,0) {\t};}
+  \foreach \x in {16,48,80} \node[font=\LARGE\bfseries, text=gris] at (\x,0) {+};
+  \node[font=\LARGE\bfseries, text=gris] at (112,0) {=};
+  \node[draw=encre, fill=encre, text=white, rounded corners=5pt, minimum height=12mm, text width=26mm, align=center, font=\bfseries\small] at (132,0) {Ubuntu, Mint, \sw{debian}{Debian}\dots};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{11.1cm}|}
+\hline
+\ras{Distribution} & \ras{Pour qui ?} \\ \hline
+\swl{ubuntu}{Ubuntu} & la plus connue ; beaucoup d'aide sur Internet, en français et en arabe. \\ \hline
+\swl{mint}{Linux Mint} & ressemble à \sw{windows}{Windows} : très facile pour commencer. \\ \hline
+\swl{debian}{Debian Edu} & faite pour les écoles et les salles de TP. \\ \hline
+\swl{edubuntu}{Edubuntu} & \sw{ubuntu}{Ubuntu} avec des logiciels pour apprendre. \\ \hline
+\swl{lubuntu}{Lubuntu}\newline \swl{xubuntu}{Xubuntu} & légères : elles marchent bien sur un vieux PC avec 4 Go de RAM. \\ \hline
+\swl{arch}{Arch Linux} & pour les experts : on construit tout soi-même. Pas pour commencer. \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}
+\textbf{Quelle distribution choisir ?} Suis le chemin qui correspond à ton PC :
+
+\cartechemins{Ton PC}{menthe/{PC récent (8 Go)}/{\swl{mint}{Linux Mint} ou \swl{ubuntu}{Ubuntu}}, soleil/{Vieux PC (4 Go)}/{\swl{lubuntu}{Lubuntu} ou \swl{xubuntu}{Xubuntu}}, prune/{Salle de TP}/{\swl{debian}{Debian Edu}}}
+
+%================================================
+\qism{Principes d'installation et configuration de base}
+%================================================
+
+Il faut : une clé USB de 8 Go, Internet et environ 30 minutes.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \i/\x/\t/\col in {1/0/Télécharger l'ISO/prune, 2/36/Copier sur la clé USB/rose, 3/72/Démarrer sur la clé (F12)/menthe, 4/108/Installer et mettre à jour/soleil}{
+    \node[khatwa=\col, text width=27mm, minimum height=14mm] (e\i) at (\x,0) {\t};
+    \node[circle, fill=\col, text=white, font=\bfseries\small, inner sep=1.5pt] at (\x-15,7) {\i};}
+  \foreach \a/\b in {1/2,2/3,3/4} \draw[sahm, very thick] (e\a) -- (e\b);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+  \item Télécharger le fichier \textbf{ISO} sur le site officiel (le fichier qui contient \sw{linux}{Linux}).
+  \item Le copier sur la clé USB avec le logiciel \textbf{Balena Etcher}.
+  \item Éteindre le PC, puis le rallumer et appuyer sur \textbf{F12} (ou F2, Échap).
+  \item Choisir la clé USB : \sw{linux}{Linux} démarre en mode \textbf{essai}.
+  \item Cliquer sur « Installer ».
+  \item Choisir la langue, le clavier (français AZERTY + arabe) et la ville : Alger.
+  \item Écrire un nom d'utilisateur et un mot de passe.
+  \item À la fin : faire les \textbf{mises à jour}.
+\end{enumerate}
+
+\begin{intabih}
+Tu peux garder \sw{windows}{Windows} \textbf{et} \sw{linux}{Linux} sur le même PC.
+
+Mais d'abord, copie tes fichiers (cours, PFE, photos) sur une clé ou sur Google Drive.
+\end{intabih}
+
+%================================================
+\qism{Commandes fondamentales et gestion des paquets}
+%================================================
+
+Dans le \kalima{terminal}, tu écris un ordre, puis tu appuies sur \textbf{Entrée}.
+
+Le texte après \texttt{\#} est une explication : le PC ne le lit pas.
+
+\begin{shell}
+pwd                      # Où suis-je ?
+ls                       # Montre les fichiers du dossier
+mkdir cours_s5           # Crée un dossier "cours_s5"
+cd cours_s5              # Entre dans ce dossier
+cp ~/Téléchargements/td1.pdf .   # Copie le fichier td1.pdf ici
+mv td1.pdf td1_reseaux.pdf      # Change le nom du fichier
+rm brouillon.txt         # Supprime le fichier (attention : pas de corbeille !)
+\end{shell}
+
+\far{Installer une application}
+Un \kalima{paquet} est une application prête à installer.
+
+Un \kalima{dépôt} est une « boutique » sûre d'applications, comme le Play Store.
+
+La commande \cc{apt} prend l'application dans le dépôt.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=32mm, minimum height=14mm] (d) at (0,0) {Dépôt\\\normalfont\small la boutique sûre};
+  \node[draw=encre, fill=encre, text=white, rounded corners=4pt, minimum height=10mm, font=\ttfamily\small] (c) at (55,0) {sudo apt install vlc};
+  \node[khatwa=rose, text width=32mm, minimum height=14mm] (p) at (110,0) {Ton PC\\\normalfont\small \sw{vlc}{VLC} est installé};
+  \draw[sahm, very thick] (d) -- (c); \draw[sahm, very thick] (c) -- (p);
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+sudo apt update              # Regarde les nouveautés de la boutique
+sudo apt upgrade             # Installe les mises à jour
+sudo apt install vlc         # Installe VLC
+sudo apt remove vlc          # Enlève VLC
+\end{shell}
+
+\cc{sudo} veut dire : « je suis le chef du PC ». Le PC demande ton mot de passe.
+
+\begin{khulasa}
+\begin{itemize}
+  \item \sw{gnu}{GNU}/Linux = noyau \sw{linux}{Linux} + outils \sw{gnu}{GNU}. Une distribution = un pack prêt à installer.
+  \item Installer : ISO $\rightarrow$ clé USB $\rightarrow$ démarrer sur la clé $\rightarrow$ installer.
+  \item Commandes : \cc{ls}, \cc{cd}, \cc{mkdir}, \cc{cp}, \cc{mv}, \cc{rm} et \cc{sudo apt install}.
+\end{itemize}
+\end{khulasa}

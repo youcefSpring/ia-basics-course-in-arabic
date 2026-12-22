@@ -1,0 +1,1112 @@
+%================================================
+% Chapter 3: Probability calculus
+%================================================
+\unwan{3}{Probability calculus}{Counting, events, axioms, conditional probability, independence and Bayes' formula}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item count cases with the multiplication principle, arrangements, permutations and combinations;
+  \item describe a random experiment: sample space $\Omega$, events, operations on events;
+  \item use Kolmogorov's axioms and their consequences;
+  \item build a probability on a finite sample space (equally likely or not);
+  \item compute a conditional probability, test independence, apply Bayes' formula;
+  \item check a probability calculation with a C simulation using \cc{rand()}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Combinatorics: learning to count}
+%================================================
+
+To compute a probability, we often need to \textbf{count} cases.
+
+Combinatorics gives formulas to count without listing everything.
+
+In C, counting often means writing nested loops: combinatorics predicts the number of iterations.
+
+\far{Fundamental principle (multiplication principle)}
+
+\begin{taarif}[Multiplication principle]
+A task is done in two steps: $n_1$ choices for the first, then $n_2$ choices for the second.
+
+The total number of ways is $n_1 \times n_2$.
+
+With $k$ steps: $n_1 \times n_2 \times \dots \times n_k$.
+\end{taarif}
+
+\begin{mithal}[Lab workstation ID]
+An ID is made of a letter (A or B) followed by a digit (1, 2 or 3).
+
+The tree below shows the $2 \times 3 = 6$ possible IDs.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  level 1/.style={sibling distance=2.1cm, level distance=2.6cm},
+  level 2/.style={sibling distance=0.7cm, level distance=2.8cm},
+  grow=right, edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {B}
+      child {node (b3) {3}}
+      child {node {2}}
+      child {node {1}}}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {A}
+      child {node {3}}
+      child {node {2}}
+      child {node (a1) {1}}};
+  \foreach \t/\y in {A1/1.75, A2/1.05, A3/0.35, B1/-0.35, B2/-1.05, B3/-1.75}
+    \node[text=prune, font=\small\bfseries] at (7.0,\y) {\t};
+  \node[font=\small, text=gris] at (2.6,-2.1) {2 choices};
+  \node[font=\small, text=gris] at (5.4,-2.1) {3 choices each};
+\end{tikzpicture}
+\end{center}
+
+
+In C, two nested loops (\cc{for} over the letter, \cc{for} over the digit) run $2 \times 3 = 6$ times.
+
+\far{Factorial}
+
+\begin{formule}[Factorial]
+$n! = n \times (n-1) \times \dots \times 2 \times 1 \qquad \text{and by convention} \quad 0! = 1$
+\end{formule}
+
+Examples: $3! = 6$, $\;5! = 120$, $\;10! = 3\,628\,800$. The factorial grows very fast: $20! \approx 2.4 \times 10^{18}$.
+
+\far{Arrangements}
+
+We choose $k$ objects out of $n$, \textbf{in order} (an ordered list).
+
+\kalima{With repetition}, each position takes any of the $n$ objects: $n \times n \times \dots \times n$ ($k$ times).
+
+\begin{formule}[Arrangements with repetition]
+$n^k$
+\end{formule}
+
+Examples: a 4-digit PIN code: $10^4 = 10\,000$ codes; a byte (8 bits): $2^8 = 256$ values, like \cc{unsigned char}.
+
+\kalima{Without repetition}, a chosen object cannot come back: $n$ choices, then $n-1$, then $n-2$\dots{} We write $A_n^k$ ($k \le n$).
+
+\begin{formule}[Arrangements without repetition]
+$A_n^k = n \times (n-1) \times \dots \times (n-k+1) = \dfrac{n!}{(n-k)!}$
+\end{formule}
+
+\begin{mithal}[Podium]
+10 runners take part in a race. How many podiums (1\textsuperscript{st}, 2\textsuperscript{nd}, 3\textsuperscript{rd}) are possible?
+
+$A_{10}^3 = 10 \times 9 \times 8 = 720$: order matters and a runner gets only one place.
+\end{mithal}
+
+\far{Permutations}
+
+A \kalima{permutation} of $n$ distinct objects is a way to arrange \textbf{all} of them: it is an arrangement $A_n^n$.
+
+\begin{formule}[Permutations without repetition]
+$P_n = A_n^n = n!$
+\end{formule}
+
+Example: 5 students on 5 chairs: $5! = 120$ seatings. Sorting 5 distinct values means finding the right permutation among 120.
+
+\kalima{With repetition}: among the $n$ objects, $n_1$ are identical, $n_2$ are identical, \dots{} Swapping two identical objects changes nothing, so we divide by $n_1!\,n_2!\cdots n_r!$.
+
+\begin{formule}[Permutations with repetition]
+$\dfrac{n!}{n_1!\; n_2! \cdots n_r!} \qquad \text{with } n_1 + n_2 + \dots + n_r = n$
+\end{formule}
+
+\begin{mithal}[Anagrams]
+The word BANANA has 6 letters: 3 times A, 2 times N, 1 time B.
+
+Number of anagrams: $\dfrac{6!}{3!\,2!\,1!} = \dfrac{720}{12} = 60$.
+\end{mithal}
+
+\far{Combinations}
+
+\begin{taarif}[Combination]
+A \kalima{combination} of $k$ objects out of $n$ is a \textbf{subset} of $k$ objects: order does not matter, no repetition.
+
+Each combination gives $k!$ arrangements (we order its $k$ objects): $A_n^k = k! \times C_n^k$.
+\end{taarif}
+
+\begin{formule}[Combinations]
+$C_n^k = \dbinom{n}{k} = \dfrac{A_n^k}{k!} = \dfrac{n!}{k!\,(n-k)!}$
+\end{formule}
+
+\begin{mithal}[Class representatives]
+We choose 3 representatives from a group of 10 students (no specific role).
+
+$C_{10}^3 = \dfrac{10 \times 9 \times 8}{3 \times 2 \times 1} = \dfrac{720}{6} = 120$ groups of representatives.
+
+The podium (720) and the representatives (120) differ by a factor $3! = 6$: the order.
+\end{mithal}
+
+Useful properties:
+
+\begin{formule}[Properties of combinations]
+$C_n^0 = C_n^n = 1 \qquad C_n^k = C_n^{n-k} \qquad C_n^k = C_{n-1}^{k-1} + C_{n-1}^{k} \quad \text{(Pascal's rule)}$
+\end{formule}
+
+$C_n^k = C_n^{n-k}$: choosing the $k$ representatives is the same as choosing the $n-k$ non-representatives.
+
+On row $n = 10$ of the triangle below: $1, 10, 45, 120, 210, 252, 210, \dots$ (symmetric, maximum in the middle).
+
+\far{Pascal's triangle and the binomial formula}
+
+Pascal's rule builds the $C_n^k$ row by row: each number is the sum of the two numbers above it.
+
+\begin{center}
+\begin{tikzpicture}[x=0.95cm, y=0.56cm]
+  \foreach \ligne [count=\n from 0] in {{1},{1,1},{1,2,1},{1,3,3,1},{1,4,6,4,1},{1,5,10,10,5,1},{1,6,15,20,15,6,1}} {
+    \node[text=gris, font=\small] at (-4.6,-\n) {$n=\n$};
+    \foreach \v [count=\k from 0] in \ligne
+      \node[font=\small\bfseries, text=encre, circle, inner sep=1.5pt, minimum size=6.5mm,
+            fill=lavande] (p\n-\k) at ({\k-\n/2},-\n) {\v};
+  }
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-2) {};
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-3) {};
+  \node[circle, fill=rose, text=white, font=\small\bfseries, minimum size=6.5mm, inner sep=1.5pt] at (p6-3) {20};
+  \draw[-{Stealth}, rose, thick] (p5-2) -- (p6-3);
+  \draw[-{Stealth}, rose, thick] (p5-3) -- (p6-3);
+  \node[font=\small, text=rose, anchor=west] at (3.6,-5.5) {$10 + 10 = 20$};
+\end{tikzpicture}
+
+{\small\color{gris} Row $n$ contains $C_n^0, C_n^1, \dots, C_n^n$; here $C_6^3 = C_5^2 + C_5^3$.}
+\end{center}
+
+\begin{formule}[Newton's binomial formula]
+$(a+b)^n = \displaystyle\sum_{k=0}^{n} C_n^k\, a^k\, b^{n-k}$
+\end{formule}
+
+\begin{mithal}
+$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$: the coefficients 1, 3, 3, 1 form row $n=3$.
+
+With $a = b = 1$: $\sum_k C_n^k = 2^n$, the total number of subsets of a set with $n$ elements.
+\end{mithal}
+
+Pascal's triangle can be programmed with a single array, updated from right to left:
+
+\begin{minipage}[c]{0.63\linewidth}
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_ROWS 8
+
+int main(void)
+{
+    unsigned long long row[NB_ROWS] = {0};
+
+    for (int n = 0; n < NB_ROWS; n++) {
+        row[n] = 1;             /* C(n,n) = 1 */
+        /* Pascal, from right to left */
+        for (int k = n - 1; k > 0; k--)
+            row[k] = row[k] + row[k - 1];
+        printf("n=%d : ", n);
+        for (int k = 0; k <= n; k++)
+            printf("%llu ", row[k]);
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.34\linewidth}
+\begin{sortie}
+n=0 : 1
+n=1 : 1 1
+n=2 : 1 2 1
+n=3 : 1 3 3 1
+n=4 : 1 4 6 4 1
+n=5 : 1 5 10 10 5 1
+n=6 : 1 6 15 20 15 6 1
+n=7 : 1 7 21 35 35 21 7 1
+\end{sortie}
+\end{minipage}
+
+\far{Counting in C}
+
+Computing $C_n^k$ as $n!/(k!(n-k)!)$ is a bad idea in C: $n!$ overflows as soon as $n = 21$.
+
+We use \cc{unsigned long long} (64 bits, up to $\approx 1.8 \times 10^{19}$) and an \textbf{iterative} formula.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* n! computed with a loop (exact up to 20!) */
+unsigned long long factorial(int n)
+{
+    unsigned long long result = 1;
+    for (int i = 2; i <= n; i++)
+        result = result * i;
+    return result;
+}
+
+/* A(n,k) = n x (n-1) x ... x (n-k+1) : only k factors */
+unsigned long long arrangement(int n, int k)
+{
+    unsigned long long result = 1;
+    for (int i = 0; i < k; i++)
+        result = result * (n - i);
+    return result;
+}
+
+/* iterative C(n,k): every division is exact */
+unsigned long long combination(int n, int k)
+{
+    if (k > n - k)
+        k = n - k;                 /* C(n,k) = C(n,n-k) */
+    unsigned long long result = 1;
+    for (int i = 1; i <= k; i++)
+        result = result * (n - k + i) / i;
+    return result;
+}
+
+int main(void)
+{
+    printf("20!     = %llu\n", factorial(20));
+    printf("21!     = %llu  (wrong: overflow)\n", factorial(21));
+    printf("A(10,3) = %llu\n", arrangement(10, 3));
+    printf("C(10,3) = %llu\n", combination(10, 3));
+    printf("C(49,6) = %llu\n", combination(49, 6));
+    printf("C(60,30)= %llu\n", combination(60, 30));
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+20!     = 2432902008176640000
+21!     = 14197454024290336768  (wrong: overflow)
+A(10,3) = 720
+C(10,3) = 120
+C(49,6) = 13983816
+C(60,30)= 118264581564861424
+\end{sortie}
+
+\begin{intabih}[Overflow]
+The true value of $21!$ is $51\,090\,942\,171\,709\,440\,000$: it exceeds $2^{64}$.
+
+C reports nothing: the result is simply wrong (computed modulo $2^{64}$).
+\end{intabih}
+
+\begin{nasiha}[Why is the division exact?]
+After iteration $i$, \cc{result} is exactly $C_{n-k+i}^{\,i}$, an integer.
+
+We multiply \textbf{before} dividing, otherwise \cc{(n-k+i)/i} would be truncated. $C_{60}^{30}$ is computed without ever going through $60!$.
+\end{nasiha}
+
+\far{Choosing the right formula}
+
+Two questions are enough: \textbf{does order matter?} and \textbf{is repetition allowed?}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[font=\small, node distance=1cm]
+  \node[decision, minimum width=3.4cm] (ordre) at (0,0) {Does order\\matter?};
+  \node[decision, minimum width=3cm] (rep1) at (-4,-1.9) {Repetition?};
+  \node[decision, minimum width=3cm] (rep2) at (4,-1.9) {Repetition?};
+  \node[traitement, text width=2.9cm] (f1) at (-6,-4.2) {arrangement with repetition\\[2pt]$n^k$};
+  \node[traitement, text width=2.9cm] (f2) at (-2,-4.2) {arrangement\\[2pt]$A_n^k = \frac{n!}{(n-k)!}$\\[1pt]{\footnotesize if $k=n$: $n!$}};
+  \node[traitement, text width=2.9cm] (f3) at (2,-4.2) {combination\\[2pt]$C_n^k = \frac{n!}{k!(n-k)!}$};
+  \node[traitement, text width=2.9cm, draw=gris, fill=white] (f4) at (6,-4.2) {combination with repetition\\[2pt]$C_{n+k-1}^{k}$};
+  \draw[sahm] (ordre) -| node[pos=0.25, above, text=menthe]{yes} (rep1);
+  \draw[sahm] (ordre) -| node[pos=0.25, above, text=corail]{no} (rep2);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, text=menthe]{yes} (f1);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, text=corail]{no} (f2);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, text=corail]{no} (f3);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, text=menthe]{yes} (f4);
+\end{tikzpicture}
+
+{\small\color{gris} Examples: PIN code $\to n^k$; podium $\to A_n^k$; representatives, lottery $\to C_n^k$ (the last box is beyond the syllabus).}
+
+\end{minipage}
+\end{center}
+
+%================================================
+\qism{Measurable space}
+%================================================
+
+\far{Random experiment and sample space}
+
+\begin{taarif}[Random experiment]
+A \kalima{random experiment} is an experiment whose possible outcomes are all known, but whose result cannot be predicted.
+
+It can be repeated under the same conditions: rolling a die, drawing a card, calling \cc{rand()}.
+\end{taarif}
+
+\begin{taarif}[Sample space]
+The \kalima{sample space} $\Omega$ is the set of all possible outcomes.
+
+An outcome $\omega \in \Omega$ is also called an \kalima{elementary outcome}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{5.2cm}|m{6.6cm}|m{2.2cm}|}
+\hline
+\ras{Experiment} & \ras{Sample space $\Omega$} & \ras{$\text{card}(\Omega)$} \\ \hline
+tossing a coin & $\{H, T\}$ & 2 \\ \hline
+rolling a die & $\{1, 2, 3, 4, 5, 6\}$ & 6 \\ \hline
+rolling two dice (red, blue) & $\{(i, j) : 1 \le i, j \le 6\}$ & 36 \\ \hline
+drawing a card from a 52-card deck & the 52 cards & 52 \\ \hline
+tossing a coin until heads & $\{1, 2, 3, \dots\}$ (rank of the first heads) & infinite \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Elementary and compound events}
+
+\begin{taarif}[Event]
+An \kalima{event} is a subset $A \subset \Omega$: a set of outcomes.
+
+An \kalima{elementary} event contains a single outcome: $\{\omega\}$.
+
+A \kalima{compound} event contains several outcomes.
+\end{taarif}
+
+\begin{mithal}[Rolling a die]
+$A$ = ``getting an even number'' $= \{2, 4, 6\}$: compound event.
+
+$B$ = ``getting 6'' $= \{6\}$: elementary event.
+
+$\Omega$ is the \kalima{certain event}; $\emptyset$ is the \kalima{impossible event} (``getting 7'').
+\end{mithal}
+
+If the outcome is $\omega$, the event $A$ \kalima{occurs} when $\omega \in A$.
+
+We get 4: $A = \{2,4,6\}$ occurs, $B = \{6\}$ does not.
+
+In C, an event is a \textbf{test}: \cc{if (die \% 2 == 0)} checks whether $A$ occurs.
+
+\far{Algebra of events}
+
+Operations on events are set operations:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.62, font=\small]
+  \newcommand{\cadre}[1]{%
+      \draw[gris, thick] (0,0) rectangle (4.8,3);
+      \draw[prune, thick] (1.6,1.5) circle (1.25);
+      \draw[rose, thick] (3.2,1.5) circle (1.25);
+      \node at (0.95,2.45) {$A$}; \node at (3.95,2.45) {$B$};
+      \node[text=gris] at (4.45,0.3) {$\Omega$};
+      \node[below] at (2.4,-0.1) {#1};}
+  \begin{scope}
+    \fill[prune!35] (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);
+    \cadre{$A \cup B$: $A$ or $B$}
+  \end{scope}
+  \begin{scope}[xshift=6.4cm]
+    \begin{scope}\clip (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);\end{scope}
+    \cadre{$A \cap B$: $A$ and $B$}
+  \end{scope}
+  \begin{scope}[xshift=12.8cm]
+    \fill[prune!35, even odd rule] (0,0) rectangle (4.8,3) (1.6,1.5) circle (1.25);
+    \cadre{$\bar{A}$: not $A$}
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{2.6cm}|m{4.6cm}|m{4.4cm}|}
+\hline
+\ras{Notation} & \ras{In words} & \ras{Occurs when…} & \ras{In C} \\ \hline
+$A \cup B$ & $A$ or $B$ & at least one of the two occurs & \cc{a || b} \\ \hline
+$A \cap B$ & $A$ and $B$ & both occur & \cc{a \&\& b} \\ \hline
+$\bar{A}$ & complement of $A$ & $A$ does not occur & \cc{!a} \\ \hline
+$A \subset B$ & $A$ implies $B$ & if $A$ occurs, so does $B$ & \\ \hline
+$A \setminus B$ & $A$ but not $B$ & $A$ occurs but not $B$ & \cc{a \&\& !b} \\ \hline
+\end{tabular}
+\end{center}
+
+Die: $A = \{2,4,6\}$, $C = \{4,5,6\}$ give $A \cup C = \{2,4,5,6\}$, $\;A \cap C = \{4,6\}$, $\;\bar{A} = \{1,3,5\}$.
+
+\begin{formule}[De Morgan's laws]
+$\overline{A \cup B} = \bar{A} \cap \bar{B} \qquad\qquad \overline{A \cap B} = \bar{A} \cup \bar{B}$
+\end{formule}
+
+``Neither $A$ nor $B$'' is the complement of ``$A$ or $B$''.
+
+It is the same rule as in C: \cc{!(a || b)} is equivalent to \cc{!a \&\& !b}.
+
+\far{Mutually exclusive events and complete system}
+
+\begin{taarif}[Mutually exclusive events]
+$A$ and $B$ are \kalima{mutually exclusive} (or disjoint) if they cannot occur together: $A \cap B = \emptyset$.
+\end{taarif}
+
+``Getting 1'' and ``getting an even number'' are mutually exclusive; ``even'' and ``at least 4'' are not (4 and 6).
+
+\begin{taarif}[Complete system of events]
+$A_1, A_2, \dots, A_n$ form a \kalima{complete system} (a partition of $\Omega$) if:
+\begin{itemize}
+  \item they are pairwise mutually exclusive: $A_i \cap A_j = \emptyset$ for $i \ne j$;
+  \item their union is $\Omega$: $A_1 \cup A_2 \cup \dots \cup A_n = \Omega$.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8, font=\small]
+  \fill[prune!20] (0,0) rectangle (2.5,3);
+  \fill[rose!25] (2.5,0) -- (2.5,3) -- (5,3) -- (4.2,0) -- cycle;
+  \fill[menthe!25] (4.2,0) -- (5,3) -- (8,3) -- (8,0) -- cycle;
+  \draw[gris, thick] (0,0) rectangle (8,3);
+  \draw[gris, thick] (2.5,0) -- (2.5,3) (4.2,0) -- (5,3);
+  \node at (1.25,1.5) {$A_1 = \{1,2\}$};
+  \node at (3.6,1.5) {$A_2$};
+  \node at (6.3,1.5) {$A_3 = \{4,5,6\}$};
+  \node at (3.6,-0.4) {$A_2 = \{3\}$};
+  \node[text=gris] at (7.7,0.3) {$\Omega$};
+\end{tikzpicture}
+
+{\small\color{gris} For a die: $\{1,2\}$, $\{3\}$, $\{4,5,6\}$ split $\Omega$ with no overlap and nothing left out.}
+\end{center}
+
+Simple examples: $\{A, \bar{A}\}$ is always a complete system; so are ``sick'' and ``healthy''.
+
+\far{$\sigma$-algebra and measurable space}
+
+We want to assign a probability to events: we must say \textbf{which ones}.
+
+\begin{taarif}[$\sigma$-algebra]
+A \kalima{$\sigma$-algebra} $\mathcal{A}$ on $\Omega$ is a set of subsets of $\Omega$ such that:
+\begin{enumerate}
+  \item $\Omega \in \mathcal{A}$;
+  \item if $A \in \mathcal{A}$ then $\bar{A} \in \mathcal{A}$ (closed under complement);
+  \item if $A_1, A_2, \dots \in \mathcal{A}$ then $\bigcup_i A_i \in \mathcal{A}$ (closed under countable union).
+\end{enumerate}
+\end{taarif}
+
+\begin{formule}[Measurable space]
+The pair $(\Omega, \mathcal{A})$ is called a \kalima{measurable space}.
+\end{formule}
+
+\begin{nasiha}[Finite sample space]
+Coin: $\Omega = \{H, T\}$ and $\mathcal{A} = \mathcal{P}(\Omega) = \{\emptyset, \{H\}, \{T\}, \Omega\}$: $2^2 = 4$ events.
+
+If $\Omega$ is finite with $n$ elements, we always take $\mathcal{A} = \mathcal{P}(\Omega)$: every subset is an event.
+
+There are then $2^n$ events (one ``in/out'' bit per outcome, like an $n$-bit mask).
+\end{nasiha}
+
+\far{The concept of probability: the frequency approach}
+
+We repeat an experiment $n$ times; the event $A$ occurs $n_A$ times.
+
+The \kalima{relative frequency} of $A$ is $f_n(A) = n_A / n$ (like the frequency $f_i$ of chapters 1 and 2).
+
+When $n$ becomes large, $f_n(A)$ settles around a number: this is the \kalima{probability} of $A$.
+
+Let us check it in C: we toss a coin $100\,000$ times with \cc{rand()}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int steps[] = {10, 20, 50, 100, 200, 500, 1000, 2000,
+                   5000, 10000, 20000, 50000, 100000};
+    int nb_steps = 13, p = 0;
+    int nb_heads = 0;
+
+    srand(42);                          /* fixed seed: reproducible results */
+    printf("     n  heads  frequency\n");
+    for (int toss = 1; toss <= 100000; toss++) {
+        if (rand() % 2 == 0)            /* 0 = heads, 1 = tails */
+            nb_heads++;
+        if (p < nb_steps && toss == steps[p]) {
+            printf("%6d  %5d  %.4f\n", toss, nb_heads,
+                   (double)nb_heads / toss);
+            p++;
+        }
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.355\linewidth}
+\begin{sortie}
+     n  heads  frequency
+    10      5  0.5000
+    20     12  0.6000
+    50     23  0.4600
+   100     47  0.4700
+   200     89  0.4450
+   500    241  0.4820
+  1000    472  0.4720
+  2000    957  0.4785
+  5000   2456  0.4912
+ 10000   4980  0.4980
+ 20000  10013  0.5007
+ 50000  25181  0.5036
+100000  50068  0.5007
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.625\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=6.4cm, xmode=log, log basis x=10, ymin=0.42, ymax=0.62,
+  xlabel={number of tosses $n$ (logarithmic scale)}, ylabel={frequency of heads},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  enlargelimits=0.05]
+\addplot[rose, thick, dashed, domain=8:120000, samples=2] {0.5};
+\addplot[prune, thick, mark=*, mark size=1.8pt] coordinates {
+  (10,0.5) (20,0.6) (50,0.46) (100,0.47) (200,0.445) (500,0.482) (1000,0.472)
+  (2000,0.4785) (5000,0.4912) (10000,0.498) (20000,0.5007) (50000,0.5036) (100000,0.5007)};
+\node[rose, font=\small, anchor=south] at (axis cs:3000,0.53) {probability $= 0.5$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} Frequency of heads as a function of $n$ (program output): the gaps from $0.5$ shrink.}
+\end{center}
+
+\begin{intabih}
+With few tosses, the frequency can be far from $0.5$ ($0.60$ for $n=20$).
+
+\cc{rand()} depends on the C library: elsewhere the numbers may differ, but not the convergence.
+\end{intabih}
+
+%================================================
+\qism{Probability space}
+%================================================
+
+\far{Definition: Kolmogorov's axioms}
+
+\begin{taarif}[Probability]
+A \kalima{probability} on $(\Omega, \mathcal{A})$ is a function $P : \mathcal{A} \to [0, 1]$ such that:
+\begin{enumerate}
+  \item $P(\Omega) = 1$;
+  \item for every $A \in \mathcal{A}$: $P(A) \ge 0$;
+  \item if $A_1, A_2, \dots$ are pairwise mutually exclusive: $P\big(\bigcup_i A_i\big) = \sum_i P(A_i)$.
+\end{enumerate}
+The triple $(\Omega, \mathcal{A}, P)$ is a \kalima{probability space}.
+\end{taarif}
+
+These three rules mimic frequencies: a frequency is non-negative, equals 1 for $\Omega$, and adds up over disjoint cases.
+
+\far{Consequences of the definition}
+
+\begin{formule}[Calculation rules]
+$\begin{array}{ll}
+P(\emptyset) = 0 & P(\bar{A}) = 1 - P(A) \\[4pt]
+A \subset B \ \Rightarrow\ P(A) \le P(B) & P(A \cup B) = P(A) + P(B) - P(A \cap B)
+\end{array}$
+\end{formule}
+
+Short proofs:
+\begin{itemize}
+  \item $A$ and $\bar{A}$ are mutually exclusive and $A \cup \bar{A} = \Omega$, so $P(A) + P(\bar{A}) = 1$;
+  \item $\emptyset = \bar{\Omega}$, so $P(\emptyset) = 1 - 1 = 0$;
+  \item if $A \subset B$: $B = A \cup (B \setminus A)$, so $P(B) = P(A) + P(B \setminus A) \ge P(A)$;
+  \item in $P(A) + P(B)$, the common part $A \cap B$ is counted twice: we remove it once.
+\end{itemize}
+
+
+\begin{mithal}[Students]
+In a class: $P(\text{likes C}) = 0.6$, $P(\text{likes maths}) = 0.5$, $P(\text{both}) = 0.3$.
+
+$P(\text{C or maths}) = 0.6 + 0.5 - 0.3 = 0.8$.
+
+$P(\text{neither}) = 1 - 0.8 = 0.2$ (De Morgan, then complement).
+\end{mithal}
+
+\far{Conditional probability (first look)}
+
+Knowing that an event $B$ has occurred changes the probability of $A$: we restrict ourselves to $B$.
+
+We define $P(A \mid B) = P(A \cap B)/P(B)$ if $P(B) > 0$. Example (die): $P(6 \mid \text{even}) = \dfrac{1/6}{3/6} = \dfrac{1}{3}$.
+
+Section 5 develops this notion (boxed formula, trees, Bayes).
+
+\far{Independent events}
+
+\begin{taarif}[Independence of two events]
+$A$ and $B$ are \kalima{independent} if knowing that $B$ occurred does not change the probability of $A$: $P(A \mid B) = P(A)$.
+
+Equivalent definition (valid even if $P(B) = 0$):
+\end{taarif}
+
+\begin{formule}[Independence]
+$P(A \cap B) = P(A) \times P(B)$
+\end{formule}
+
+\begin{intabih}[Mutually exclusive $\neq$ independent]
+If $A$ and $B$ are mutually exclusive with $P(A) > 0$ and $P(B) > 0$, they are \textbf{not} independent.
+
+Indeed $P(A \cap B) = 0$ while $P(A)\,P(B) > 0$: knowing that $B$ occurred makes $A$ impossible.
+\end{intabih}
+
+\far{Independent experiments}
+
+Two experiments are \kalima{independent} when the result of one does not influence the other.
+
+Examples: two die rolls, two draws \textbf{with replacement}, two calls to \cc{rand()} (in practice).
+
+\begin{formule}[Independent experiments]
+$P(\text{$A$ on the 1\textsuperscript{st} and $B$ on the 2\textsuperscript{nd}}) = P(A) \times P(B)$
+\end{formule}
+
+\begin{mithal}
+We roll a die twice: $P(\text{two 6s}) = \tfrac{1}{6} \times \tfrac{1}{6} = \tfrac{1}{36}$.
+
+We draw two cards \textbf{with replacement}: $P(\text{two aces}) = \tfrac{4}{52} \times \tfrac{4}{52} = \tfrac{1}{169}$.
+
+\textbf{Without replacement}, the draws are no longer independent: $\tfrac{4}{52} \times \tfrac{3}{51} = \tfrac{1}{221}$.
+\end{mithal}
+
+%================================================
+\qism{Building a probability}
+%================================================
+
+On a finite sample space $\Omega = \{\omega_1, \dots, \omega_n\}$, it is enough to give the probability of each outcome.
+
+\begin{formule}[Probability on a finite sample space]
+$p_i = P(\{\omega_i\}) \ge 0, \qquad \displaystyle\sum_{i=1}^{n} p_i = 1, \qquad P(A) = \sum_{\omega_i \in A} p_i$
+\end{formule}
+
+It is like an array \cc{double p[n]}: the probability of an event is the sum of the cells that belong to it.
+
+\far{Equally likely outcomes: Laplace's formula}
+
+\begin{taarif}[Equally likely outcomes]
+If all outcomes have the same chance (fair die, fair coin, draw ``at random''), then $p_i = \dfrac{1}{n}$.
+\end{taarif}
+
+\begin{formule}[Laplace's formula]
+$P(A) = \dfrac{\text{card}(A)}{\text{card}(\Omega)} = \dfrac{\text{number of favourable cases}}{\text{number of possible cases}}$
+\end{formule}
+
+\begin{mithal}[Sum of two dice]
+$\Omega$ contains $6 \times 6 = 36$ equally likely pairs (red die, blue die).
+
+The sum 7 comes from $(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)$: $P(S = 7) = \dfrac{6}{36} = \dfrac{1}{6}$.
+
+The sum 2 only comes from $(1,1)$: $P(S = 2) = \dfrac{1}{36}$.
+\end{mithal}
+
+Lottery (6 numbers out of 49): $P(\text{6 right}) = 1 / C_{49}^6 = 1/13\,983\,816 \approx 7.2 \times 10^{-8}$ (see the output in section 1).
+
+The following simulation rolls two dice $36\,000$ times and compares the frequencies with Laplace's probabilities.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_ROLLS 36000
+
+int main(void)
+{
+    int count[13] = {0};                /* count[s] for s = 2..12 */
+
+    srand(42);
+    for (int i = 0; i < NB_ROLLS; i++) {
+        int die1 = rand() % 6 + 1;
+        int die2 = rand() % 6 + 1;
+        count[die1 + die2]++;
+    }
+    printf("  sum  frequency   theory\n");
+    for (int s = 2; s <= 12; s++) {
+        int favorable = (s <= 7) ? s - 1 : 13 - s;
+        printf("%5d  %9.4f  %7.4f\n", s,
+               (double)count[s] / NB_ROLLS, favorable / 36.0);
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.35\linewidth}
+\begin{sortie}
+  sum  frequency   theory
+    2     0.0278   0.0278
+    3     0.0542   0.0556
+    4     0.0826   0.0833
+    5     0.1125   0.1111
+    6     0.1388   0.1389
+    7     0.1683   0.1667
+    8     0.1385   0.1389
+    9     0.1111   0.1111
+   10     0.0844   0.0833
+   11     0.0551   0.0556
+   12     0.0268   0.0278
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.63\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10.4cm, height=6.6cm, ybar, bar width=2.9mm, xtick={2,...,12}, ymin=0, ymax=0.19,
+  xlabel={sum $S$ of the two dice}, ylabel={probability},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  legend style={font=\small, draw=gris!40, at={(0.98,0.97)}, anchor=north east}]
+\addplot[fill=prune!55, draw=prune] coordinates {(2,0.0278) (3,0.0542) (4,0.0826) (5,0.1125) (6,0.1388)
+  (7,0.1683) (8,0.1385) (9,0.1111) (10,0.0844) (11,0.0551) (12,0.0268)};
+\addplot[fill=rose!45, draw=rose] coordinates {(2,0.0278) (3,0.0556) (4,0.0833) (5,0.1111) (6,0.1389)
+  (7,0.1667) (8,0.1389) (9,0.1111) (10,0.0833) (11,0.0556) (12,0.0278)};
+\legend{simulated frequency, theory $k/36$}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} Distribution of the sum of two dice: simulation ($36\,000$ rolls) and Laplace's formula almost coincide.}
+\end{center}
+
+\begin{intabih}
+The sums are \textbf{not} equally likely: apply Laplace to the 36 pairs, not to the 11 sums.
+\end{intabih}
+
+\far{Non-uniform probability: a loaded die}
+
+The $p_i$ can be different: they are then given as \kalima{weights}.
+
+\begin{mithal}[Loaded die]
+A die is loaded: 6 comes up 4 times more often than 1, and 5 twice as often.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{Face $i$} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{Total} \\ \hline
+$p_i$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.2$ & $0.4$ & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+The $p_i$ are non-negative and add up to 1: it is indeed a probability.
+
+$P(\text{even}) = p_2 + p_4 + p_6 = 0.1 + 0.1 + 0.4 = 0.6$ (and not $0.5$).
+
+$P(\text{at least 5}) = 0.2 + 0.4 = 0.6$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, bar width=8mm, xtick={1,...,6}, ymin=0, ymax=0.48, height=6.2cm,
+  xlabel={face $i$}, ylabel={$p_i$},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1},
+  nodes near coords={\pgfmathprintnumber[fixed, precision=1]{\pgfplotspointmeta}}]
+\addplot[fill=prune!55, draw=prune] coordinates {(1,0.1) (2,0.1) (3,0.1) (4,0.1) (5,0.2) (6,0.4)};
+\addplot[rose, thick, dashed, sharp plot, nodes near coords={}, domain=0.5:6.5, samples=2] {1/6};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} Distribution of the loaded die; the dashed line shows $1/6 \approx 0.167$, the distribution of a fair die.}
+\end{center}
+
+%================================================
+\qism{Conditional probability and independence}
+%================================================
+
+\far{Conditional probability}
+
+\begin{mithal}[Computer lab]
+A computer lab has 30 students: 12 girls ($G$), and 18 students who already know C ($C$).
+
+Among the 12 girls, 8 know C. We pick a student at random.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.82, font=\small]
+  \fill[prune!25] (2.6,1.8) circle (1.6);
+  \fill[rose!25] (4.6,1.8) circle (1.75);
+  \begin{scope}\clip (2.6,1.8) circle (1.6); \fill[corail!45] (4.6,1.8) circle (1.75);\end{scope}
+  \draw[gris, thick] (0,0) rectangle (7.6,3.7);
+  \draw[prune, very thick] (2.6,1.8) circle (1.6);
+  \draw[rose, thick] (4.6,1.8) circle (1.75);
+  \node at (1.8,1.8) {\textbf{4}};
+  \node at (3.5,1.8) {\textbf{8}};
+  \node at (5.4,1.8) {\textbf{10}};
+  \node at (6.9,0.4) {\textbf{8}};
+  \node[text=prune] at (0.75,3.3) {$G$ (12)};
+  \node[text=rose] at (6.75,3.3) {$C$ (18)};
+  \node[text=gris] at (0.4,0.35) {$\Omega$};
+  \node[anchor=west, align=left] at (8.2,1.8) {given $G$, the sample space shrinks\\to the disc $G$ (12 students);\\[3pt]
+    among them, 8 know C:\\[3pt]
+    $P(C \mid G) = \dfrac{8}{12} = \dfrac{2}{3}$};
+\end{tikzpicture}
+
+{\small\color{gris} Venn diagram of the lab: $4 + 8 + 10 + 8 = 30$ students.}
+\end{center}
+
+\begin{formule}[Probability of $A$ given $B$]
+$P(A \mid B) = \dfrac{P(A \cap B)}{P(B)} \qquad (P(B) > 0)$
+\end{formule}
+
+Here: $P(C \mid G) = \dfrac{P(C \cap G)}{P(G)} = \dfrac{8/30}{12/30} = \dfrac{8}{12} = \dfrac{2}{3}$.
+
+Without information: $P(C) = 18/30 = 0.6$. Knowing ``girl'' raises the probability to $0.67$.
+
+\begin{intabih}[$P(A \mid B) \ne P(B \mid A)$]
+$P(G \mid C) = \dfrac{8}{18} = \dfrac{4}{9} \approx 0.44$, very different from $P(C \mid G) \approx 0.67$.
+
+Confusing the two is the most common mistake; Bayes' formula lets us go from one to the other.
+\end{intabih}
+
+For a fixed $B$, $A \mapsto P(A \mid B)$ is a probability: for example $P(\bar{C} \mid G) = 1 - 2/3 = 1/3$.
+
+\far{Independence}
+
+\begin{mithal}[Cards]
+We draw a card from a 52-card deck. $A$ = ``heart'', $B$ = ``ace''.
+
+$P(A) = \dfrac{13}{52} = \dfrac{1}{4}$, $\quad P(B) = \dfrac{4}{52} = \dfrac{1}{13}$, $\quad P(A \cap B) = P(\text{ace of hearts}) = \dfrac{1}{52}$.
+
+$P(A) \times P(B) = \dfrac{1}{4} \times \dfrac{1}{13} = \dfrac{1}{52} = P(A \cap B)$: $A$ and $B$ are independent.
+\end{mithal}
+
+In the computer lab: $P(C \mid G) = 2/3 \neq P(C) = 0.6$, so $C$ and $G$ are \textbf{not} independent.
+
+If $A$ and $B$ are independent, then so are $A$ and $\bar{B}$, $\bar{A}$ and $B$, $\bar{A}$ and $\bar{B}$.
+
+\far{Mutual independence}
+
+\begin{taarif}[Mutual independence]
+$A_1, \dots, A_n$ are \kalima{mutually independent} if, for \textbf{every} subfamily $A_{i_1}, \dots, A_{i_k}$:
+
+$P(A_{i_1} \cap \dots \cap A_{i_k}) = P(A_{i_1}) \times \dots \times P(A_{i_k})$.
+\end{taarif}
+
+For three events, we need the three ``pairwise'' equalities \textbf{and} $P(A \cap B \cap C) = P(A)P(B)P(C)$.
+
+\begin{mithal}[Pairwise is not enough]
+We toss two coins: $\Omega = \{HH, HT, TH, TT\}$, equally likely.
+
+$A$ = ``1\textsuperscript{st} coin heads'' $= \{HH, HT\}$, $\;B$ = ``2\textsuperscript{nd} coin heads'' $= \{HH, TH\}$, $\;C$ = ``both coins the same'' $= \{HH, TT\}$.
+
+Each has probability $\frac{1}{2}$, and $A \cap B = A \cap C = B \cap C = \{HH\}$ with probability $\frac{1}{4} = \frac{1}{2} \times \frac{1}{2}$.
+
+So $A, B, C$ are pairwise independent.
+
+But $A \cap B \cap C = \{HH\}$: $P(A \cap B \cap C) = \frac{1}{4} \neq \frac{1}{8} = P(A)P(B)P(C)$.
+
+They are not mutually independent: if $A$ and $B$ occur, $C$ is certain.
+\end{mithal}
+
+\far{Compound probabilities and trees}
+
+Multiplying the formula of $P(B \mid A)$ by $P(A)$, we get:
+
+\begin{formule}[Compound probabilities]
+$P(A \cap B) = P(A) \times P(B \mid A)$
+\end{formule}
+
+\begin{formule}[Compound probability formula (chain rule)]
+$P(A_1 \cap A_2 \cap \dots \cap A_n) = P(A_1)\; P(A_2 \mid A_1)\; P(A_3 \mid A_1 \cap A_2) \cdots P(A_n \mid A_1 \cap \dots \cap A_{n-1})$
+\end{formule}
+
+We read it on a \kalima{probability tree}: we multiply the probabilities along a path.
+
+\begin{mithal}[Urn]
+An urn contains 3 red balls ($R$) and 2 blue ones ($B$). We draw 2 balls \textbf{without replacement}.
+
+After a red first draw, 2 red and 2 blue remain: $P(R_2 \mid R_1) = 2/4$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=right,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[text=menthe!80!black, font=\bfseries] {$B_1$}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$1/4$}}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$3/4$}}
+      edge from parent node[lab, below left] {$2/5$}}
+    child {node[text=rose, font=\bfseries] {$R_1$}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$2/4$}}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$2/4$}}
+      edge from parent node[lab, above left] {$3/5$}};
+  \node[anchor=west] at (6.6,1.625) {$P(R_1 \cap R_2) = \frac{3}{5} \times \frac{2}{4} = 0.3$};
+  \node[anchor=west] at (6.6,0.575) {$P(R_1 \cap B_2) = \frac{3}{5} \times \frac{2}{4} = 0.3$};
+  \node[anchor=west] at (6.6,-0.575) {$P(B_1 \cap R_2) = \frac{2}{5} \times \frac{3}{4} = 0.3$};
+  \node[anchor=west] at (6.6,-1.625) {$P(B_1 \cap B_2) = \frac{2}{5} \times \frac{1}{4} = 0.1$};
+\end{tikzpicture}
+
+{\small\color{gris} The probabilities of the leaves add up to $0.3 + 0.3 + 0.3 + 0.1 = 1$.}
+\end{center}
+
+Tree rules: the branches leaving the same node add up to 1; multiply along a path; add the paths that lead to the event you want.
+
+With three draws: $P(R_1 \cap R_2 \cap R_3) = \frac{3}{5} \times \frac{2}{4} \times \frac{1}{3} = \frac{1}{10}$ (chain rule).
+
+\far{Law of total probability}
+
+\begin{formule}[Total probability]
+If $A_1, \dots, A_n$ is a complete system of events: $\;P(B) = \displaystyle\sum_{i=1}^{n} P(A_i)\, P(B \mid A_i)$
+\end{formule}
+
+We add all the paths of the tree that end in $B$.
+
+Urn: $P(R_2) = P(R_1)P(R_2 \mid R_1) + P(B_1)P(R_2 \mid B_1) = 0.3 + 0.3 = 0.6 = 3/5$.
+
+Without knowing the first ball, the second is red with the same probability as the first!
+
+\far{Bayes' formula}
+
+We know $P(B \mid A_i)$ and we want to ``go back'' to the cause: $P(A_i \mid B)$.
+
+\begin{formule}[Bayes' formula]
+$P(A_i \mid B) = \dfrac{P(A_i)\, P(B \mid A_i)}{P(B)} = \dfrac{P(A_i)\, P(B \mid A_i)}{\sum_{j} P(A_j)\, P(B \mid A_j)}$
+\end{formule}
+
+\begin{mithal}[Medical test]
+A disease affects 1\,\% of the population: $P(D) = 0.01$.
+
+The test is positive for 90\,\% of sick people: $P(+ \mid D) = 0.90$.
+
+It is also wrongly positive for 5\,\% of healthy people: $P(+ \mid \bar{D}) = 0.05$.
+
+A person has a positive test. What is the probability that this person is sick?
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=right,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[text=menthe!80!black, font=\bfseries] {$\bar{D}$}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0.95$}}
+      child {node[font=\bfseries, text=corail] {$+$} edge from parent node[lab, above] {$0.05$}}
+      edge from parent node[lab, below left] {$0.99$}}
+    child {node[text=rose, font=\bfseries] {$D$}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0.10$}}
+      child {node[font=\bfseries, text=corail] {$+$} edge from parent node[lab, above] {$0.90$}}
+      edge from parent node[lab, above left] {$0.01$}};
+  \node[anchor=west] at (6.6,1.625) {$P(D \cap +) = 0.01 \times 0.90 = 0.009$};
+  \node[anchor=west] at (6.6,0.575) {$P(D \cap -) = 0.001$};
+  \node[anchor=west] at (6.6,-0.575) {$P(\bar{D} \cap +) = 0.99 \times 0.05 = 0.0495$};
+  \node[anchor=west] at (6.6,-1.625) {$P(\bar{D} \cap -) = 0.9405$};
+\end{tikzpicture}
+\end{center}
+
+Total probability: $P(+) = 0.009 + 0.0495 = 0.0585$.
+
+Bayes: $P(D \mid +) = \dfrac{0.009}{0.0585} \approx 0.154$.
+
+Surprise: with a positive test, there is only about a \textbf{15\,\%} chance of being sick.
+
+The chart explains why, out of $10\,000$ people (100 sick, 9\,900 healthy):
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=12cm, height=3.6cm, xbar stacked, bar width=7mm,
+  xmin=0, xmax=640, ymin=0.4, ymax=1.6, ytick=\empty,
+  axis lines=left, axis line style={gris!70}, xmajorgrids, grid style={gris!20},
+  xlabel={number of positive tests among $10\,000$ people}, label style={font=\small},
+  tick label style={font=\small},
+  legend style={font=\small, draw=gris!40, at={(0.5,1.08)}, anchor=south, legend columns=2},
+  nodes near coords, nodes near coords style={font=\small\bfseries, color=white}]
+\addplot[fill=rose, draw=rose] coordinates {(90,1)};
+\addplot[fill=menthe!75, draw=menthe] coordinates {(495,1)};
+\legend{sick and positive (90), healthy and positive (495)}
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} Among the 585 positives, only 90 are sick: $90/585 \approx 0.154$.}
+\end{center}
+
+Healthy people are so numerous that their 5\,\% of errors (495) far exceed the truly sick people detected (90).
+
+\far{Checking Bayes by simulation}
+
+We simulate one million people: each one is sick with probability $0.01$, then takes the test.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_PEOPLE 1000000
+#define RANDOM ((double)rand() / ((double)RAND_MAX + 1))  /* in [0, 1) */
+
+int main(void)
+{
+    int nb_positive = 0, nb_sick_positive = 0;
+
+    srand(42);
+    for (int i = 0; i < NB_PEOPLE; i++) {
+        int sick = RANDOM < 0.01;                  /* P(D) = 0.01 */
+        int positive = sick ? RANDOM < 0.90        /* P(+|D) = 0.90 */
+                            : RANDOM < 0.05;       /* P(+|not D) = 0.05 */
+        if (positive) {
+            nb_positive++;
+            if (sick)
+                nb_sick_positive++;
+        }
+    }
+    printf("positive           : %d\n", nb_positive);
+    printf("sick and positive  : %d\n", nb_sick_positive);
+    printf("P(D | +) simulated : %.4f\n", (double)nb_sick_positive / nb_positive);
+    printf("P(D | +) Bayes     : %.4f\n", 0.009 / 0.0585);
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+positive           : 58628
+sick and positive  : 8977
+P(D | +) simulated : 0.1531
+P(D | +) Bayes     : 0.1538
+\end{sortie}
+
+$P(D \mid +)$ is a frequency \textbf{among the positives}: we divide by \cc{nb\_positive}, not by \cc{NB\_PEOPLE}.
+
+%================================================
+\qism{Solved exercises}
+%================================================
+
+\begin{tamrin}[Counting]
+A committee of 3 people is formed from a group of 6 girls and 4 boys.
+\begin{enumerate}
+  \item How many committees are possible?
+  \item How many committees have exactly 2 girls?
+  \item How many have at least one boy? Deduce the probability, if the committee is drawn at random.
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item Order does not matter, no repetition: $C_{10}^3 = 120$.
+  \item 2 girls out of 6 and 1 boy out of 4 (multiplication principle): $C_6^2 \times C_4^1 = 15 \times 4 = 60$.
+  \item Complement: ``no boy'' = 3 girls, $C_6^3 = 20$ committees. So $120 - 20 = 100$.
+
+  Probability (Laplace): $\dfrac{100}{120} = \dfrac{5}{6} \approx 0.83$.
+\end{enumerate}
+\end{hall}
+
+\begin{tamrin}[Bayes: defective parts]
+A factory produces circuit boards on two machines.
+
+Machine $M_1$ makes 60\,\% of the boards, 2\,\% of which are defective; machine $M_2$ makes 40\,\%, 5\,\% of which are defective.
+\begin{enumerate}
+  \item A board is picked at random. What is the probability that it is defective ($D$)?
+  \item The board is defective. What is the probability that it comes from $M_1$? from $M_2$?
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item $\{M_1, M_2\}$ is a complete system. Total probability:
+
+  $P(D) = 0.6 \times 0.02 + 0.4 \times 0.05 = 0.012 + 0.020 = 0.032$.
+  \item Bayes: $P(M_1 \mid D) = \dfrac{0.012}{0.032} = 0.375$ and $P(M_2 \mid D) = \dfrac{0.020}{0.032} = 0.625$.
+
+  $M_2$ produces less, but it is responsible for 62.5\,\% of the defects.
+\end{enumerate}
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Counting: $n_1 \times n_2 \times \dots$; $\;n^k$; $\;A_n^k = n!/(n-k)!$; $\;n!$; $\;C_n^k = n!/(k!(n-k)!)$ (no order).
+  \item In C: \cc{unsigned long long} and iterative $C_n^k$; $n!$ overflows as soon as $n = 21$.
+  \item An event is a subset of $\Omega$; $\cup$, $\cap$, $\bar{\ }$ correspond to \cc{||}, \cc{\&\&}, \cc{!}; De Morgan.
+  \item $(\Omega, \mathcal{A}, P)$: $P(\bar{A}) = 1 - P(A)$, $\;P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+  \item Finite, equally likely sample space: $P(A) = $ favourable / possible; otherwise $P(A) = \sum_{\omega_i \in A} p_i$.
+  \item $P(A \mid B) = P(A \cap B)/P(B)$; independence: $P(A \cap B) = P(A)P(B)$; pairwise $\neq$ mutual.
+  \item Tree: multiply along a path, add the paths; Bayes goes back to the cause.
+  \item Simulation with \cc{rand()}: frequencies $\approx$ probabilities when $n$ is large.
+\end{itemize}
+\end{khulasa}

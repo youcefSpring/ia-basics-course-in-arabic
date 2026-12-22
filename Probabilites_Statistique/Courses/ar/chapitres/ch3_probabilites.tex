@@ -1,0 +1,1117 @@
+%================================================
+% الفصل 3 : حساب الاحتمالات
+%================================================
+\unwan{3}{حساب الاحتمالات}{التحليل التوافقي، الحوادث، المسلّمات، الاحتمالات الشرطية، الاستقلال ودستور بايز}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستكون قادرًا على:
+\begin{itemize}
+  \item عدّ الحالات بمبدأ الجداء، والترتيبات، والتباديل، والتوافيق؛
+  \item وصف تجربة عشوائية: فضاء العينة $\Omega$، الحوادث، والعمليات على الحوادث؛
+  \item استعمال مسلّمات كولموغوروف ونتائجها؛
+  \item بناء احتمال على فضاء عينة منته (متساوي الاحتمال أو لا)؛
+  \item حساب احتمال شرطي، واختبار الاستقلال، وتطبيق دستور بايز؛
+  \item التحقق من حساب احتمالي بمحاكاة في \textenglish{C} باستعمال \cc{rand()}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{التحليل التوافقي: كيف نعدّ}
+%================================================
+
+لحساب احتمال، نحتاج غالبًا إلى \textbf{عدّ} حالات.
+
+يعطي التحليل التوافقي دساتير للعدّ دون سرد كل الحالات.
+
+في \textenglish{C}، العدّ يعني غالبًا كتابة حلقات متداخلة: والتحليل التوافقي يتنبأ بعدد الدورات.
+
+\far{المبدأ الأساسي (مبدأ الجداء)}
+
+\begin{taarif}[مبدأ الجداء]
+تُنجز مهمة على مرحلتين: $n_1$ اختيارًا للمرحلة الأولى، ثم $n_2$ اختيارًا للمرحلة الثانية.
+
+العدد الكلي للطرق هو $n_1 \times n_2$.
+
+مع $k$ مراحل: $n_1 \times n_2 \times \dots \times n_k$.
+\end{taarif}
+
+\begin{mithal}[معرّف جهاز في قاعة الأعمال التطبيقية]
+يتكوّن المعرّف من حرف (\textenglish{A} أو \textenglish{B}) يليه رقم (1 أو 2 أو 3).
+
+تبيّن الشجرة أدناه المعرّفات الممكنة وعددها $2 \times 3 = 6$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  level 1/.style={sibling distance=2.1cm, level distance=2.6cm},
+  level 2/.style={sibling distance=0.7cm, level distance=2.8cm},
+  grow=left, edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {\textenglish{A}}
+      child {node {\textenglish{1}}}
+      child {node {\textenglish{2}}}
+      child {node {\textenglish{3}}}}
+    child {node[draw=rose, fill=blush, rounded corners=2pt] {\textenglish{B}}
+      child {node {\textenglish{1}}}
+      child {node {\textenglish{2}}}
+      child {node {\textenglish{3}}}};
+  \foreach \t/\y in {A1/1.75, A2/1.05, A3/0.35, B1/-0.35, B2/-1.05, B3/-1.75}
+    \node[lawn=prune, font=\small\bfseries] at (-7.0,\y) {\textenglish{\t}};
+  \node[font=\small, lawn=gris] at (-2.6,-2.5) {اختياران};
+  \node[font=\small, lawn=gris] at (-5.4,-2.5) {3 اختيارات لكل منهما};
+\end{tikzpicture}
+\end{center}
+
+في \textenglish{C}، حلقتان متداخلتان (\cc{for} على الحرف، و\cc{for} على الرقم) تنفّذان $2 \times 3 = 6$ دورات.
+
+\far{العاملي}
+
+\begin{formule}[العاملي]
+$n! = n \times (n-1) \times \dots \times 2 \times 1$ \qquad $0! = 1$ {\small(اصطلاحًا)}
+\end{formule}
+
+أمثلة: $3! = 6$، $5! = 120$، $10! = 3\,628\,800$. ينمو العاملي بسرعة كبيرة: $20! \approx 2.4 \times 10^{18}$.
+
+\far{الترتيبات}
+
+نختار $k$ عنصرًا من بين $n$، \textbf{مع مراعاة الترتيب} (قائمة مرتّبة).
+
+\kalima{مع التكرار}، كل موضع يأخذ أحد العناصر $n$: $n \times n \times \dots \times n$ ($k$ مرة).
+
+\begin{formule}[الترتيبات مع التكرار]
+$n^k$
+\end{formule}
+
+أمثلة: رمز \textenglish{PIN} من 4 أرقام: $10^4 = 10\,000$ رمز؛ بايت (8 بتات): $2^8 = 256$ قيمة، مثل \cc{unsigned char}.
+
+\kalima{دون تكرار}، العنصر المختار لا يعود: $n$ اختيارًا، ثم $n-1$، ثم $n-2$، إلخ. نرمز لها بـ $A_n^k$ (مع $k \le n$).
+
+\begin{formule}[الترتيبات دون تكرار]
+$A_n^k = n \times (n-1) \times \dots \times (n-k+1) = \dfrac{n!}{(n-k)!}$
+\end{formule}
+
+\begin{mithal}[منصة التتويج]
+يتنافس 10 عدّائين في سباق. كم منصة تتويج ممكنة (الأول، الثاني، الثالث)؟
+
+$A_{10}^3 = 10 \times 9 \times 8 = 720$: الترتيب مهم وكل عدّاء يحتل مكانًا واحدًا فقط.
+\end{mithal}
+
+\far{التباديل}
+
+\kalima{تبديلة} $n$ عنصرًا مختلفًا هي طريقة لترتيبها \textbf{كلها}: إنها ترتيب $A_n^n$.
+
+\begin{formule}[التباديل دون تكرار]
+$P_n = A_n^n = n!$
+\end{formule}
+
+مثال: 5 طلبة على 5 كراس: $5! = 120$ طريقة جلوس. ترتيب (فرز) 5 قيم مختلفة يعني إيجاد التبديلة الصحيحة من بين 120.
+
+\kalima{مع التكرار}: من بين العناصر $n$، هناك $n_1$ عنصرًا متماثلًا، و$n_2$ متماثلًا، إلخ. تبديل عنصرين متماثلين لا يغيّر شيئًا، لذا نقسم على $n_1!\,n_2!\cdots n_r!$.
+
+\begin{formule}[التباديل مع التكرار]
+$\dfrac{n!}{n_1!\; n_2! \cdots n_r!} \qquad n_1 + n_2 + \dots + n_r = n$
+\end{formule}
+
+\begin{mithal}[الجناسات (إعادة ترتيب الحروف)]
+الكلمة \textenglish{ANANAS} فيها 6 حروف: \textenglish{A} ثلاث مرات، \textenglish{N} مرتين، \textenglish{S} مرة واحدة.
+
+عدد الكلمات الممكنة: $\dfrac{6!}{3!\,2!\,1!} = \dfrac{720}{12} = 60$.
+\end{mithal}
+
+\far{التوافيق}
+
+\begin{taarif}[توفيقة]
+\kalima{توفيقة} $k$ عنصرًا من بين $n$ هي \textbf{مجموعة جزئية} من $k$ عنصرًا: الترتيب غير مهم، ولا تكرار.
+
+كل توفيقة تعطي $k!$ ترتيبًا (نرتّب عناصرها $k$): $A_n^k = k! \times C_n^k$.
+\end{taarif}
+
+\begin{formule}[التوافيق]
+$C_n^k = \dbinom{n}{k} = \dfrac{A_n^k}{k!} = \dfrac{n!}{k!\,(n-k)!}$
+\end{formule}
+
+\begin{mithal}[المندوبون]
+نختار 3 مندوبين من فوج فيه 10 طلبة (دون دور خاص لكل منهم).
+
+$C_{10}^3 = \dfrac{10 \times 9 \times 8}{3 \times 2 \times 1} = \dfrac{720}{6} = 120$ مجموعة مندوبين.
+
+يختلف عدد المنصات (720) عن عدد المندوبين (120) بمعامل $3! = 6$: إنه الترتيب.
+\end{mithal}
+
+خواص مفيدة:
+
+\begin{formule}[خواص التوافيق]
+$C_n^0 = C_n^n = 1 \qquad C_n^k = C_n^{n-k} \qquad C_n^k = C_{n-1}^{k-1} + C_{n-1}^{k}$ {\small(علاقة باسكال)}
+\end{formule}
+
+$C_n^k = C_n^{n-k}$: اختيار المندوبين $k$ يعادل اختيار غير المندوبين $n-k$.
+
+في الصف $n = 10$ من المثلث أدناه: $1, 10, 45, 120, 210, 252, 210, \dots$ (متناظر، وأكبر قيمة في المنتصف).
+
+\far{مثلث باسكال ودستور ثنائي الحد}
+
+تبني علاقة باسكال الأعداد $C_n^k$ صفًا بصف: كل عدد هو مجموع العددين اللذين فوقه.
+
+\begin{center}
+\begin{tikzpicture}[x=0.95cm, y=0.56cm]
+  \foreach \ligne [count=\n from 0] in {{1},{1,1},{1,2,1},{1,3,3,1},{1,4,6,4,1},{1,5,10,10,5,1},{1,6,15,20,15,6,1}} {
+    \node[lawn=gris, font=\small] at (4.6,-\n) {$n=\n$};
+    \foreach \v [count=\k from 0] in \ligne
+      \node[font=\small\bfseries, lawn=encre, circle, inner sep=1.5pt, minimum size=6.5mm,
+            fill=lavande] (p\n-\k) at ({\k-\n/2},-\n) {\textenglish{\v}};
+  }
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-2) {};
+  \node[circle, draw=rose, thick, minimum size=6.5mm] at (p5-3) {};
+  \node[circle, fill=rose, lawn=white, font=\small\bfseries, minimum size=6.5mm, inner sep=1.5pt] at (p6-3) {\textenglish{20}};
+  \draw[-{Stealth}, rose, thick] (p5-2) -- (p6-3);
+  \draw[-{Stealth}, rose, thick] (p5-3) -- (p6-3);
+  \node[font=\small, lawn=rose, anchor=east] at (-3.6,-5.5) {$10 + 10 = 20$};
+\end{tikzpicture}
+
+{\small\color{gris} الصف $n$ يحتوي على $C_n^0, C_n^1, \dots, C_n^n$؛ هنا $C_6^3 = C_5^2 + C_5^3$.}
+\end{center}
+
+\begin{formule}[دستور ثنائي الحد لنيوتن]
+$(a+b)^n = \displaystyle\sum_{k=0}^{n} C_n^k\, a^k\, b^{n-k}$
+\end{formule}
+
+\begin{mithal}
+$(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3$: المعاملات 1، 3، 3، 1 تشكّل الصف $n=3$.
+
+مع $a = b = 1$: $\sum_k C_n^k = 2^n$، وهو العدد الكلي للمجموعات الجزئية لمجموعة من $n$ عنصرًا.
+\end{mithal}
+
+يُبرمج مثلث باسكال بجدول واحد، يُحدَّث من اليمين إلى اليسار (أي من آخر خانة إلى أولها):
+
+\begin{minipage}[c]{0.63\linewidth}
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_ROWS 8
+
+int main(void)
+{
+    unsigned long long row[NB_ROWS] = {0};
+
+    for (int n = 0; n < NB_ROWS; n++) {
+        row[n] = 1;             /* C(n,n) = 1 */
+        /* Pascal, from right to left */
+        for (int k = n - 1; k > 0; k--)
+            row[k] = row[k] + row[k - 1];
+        printf("n=%d : ", n);
+        for (int k = 0; k <= n; k++)
+            printf("%llu ", row[k]);
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.34\linewidth}
+\begin{sortie}
+n=0 : 1
+n=1 : 1 1
+n=2 : 1 2 1
+n=3 : 1 3 3 1
+n=4 : 1 4 6 4 1
+n=5 : 1 5 10 10 5 1
+n=6 : 1 6 15 20 15 6 1
+n=7 : 1 7 21 35 35 21 7 1
+\end{sortie}
+\end{minipage}
+
+\far{العدّ في \textenglish{C}}
+
+حساب $C_n^k$ بالصيغة $n!/(k!(n-k)!)$ فكرة سيئة في \textenglish{C}: يتجاوز $n!$ السعة ابتداءً من $n = 21$.
+
+نستعمل \cc{unsigned long long} (\textenglish{64} بتًا، حتى $\approx 1.8 \times 10^{19}$) وصيغة \textbf{تكرارية}.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* n! computed with a loop (exact up to 20!) */
+unsigned long long factorial(int n)
+{
+    unsigned long long result = 1;
+    for (int i = 2; i <= n; i++)
+        result = result * i;
+    return result;
+}
+
+/* A(n,k) = n x (n-1) x ... x (n-k+1) : only k factors */
+unsigned long long arrangement(int n, int k)
+{
+    unsigned long long result = 1;
+    for (int i = 0; i < k; i++)
+        result = result * (n - i);
+    return result;
+}
+
+/* iterative C(n,k): every division is exact */
+unsigned long long combination(int n, int k)
+{
+    if (k > n - k)
+        k = n - k;                 /* C(n,k) = C(n,n-k) */
+    unsigned long long result = 1;
+    for (int i = 1; i <= k; i++)
+        result = result * (n - k + i) / i;
+    return result;
+}
+
+int main(void)
+{
+    printf("20!     = %llu\n", factorial(20));
+    printf("21!     = %llu  (wrong: overflow)\n", factorial(21));
+    printf("A(10,3) = %llu\n", arrangement(10, 3));
+    printf("C(10,3) = %llu\n", combination(10, 3));
+    printf("C(49,6) = %llu\n", combination(49, 6));
+    printf("C(60,30)= %llu\n", combination(60, 30));
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+20!     = 2432902008176640000
+21!     = 14197454024290336768  (wrong: overflow)
+A(10,3) = 720
+C(10,3) = 120
+C(49,6) = 13983816
+C(60,30)= 118264581564861424
+\end{sortie}
+
+\begin{intabih}[تجاوز السعة]
+القيمة الحقيقية لـ $21!$ هي $51\,090\,942\,171\,709\,440\,000$: وهي أكبر من $2^{64}$.
+
+لغة \textenglish{C} لا تنبّه إلى شيء: النتيجة خاطئة ببساطة (حساب بترديد $2^{64}$).
+\end{intabih}
+
+\begin{nasiha}[لماذا تكون القسمة تامة؟]
+بعد الدورة $i$، يساوي \cc{result} بالضبط $C_{n-k+i}^{\,i}$، وهو عدد صحيح.
+
+نضرب \textbf{قبل} أن نقسم، وإلا سيُبتر \cc{(n-k+i)/i}. يُحسب $C_{60}^{30}$ دون المرور أبدًا بـ $60!$.
+\end{nasiha}
+
+\far{اختيار الدستور المناسب}
+
+يكفي سؤالان: \textbf{هل الترتيب مهم؟} و\textbf{هل التكرار مسموح؟}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[font=\small, node distance=1cm]
+  \node[decision, minimum width=3.4cm] (ordre) at (0,0) {الترتيب مهم؟};
+  \node[decision, minimum width=3cm] (rep1) at (4,-1.9) {تكرار؟};
+  \node[decision, minimum width=3cm] (rep2) at (-4,-1.9) {تكرار؟};
+  \node[traitement, text width=2.9cm] (f1) at (6,-4.2) {ترتيب مع تكرار\\[2pt]$n^k$};
+  \node[traitement, text width=2.9cm] (f2) at (2,-4.2) {ترتيب\\[2pt]$A_n^k = \frac{n!}{(n-k)!}$\\[1pt]{\footnotesize إذا $k=n$: $n!$}};
+  \node[traitement, text width=2.9cm] (f3) at (-2,-4.2) {توفيقة\\[2pt]$C_n^k = \frac{n!}{k!(n-k)!}$};
+  \node[traitement, text width=2.9cm, draw=gris, fill=white] (f4) at (-6,-4.2) {توفيقة مع تكرار\\[2pt]$C_{n+k-1}^{k}$};
+  \draw[sahm] (ordre) -| node[pos=0.25, above, lawn=menthe]{نعم} (rep1);
+  \draw[sahm] (ordre) -| node[pos=0.25, above, lawn=corail]{لا} (rep2);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, lawn=menthe]{نعم} (f1);
+  \draw[sahm] (rep1) -| node[pos=0.3, above, lawn=corail]{لا} (f2);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, lawn=corail]{لا} (f3);
+  \draw[sahm] (rep2) -| node[pos=0.3, above, lawn=menthe]{نعم} (f4);
+\end{tikzpicture}
+
+{\small\color{gris} أمثلة: رمز \textenglish{PIN}: $n^k$؛ منصة التتويج: $A_n^k$؛ المندوبون واللوتو: $C_n^k$ (الخانة الأخيرة خارج البرنامج).}
+
+\end{minipage}
+\end{center}
+
+%================================================
+\qism{الفضاء القابل للاحتمال}
+%================================================
+
+\far{التجربة العشوائية وفضاء العينة}
+
+\begin{taarif}[تجربة عشوائية]
+\kalima{التجربة العشوائية} هي تجربة نعرف كل نتائجها الممكنة، لكن لا يمكننا التنبؤ بنتيجتها.
+
+يمكن إعادتها في الظروف نفسها: رمي حجر نرد، سحب ورقة لعب، استدعاء \cc{rand()}.
+\end{taarif}
+
+\begin{taarif}[فضاء العينة]
+\kalima{فضاء العينة (الكون)} $\Omega$ هو مجموعة كل النتائج الممكنة.
+
+تسمى النتيجة $\omega \in \Omega$ \kalima{إمكانية} (أو مخرجًا).
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{5.2cm}|m{6.6cm}|m{2.2cm}|}
+\hline
+\ras{التجربة} & \ras{فضاء العينة $\Omega$} & \ras{$\text{card}(\Omega)$} \\ \hline
+رمي قطعة نقدية & $\{H, T\}$ (وجه، ظهر) & 2 \\ \hline
+رمي حجر نرد & $\{1, 2, 3, 4, 5, 6\}$ & 6 \\ \hline
+رمي نردين (أحمر، أزرق) & $\{(i, j) : 1 \le i, j \le 6\}$ & 36 \\ \hline
+سحب ورقة من لعبة فيها 52 ورقة & الأوراق الـ 52 & 52 \\ \hline
+رمي قطعة نقدية حتى ظهور الوجه & $\{1, 2, 3, \dots\}$ (رتبة أول وجه) & غير منته \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الحوادث البسيطة والمركبة}
+
+\begin{taarif}[حادثة]
+\kalima{الحادثة} هي جزء $A \subset \Omega$: مجموعة من النتائج.
+
+\kalima{الحادثة البسيطة (الأولية)} تحتوي على نتيجة واحدة: $\{\omega\}$.
+
+\kalima{الحادثة المركبة} تحتوي على عدة نتائج.
+\end{taarif}
+
+\begin{mithal}[رمي حجر نرد]
+$A$ = «الحصول على عدد زوجي» $= \{2, 4, 6\}$: حادثة مركبة.
+
+$B$ = «الحصول على 6» $= \{6\}$: حادثة بسيطة.
+
+$\Omega$ هي \kalima{الحادثة الأكيدة}؛ و$\emptyset$ هي \kalima{الحادثة المستحيلة} («الحصول على 7»).
+\end{mithal}
+
+إذا كانت النتيجة المحصل عليها $\omega$، نقول إن الحادثة $A$ \kalima{تحققت} عندما $\omega \in A$.
+
+حصلنا على 4: الحادثة $A = \{2,4,6\}$ تحققت، و$B = \{6\}$ لم تتحقق.
+
+في \textenglish{C}، الحادثة هي \textbf{اختبار}: \cc{if (die \% 2 == 0)} يتحقق مما إذا كانت $A$ قد تحققت.
+
+\far{جبر الحوادث}
+
+العمليات على الحوادث هي العمليات على المجموعات:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.62, font=\small]
+  \newcommand{\cadre}[1]{%
+      \draw[gris, thick] (0,0) rectangle (4.8,3);
+      \draw[prune, thick] (1.6,1.5) circle (1.25);
+      \draw[rose, thick] (3.2,1.5) circle (1.25);
+      \node at (0.95,2.45) {$A$}; \node at (3.95,2.45) {$B$};
+      \node[lawn=gris] at (4.45,0.3) {$\Omega$};
+      \node[below] at (2.4,-0.1) {#1};}
+  \begin{scope}
+    \fill[prune!35] (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);
+    \cadre{$A \cup B$: $A$ أو $B$}
+  \end{scope}
+  \begin{scope}[xshift=6.4cm]
+    \begin{scope}\clip (1.6,1.5) circle (1.25); \fill[prune!35] (3.2,1.5) circle (1.25);\end{scope}
+    \cadre{$A \cap B$: $A$ و$B$}
+  \end{scope}
+  \begin{scope}[xshift=12.8cm]
+    \fill[prune!35, even odd rule] (0,0) rectangle (4.8,3) (1.6,1.5) circle (1.25);
+    \cadre{$\bar{A}$: ليس $A$}
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.4cm}|m{2.6cm}|m{4.6cm}|m{4.4cm}|}
+\hline
+\ras{الترميز} & \ras{القراءة} & \ras{تتحقق عندما} & \ras{في \textenglish{C}} \\ \hline
+$A \cup B$ & $A$ أو $B$ & تتحقق إحداهما على الأقل & \cc{a || b} \\ \hline
+$A \cap B$ & $A$ و$B$ & تتحقق الاثنتان معًا & \cc{a \&\& b} \\ \hline
+$\bar{A}$ & عكس $A$ & لا تتحقق $A$ & \cc{!a} \\ \hline
+$A \subset B$ & $A$ تستلزم $B$ & إذا تحققت $A$ تحققت $B$ & \\ \hline
+$A \setminus B$ & $A$ باستثناء $B$ & تتحقق $A$ دون $B$ & \cc{a \&\& !b} \\ \hline
+\end{tabular}
+\end{center}
+
+حجر نرد: $A = \{2,4,6\}$ و$C = \{4,5,6\}$ تعطيان $A \cup C = \{2,4,5,6\}$، و$A \cap C = \{4,6\}$، و$\bar{A} = \{1,3,5\}$.
+
+\begin{formule}[قانونا دي مورغان]
+$\overline{A \cup B} = \bar{A} \cap \bar{B} \qquad\qquad \overline{A \cap B} = \bar{A} \cup \bar{B}$
+\end{formule}
+
+«لا $A$ ولا $B$» هي عكس «$A$ أو $B$».
+
+إنها القاعدة نفسها في \textenglish{C}: \cc{!(a || b)} يكافئ \cc{!a \&\& !b}.
+
+\far{الحوادث المتنافية والجملة التامة}
+
+\begin{taarif}[حادثتان متنافيتان]
+نقول إن $A$ و$B$ \kalima{متنافيتان} (أو منفصلتان) إذا كان لا يمكن أن تتحققا معًا: $A \cap B = \emptyset$.
+\end{taarif}
+
+«الحصول على 1» و«الحصول على عدد زوجي» متنافيتان؛ أما «زوجي» و«على الأقل 4» فليستا كذلك (4 و6).
+
+\begin{taarif}[جملة تامة من الحوادث]
+تشكّل $A_1, A_2, \dots, A_n$ \kalima{جملة تامة} (تجزئة لـ $\Omega$) إذا:
+\begin{itemize}
+  \item كانت متنافية مثنى مثنى: $A_i \cap A_j = \emptyset$ من أجل $i \ne j$؛
+  \item كان اتحادها هو $\Omega$: $A_1 \cup A_2 \cup \dots \cup A_n = \Omega$.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8, font=\small]
+  \fill[prune!20] (0,0) rectangle (2.5,3);
+  \fill[rose!25] (2.5,0) -- (2.5,3) -- (5,3) -- (4.2,0) -- cycle;
+  \fill[menthe!25] (4.2,0) -- (5,3) -- (8,3) -- (8,0) -- cycle;
+  \draw[gris, thick] (0,0) rectangle (8,3);
+  \draw[gris, thick] (2.5,0) -- (2.5,3) (4.2,0) -- (5,3);
+  \node at (1.25,1.5) {$A_1 = \{1,2\}$};
+  \node at (3.6,1.5) {$A_2$};
+  \node at (6.3,1.5) {$A_3 = \{4,5,6\}$};
+  \node at (3.6,-0.4) {$A_2 = \{3\}$};
+  \node[lawn=gris] at (7.7,0.3) {$\Omega$};
+\end{tikzpicture}
+
+{\small\color{gris} في حجر النرد: $\{1,2\}$ و$\{3\}$ و$\{4,5,6\}$ تقسّم $\Omega$ دون تداخل ولا نسيان.}
+\end{center}
+
+أمثلة بسيطة: $\{A, \bar{A}\}$ جملة تامة دائمًا؛ وكذلك «مريض» و«سليم».
+
+\far{القبيلة والفضاء القابل للاحتمال}
+
+نريد إسناد احتمال إلى الحوادث: يجب تحديد \textbf{أيّها}.
+
+\begin{taarif}[القبيلة (أو $\sigma$-جبر)]
+\kalima{القبيلة} $\mathcal{A}$ على $\Omega$ هي مجموعة من أجزاء $\Omega$ بحيث:
+\begin{enumerate}
+  \item $\Omega \in \mathcal{A}$؛
+  \item إذا كان $A \in \mathcal{A}$ فإن $\bar{A} \in \mathcal{A}$ (مستقرة بالعكس)؛
+  \item إذا كانت $A_1, A_2, \dots \in \mathcal{A}$ فإن $\bigcup_i A_i \in \mathcal{A}$ (مستقرة بالاتحاد القابل للعدّ).
+\end{enumerate}
+\end{taarif}
+
+\begin{formule}[الفضاء القابل للاحتمال]
+تسمى الثنائية $(\Omega, \mathcal{A})$ \kalima{فضاءً قابلًا للاحتمال}.
+\end{formule}
+
+\begin{nasiha}[فضاء عينة منته]
+قطعة نقدية: $\Omega = \{H, T\}$ و$\mathcal{A} = \mathcal{P}(\Omega) = \{\emptyset, \{H\}, \{T\}, \Omega\}$: أي $2^2 = 4$ حوادث.
+
+إذا كان $\Omega$ منتهيًا وفيه $n$ عنصرًا، نأخذ دائمًا $\mathcal{A} = \mathcal{P}(\Omega)$: كل مجموعة جزئية حادثة.
+
+يوجد إذن $2^n$ حادثة (بت واحد «داخل/خارج» لكل نتيجة، مثل قناع من $n$ بتًا).
+\end{nasiha}
+
+\far{مفهوم الاحتمال: المقاربة التكرارية}
+
+نعيد تجربة $n$ مرة؛ وتتحقق الحادثة $A$ عدد $n_A$ مرة.
+
+\kalima{التكرار النسبي} لـ $A$ هو $f_n(A) = n_A / n$ (مثل التكرار النسبي $f_i$ في الفصلين 1 و2).
+
+عندما يكبر $n$، يستقر $f_n(A)$ حول عدد: إنه \kalima{احتمال} $A$.
+
+لنتحقق من ذلك في \textenglish{C}: نرمي قطعة نقدية $100\,000$ مرة باستعمال \cc{rand()}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int steps[] = {10, 20, 50, 100, 200, 500, 1000, 2000,
+                   5000, 10000, 20000, 50000, 100000};
+    int nb_steps = 13, p = 0;
+    int nb_heads = 0;
+
+    srand(42);                          /* fixed seed: reproducible results */
+    printf("     n  heads  frequency\n");
+    for (int toss = 1; toss <= 100000; toss++) {
+        if (rand() % 2 == 0)            /* 0 = heads, 1 = tails */
+            nb_heads++;
+        if (p < nb_steps && toss == steps[p]) {
+            printf("%6d  %5d  %.4f\n", toss, nb_heads,
+                   (double)nb_heads / toss);
+            p++;
+        }
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.355\linewidth}
+\begin{sortie}
+     n  heads  frequency
+    10      5  0.5000
+    20     12  0.6000
+    50     23  0.4600
+   100     47  0.4700
+   200     89  0.4450
+   500    241  0.4820
+  1000    472  0.4720
+  2000    957  0.4785
+  5000   2456  0.4912
+ 10000   4980  0.4980
+ 20000  10013  0.5007
+ 50000  25181  0.5036
+100000  50068  0.5007
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.625\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=6.4cm, xmode=log, log basis x=10, ymin=0.42, ymax=0.62,
+  xlabel={عدد الرميات $n$ (سلّم لوغاريتمي)}, ylabel={تكرار الوجه},
+  yticklabel={\textenglish{\pgfmathprintnumber[fixed, precision=2]{\tick}}},
+  enlargelimits=0.05]
+\addplot[rose, thick, dashed, domain=8:120000, samples=2] {0.5};
+\addplot[prune, thick, mark=*, mark size=1.8pt] coordinates {
+  (10,0.5000) (20,0.6000) (50,0.4600) (100,0.4700) (200,0.4450) (500,0.4820) (1000,0.4720) (2000,0.4785) (5000,0.4912) (10000,0.4980) (20000,0.5007) (50000,0.5036) (100000,0.5007)};
+\node[lawn=rose, font=\small, anchor=south] at (axis cs:3000,0.53) {الاحتمال $= 0.5$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} تكرار الوجه بدلالة $n$ (مخرجات البرنامج): الفروق عن $0.5$ تتناقص.}
+\end{center}
+
+\begin{intabih}
+مع عدد قليل من الرميات، قد يكون التكرار بعيدًا عن $0.5$ ($0.60$ من أجل $n=20$).
+
+\cc{rand()} يتعلق بمكتبة \textenglish{C}: في نظام آخر قد تختلف الأعداد، لكن التقارب لا يختلف.
+\end{intabih}
+
+%================================================
+\qism{الفضاء الاحتمالي}
+%================================================
+
+\far{التعريف: مسلّمات كولموغوروف}
+
+\begin{taarif}[احتمال]
+\kalima{الاحتمال} على $(\Omega, \mathcal{A})$ هو دالة $P : \mathcal{A} \to [0, 1]$ بحيث:
+\begin{enumerate}
+  \item $P(\Omega) = 1$؛
+  \item من أجل كل $A \in \mathcal{A}$: $P(A) \ge 0$؛
+  \item إذا كانت $A_1, A_2, \dots$ متنافية مثنى مثنى: $P\big(\bigcup_i A_i\big) = \sum_i P(A_i)$.
+\end{enumerate}
+تسمى الثلاثية $(\Omega, \mathcal{A}, P)$ \kalima{فضاءً احتماليًا}.
+\end{taarif}
+
+هذه القواعد الثلاث تحاكي التكرارات: التكرار موجب، ويساوي 1 من أجل $\Omega$، ويُجمع من أجل حالات منفصلة.
+
+\far{نتائج التعريف}
+
+\begin{formule}[قواعد الحساب]
+$\begin{array}{ll}
+P(\emptyset) = 0 & P(\bar{A}) = 1 - P(A) \\[4pt]
+A \subset B \ \Rightarrow\ P(A) \le P(B) & P(A \cup B) = P(A) + P(B) - P(A \cap B)
+\end{array}$
+\end{formule}
+
+تبريرات مختصرة:
+\begin{itemize}
+  \item $A$ و$\bar{A}$ متنافيتان و$A \cup \bar{A} = \Omega$، إذن $P(A) + P(\bar{A}) = 1$؛
+  \item $\emptyset = \bar{\Omega}$، إذن $P(\emptyset) = 1 - 1 = 0$؛
+  \item إذا كان $A \subset B$: $B = A \cup (B \setminus A)$، إذن $P(B) = P(A) + P(B \setminus A) \ge P(A)$؛
+  \item في $P(A) + P(B)$، الجزء المشترك $A \cap B$ يُحسب مرتين: نطرحه مرة واحدة.
+\end{itemize}
+
+\begin{mithal}[الطلبة]
+في دفعة، نسمي $L$: «الطالب يحب لغة \textenglish{C}»، و$M$: «الطالب يحب الرياضيات».
+
+لدينا $P(L) = 0.6$، $P(M) = 0.5$، $P(L \cap M) = 0.3$.
+
+$P(L \cup M) = 0.6 + 0.5 - 0.3 = 0.8$.
+
+$P(\bar{L} \cap \bar{M}) = 1 - 0.8 = 0.2$: لا يحب أيًّا منهما (دي مورغان ثم الحادثة العكسية).
+\end{mithal}
+
+\far{الاحتمال الشرطي (مقاربة أولى)}
+
+معرفة أن حادثة $B$ قد تحققت تغيّر احتمال $A$: نقتصر على $B$.
+
+نعرّف $P(A \mid B) = P(A \cap B)/P(B)$ إذا كان $P(B) > 0$. مثال (حجر نرد، $A$: زوجي): $P(\{6\} \mid A) = \dfrac{1/6}{3/6} = \dfrac{1}{3}$.
+
+يطوّر القسم 5 هذا المفهوم (الدستور المؤطّر، الأشجار، بايز).
+
+\far{الحوادث المستقلة}
+
+\begin{taarif}[استقلال حادثتين]
+نقول إن $A$ و$B$ \kalima{مستقلتان} إذا كانت معرفة تحقق $B$ لا تغيّر احتمال $A$: $P(A \mid B) = P(A)$.
+
+تعريف مكافئ (صالح حتى لو كان $P(B) = 0$):
+\end{taarif}
+
+\begin{formule}[الاستقلال]
+$P(A \cap B) = P(A) \times P(B)$
+\end{formule}
+
+\begin{intabih}[متنافيتان لا تعني مستقلتين]
+إذا كانت $A$ و$B$ متنافيتين مع $P(A) > 0$ و$P(B) > 0$، فهما \textbf{ليستا} مستقلتين.
+
+ذلك أن $P(A \cap B) = 0$ بينما $P(A)\,P(B) > 0$: معرفة تحقق $B$ تجعل $A$ مستحيلة.
+\end{intabih}
+
+\far{التجارب المستقلة}
+
+تكون تجربتان \kalima{مستقلتين} عندما لا تؤثر نتيجة إحداهما في الأخرى.
+
+أمثلة: رميتان لحجر نرد، سحبان \textbf{مع الإرجاع}، استدعاءان لـ \cc{rand()} (عمليًا).
+
+\begin{formule}[تجارب مستقلة]
+$P(A_1 \cap B_2) = P(A) \times P(B)$
+
+{\small $A_1$: تتحقق $A$ في التجربة الأولى؛ $B_2$: تتحقق $B$ في التجربة الثانية}
+\end{formule}
+
+\begin{mithal}
+نرمي حجر نرد مرتين: احتمال الحصول على 6 مرتين هو $\tfrac{1}{6} \times \tfrac{1}{6} = \tfrac{1}{36}$.
+
+نسحب ورقتين \textbf{مع الإرجاع}: احتمال الحصول على آسين هو $\tfrac{4}{52} \times \tfrac{4}{52} = \tfrac{1}{169}$.
+
+\textbf{دون إرجاع}، لم يعد السحبان مستقلين: $\tfrac{4}{52} \times \tfrac{3}{51} = \tfrac{1}{221}$.
+\end{mithal}
+
+%================================================
+\qism{بناء احتمال}
+%================================================
+
+على فضاء عينة منته $\Omega = \{\omega_1, \dots, \omega_n\}$، يكفي إعطاء احتمال كل نتيجة.
+
+\begin{formule}[الاحتمال على فضاء عينة منته]
+$p_i = P(\{\omega_i\}) \ge 0, \qquad \displaystyle\sum_{i=1}^{n} p_i = 1, \qquad P(A) = \sum_{\omega_i \in A} p_i$
+\end{formule}
+
+الأمر يشبه جدولًا \cc{double p[n]}: احتمال حادثة هو مجموع الخانات التي تنتمي إليها.
+
+\far{تساوي الاحتمال: دستور لابلاس}
+
+\begin{taarif}[تساوي الاحتمال]
+إذا كانت لكل النتائج الحظوظ نفسها (نرد متوازن، قطعة نقدية نزيهة، سحب «عشوائي»)، فإن $p_i = \dfrac{1}{n}$.
+\end{taarif}
+
+\begin{formule}[دستور لابلاس]
+$P(A) = \dfrac{\text{card}(A)}{\text{card}(\Omega)}$
+
+عدد الحالات الملائمة مقسومًا على عدد الحالات الممكنة
+\end{formule}
+
+\begin{mithal}[مجموع نردين]
+يحتوي $\Omega$ على $6 \times 6 = 36$ ثنائية متساوية الاحتمال (النرد الأحمر، النرد الأزرق).
+
+نحصل على المجموع 7 بـ $(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)$: $P(S = 7) = \dfrac{6}{36} = \dfrac{1}{6}$.
+
+لا نحصل على المجموع 2 إلا بـ $(1,1)$: $P(S = 2) = \dfrac{1}{36}$.
+\end{mithal}
+
+اللوتو (6 أرقام من بين 49): احتمال الأرقام الستة الصحيحة هو $1 / C_{49}^6 = 1/13\,983\,816 \approx 7.2 \times 10^{-8}$ (انظر مخرجات القسم 1).
+
+تَرمي المحاكاة التالية نردين $36\,000$ مرة وتقارن التكرارات باحتمالات لابلاس.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_ROLLS 36000
+
+int main(void)
+{
+    int count[13] = {0};                /* count[s] for s = 2..12 */
+
+    srand(42);
+    for (int i = 0; i < NB_ROLLS; i++) {
+        int die1 = rand() % 6 + 1;
+        int die2 = rand() % 6 + 1;
+        count[die1 + die2]++;
+    }
+    printf("  sum  frequency   theory\n");
+    for (int s = 2; s <= 12; s++) {
+        int favorable = (s <= 7) ? s - 1 : 13 - s;
+        printf("%5d  %9.4f  %7.4f\n", s,
+               (double)count[s] / NB_ROLLS, favorable / 36.0);
+    }
+    return 0;
+}
+\end{ccode}
+
+\begin{minipage}[c]{0.35\linewidth}
+\begin{sortie}
+  sum  frequency   theory
+    2     0.0278   0.0278
+    3     0.0542   0.0556
+    4     0.0826   0.0833
+    5     0.1125   0.1111
+    6     0.1388   0.1389
+    7     0.1683   0.1667
+    8     0.1385   0.1389
+    9     0.1111   0.1111
+   10     0.0844   0.0833
+   11     0.0551   0.0556
+   12     0.0268   0.0278
+\end{sortie}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.63\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10.4cm, height=6.6cm, ybar, bar width=2.9mm, xtick={2,...,12}, ymin=0, ymax=0.19,
+  xlabel={مجموع النردين $S$}, ylabel={الاحتمال},
+  yticklabel={\textenglish{\pgfmathprintnumber[fixed, precision=2]{\tick}}},
+  legend style={font=\small, draw=gris!40, at={(0.98,0.97)}, anchor=north east}]
+\addplot[fill=prune!55, draw=prune] coordinates {(2,0.0278) (3,0.0542) (4,0.0826) (5,0.1125) (6,0.1388) (7,0.1683) (8,0.1385) (9,0.1111) (10,0.0844) (11,0.0551) (12,0.0268)};
+\addplot[fill=rose!45, draw=rose] coordinates {(2,0.0278) (3,0.0556) (4,0.0833) (5,0.1111) (6,0.1389)
+  (7,0.1667) (8,0.1389) (9,0.1111) (10,0.0833) (11,0.0556) (12,0.0278)};
+\legend{التكرار المحاكى, النظرية $k/36$}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{center}
+{\small\color{gris} قانون مجموع نردين: المحاكاة ($36\,000$ رمية) ودستور لابلاس متطابقان تقريبًا.}
+\end{center}
+
+\begin{intabih}
+المجاميع \textbf{ليست} متساوية الاحتمال: طبّق لابلاس على الثنائيات الـ 36، لا على المجاميع الـ 11.
+\end{intabih}
+
+\far{احتمال غير منتظم: نرد مغشوش}
+
+يمكن أن تكون $p_i$ مختلفة: نعطيها حينئذ على شكل \kalima{أوزان}.
+
+\begin{mithal}[نرد مغشوش]
+نرد مغشوش: يظهر الوجه 6 أكثر من الوجه 1 بأربع مرات، والوجه 5 أكثر منه بمرتين.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\ras{الوجه $i$} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{المجموع} \\ \hline
+$p_i$ & $0.1$ & $0.1$ & $0.1$ & $0.1$ & $0.2$ & $0.4$ & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+الأعداد $p_i$ موجبة ومجموعها 1: إنه فعلًا احتمال.
+
+$P(\text{زوجي}) = p_2 + p_4 + p_6 = 0.1 + 0.1 + 0.4 = 0.6$ (وليس $0.5$).
+
+$P(\text{على الأقل 5}) = 0.2 + 0.4 = 0.6$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, bar width=8mm, xtick={1,...,6}, ymin=0, ymax=0.48, height=6.2cm,
+  xlabel={الوجه $i$}, ylabel={$p_i$},
+  yticklabel={\textenglish{\pgfmathprintnumber[fixed, precision=1]{\tick}}},
+  nodes near coords={\textenglish{\pgfmathprintnumber[fixed, precision=1]{\pgfplotspointmeta}}},
+  nodes near coords style={lawn=prune}]
+\addplot[fill=prune!55, draw=prune] coordinates {(1,0.1) (2,0.1) (3,0.1) (4,0.1) (5,0.2) (6,0.4)};
+\addplot[rose, thick, dashed, sharp plot, nodes near coords={}, domain=0.5:6.5, samples=2] {1/6};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} قانون النرد المغشوش؛ الخط المتقطع يمثل $1/6 \approx 0.167$، قانون نرد متوازن.}
+\end{center}
+
+%================================================
+\qism{الاحتمالات الشرطية والاستقلال}
+%================================================
+
+\far{الاحتمال الشرطي}
+
+\begin{mithal}[قاعة الأعمال التطبيقية]
+في قاعة أعمال تطبيقية 30 طالبًا: 12 فتاة ($F$)، و18 طالبًا يعرفون لغة \textenglish{C} مسبقًا ($C$).
+
+من بين الفتيات الـ 12، تعرف 8 منهن لغة \textenglish{C}. نختار طالبًا عشوائيًا.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.82, font=\small]
+  \fill[prune!25] (2.6,1.8) circle (1.6);
+  \fill[rose!25] (4.6,1.8) circle (1.75);
+  \begin{scope}\clip (2.6,1.8) circle (1.6); \fill[corail!45] (4.6,1.8) circle (1.75);\end{scope}
+  \draw[gris, thick] (0,0) rectangle (7.6,3.7);
+  \draw[prune, very thick] (2.6,1.8) circle (1.6);
+  \draw[rose, thick] (4.6,1.8) circle (1.75);
+  \node at (1.8,1.8) {\textbf{\textenglish{4}}};
+  \node at (3.5,1.8) {\textbf{\textenglish{8}}};
+  \node at (5.4,1.8) {\textbf{\textenglish{10}}};
+  \node at (6.9,0.4) {\textbf{\textenglish{8}}};
+  \node[lawn=prune] at (0.75,3.3) {$F$ (12)};
+  \node[lawn=rose] at (6.75,3.3) {$C$ (18)};
+  \node[lawn=gris] at (0.4,0.35) {$\Omega$};
+  \node[anchor=east, align=right] at (-0.6,1.8) {بمعرفة $F$، يتقلّص فضاء العينة\\إلى القرص $F$ (12 طالبة)؛\\[3pt]
+    من بينهن 8 يعرفن \textenglish{C}:\\[3pt]
+    $P(C \mid F) = \dfrac{8}{12} = \dfrac{2}{3}$};
+\end{tikzpicture}
+
+{\small\color{gris} مخطط فن للقاعة: $4 + 8 + 10 + 8 = 30$ طالبًا.}
+\end{center}
+
+\begin{formule}[احتمال $A$ علمًا أن $B$ تحققت]
+$P(A \mid B) = \dfrac{P(A \cap B)}{P(B)} \qquad (P(B) > 0)$
+\end{formule}
+
+هنا: $P(C \mid F) = \dfrac{P(C \cap F)}{P(F)} = \dfrac{8/30}{12/30} = \dfrac{8}{12} = \dfrac{2}{3}$.
+
+دون معلومة: $P(C) = 18/30 = 0.6$. معرفة أن الطالب «فتاة» ترفع الاحتمال إلى $0.67$.
+
+\begin{intabih}[$P(A \mid B) \ne P(B \mid A)$]
+$P(F \mid C) = \dfrac{8}{18} = \dfrac{4}{9} \approx 0.44$، وهو مختلف جدًا عن $P(C \mid F) \approx 0.67$.
+
+الخلط بينهما هو الخطأ الأكثر شيوعًا؛ ودستور بايز يسمح بالانتقال من أحدهما إلى الآخر.
+\end{intabih}
+
+من أجل $B$ مثبّتة، $A \mapsto P(A \mid B)$ احتمال: مثلًا $P(\bar{C} \mid F) = 1 - 2/3 = 1/3$.
+
+\far{الاستقلال}
+
+\begin{mithal}[أوراق اللعب]
+نسحب ورقة من لعبة فيها 52 ورقة. $A$ = «قلب»، $B$ = «آس».
+
+$P(A) = \dfrac{13}{52} = \dfrac{1}{4}$، $\quad P(B) = \dfrac{4}{52} = \dfrac{1}{13}$، و$P(A \cap B)$ هو احتمال آس القلب: $\dfrac{1}{52}$.
+
+$P(A) \times P(B) = \dfrac{1}{4} \times \dfrac{1}{13} = \dfrac{1}{52} = P(A \cap B)$: إذن $A$ و$B$ مستقلتان.
+\end{mithal}
+
+في قاعة الأعمال التطبيقية: $P(C \mid F) = 2/3 \neq P(C) = 0.6$، إذن $C$ و$F$ \textbf{ليستا} مستقلتين.
+
+إذا كانت $A$ و$B$ مستقلتين، فإن $A$ و$\bar{B}$، و$\bar{A}$ و$B$، و$\bar{A}$ و$\bar{B}$ مستقلة أيضًا.
+
+\far{الاستقلال المتبادل}
+
+\begin{taarif}[الاستقلال المتبادل]
+نقول إن $A_1, \dots, A_n$ \kalima{مستقلة استقلالًا متبادلًا} إذا كان، من أجل \textbf{كل} عائلة جزئية $A_{i_1}, \dots, A_{i_k}$:
+
+$P(A_{i_1} \cap \dots \cap A_{i_k}) = P(A_{i_1}) \times \dots \times P(A_{i_k})$.
+\end{taarif}
+
+من أجل ثلاث حوادث، نحتاج المساويات الثلاث «مثنى مثنى» \textbf{و} $P(A \cap B \cap C) = P(A)P(B)P(C)$.
+
+\begin{mithal}[الاستقلال مثنى مثنى لا يكفي]
+نرمي قطعتين نقديتين: $\Omega = \{HH, HT, TH, TT\}$، متساوي الاحتمال.
+
+$A$: «القطعة الأولى وجه»، أي $A = \{HH, HT\}$؛ $B$: «القطعة الثانية وجه»، أي $B = \{HH, TH\}$؛
+
+$C$: «القطعتان متماثلتان»، أي $C = \{HH, TT\}$.
+
+لكل منها الاحتمال $\frac{1}{2}$، و$A \cap B = A \cap C = B \cap C = \{HH\}$ احتمالها $\frac{1}{4} = \frac{1}{2} \times \frac{1}{2}$.
+
+إذن $A$ و$B$ و$C$ مستقلة مثنى مثنى.
+
+لكن $A \cap B \cap C = \{HH\}$: $P(A \cap B \cap C) = \frac{1}{4} \neq \frac{1}{8} = P(A)P(B)P(C)$.
+
+فهي ليست مستقلة استقلالًا متبادلًا: إذا تحققت $A$ و$B$، تكون $C$ أكيدة.
+\end{mithal}
+
+\far{الاحتمالات المركبة والأشجار}
+
+بضرب دستور $P(B \mid A)$ في $P(A)$، نحصل على:
+
+\begin{formule}[الاحتمالات المركبة]
+$P(A \cap B) = P(A) \times P(B \mid A)$
+\end{formule}
+
+\begin{formule}[دستور الاحتمالات المركبة (قاعدة السلسلة)]
+$P(A_1 \cap A_2 \cap \dots \cap A_n) = P(A_1)\; P(A_2 \mid A_1)\; P(A_3 \mid A_1 \cap A_2) \cdots P(A_n \mid A_1 \cap \dots \cap A_{n-1})$
+\end{formule}
+
+نقرؤه على \kalima{شجرة الاحتمالات}: نضرب الاحتمالات على طول المسار.
+
+\begin{mithal}[الصندوق]
+يحتوي صندوق على 3 كرات حمراء ($R$) وكرتين زرقاوين ($B$). نسحب كرتين \textbf{دون إرجاع}.
+
+بعد سحب أول كرة حمراء، تبقى كرتان حمراوان وكرتان زرقاوان: $P(R_2 \mid R_1) = 2/4$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=left,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[lawn=rose, font=\bfseries] {$R_1$}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$2/4$}}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$2/4$}}
+      edge from parent node[lab, above right] {$3/5$}}
+    child {node[lawn=menthe!80!black, font=\bfseries] {$B_1$}
+      child {node[font=\bfseries] {$R_2$} edge from parent node[lab, above] {$3/4$}}
+      child {node[font=\bfseries] {$B_2$} edge from parent node[lab, below] {$1/4$}}
+      edge from parent node[lab, below right] {$2/5$}};
+  \node[anchor=east] at (-6.6,1.625) {$P(R_1 \cap R_2) = \frac{3}{5} \times \frac{2}{4} = 0.3$};
+  \node[anchor=east] at (-6.6,0.575) {$P(R_1 \cap B_2) = \frac{3}{5} \times \frac{2}{4} = 0.3$};
+  \node[anchor=east] at (-6.6,-0.575) {$P(B_1 \cap R_2) = \frac{2}{5} \times \frac{3}{4} = 0.3$};
+  \node[anchor=east] at (-6.6,-1.625) {$P(B_1 \cap B_2) = \frac{2}{5} \times \frac{1}{4} = 0.1$};
+\end{tikzpicture}
+
+{\small\color{gris} مجموع احتمالات الأوراق: $0.3 + 0.3 + 0.3 + 0.1 = 1$.}
+\end{center}
+
+قواعد الشجرة: مجموع الفروع الخارجة من العقدة نفسها يساوي 1؛ نضرب على طول المسار؛ ونجمع المسارات التي تؤدي إلى الحادثة المطلوبة.
+
+مع ثلاث سحبات: $P(R_1 \cap R_2 \cap R_3) = \frac{3}{5} \times \frac{2}{4} \times \frac{1}{3} = \frac{1}{10}$ (قاعدة السلسلة).
+
+\far{دستور الاحتمالات الكلية}
+
+\begin{formule}[الاحتمالات الكلية]
+إذا كانت $A_1, \dots, A_n$ جملة تامة من الحوادث: $\;P(B) = \displaystyle\sum_{i=1}^{n} P(A_i)\, P(B \mid A_i)$
+\end{formule}
+
+نجمع كل مسارات الشجرة التي تنتهي بـ $B$.
+
+الصندوق: $P(R_2) = P(R_1)P(R_2 \mid R_1) + P(B_1)P(R_2 \mid B_1) = 0.3 + 0.3 = 0.6 = 3/5$.
+
+دون معرفة الكرة الأولى، تكون الثانية حمراء بالاحتمال نفسه للأولى!
+
+\far{دستور بايز}
+
+نعرف $P(B \mid A_i)$ ونريد «الرجوع» إلى السبب: $P(A_i \mid B)$.
+
+\begin{formule}[دستور بايز]
+$P(A_i \mid B) = \dfrac{P(A_i)\, P(B \mid A_i)}{P(B)} = \dfrac{P(A_i)\, P(B \mid A_i)}{\sum_{j} P(A_j)\, P(B \mid A_j)}$
+\end{formule}
+
+\begin{mithal}[تحليل طبي]
+يصيب مرض $1\,\%$ من السكان. نرمز بـ $D$ للحادثة «الشخص مريض»: $P(D) = 0.01$.
+
+التحليل إيجابي عند $90\,\%$ من المرضى: $P(+ \mid D) = 0.90$.
+
+وهو إيجابي أيضًا، خطأً، عند $5\,\%$ من الأصحاء: $P(+ \mid \bar{D}) = 0.05$.
+
+شخص تحليله إيجابي. ما احتمال أن يكون مريضًا؟
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, grow=left,
+  level 1/.style={sibling distance=2.2cm, level distance=3cm},
+  level 2/.style={sibling distance=1.05cm, level distance=3.2cm},
+  edge from parent/.style={draw=gris, thick},
+  every node/.style={inner sep=2pt},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[circle, fill=prune, text=white] {$\ast$}
+    child {node[lawn=rose, font=\bfseries] {$D$}
+      child {node[font=\bfseries, lawn=corail] {$+$} edge from parent node[lab, above] {$0.90$}}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0.10$}}
+      edge from parent node[lab, above right] {$0.01$}}
+    child {node[lawn=menthe!80!black, font=\bfseries] {$\bar{D}$}
+      child {node[font=\bfseries, lawn=corail] {$+$} edge from parent node[lab, above] {$0.05$}}
+      child {node[font=\bfseries] {$-$} edge from parent node[lab, below] {$0.95$}}
+      edge from parent node[lab, below right] {$0.99$}};
+  \node[anchor=east] at (-6.6,1.625) {$P(D \cap +) = 0.01 \times 0.90 = 0.009$};
+  \node[anchor=east] at (-6.6,0.575) {$P(D \cap -) = 0.001$};
+  \node[anchor=east] at (-6.6,-0.575) {$P(\bar{D} \cap +) = 0.99 \times 0.05 = 0.0495$};
+  \node[anchor=east] at (-6.6,-1.625) {$P(\bar{D} \cap -) = 0.9405$};
+\end{tikzpicture}
+\end{center}
+
+الاحتمالات الكلية: $P(+) = 0.009 + 0.0495 = 0.0585$.
+
+بايز: $P(D \mid +) = \dfrac{0.009}{0.0585} \approx 0.154$.
+
+مفاجأة: مع تحليل إيجابي، احتمال أن يكون الشخص مريضًا هو حوالي $15\,\%$ \textbf{فقط}.
+
+يشرح التمثيل البياني السبب، على $10\,000$ شخص (100 مريض، و$9\,900$ سليم):
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=12cm, height=3.6cm, xbar stacked, bar width=7mm,
+  xmin=0, xmax=640, ymin=0.4, ymax=1.6, ytick=\empty,
+  axis lines=left, axis line style={gris!70}, xmajorgrids, grid style={gris!20},
+  xlabel={عدد التحاليل الإيجابية من بين $10\,000$ شخص}, label style={font=\small},
+  tick label style={font=\small},
+  legend style={font=\small, draw=gris!40, at={(0.5,1.08)}, anchor=south, legend columns=2},
+  nodes near coords, nodes near coords style={font=\small\bfseries, lawn=white}]
+\addplot[fill=rose, draw=rose] coordinates {(90,1)};
+\addplot[fill=menthe!75, draw=menthe] coordinates {(495,1)};
+\legend{مرضى إيجابيون (90), أصحاء إيجابيون (495)}
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} من بين 585 تحليلًا إيجابيًا، 90 فقط لمرضى: $90/585 \approx 0.154$.}
+\end{center}
+
+الأصحاء كثيرون جدًا لدرجة أن أخطاءهم ($5\,\%$، أي 495) تفوق بكثير المرضى الحقيقيين المكتشفين (90).
+
+\far{التحقق من بايز بالمحاكاة}
+
+نحاكي مليون شخص: كل واحد مريض باحتمال $0.01$، ثم يُجري التحليل.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define NB_PEOPLE 1000000
+#define RANDOM ((double)rand() / ((double)RAND_MAX + 1))  /* in [0, 1) */
+
+int main(void)
+{
+    int nb_positive = 0, nb_sick_positive = 0;
+
+    srand(42);
+    for (int i = 0; i < NB_PEOPLE; i++) {
+        int sick = RANDOM < 0.01;                  /* P(D) = 0.01 */
+        int positive = sick ? RANDOM < 0.90        /* P(+|D) = 0.90 */
+                            : RANDOM < 0.05;       /* P(+|not D) = 0.05 */
+        if (positive) {
+            nb_positive++;
+            if (sick)
+                nb_sick_positive++;
+        }
+    }
+    printf("positive           : %d\n", nb_positive);
+    printf("sick and positive  : %d\n", nb_sick_positive);
+    printf("P(D | +) simulated : %.4f\n", (double)nb_sick_positive / nb_positive);
+    printf("P(D | +) Bayes     : %.4f\n", 0.009 / 0.0585);
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+positive           : 58628
+sick and positive  : 8977
+P(D | +) simulated : 0.1531
+P(D | +) Bayes     : 0.1538
+\end{sortie}
+
+$P(D \mid +)$ تكرار \textbf{من بين الإيجابيين}: نقسم على \cc{nb\_positive}، لا على \cc{NB\_PEOPLE}.
+
+%================================================
+\qism{تمارين محلولة}
+%================================================
+
+\begin{tamrin}[العدّ]
+نشكّل لجنة من 3 أشخاص من فوج فيه 6 فتيات و4 فتيان.
+\begin{enumerate}
+  \item كم لجنة ممكنة؟
+  \item كم لجنة فيها فتاتان بالضبط؟
+  \item كم لجنة فيها فتى واحد على الأقل؟ استنتج الاحتمال، إذا سُحبت اللجنة عشوائيًا.
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item الترتيب غير مهم، ولا تكرار: $C_{10}^3 = 120$.
+  \item فتاتان من 6 وفتى واحد من 4 (مبدأ الجداء): $C_6^2 \times C_4^1 = 15 \times 4 = 60$.
+  \item العكس: «لا فتى» أي 3 فتيات، $C_6^3 = 20$ لجنة. إذن $120 - 20 = 100$.
+
+  الاحتمال (لابلاس): $\dfrac{100}{120} = \dfrac{5}{6} \approx 0.83$.
+\end{enumerate}
+\end{hall}
+
+\begin{tamrin}[بايز: قطع معيبة]
+يُنتج مصنع بطاقات إلكترونية على آلتين.
+
+تصنع الآلة $M_1$ $60\,\%$ من البطاقات، منها $2\,\%$ معيبة؛ وتصنع الآلة $M_2$ $40\,\%$، منها $5\,\%$ معيبة.
+\begin{enumerate}
+  \item نأخذ بطاقة عشوائيًا. ما احتمال أن تكون معيبة ($D$)؟
+  \item البطاقة معيبة. ما احتمال أن تكون من $M_1$؟ ومن $M_2$؟
+\end{enumerate}
+\end{tamrin}
+
+\begin{hall}
+\begin{enumerate}
+  \item $\{M_1, M_2\}$ جملة تامة. الاحتمالات الكلية:
+
+  $P(D) = 0.6 \times 0.02 + 0.4 \times 0.05 = 0.012 + 0.020 = 0.032$.
+  \item بايز: $P(M_1 \mid D) = \dfrac{0.012}{0.032} = 0.375$ و$P(M_2 \mid D) = \dfrac{0.020}{0.032} = 0.625$.
+
+  الآلة $M_2$ تُنتج أقل، لكنها مسؤولة عن $62.5\,\%$ من العيوب.
+\end{enumerate}
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item العدّ: $n_1 \times n_2 \times \dots$؛ $n^k$؛ $A_n^k = n!/(n-k)!$؛ $n!$؛ $C_n^k = n!/(k!(n-k)!)$ (دون ترتيب).
+  \item في \textenglish{C}: \cc{unsigned long long} و$C_n^k$ تكراريًا؛ يتجاوز $n!$ السعة ابتداءً من $n = 21$.
+  \item الحادثة جزء من $\Omega$؛ $\cup$ و$\cap$ و$\bar{\ }$ توافق \cc{||} و\cc{\&\&} و\cc{!}؛ قانونا دي مورغان.
+  \item $(\Omega, \mathcal{A}, P)$: $P(\bar{A}) = 1 - P(A)$، $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+  \item فضاء منته متساوي الاحتمال: $P(A)$ = الحالات الملائمة على الحالات الممكنة؛ وإلا $P(A) = \sum_{\omega_i \in A} p_i$.
+  \item $P(A \mid B) = P(A \cap B)/P(B)$؛ الاستقلال: $P(A \cap B) = P(A)P(B)$؛ مثنى مثنى لا يعني متبادلًا.
+  \item الشجرة: نضرب على طول المسار، ونجمع المسارات؛ بايز يرجع إلى السبب.
+  \item المحاكاة بـ \cc{rand()}: التكرارات تقارب الاحتمالات عندما يكون $n$ كبيرًا.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,796 @@
+%================================================
+% Chapitre 2 : Représentation numérique des données
+%================================================
+\unwan{2}{Indicateurs numériques}{Représentation numérique des données : tendance centrale, position et dispersion}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item calculer la médiane, les quartiles et l'intervalle interquartile, et tracer une boîte à moustaches ;
+  \item trouver le mode et la classe modale ;
+  \item choisir la bonne moyenne : arithmétique, pondérée, géométrique, harmonique ou quadratique ;
+  \item mesurer la dispersion : étendue, variance, écart type, écart absolu moyen, coefficient de variation ;
+  \item programmer tous ces indicateurs en C sur un tableau de valeurs.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi résumer une série par des nombres ?}
+%================================================
+
+Au chapitre 1, on a représenté une série par des tableaux et des graphiques.
+
+Un graphique est parlant, mais on veut souvent \textbf{un seul nombre} pour comparer deux séries.
+
+On utilise deux familles d'indicateurs :
+
+\begin{itemize}
+  \item \kalima{tendance centrale (position)} : « autour de quelle valeur se trouvent les données ? » ;
+  \item \kalima{dispersion} : « les données sont-elles serrées ou étalées ? ».
+\end{itemize}
+
+\begin{mithal}[La série fil rouge du chapitre]
+Notes (sur 20) de $n=10$ étudiants à un TP de programmation :
+
+\begin{center}
+$12,\ 8,\ 15,\ 10,\ 6,\ 13,\ 11,\ 16,\ 9,\ 12$
+\end{center}
+
+En C, cette série est simplement un tableau :
+\begin{center}\cc{double notes[10] = \{12, 8, 15, 10, 6, 13, 11, 16, 9, 12\};}\end{center}
+\end{mithal}
+
+Le graphique ci-dessous place chaque note sur un axe : on « voit » déjà le centre et l'étalement.
+
+\begin{center}
+\begin{tikzpicture}[x=0.95cm]
+  \draw[gris!70, -{Stealth[length=2.4mm]}] (5.2,0) -- (17,0);
+  \foreach \v in {6,...,16} \draw[gris!70] (\v,0.08) -- (\v,-0.08) node[below, font=\small, text=gris] {\v};
+  \foreach \v/\h in {6/1,8/1,9/1,10/1,11/1,12/1,12/2,13/1,15/1,16/1}
+    \fill[prune] (\v,0.32*\h) circle (0.13);
+  \draw[rose, thick, dashed] (11.2,-0.05) -- (11.2,1.25) node[above, font=\small, text=rose] {$\bar{x}=11{,}2$};
+  \draw[menthe, thick, dashed] (11.5,-0.05) -- (11.5,0.95);
+  \node[font=\small, text=menthe, anchor=west] at (11.6,0.95) {$Me=11{,}5$};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, gris] (6,-0.65) -- (16,-0.65)
+    node[midway, below=5pt, font=\small, text=gris] {étendue $=16-6=10$};
+\end{tikzpicture}
+
+{\small\color{gris}Diagramme en points des 10 notes : moyenne, médiane et étendue.}
+\end{center}
+
+%================================================
+\qism{La médiane}
+%================================================
+
+\begin{taarif}
+La \kalima{médiane} $Me$ est la valeur qui partage la série \textbf{triée} en deux moitiés de même effectif.
+
+Au moins 50\,\% des valeurs sont $\le Me$ et au moins 50\,\% sont $\ge Me$.
+\end{taarif}
+
+\begin{intabih}
+On doit \textbf{toujours trier} la série avant de chercher la médiane.
+
+En C, cela veut dire appeler un tri (par exemple \cc{qsort}) avant de lire le milieu du tableau.
+\end{intabih}
+
+\far{Série de valeurs : $n$ impair ou pair}
+
+\begin{formule}[Rang de la médiane (série triée $x_1\le x_2\le\dots\le x_n$)]
+$n$ impair : $Me = x_{\frac{n+1}{2}}$ \qquad\qquad $n$ pair : $Me = \dfrac{x_{\frac{n}{2}} + x_{\frac{n}{2}+1}}{2}$
+\end{formule}
+
+\begin{mithal}[$n$ impair]
+Âges de 7 étudiants : $19,\ 21,\ 18,\ 20,\ 22,\ 19,\ 23$.
+
+Série triée : $18,\ 19,\ 19,\ \mathbf{20},\ 21,\ 22,\ 23$. Le rang est $\frac{7+1}{2}=4$, donc $Me = 20$ ans.
+\end{mithal}
+
+\begin{mithal}[$n$ pair : la série fil rouge]
+Série triée : $6,\ 8,\ 9,\ 10,\ \mathbf{11},\ \mathbf{12},\ 12,\ 13,\ 15,\ 16$.
+
+Les rangs du milieu sont $5$ et $6$, donc $Me = \dfrac{11+12}{2} = 11{,}5$.
+\end{mithal}
+
+\begin{nasiha}[Attention aux indices en C]
+En C, le premier élément est \cc{tri[0]}. Le rang $k$ correspond donc à \cc{tri[k-1]}.
+
+$n$ impair : \cc{tri[n/2]} ; $n$ pair : \cc{(tri[n/2-1] + tri[n/2]) / 2}.
+\end{nasiha}
+
+\far{Série discrète avec effectifs}
+
+Quand une valeur se répète, on donne un tableau des effectifs $n_i$ et des \kalima{effectifs cumulés croissants} $N_i$.
+
+\begin{mithal}[Nombre de frères et sœurs de $N=25$ étudiants]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{Total} \\ \hline
+$n_i$ & 3 & 7 & 8 & 5 & 2 & 25 \\ \hline
+$N_i$ (cumulé) & 3 & 10 & 18 & 23 & 25 & \\ \hline
+\end{tabular}
+\end{center}
+
+$N=25$ est impair : la médiane est la valeur de rang $\frac{25+1}{2}=13$.
+
+Le premier effectif cumulé qui atteint 13 est $N_i=18$, donc $Me = 2$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=4.4cm, bar width=7mm, xtick={0,...,4},
+    xlabel={nombre de frères et sœurs $x_i$}, ylabel={effectif $n_i$}, ymin=0, ymax=9.5]
+  \addplot[fill=prune!55, draw=prune] coordinates {(0,3) (1,7) (2,8) (3,5) (4,2)};
+  \draw[menthe, thick, dashed] (axis cs:2,0) -- (axis cs:2,8);
+  \node[font=\small, text=menthe, anchor=west] at (axis cs:2.3,9) {$Me=2$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Diagramme en bâtons de la série « frères et sœurs » : la 13\textsuperscript{e} valeur tombe dans la barre $x=2$.}
+\end{center}
+
+\far{Données groupées en classes : interpolation}
+
+Quand les données sont regroupées en classes, on ne connaît plus les valeurs exactes.
+
+On suppose les valeurs \textbf{réparties régulièrement} dans chaque classe et on lit la médiane sur la \kalima{courbe des effectifs cumulés} (polygone cumulatif).
+
+\begin{mithal}[Temps (en minutes) passé par $N=50$ étudiants sur un exercice]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{Classe} & \ras{$[0;10[$} & \ras{$[10;20[$} & \ras{$[20;30[$} & \ras{$[30;40[$} & \ras{$[40;50[$} & \ras{Total} \\ \hline
+$n_i$ & 4 & 10 & 16 & 12 & 8 & 50 \\ \hline
+$N_i$ (cumulé) & 4 & 14 & 30 & 42 & 50 & \\ \hline
+\end{tabular}
+\end{center}
+
+La moitié de l'effectif est $\frac{N}{2}=25$ : elle est atteinte dans la classe $[20;30[$ (de 14 à 30).
+\end{mithal}
+
+\begin{formule}[Médiane par interpolation linéaire]
+$Me = a + (b-a)\times\dfrac{\frac{N}{2} - N_{\text{avant}}}{n_{\text{classe}}}$
+
+{\small $[a;b[$ : classe médiane ; $N_{\text{avant}}$ : effectif cumulé avant cette classe ; $n_{\text{classe}}$ : son effectif}
+\end{formule}
+
+Ici : $Me = 20 + 10\times\dfrac{25-14}{16} = 20 + 6{,}875 = 26{,}875$ minutes.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=12cm, height=5.8cm, xmin=0, xmax=50, ymin=0, ymax=50,
+    enlargelimits=0.04, xtick={0,10,...,50}, ytick={0,12.5,25,37.5,50},
+    yticklabels={0,{12{,}5},25,{37{,}5},50},
+    xlabel={temps (minutes)}, ylabel={effectif cumulé $N_i$}]
+  \addplot[prune, very thick, mark=*, mark options={fill=white}] coordinates {(0,0) (10,4) (20,14) (30,30) (40,42) (50,50)};
+  % médiane et quartiles
+  \draw[menthe, thick, dashed] (axis cs:0,25) -- (axis cs:26.875,25) -- (axis cs:26.875,0);
+  \draw[rose, dashed] (axis cs:0,12.5) -- (axis cs:18.5,12.5) -- (axis cs:18.5,0);
+  \draw[rose, dashed] (axis cs:0,37.5) -- (axis cs:36.25,37.5) -- (axis cs:36.25,0);
+  \node[font=\small, text=rose, anchor=south west] at (axis cs:18.5,0.5) {$Q_1=18{,}5$};
+  \node[font=\small, text=menthe, anchor=south west] at (axis cs:26.875,5) {$Me\approx26{,}9$};
+  \node[font=\small, text=rose, anchor=south west] at (axis cs:36.25,9.5) {$Q_3\approx36{,}3$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Courbe des effectifs cumulés : on part de $N/2$, $N/4$ et $3N/4$ sur l'axe vertical et on descend vers l'axe des temps.}
+\end{center}
+
+%================================================
+\qism{Quartiles, intervalle interquartile et boîte à moustaches}
+%================================================
+
+\begin{taarif}
+Les \kalima{quartiles} coupent la série triée en quatre parts d'environ 25\,\% chacune.
+
+$Q_1$ : au moins 25\,\% des valeurs sont $\le Q_1$. \quad $Q_3$ : au moins 75\,\% des valeurs sont $\le Q_3$.
+
+La médiane est le deuxième quartile : $Q_2 = Me$.
+\end{taarif}
+
+\begin{formule}[Rangs des quartiles (série triée de $n$ valeurs)]
+$Q_1 = x_k$ avec $k$ le plus petit entier $\ge \dfrac{n}{4}$ \qquad $Q_3 = x_k$ avec $k$ le plus petit entier $\ge \dfrac{3n}{4}$
+\end{formule}
+
+\begin{intabih}
+Il existe plusieurs conventions pour les quartiles (logiciels, calculatrices).
+
+Elles donnent des résultats proches ; dans ce cours on utilise toujours la règle ci-dessus.
+\end{intabih}
+
+\begin{mithal}[Série fil rouge, $n=10$]
+$\frac{10}{4}=2{,}5$ donc $k=3$ : $Q_1 = x_3 = 9$.
+
+$\frac{3\times10}{4}=7{,}5$ donc $k=8$ : $Q_3 = x_8 = 13$.
+\end{mithal}
+
+Pour des données groupées, on interpole comme pour la médiane, avec $\frac{N}{4}$ et $\frac{3N}{4}$ :
+
+$Q_1 = 10 + 10\times\dfrac{12{,}5-4}{10} = 18{,}5$ \qquad $Q_3 = 30 + 10\times\dfrac{37{,}5-30}{12} = 36{,}25$ (voir la courbe ci-dessus).
+
+\begin{formule}[Intervalle interquartile]
+$[Q_1\,;\,Q_3]$ contient environ 50\,\% des valeurs centrales. \qquad Écart interquartile : $EIQ = Q_3 - Q_1$
+\end{formule}
+
+Pour la série fil rouge : $EIQ = 13 - 9 = 4$ points. La moitié centrale des notes tient dans 4 points.
+
+\begin{nasiha}[Pourquoi l'interquartile ?]
+L'écart interquartile ignore les 25\,\% plus petites et les 25\,\% plus grandes valeurs.
+
+Il n'est donc pas perturbé par une note extrême (un 0 ou un 20 isolé).
+\end{nasiha}
+
+\far{La boîte à moustaches}
+
+La \kalima{boîte à moustaches} (ou diagramme en boîte) résume la série en 5 nombres : $\min$, $Q_1$, $Me$, $Q_3$, $\max$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=13cm, height=4cm, axis lines=left, axis line style={gris!70},
+    xmin=4, xmax=18, ymin=0.3, ymax=1.9, ytick=\empty, xtick={4,6,...,18},
+    tick label style={font=\small}, xlabel={note sur 20}, label style={font=\small},
+    xmajorgrids, grid style={gris!20}]
+  \addplot[boxplot prepared={lower whisker=6, lower quartile=9, median=11.5,
+      upper quartile=13, upper whisker=16, box extend=0.55},
+      draw=prune, thick, fill=lavande] coordinates {};
+  \node[font=\small, text=gris, fill=white, inner sep=1pt] at (axis cs:6,1.55) {min $=6$};
+  \node[font=\small, text=rose, fill=white, inner sep=1pt] at (axis cs:9,1.55) {$Q_1=9$};
+  \node[font=\small, text=menthe, fill=white, inner sep=1pt] at (axis cs:11.5,1.75) {$Me=11{,}5$};
+  \node[font=\small, text=rose, fill=white, inner sep=1pt] at (axis cs:13,1.55) {$Q_3=13$};
+  \node[font=\small, text=gris, fill=white, inner sep=1pt] at (axis cs:16,1.55) {max $=16$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Boîte à moustaches de la série fil rouge : la boîte va de $Q_1$ à $Q_3$, le trait central est la médiane.}
+\end{center}
+
+On lit immédiatement : le centre ($Me$), l'étalement de la moitié centrale (largeur de la boîte), les extrêmes (moustaches).
+
+\far{Médiane et quartiles en C}
+
+La bibliothèque standard fournit \cc{qsort} (dans \cc{stdlib.h}) : on lui donne le tableau, sa taille, la taille d'un élément et une fonction de comparaison.
+
+Une fois le tableau trié, la médiane et les quartiles se lisent directement par leur rang (programme complet en section 7).
+
+\begin{nasiha}[Arrondir vers le haut en C]
+La division de deux entiers arrondit vers le bas : \cc{10/4} vaut \cc{2}.
+
+Pour le « plus petit entier $\ge \frac{n}{4}$ », on écrit \cc{(n + 3) / 4} ; pour $\frac{3n}{4}$, \cc{(3*n + 3) / 4}.
+\end{nasiha}
+
+%================================================
+\qism{Le mode et la classe modale}
+%================================================
+
+\begin{taarif}
+Le \kalima{mode} $Mo$ est la valeur qui a le \textbf{plus grand effectif} (la plus fréquente).
+
+Pour des données groupées en classes de même amplitude, la \kalima{classe modale} est la classe de plus grand effectif.
+\end{taarif}
+
+\begin{mithal}
+Série fil rouge : la note 12 apparaît deux fois, les autres une seule fois. Donc $Mo = 12$.
+
+Frères et sœurs : le plus grand effectif est $n_i=8$, donc $Mo = 2$.
+
+Temps passé : la classe modale est $[20;30[$ (effectif 16).
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=4.4cm, ybar interval, xmin=0, xmax=50, ymin=0, ymax=18,
+    enlargelimits=false, xtick={0,10,...,50}, xticklabel interval boundaries=false,
+    xlabel={temps (minutes)}, ylabel={effectif}]
+  \addplot[draw=prune, fill=lavande] coordinates {(0,4) (10,10) (20,16) (30,12) (40,8) (50,8)};
+  \draw[rose, fill=rose!45] (axis cs:20,0) rectangle (axis cs:30,16);
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Histogramme du temps passé : la classe modale $[20;30[$ est la plus haute barre (en rose).}
+\end{center}
+
+\begin{intabih}
+Une série peut avoir \textbf{plusieurs modes} (série bimodale) ou aucun (toutes les valeurs ont le même effectif).
+
+Si les classes n'ont pas la même amplitude, on compare les \textbf{densités} $n_i/\text{amplitude}$, pas les effectifs.
+\end{intabih}
+
+Le mode est le seul indicateur de position qui existe aussi pour une variable \textbf{qualitative} (couleur préférée, filière…).
+
+%================================================
+\qism{Les moyennes}
+%================================================
+
+\far{La moyenne arithmétique}
+
+\begin{taarif}
+La \kalima{moyenne arithmétique} $\bar{x}$ est la somme des valeurs divisée par leur nombre.
+
+C'est la valeur commune qu'auraient tous les individus si on « partageait équitablement » le total.
+\end{taarif}
+
+\begin{formule}[Moyenne arithmétique]
+Série de valeurs : $\bar{x} = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n} x_i$
+\qquad
+Série avec effectifs : $\bar{x} = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,x_i = \sum_{i=1}^{k} f_i\,x_i$
+\end{formule}
+
+\begin{mithal}
+Série fil rouge : $\bar{x} = \dfrac{12+8+15+10+6+13+11+16+9+12}{10} = \dfrac{112}{10} = 11{,}2$.
+
+Frères et sœurs : $\bar{x} = \dfrac{0\times3 + 1\times7 + 2\times8 + 3\times5 + 4\times2}{25} = \dfrac{46}{25} = 1{,}84$.
+
+Données groupées : on remplace chaque classe par son \textbf{centre} $c_i$ (5, 15, 25, 35, 45) :
+$\bar{x} = \dfrac{5\times4+15\times10+25\times16+35\times12+45\times8}{50} = \dfrac{1350}{50} = 27$ min.
+\end{mithal}
+
+\begin{nasiha}[Le $\Sigma$ est une boucle]
+$\sum_{i=1}^{n} x_i$ se traduit en C par \cc{for (i = 0; i < n; i++) somme += x[i];}
+
+Chaque formule de ce chapitre se programme avec une ou deux boucles de ce type.
+\end{nasiha}
+
+\begin{intabih}[Moyenne et valeurs extrêmes]
+Si l'étudiant qui a 6 avait eu 0, la moyenne tomberait à $10{,}6$, mais la médiane resterait $11{,}5$.
+
+La moyenne est \textbf{sensible} aux valeurs extrêmes ; la médiane est \textbf{robuste}.
+\end{intabih}
+
+\far{La moyenne arithmétique pondérée}
+
+\begin{taarif}
+Dans une \kalima{moyenne pondérée}, chaque valeur $x_i$ compte avec un poids (coefficient) $p_i$.
+\end{taarif}
+
+\begin{formule}[Moyenne pondérée]
+$\bar{x}_p = \dfrac{\displaystyle\sum_{i} p_i\,x_i}{\displaystyle\sum_{i} p_i}$
+\end{formule}
+
+\begin{mithal}[Moyenne du semestre]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{Module} & \ras{Note $x_i$} & \ras{Coefficient $p_i$} & \ras{$p_i\,x_i$} \\ \hline
+Mathématiques & 12 & 4 & 48 \\ \hline
+Algorithmique & 15 & 5 & 75 \\ \hline
+Anglais & 10 & 2 & 20 \\ \hline
+Total & & 11 & 143 \\ \hline
+\end{tabular}
+\end{center}
+
+$\bar{x}_p = \dfrac{143}{11} = 13$. La moyenne simple serait $\frac{12+15+10}{3}\approx 12{,}33$ : l'algorithmique, très coefficientée, tire la moyenne vers le haut.
+\end{mithal}
+
+La moyenne avec effectifs est un cas particulier : les poids sont les effectifs $n_i$.
+
+
+\far{La moyenne géométrique}
+
+\begin{taarif}
+La \kalima{moyenne géométrique} $G$ de valeurs \textbf{strictement positives} est la racine $n$-ième de leur produit.
+
+On l'utilise pour des grandeurs qui se \textbf{multiplient} : taux de croissance, coefficients d'évolution.
+\end{taarif}
+
+\begin{formule}[Moyenne géométrique]
+$G = \sqrt[n]{x_1\times x_2\times\dots\times x_n} = \left(\displaystyle\prod_{i=1}^{n} x_i\right)^{1/n}$
+\qquad
+$\ln G = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}\ln x_i$
+\end{formule}
+
+\begin{mithal}[Croissance du nombre d'inscrits à un club]
+Le club gagne $10\,\%$ d'inscrits la 1\textsuperscript{re} année, puis $20\,\%$ la 2\textsuperscript{e}.
+
+Les coefficients multiplicateurs sont $1{,}10$ et $1{,}20$ : au total $\times\,1{,}32$.
+
+Taux moyen : $G = \sqrt{1{,}10\times1{,}20} = \sqrt{1{,}32} \approx 1{,}1489$, soit $+14{,}89\,\%$ par an (et non $15\,\%$).
+
+Vérification : $1{,}1489^2 \approx 1{,}32$ ; alors que $1{,}15^2 = 1{,}3225$ donne un total trop grand.
+\end{mithal}
+
+\begin{nasiha}[Produit et débordement]
+Pour beaucoup de valeurs, le produit peut devenir énorme et déborder.
+
+En C, on calcule plutôt \cc{exp(somme des log(x[i]) / n)} : c'est la formule avec $\ln G$.
+\end{nasiha}
+
+\far{La moyenne harmonique}
+
+\begin{taarif}
+La \kalima{moyenne harmonique} $H$ est l'inverse de la moyenne des inverses.
+
+On l'utilise pour des \textbf{rapports} (vitesses, débits, prix unitaires) quand c'est le numérateur (la distance, la quantité) qui est fixé.
+\end{taarif}
+
+\begin{formule}[Moyenne harmonique]
+$H = \dfrac{n}{\displaystyle\sum_{i=1}^{n}\dfrac{1}{x_i}}$
+\qquad
+pondérée : $H = \dfrac{\sum p_i}{\sum \dfrac{p_i}{x_i}}$
+\end{formule}
+
+\begin{mithal}[Vitesse moyenne d'un aller-retour]
+Un étudiant fait 60 km à l'aller à $60$ km/h, et revient (60 km) à $40$ km/h.
+
+Temps total : $1 + 1{,}5 = 2{,}5$ h pour $120$ km, donc vitesse moyenne $= 48$ km/h.
+
+C'est bien $H = \dfrac{2}{\frac{1}{60}+\frac{1}{40}} = \dfrac{2}{\frac{5}{120}} = 48$, et non la moyenne arithmétique $50$.
+\end{mithal}
+
+\far{La moyenne quadratique}
+
+\begin{taarif}
+La \kalima{moyenne quadratique} $Q$ est la racine carrée de la moyenne des carrés.
+
+On l'utilise quand les valeurs peuvent être négatives et qu'on veut leur \textbf{taille} : erreurs de mesure, écarts, tensions électriques.
+\end{taarif}
+
+\begin{formule}[Moyenne quadratique]
+$Q = \sqrt{\dfrac{1}{n}\displaystyle\sum_{i=1}^{n} x_i^2}$
+\end{formule}
+
+\begin{mithal}[Erreurs d'un capteur]
+Erreurs mesurées : $-3,\ 1,\ 2$. La moyenne arithmétique vaut $0$ : elle fait croire qu'il n'y a pas d'erreur.
+
+$Q = \sqrt{\dfrac{9+1+4}{3}} = \sqrt{\dfrac{14}{3}} \approx 2{,}16$ : l'erreur « typique » est d'environ 2.
+\end{mithal}
+
+\far{Comparer les quatre moyennes}
+
+\begin{formule}[Inégalité des moyennes (valeurs strictement positives)]
+$\min \le H \le G \le \bar{x} \le Q \le \max$
+\qquad (égalités seulement si toutes les valeurs sont égales)
+\end{formule}
+
+\begin{mithal}[Les valeurs $2,\ 4,\ 8$]
+$H = \dfrac{3}{\frac12+\frac14+\frac18} = \dfrac{3}{0{,}875} \approx 3{,}43$
+\qquad
+$G = \sqrt[3]{2\times4\times8} = \sqrt[3]{64} = 4$
+
+$\bar{x} = \dfrac{14}{3} \approx 4{,}67$
+\qquad
+$Q = \sqrt{\dfrac{4+16+64}{3}} = \sqrt{28} \approx 5{,}29$
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=1.6cm]
+  \draw[gris!70, -{Stealth[length=2.4mm]}] (1.6,0) -- (8.5,0);
+  \foreach \v in {2,...,8} \draw[gris!70] (\v,0.08) -- (\v,-0.08) node[below, font=\small, text=gris] {\v};
+  \foreach \v in {2,4,8} \fill[gris] (\v,0) circle (0.09);
+  \foreach \v/\nom/\coul/\h in {3.4286/H/corail/0.9, 4/G/menthe/1.6, 4.6667/{\bar{x}}/prune/0.9, 5.2915/Q/rose/1.6} {
+    \draw[\coul, thick] (\v,0) -- (\v,\h);
+    \fill[\coul] (\v,0) circle (0.07);
+    \node[above, font=\small, text=\coul] at (\v,\h) {$\nom$};
+  }
+  \node[font=\small, text=corail] at (3.4286,-0.75) {$3{,}43$};
+  \node[font=\small, text=prune] at (4.6667,-0.75) {$4{,}67$};
+  \node[font=\small, text=rose] at (5.2915,-0.75) {$5{,}29$};
+\end{tikzpicture}
+
+{\small\color{gris}Les quatre moyennes de $2, 4, 8$ (points gris) sur un même axe : $H \le G \le \bar{x} \le Q$.}
+\end{center}
+
+Le programme complet de la section 7 calcule ces quatre moyennes en C avec \cc{pow}, \cc{sqrt} et \cc{log}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{4.6cm}|m{7.4cm}|}
+\hline
+\ras{Moyenne} & \ras{Formule} & \ras{Quand l'utiliser ?} \\ \hline
+arithmétique & $\frac{1}{n}\sum x_i$ & cas général : notes, tailles, salaires \\ \hline
+pondérée & $\sum p_i x_i / \sum p_i$ & valeurs d'importance différente : coefficients \\ \hline
+géométrique & $\sqrt[n]{\prod x_i}$ & taux de croissance, évolutions successives \\ \hline
+harmonique & $n / \sum \frac{1}{x_i}$ & vitesses moyennes, débits, prix moyens à budget fixé \\ \hline
+quadratique & $\sqrt{\frac{1}{n}\sum x_i^2}$ & erreurs, écarts positifs et négatifs \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Les caractéristiques de dispersion}
+%================================================
+
+Deux séries peuvent avoir \textbf{la même moyenne} et être très différentes.
+
+\begin{mithal}[Deux groupes de TD, même moyenne $\bar{x}=10$]
+Groupe A : $8,\ 9,\ 9,\ 10,\ 10,\ 11,\ 11,\ 12$ \qquad Groupe B : $4,\ 6,\ 8,\ 10,\ 10,\ 12,\ 14,\ 16$
+
+Dans A, tout le monde est proche de 10. Dans B, il y a des notes très faibles et très fortes.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, name=ga, width=8.2cm, height=5cm, xmin=0.5, xmax=8.5, ymin=2, ymax=18,
+    enlargelimits=false, xtick={1,...,8}, ytick={4,6,...,16}, xlabel={étudiant}, ylabel={note},
+    title={Groupe A : $\sigma\approx1{,}22$}, title style={font=\small\bfseries, text=prune}]
+  \fill[menthe!18] (axis cs:0.5,8.7753) rectangle (axis cs:8.5,11.2247);
+  \draw[rose, very thick] (axis cs:0.5,10) -- (axis cs:8.5,10);
+  \addplot[only marks, mark=*, mark size=2.6pt, color=prune] coordinates
+    {(1,8) (2,9) (3,9) (4,10) (5,10) (6,11) (7,11) (8,12)};
+\end{axis}
+\begin{axis}[graphe, at={(ga.east)}, anchor=west, xshift=0.6cm, width=8.2cm, height=5cm,
+    xmin=0.5, xmax=8.5, ymin=2, ymax=18, enlargelimits=false, xtick={1,...,8}, ytick={4,6,...,16},
+    xlabel={étudiant}, title={Groupe B : $\sigma\approx3{,}74$}, title style={font=\small\bfseries, text=prune}]
+  \fill[menthe!18] (axis cs:0.5,6.2583) rectangle (axis cs:8.5,13.7417);
+  \draw[rose, very thick] (axis cs:0.5,10) -- (axis cs:8.5,10);
+  \addplot[only marks, mark=*, mark size=2.6pt, color=prune] coordinates
+    {(1,4) (2,6) (3,8) (4,10) (5,10) (6,12) (7,14) (8,16)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Même moyenne (ligne rose), dispersion différente : la bande verte va de $\bar{x}-\sigma$ à $\bar{x}+\sigma$.}
+\end{center}
+
+Il faut donc des indicateurs qui mesurent l'\kalima{étalement} autour du centre.
+
+\far{L'étendue}
+
+\begin{formule}[Étendue]
+$e = x_{\max} - x_{\min}$
+\end{formule}
+
+Groupe A : $e = 12-8 = 4$. Groupe B : $e = 16-4 = 12$. Série fil rouge : $e = 16-6 = 10$.
+
+L'étendue est très simple, mais elle n'utilise que \textbf{deux} valeurs : une seule valeur extrême suffit à la faire exploser.
+
+\far{La variance et l'écart type}
+
+\begin{taarif}
+La \kalima{variance} $V$ (ou $\sigma^2$) est la moyenne des carrés des écarts à la moyenne.
+
+L'\kalima{écart type} $\sigma$ est la racine carrée de la variance : il s'exprime dans la \textbf{même unité} que les données.
+\end{taarif}
+
+\begin{formule}[Variance : définition]
+$V = \sigma^2 = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}(x_i-\bar{x})^2$
+\qquad
+avec effectifs : $V = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,(x_i-\bar{x})^2$
+\qquad
+$\sigma = \sqrt{V}$
+\end{formule}
+
+\begin{formule}[Formule de König-Huygens : « moyenne des carrés moins carré de la moyenne »]
+$V = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}x_i^2 \;-\; \bar{x}^{\,2}$
+\qquad
+avec effectifs : $V = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,x_i^2 \;-\; \bar{x}^{\,2}$
+\end{formule}
+
+\begin{mithal}[Groupe A avec la définition]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{8} & \ras{9} & \ras{9} & \ras{10} & \ras{10} & \ras{11} & \ras{11} & \ras{12} & \ras{Somme} \\ \hline
+$x_i-\bar{x}$ & $-2$ & $-1$ & $-1$ & 0 & 0 & 1 & 1 & 2 & 0 \\ \hline
+$(x_i-\bar{x})^2$ & 4 & 1 & 1 & 0 & 0 & 1 & 1 & 4 & 12 \\ \hline
+\end{tabular}
+\end{center}
+
+$V_A = \dfrac{12}{8} = 1{,}5$ et $\sigma_A = \sqrt{1{,}5} \approx 1{,}22$.
+
+Même calcul pour B : $\sum (x_i-\bar{x})^2 = 112$, $V_B = 14$, $\sigma_B \approx 3{,}74$ : B est trois fois plus dispersé.
+\end{mithal}
+
+\begin{mithal}[Frères et sœurs avec König-Huygens]
+$\sum n_i x_i^2 = 0\times3 + 1\times7 + 4\times8 + 9\times5 + 16\times2 = 116$.
+
+$V = \dfrac{116}{25} - 1{,}84^2 = 4{,}64 - 3{,}3856 = 1{,}2544$ et $\sigma \approx 1{,}12$.
+\end{mithal}
+
+\begin{nasiha}[Pourquoi König-Huygens est pratique en C]
+La définition demande deux boucles : une pour $\bar{x}$, une autre pour les écarts.
+
+König-Huygens se fait en \textbf{une seule boucle} : on accumule $\sum x_i$ et $\sum x_i^2$ en même temps.
+\end{nasiha}
+
+\begin{intabih}
+La somme des écarts $\sum(x_i-\bar{x})$ vaut toujours $0$ : c'est pour cela qu'on les met au carré.
+
+Une variance est toujours $\ge 0$. Si vous trouvez une variance négative, il y a une erreur de calcul.
+\end{intabih}
+
+\far{L'écart absolu moyen}
+
+\begin{taarif}
+L'\kalima{écart absolu moyen} $EAM$ est la moyenne des distances (valeurs absolues des écarts) à la moyenne.
+\end{taarif}
+
+\begin{formule}[Écart absolu moyen]
+$EAM = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}\left|x_i-\bar{x}\right|$
+\qquad
+avec effectifs : $EAM = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\left|x_i-\bar{x}\right|$
+\end{formule}
+
+Groupe A : $EAM = \dfrac{2+1+1+0+0+1+1+2}{8} = 1$.
+
+Groupe B : $EAM = \dfrac{6+4+2+0+0+2+4+6}{8} = 3$.
+
+En C, la valeur absolue d'un \cc{double} s'obtient avec \cc{fabs} (dans \cc{math.h}).
+
+\far{Le coefficient de variation}
+
+\begin{taarif}
+Le \kalima{coefficient de variation} compare l'écart type à la moyenne. Il n'a \textbf{pas d'unité}.
+
+Il permet de comparer la dispersion de séries d'unités ou d'ordres de grandeur différents.
+\end{taarif}
+
+\begin{formule}[Coefficient de variation ($\bar{x} > 0$)]
+$CV = \dfrac{\sigma}{\bar{x}}\ (\times 100\ \text{en }\%)$
+\end{formule}
+
+Groupe A : $CV = \frac{1{,}22}{10} \approx 12{,}2\,\%$. Groupe B : $CV \approx 37{,}4\,\%$. Série fil rouge : $CV = \frac{2{,}93}{11{,}2} \approx 26{,}1\,\%$.
+
+
+\far{Les indicateurs de dispersion en C}
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+void dispersion(const char nom[], const double x[], int n)
+{
+    double somme = 0, somme_carres = 0, mini = x[0], maxi = x[0];
+    for (int i = 0; i < n; i++) {
+        somme += x[i];
+        somme_carres += x[i] * x[i];
+        if (x[i] < mini) mini = x[i];
+        if (x[i] > maxi) maxi = x[i];
+    }
+    double moy = somme / n, var = 0, eam = 0;
+    for (int i = 0; i < n; i++) {
+        var += (x[i] - moy) * (x[i] - moy);   /* définition */
+        eam += fabs(x[i] - moy);
+    }
+    var /= n;
+    eam /= n;
+    double var_kh = somme_carres / n - moy * moy;   /* König-Huygens */
+    double sigma = sqrt(var);
+    printf("%s : moyenne=%.2f etendue=%.0f\n", nom, moy, maxi - mini);
+    printf("  variance=%.2f (Konig-Huygens : %.2f)\n", var, var_kh);
+    printf("  sigma=%.2f EAM=%.2f CV=%.1f%%\n", sigma, eam, 100 * sigma / moy);
+}
+
+int main(void)
+{
+    double classe_a[8] = {8, 9, 9, 10, 10, 11, 11, 12};
+    double classe_b[8] = {4, 6, 8, 10, 10, 12, 14, 16};
+    dispersion("Classe A", classe_a, 8);
+    dispersion("Classe B", classe_b, 8);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Classe A : moyenne=10.00 etendue=4
+  variance=1.50 (Konig-Huygens : 1.50)
+  sigma=1.22 EAM=1.00 CV=12.2%
+Classe B : moyenne=10.00 etendue=12
+  variance=14.00 (Konig-Huygens : 14.00)
+  sigma=3.74 EAM=3.00 CV=37.4%
+\end{sortie}
+
+Les deux formules de la variance donnent bien le même résultat.
+
+%================================================
+\qism{Programme complet : résumé d'une série}
+%================================================
+
+Ce programme regroupe les fonctions \cc{moyenne}, \cc{mediane}, \cc{quartile} et \cc{variance}.
+
+Il trie la série fil rouge avec \cc{qsort}, puis affiche tous ses indicateurs.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 10
+
+int comparer(const void *a, const void *b)          /* demandée par qsort */
+{
+    double x = *(const double *)a, y = *(const double *)b;
+    return (x > y) - (x < y);
+}
+double moyenne(const double x[], int n)
+{
+    double somme = 0;
+    for (int i = 0; i < n; i++) somme += x[i];
+    return somme / n;
+}
+double mediane(const double tri[], int n)           /* série triée */
+{
+    if (n % 2 == 1) return tri[n / 2];               /* rang (n+1)/2 */
+    return (tri[n / 2 - 1] + tri[n / 2]) / 2;        /* rangs n/2 et n/2+1 */
+}
+double quartile(const double tri[], int n, int quart)  /* quart = 1 ou 3 */
+{
+    return tri[(n * quart + 3) / 4 - 1];             /* rang ceil(n*quart/4) */
+}
+double variance(const double x[], int n)            /* König-Huygens */
+{
+    double somme_carres = 0, moy = moyenne(x, n);
+    for (int i = 0; i < n; i++) somme_carres += x[i] * x[i];
+    return somme_carres / n - moy * moy;
+}
+int main(void)
+{
+    double notes[N] = {12, 8, 15, 10, 6, 13, 11, 16, 9, 12};
+    double somme_inv = 0, somme_log = 0, somme_carres = 0, eam = 0;
+    qsort(notes, N, sizeof(double), comparer);       /* tri croissant */
+    double moy = moyenne(notes, N), sigma = sqrt(variance(notes, N));
+    for (int i = 0; i < N; i++) {
+        somme_inv += 1.0 / notes[i];
+        somme_log += log(notes[i]);       /* produit = exp(somme des log) */
+        somme_carres += notes[i] * notes[i];
+        eam += fabs(notes[i] - moy) / N;
+    }
+    printf("min=%.0f max=%.0f etendue=%.0f\n",
+           notes[0], notes[N - 1], notes[N - 1] - notes[0]);
+    printf("Me=%.1f Q1=%.0f Q3=%.0f\n", mediane(notes, N),
+           quartile(notes, N, 1), quartile(notes, N, 3));
+    printf("H=%.2f G=%.2f moyenne=%.2f Q=%.2f\n", N / somme_inv,
+           exp(somme_log / N), moy, sqrt(somme_carres / N));
+    printf("variance=%.2f sigma=%.2f EAM=%.2f CV=%.1f%%\n",
+           sigma * sigma, sigma, eam, 100 * sigma / moy);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+min=6 max=16 etendue=10
+Me=11.5 Q1=9 Q3=13
+H=10.35 G=10.79 moyenne=11.20 Q=11.58
+variance=8.56 sigma=2.93 EAM=2.40 CV=26.1%
+\end{sortie}
+
+\begin{nasiha}[Vérifiez à la main]
+$\sum x_i^2 = 1340$, donc $V = \frac{1340}{10} - 11{,}2^2 = 134 - 125{,}44 = 8{,}56$ et $\sigma \approx 2{,}93$.
+
+On retrouve aussi $H \le G \le \bar{x} \le Q$ : $10{,}35 \le 10{,}79 \le 11{,}20 \le 11{,}58$.
+\end{nasiha}
+
+%================================================
+\qism{Exercices corrigés}
+%================================================
+
+\begin{tamrin}[Série complète]
+Durées (en minutes) de 8 sessions de TP : $9,\ 5,\ 12,\ 7,\ 14,\ 8,\ 7,\ 10$.
+
+Calculez : la médiane, $Q_1$, $Q_3$, le mode, la moyenne, l'étendue, la variance, l'écart type et le $CV$.
+\end{tamrin}
+\begin{hall}
+Série triée : $5,\ 7,\ 7,\ 8,\ 9,\ 10,\ 12,\ 14$ ($n=8$ pair).
+
+$Me = \frac{8+9}{2} = 8{,}5$. $\frac{8}{4}=2$ : $Q_1 = x_2 = 7$. $\frac{3\times 8}{4}=6$ : $Q_3 = x_6 = 10$. Mode : $7$.
+
+$\bar{x} = \frac{72}{8} = 9$. Étendue : $14-5 = 9$.
+
+$\sum x_i^2 = 25+49+49+64+81+100+144+196 = 708$, donc $V = \frac{708}{8} - 81 = 7{,}5$.
+
+$\sigma = \sqrt{7{,}5} \approx 2{,}74$ et $CV = \frac{2{,}74}{9} \approx 30{,}4\,\%$.
+\end{hall}
+
+\begin{tamrin}[Choisir la bonne moyenne]
+1) Une voiture fait 120 km à 60 km/h puis 120 km à 120 km/h. Quelle est sa vitesse moyenne ?
+
+2) Le nombre d'inscrits d'un club augmente de $50\,\%$ une année puis baisse de $50\,\%$ l'année suivante. Quel est le taux moyen annuel ?
+\end{tamrin}
+\begin{hall}
+1) Distances égales : moyenne harmonique. $H = \dfrac{2}{\frac{1}{60}+\frac{1}{120}} = \dfrac{2}{\frac{3}{120}} = 80$ km/h.
+
+Vérification : $2 + 1 = 3$ h pour $240$ km, soit $80$ km/h (et non $90$).
+
+2) Coefficients $1{,}5$ et $0{,}5$ : moyenne géométrique. $G = \sqrt{1{,}5\times0{,}5} = \sqrt{0{,}75} \approx 0{,}866$.
+
+Le club perd en moyenne $13{,}4\,\%$ par an. La moyenne arithmétique ($0\,\%$) est fausse : il reste $75\,\%$ des inscrits.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Position} : médiane (série triée, rang $\frac{n+1}{2}$), quartiles $Q_1$, $Q_3$, mode, moyennes.
+  \item Données groupées : \textbf{interpolation} sur la courbe des effectifs cumulés ; classe modale. Boîte à moustaches : $\min$, $Q_1$, $Me$, $Q_3$, $\max$ ; $EIQ = Q_3 - Q_1$ contient la moitié centrale.
+  \item Moyennes : arithmétique (cas général), pondérée (coefficients), géométrique (taux), harmonique (vitesses), quadratique (erreurs) ; $H \le G \le \bar{x} \le Q$.
+  \item \textbf{Dispersion} : étendue $x_{\max}-x_{\min}$, variance $\frac{1}{n}\sum(x_i-\bar{x})^2 = \frac{1}{n}\sum x_i^2 - \bar{x}^2$, écart type $\sigma=\sqrt{V}$, $EAM$, $CV = \sigma/\bar{x}$.
+  \item En C : un $\Sigma$ est une boucle ; la médiane demande un tri (\cc{qsort}), \cc{math.h} demande \cc{-lm}.
+\end{itemize}
+\end{khulasa}

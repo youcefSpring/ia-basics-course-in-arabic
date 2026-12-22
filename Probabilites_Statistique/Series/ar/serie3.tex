@@ -1,0 +1,578 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../serie_style}
+\tikzset{every node/.append style={lawn=encre}, lab/.style={font=\footnotesize, fill=brume, inner sep=1pt, lawn=gris},
+  noeud/.style={font=\small\bfseries, inner sep=2pt},
+  racine/.style={circle, fill=prune, lawn=white, inner sep=2pt}}
+\begin{document}
+\serie{3}{الاحتمالات في متجر إلكتروني}
+
+%================================================
+\partie{\faBook}{\Trappel}
+%================================================
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.25}\begin{tabular}{|m{3.2cm}|m{13cm}|}
+\hline
+\ras{المفهوم} & \ras{ما يجب تذكّره} \\ \hline
+العدّ & المبدأ الأساسي (الجداء) $n_1\times n_2\times\dots\times n_k$؛ بترتيب وبتكرار: $n^k$؛ بترتيب ودون تكرار: $A_n^k=\frac{n!}{(n-k)!}$ \\ \hline
+التباديل & $P_n=n!$؛ بتكرار: $\frac{n!}{n_1!\,n_2!\cdots n_r!}$ \\ \hline
+التوفيقات & دون ترتيب: $C_n^k=\frac{n!}{k!\,(n-k)!}$؛ $C_n^k=C_n^{n-k}$؛ علاقة باسكال: $C_n^k=C_{n-1}^{k-1}+C_{n-1}^{k}$ \\ \hline
+الحوادث & $A\cup B$ (أو)، $A\cap B$ (و)، $\bar{A}$ (عكس)؛ دي مورغان: $\overline{A\cup B}=\bar{A}\cap\bar{B}$؛ حادثتان متنافيتان: $A\cap B=\emptyset$؛ جملة تامة: تجزئة لـ $\Omega$ \\ \hline
+المسلّمات والقواعد & $P(\Omega)=1$، $P(A)\ge0$، الجمعية؛ $P(\bar{A})=1-P(A)$؛ $P(A\cup B)=P(A)+P(B)-P(A\cap B)$ \\ \hline
+فضاء منته & $p_i\ge0$، $\sum p_i=1$، $P(A)=\sum_{\omega_i\in A}p_i$؛ تساوي الاحتمال (لابلاس): $P(A)=\frac{\text{card}(A)}{\text{card}(\Omega)}$ \\ \hline
+الاحتمال الشرطي & $P(A\mid B)=\frac{P(A\cap B)}{P(B)}$؛ الاحتمالات المركّبة: $P(A\cap B)=P(A)\,P(B\mid A)$؛ الشجرة: ضرب على المسار وجمع بين المسارات \\ \hline
+الاستقلال & $P(A\cap B)=P(A)\,P(B)$؛ الاستقلال المتبادل: الجداء لـ\textbf{كل} عائلة جزئية؛ الاستقلال مثنى مثنى لا يكفي \\ \hline
+الكلي وبايز & $\{A_i\}$ جملة تامة: $P(B)=\sum_i P(A_i)\,P(B\mid A_i)$؛ $P(A_i\mid B)=\dfrac{P(A_i)\,P(B\mid A_i)}{P(B)}$ \\ \hline
+\end{tabular}}
+\end{center}
+
+%================================================
+\partie{\faBolt}{\Tdevine}
+%================================================
+
+{\small\color{gris}\TdevineConsigne}
+
+{\setstretch{1.15}\begin{enumerate}[itemsep=1pt]
+  \item[\color{prune}\bfseries أ)] كم يوجد من رمز ترويجي مكوّن من $4$ أرقام (من \LR{0000} إلى \LR{9999})؟
+  \item[\color{prune}\bfseries ب)] $30\,\%$ من الطلبيات تستعمل قسيمة تخفيض. ما نسبة الطلبيات التي لا تستعملها؟
+  \item[\color{prune}\bfseries ج)] هل الحادثتان «سُلّمت مبكرًا» و«سُلّمت متأخرة» متنافيتان؟ مستقلتان؟
+  \item[\color{prune}\bfseries د)] ما قيمة $C_{20}^{18}$؟
+  \item[\color{prune}\bfseries هـ)] $Bu$: «الزبون يشتري»، $M$: «يتصفح بالهاتف». نلاحظ أن $P(Bu\mid M)=P(Bu)$. ماذا نستنتج؟
+  \item[\color{prune}\bfseries و)] $P(A)=0.6$ و$P(B)=0.7$. هل يمكن أن تكون $A$ و$B$ متنافيتين؟
+\end{enumerate}}
+
+\begin{nasiha}[طريقة]
+\textbf{العدّ}: هل الترتيب مهم؟ هل التكرار مسموح؟ \quad \textbf{«على الأقل واحد»}: نمرّ بالحادثة العكسية.
+
+\textbf{عدة مراحل}: نرسم شجرة؛ نضرب على طول المسار ونجمع المسارات المطلوبة.
+
+\textbf{«علمًا أنّ»}: نحصر الفضاء في الحادثة المعلومة؛ عمومًا $P(A\mid B)\ne P(B\mid A)$.
+\end{nasiha}
+
+%================================================
+\partie{\faPencil*}{\Texos}
+%================================================
+
+\begin{tamrin}[الرموز الترويجية وكلمات السر]
+يتكوّن الرمز الترويجي من حرفين لاتينيين كبيرين ($26$ إمكانية) يليهما $3$ أرقام، مثلًا \cc{KD407}.
+
+\LR{1}) كم رمزًا مختلفًا يمكن تكوينه؟
+
+\LR{2}) كم رمزًا حرفاه مختلفان وأرقامه الثلاثة مختلفة؟
+
+\LR{3}) نولّد رمزًا عشوائيًا. ما احتمال أن تكون حروفه وأرقامه كلها مختلفة؟
+
+\LR{4}) في فترة التخفيضات، الرموز هي تبديلات حروف الكلمة \LR{PROMOS}. كم عددها؟
+
+\LR{5}) كلمة سر الزبون من $6$ رموز من بين \LR{a--z} و\LR{A--Z} و\LR{0--9}. يجرّب برنامج آلي مليون كلمة سر في الثانية. كم يلزمه من الوقت في أسوأ الحالات؟
+\end{tamrin}
+
+\begin{tamrin}[العلبة المفاجئة]
+يعرض البيع السريع $12$ منتجًا: $5$ إلكترونية ($E$)، $4$ ملابس ($V$) و$3$ مستحضرات تجميل ($C$).
+
+تحتوي «العلبة المفاجئة» على $3$ منتجات مختلفة تُسحب عشوائيًا من بين الـ$12$.
+
+\LR{1}) كم علبة مختلفة يمكن تكوينها؟ تحقّق من النتيجة بعلاقة باسكال.
+
+\LR{2}) ما احتمال أن تحتوي العلبة على $3$ منتجات إلكترونية؟ على منتج من كل صنف؟
+
+\LR{3}) ما احتمال أن تحتوي على قطعتي ملابس بالضبط؟ على مستحضر تجميل واحد على الأقل؟
+
+\LR{4}) من أجل $k=0,1,2,3$، احسب احتمال أن تحتوي العلبة على $k$ منتجات إلكترونية بالضبط، ومثّل هذه الاحتمالات بمخطط بالأعمدة.
+\end{tamrin}
+
+\begin{tamrin}[الدفع والتأخر في التسليم]
+نختار طلبية عشوائيًا. $A$: «دُفعت بالبطاقة»؛ $B$: «سُلّمت متأخرة».
+
+نعلم أن $P(A)=0.55$ و$P(B)=0.20$ و$P(A\cap B)=0.08$.
+
+\LR{1}) عبّر بالكلمات عن الحوادث $A\cup B$ و$A\cap\bar{B}$ و$\bar{A}\cap\bar{B}$.
+
+\LR{2}) احسب $P(A\cup B)$ و$P(\bar{A}\cap\bar{B})$ و$P(A\cap\bar{B})$، واحتمال تحقّق حادثة واحدة فقط من الحادثتين.
+
+\LR{3}) مثّل الوضعية بمخطط فان. هل $A$ و$B$ مستقلتان؟
+
+\LR{4}) تُسلَّم الطلبية مبكرًا (باحتمال $0.15$)، في الوقت ($0.65$) أو متأخرة. هل هذه جملة تامة؟ ما احتمال ألّا تتأخر الطلبية؟
+\end{tamrin}
+
+\begin{tamrin}[تقييمات الزبائن: احتمال غير منتظم]
+يقيّم الزبون طلبيته من $1$ إلى $5$ نجوم. نموذج المتجر هو:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{التقييم $k$} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} \\ \hline
+$p_k$ & $0.05$ & $0.10$ & $a$ & $2a$ & $0.40$ \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{1}) أوجد $a$ حتى يكون هذا احتمالًا.
+
+\LR{2}) احسب $P(k\ge4)$ واحتمال أن يكون التقييم زوجيًا و$P(k\le2)$.
+
+\LR{3}) أعطى زبون $4$ نجوم على الأقل. ما احتمال أن يكون قد أعطى $5$ نجوم؟
+
+\LR{4}) ارسم مخطط الأعمدة للقيم $p_k$ وقارنه بنموذج متساوي الاحتمال.
+\end{tamrin}
+
+\begin{tamrin}[النقرات والمشتريات والاستقلال]
+في يوم واحد، توزّع $2000$ زائر كما يلي:
+
+\begin{center}
+{\small\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{} & \ras{شراء} & \ras{دون شراء} & \ras{المجموع} \\ \hline
+هاتف ($M$) & 36 & 1164 & 1200 \\ \hline
+حاسوب & 24 & 776 & 800 \\ \hline
+\end{tabular}\quad
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{} & \ras{شراء} & \ras{دون شراء} & \ras{المجموع} \\ \hline
+نقر على الإعلان ($Ad$) & 40 & 460 & 500 \\ \hline
+دون نقر & 20 & 1480 & 1500 \\ \hline
+\end{tabular}}
+\end{center}
+
+\LR{1}) نختار زائرًا عشوائيًا؛ $Bu$: «يشتري». احسب $P(Bu)$ و$P(Bu\mid M)$ و$P(Bu\mid Ad)$ و$P(Ad\mid Bu)$.
+
+\LR{2}) هل $Bu$ و$M$ مستقلتان؟ وماذا عن $Bu$ و$Ad$؟
+
+\LR{3}) يصل ثلاثة زوار يشترون باستقلال، كلٌّ باحتمال $0.03$. ما احتمال أن يشتري واحد منهم على الأقل؟ كم زائرًا يلزم ليتجاوز هذا الاحتمال $0.5$؟
+
+\LR{4}) بطاقة وفاء فيها خانتان للخدش، كل خانة رابحة ($W$) أو خاسرة ($L$) باحتمال $\frac{1}{2}$ وباستقلال. $A$: «الخانة الأولى رابحة»، $B$: «الخانة الثانية رابحة»، $C$: «للخانتين النتيجة نفسها». بيّن أن $A$ و$B$ و$C$ مستقلة مثنى مثنى، لكنها ليست مستقلة استقلالًا متبادلًا.
+\end{tamrin}
+
+\begin{tamrin}[سماعات معيبة: الشجرة وقاعدة السلسلة]
+تحتوي علبة في المستودع على $8$ سماعات، منها $2$ معيبتان. لتحضير طلبية، نسحب السماعات واحدة تلو الأخرى \textbf{دون إرجاع}. $D_i$: «السماعة رقم $i$ معيبة».
+
+\LR{1}) أنشئ شجرة السحبين الأولين. احسب $P(D_1\cap D_2)$ و$P(D_2)$.
+
+\LR{2}) السماعة الثانية معيبة. ما احتمال أن تكون الأولى معيبة أيضًا؟
+
+\LR{3}) تضم الطلبية $3$ سماعات. احسب $P(\bar{D}_1\cap\bar{D}_2\cap\bar{D}_3)$ بقاعدة السلسلة، ثم أعد إيجاده بالتوفيقات.
+
+\LR{4}) ما احتمال أن تكون سماعة واحدة على الأقل من الثلاث معيبة؟ واحدة بالضبط؟
+\end{tamrin}
+
+\begin{tamrin}[بلغة \textenglish{C}: إنذار مكافحة الاحتيال]
+يُخزَّن سجل آخر $20$ طلبية في جدولين: \cc{fraud[i]} يساوي $1$ إذا كانت الطلبية $i$ احتيالية، و\cc{alert[i]} يساوي $1$ إذا أطلق النظام إنذارًا.
+
+\begin{center}\cc{int fraud[20] = \{0,0,0,1,0,0,0,0,0,0, 0,1,0,0,0,0,1,0,0,0\};}\\[1pt]
+\cc{int alert[20] = \{0,0,0,1,0,0,0,1,0,0, 0,1,0,0,1,0,0,0,1,0\};}\end{center}
+
+\LR{1}) اكتب دالتي العدّ:
+
+\begin{center}\cc{int count(const int a[], int n)}\\
+\cc{int count\_both(const int a[], const int b[], int n)}\end{center}
+
+\LR{2}) اكتب الدالة \cc{double prob\_given(const int a[], const int b[], int n)} التي تُرجع تواتر $A$ من بين الطلبيات التي تتحقق فيها $B$.
+
+\LR{3}) اعرض $P(F)$ و$P(A)$ و$P(A\mid F)$ و$P(F\mid A)$ وتحقّق من دستور بايز.
+
+\LR{4}) يراقب مدقّق $3$ طلبيات مسحوبة عشوائيًا من بين الـ$20$. باستعمال دالة \cc{combination(n, k)}، احسب احتمال أن يصادف احتيالًا واحدًا على الأقل.
+\end{tamrin}
+
+\begin{tamrin}[مسألة: الموردون والعيوب والإرجاع]
+يبيع المتجر شواحن يشتريها من ثلاثة موردين:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{المورد} & \ras{$S_1$} & \ras{$S_2$} & \ras{$S_3$} \\ \hline
+حصته من المخزون & $50\,\%$ & $30\,\%$ & $20\,\%$ \\ \hline
+نسبة العيوب & $2\,\%$ & $4\,\%$ & $6\,\%$ \\ \hline
+\end{tabular}
+\end{center}
+
+\LR{1}) أنشئ شجرة الاحتمالات. $D$: «الشاحن معيب». احسب $P(D)$.
+
+\LR{2}) الشاحن معيب. احسب $P(S_1\mid D)$ و$P(S_2\mid D)$ و$P(S_3\mid D)$. قارن في تمثيل بياني حصة كل مورد من المخزون وحصته من العيوب.
+
+\LR{3}) يُرجَع ($R$) الشاحن المعيب باحتمال $0.9$؛ ويُرجَع الشاحن السليم باحتمال $0.05$ (يغيّر الزبون رأيه). احسب $P(R)$ ثم $P(D\mid R)$.
+
+\LR{4}) يشتري زبون شاحنين؛ نقبل أن حالتيهما مستقلتان. ما احتمال أن يكون أحدهما على الأقل معيبًا؟
+\end{tamrin}
+
+%================================================
+\partie{\faCheckCircle}{\Tcorrige}
+%================================================
+
+{\renewcommand{\Texercice}{\Tdevine}\begin{corrige}{}
+أ) $4$ مواضع، $10$ أرقام لكل موضع، والتكرار مسموح: $10^4=10\,000$ \kalima{رمز}.
+
+ب) الحادثة العكسية: $1-0.30=\kalima{$0.70$}$، أي $70\,\%$.
+
+ج) \kalima{متنافيتان}: لا يمكن أن تكون الطلبية الاثنتين معًا. إذن \kalima{غير مستقلتين} (إذا كان الاحتمالان موجبين تمامًا): $P(A\cap B)=0\ne P(A)P(B)$.
+
+د) $C_{20}^{18}=C_{20}^{2}=\frac{20\times19}{2}=\kalima{$190$}$.
+
+هـ) معرفة أن الزبون يستعمل الهاتف لا تغيّر شيئًا: الشراء والهاتف \kalima{مستقلان}.
+
+و) \kalima{لا}: لو كانتا متنافيتين لكان $P(A\cup B)=0.6+0.7=1.3>1$، وهذا مستحيل.
+\end{corrige}}
+
+\begin{corrige}{1}
+\LR{1}) المبدأ الأساسي مع التكرار: $26\times26\times10\times10\times10=26^2\times10^3=676\,000$ \kalima{رمز}.
+
+\LR{2}) الترتيب مهم ودون تكرار: $A_{26}^2\times A_{10}^3=(26\times25)\times(10\times9\times8)=650\times720=468\,000$ \kalima{رمز}.
+
+\LR{3}) الرموز متساوية الاحتمال (لابلاس): $P=\dfrac{468\,000}{676\,000}=\dfrac{117}{169}=\dfrac{9}{13}\approx\kalima{$0.6923$}$.
+
+\LR{4}) \LR{PROMOS}: $6$ حروف، الحرف \LR{O} مكرّر مرتين (والحروف \textenglish{P, R, M, S} مرة واحدة): تباديل بتكرار.
+
+$\dfrac{6!}{2!\,1!\,1!\,1!\,1!}=\dfrac{720}{2}=360$ \kalima{رمزًا}.
+
+\LR{5}) $26+26+10=62$ رمزًا و$6$ مواضع: $62^6=56\,800\,235\,584$ كلمة سر.
+
+الوقت الأقصى: $\dfrac{56\,800\,235\,584}{10^6}\approx56\,800\text{ s}=\dfrac{56\,800}{3600}\approx15.8$ \kalima{ساعة}. وبـ$8$ رموز: $62^8\approx2.2\times10^{14}$، أي قرابة $7$ سنوات!
+\end{corrige}
+
+\begin{corrige}{2}
+\LR{1}) الترتيب غير مهم ودون تكرار: $C_{12}^3=\dfrac{12\times11\times10}{3\times2\times1}=220$ \kalima{علبة}.
+
+باسكال: $C_{12}^3=C_{11}^2+C_{11}^3=55+165=220$ \checkmark
+
+\LR{2}) العلب متساوية الاحتمال. $3$ إلكترونية من $5$: $C_5^3=10$، إذن $P=\dfrac{10}{220}=\dfrac{1}{22}\approx\kalima{$0.0455$}$.
+
+منتج من كل صنف: $5\times4\times3=60$ علبة، إذن $P=\dfrac{60}{220}=\dfrac{3}{11}\approx\kalima{$0.2727$}$.
+
+\LR{3}) قطعتا ملابس من $4$ ومنتج آخر من الـ$8$ الباقية: $C_4^2\times C_8^1=6\times8=48$، إذن $P=\dfrac{48}{220}=\dfrac{12}{55}\approx\kalima{$0.2182$}$.
+
+عكس «مستحضر تجميل واحد على الأقل»: $3$ منتجات من الـ$9$ غير التجميلية، $C_9^3=84$.
+
+$P=1-\dfrac{84}{220}=\dfrac{136}{220}=\dfrac{34}{55}\approx\kalima{$0.6182$}$.
+
+\LR{4}) $k$ منتجات إلكترونية من $5$ و$3-k$ منتجات أخرى من $7$: عدد العلب $C_5^k\times C_7^{3-k}$.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{$k$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{المجموع} \\ \hline
+$C_5^k\times C_7^{3-k}$ & $1\times35=35$ & $5\times21=105$ & $10\times7=70$ & $10\times1=10$ & $220$ \\ \hline
+الاحتمال & $\frac{35}{220}\approx0.159$ & $\frac{105}{220}\approx0.477$ & $\frac{70}{220}\approx0.318$ & $\frac{10}{220}\approx0.045$ & $1$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=4.1cm, bar width=9mm, xtick={0,...,3}, ymin=0, ymax=0.56,
+    xlabel={عدد المنتجات الإلكترونية $k$}, ylabel={الاحتمال},
+    ytick={0,0.2,0.4}, yticklabels={0,\textenglish{0.2},\textenglish{0.4}},
+    nodes near coords={\textenglish{\pgfmathprintnumber[fixed, precision=3, zerofill]{\pgfplotspointmeta}}},
+    nodes near coords style={font=\small\bfseries, lawn=prune}]
+  \addplot[fill=prune!55, draw=prune] coordinates {(0,0.159) (1,0.477) (2,0.318) (3,0.045)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+الحالة الأكثر احتمالًا هي \kalima{منتج إلكتروني واحد}؛ ومجموع الأعمدة يساوي $1$.
+\end{corrige}
+
+\begin{corrige}{3}
+\LR{1}) $A\cup B$: «دُفعت بالبطاقة \textbf{أو} سُلّمت متأخرة (إحداهما على الأقل)».
+
+$A\cap\bar{B}$: «دُفعت بالبطاقة و\textbf{لم} تتأخر». $\bar{A}\cap\bar{B}$: «لم تُدفع بالبطاقة ولم تتأخر».
+
+\LR{2}) $P(A\cup B)=0.55+0.20-0.08=\kalima{$0.67$}$.
+
+دي مورغان: $\bar{A}\cap\bar{B}=\overline{A\cup B}$، إذن $P(\bar{A}\cap\bar{B})=1-0.67=\kalima{$0.33$}$.
+
+$A$ هي اتحاد منفصل لـ $A\cap B$ و$A\cap\bar{B}$: $P(A\cap\bar{B})=0.55-0.08=\kalima{$0.47$}$.
+
+حادثة واحدة فقط: $P(A\cup B)-P(A\cap B)=0.67-0.08=\kalima{$0.59$}$.
+
+\LR{3}) مخطط فان (نبدأ دائمًا بالتقاطع):
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85, font=\small]
+  \fill[prune!20] (4.8,1.8) circle (1.6);
+  \fill[rose!25] (2.8,1.8) circle (1.6);
+  \begin{scope}\clip (4.8,1.8) circle (1.6); \fill[corail!40] (2.8,1.8) circle (1.6);\end{scope}
+  \draw[gris, thick] (0,0) rectangle (7.6,3.7);
+  \draw[prune, very thick] (4.8,1.8) circle (1.6);
+  \draw[rose, thick] (2.8,1.8) circle (1.6);
+  \node at (5.4,1.8) {\textenglish{\textbf{0.47}}};
+  \node at (3.8,1.8) {\textenglish{\textbf{0.08}}};
+  \node at (2.2,1.8) {\textenglish{\textbf{0.12}}};
+  \node at (0.7,0.45) {\textenglish{\textbf{0.33}}};
+  \node[lawn=prune] at (6.6,3.35) {$A$ (البطاقة)};
+  \node[lawn=rose] at (1.0,3.35) {$B$ (التأخر)};
+  \node[lawn=gris] at (7.25,0.35) {$\Omega$};
+\end{tikzpicture}
+
+{\small\color{gris} تحقّق: $0.47+0.08+0.12+0.33=1$.}
+\end{center}
+
+$P(A)\times P(B)=0.55\times0.20=0.11\ne0.08=P(A\cap B)$: الحادثتان $A$ و$B$ \kalima{غير مستقلتين}.
+
+قراءة أخرى: $P(B\mid A)=\frac{0.08}{0.55}\approx0.145<0.20$؛ الطلبيات المدفوعة بالبطاقة تتأخر أقل.
+
+\LR{4}) الحالات الثلاث متنافية مثنى مثنى وتغطي كل الطلبيات: \kalima{جملة تامة}.
+
+احتمال التأخر $1-0.15-0.65=0.20$، واحتمال عدم التأخر $0.15+0.65=\kalima{$0.80$}$.
+\end{corrige}
+
+\begin{corrige}{4}
+\LR{1}) مجموع القيم $p_k$ يساوي $1$: $0.05+0.10+a+2a+0.40=1$، إذن $3a=0.45$ و$\kalima{$a=0.15$}$.
+
+وعليه $p_3=0.15$ و$p_4=0.30$؛ كل القيم موجبة: إنه فعلًا احتمال.
+
+\LR{2}) $P(k\ge4)=p_4+p_5=0.30+0.40=\kalima{$0.70$}$.
+
+تقييم زوجي: $p_2+p_4=0.10+0.30=\kalima{$0.40$}$. \quad $P(k\le2)=0.05+0.10=\kalima{$0.15$}$.
+
+\LR{3}) $\{5\}\subset\{k\ge4\}$، إذن التقاطع هو $\{5\}$:
+
+$P(k=5\mid k\ge4)=\dfrac{P(k=5)}{P(k\ge4)}=\dfrac{0.40}{0.70}=\dfrac{4}{7}\approx\kalima{$0.571$}$.
+
+\LR{4}) في النموذج المتساوي الاحتمال يكون $p_k=\frac{1}{5}=0.2$ لكل تقييم (الخط المتقطع).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=4.1cm, bar width=8mm, xtick={1,...,5}, ymin=0, ymax=0.48,
+    xlabel={التقييم $k$ (نجوم)}, ylabel={$p_k$},
+    ytick={0,0.2,0.4}, yticklabels={0,\textenglish{0.2},\textenglish{0.4}},
+    nodes near coords={\textenglish{\pgfmathprintnumber[fixed, precision=2, zerofill]{\pgfplotspointmeta}}},
+    nodes near coords style={font=\small\bfseries, lawn=prune}]
+  \addplot[fill=prune!55, draw=prune] coordinates {(1,0.05) (2,0.10) (3,0.15) (4,0.30) (5,0.40)};
+  \addplot[rose, thick, dashed, sharp plot, nodes near coords={}, domain=0.5:5.5, samples=2] {0.2};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+التقييمان $4$ و$5$ أعلى بكثير من $0.2$: النموذج \kalima{ليس متساوي الاحتمال}، ولا يُطبَّق دستور لابلاس.
+\end{corrige}
+
+\begin{corrige}{5}
+\LR{1}) المجاميع: $36+24=60$ عملية شراء من $2000$ زائر.
+
+$P(Bu)=\frac{60}{2000}=\kalima{$0.03$}$ \quad $P(Bu\mid M)=\frac{36}{1200}=\kalima{$0.03$}$ \quad $P(Bu\mid Ad)=\frac{40}{500}=\kalima{$0.08$}$.
+
+$P(Ad\mid Bu)=\frac{40}{60}=\frac{2}{3}\approx\kalima{$0.667$}$: يختلف كثيرًا عن $P(Bu\mid Ad)=0.08$!
+
+\LR{2}) $P(Bu\cap M)=\frac{36}{2000}=0.018$ و$P(Bu)\,P(M)=0.03\times\frac{1200}{2000}=0.03\times0.6=0.018$: \kalima{مستقلتان}.
+
+$P(Bu\cap Ad)=\frac{40}{2000}=0.02$ و$P(Bu)\,P(Ad)=0.03\times0.25=0.0075$: \kalima{غير مستقلتين}. النقر على الإعلان يضرب احتمال الشراء في $\frac{0.08}{0.03}\approx2.7$.
+
+\LR{3}) العكس: «لا أحد يشتري». تجارب مستقلة: $P(\bar{Bu}_1\cap\bar{Bu}_2\cap\bar{Bu}_3)=0.97^3=0.912673$.
+
+احتمال شراء واحد على الأقل: $1-0.912673\approx\kalima{$0.0873$}$.
+
+مع $n$ زائرًا: $1-0.97^n>0.5 \iff 0.97^n<0.5 \iff n>\dfrac{\ln0.5}{\ln0.97}\approx22.76$.
+
+تحقّق: $0.97^{22}\approx0.5117$ و$0.97^{23}\approx0.4963$. يلزم \kalima{$23$ زائرًا}.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=3.9cm, xmin=0, xmax=40, ymin=0, ymax=0.75,
+    xlabel={عدد الزوار $n$}, ylabel={$1-0.97^n$},
+    ytick={0,0.2,0.4,0.6}, yticklabels={0,\textenglish{0.2},\textenglish{0.4},\textenglish{0.6}}]
+  \addplot[prune, very thick, domain=0:40, samples=41, mark=*, mark size=1pt] {1-0.97^x};
+  \draw[rose, thick, dashed] (axis cs:0,0.5) -- (axis cs:40,0.5);
+  \draw[menthe, thick, dashed] (axis cs:23,0) -- (axis cs:23,0.5037);
+  \node[font=\small, lawn=menthe, anchor=north west] at (axis cs:23.3,0.3) {$n=23$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\LR{4}) $\Omega=\{WW,WL,LW,LL\}$ متساوي الاحتمال. $A=\{WW,WL\}$، $B=\{WW,LW\}$، $C=\{WW,LL\}$: احتمال كلٍّ منها $\frac{2}{4}=\frac{1}{2}$.
+
+$A\cap B=A\cap C=B\cap C=\{WW\}$ واحتماله $\frac{1}{4}=\frac{1}{2}\times\frac{1}{2}$: \kalima{مستقلة مثنى مثنى}.
+
+لكن $A\cap B\cap C=\{WW\}$: $P(A\cap B\cap C)=\frac{1}{4}\ne\frac{1}{8}=P(A)P(B)P(C)$: \kalima{ليست مستقلة استقلالًا متبادلًا} (إذا تحققت $A$ و$B$ فإن $C$ أكيدة).
+\end{corrige}
+
+\begin{corrige}{6}
+\LR{1}) في البداية: $2$ معيبتان من $8$. إذا كانت الأولى معيبة تبقى $1$ من $7$؛ وإلا تبقى $2$ من $7$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[racine] (r) at (0,0) {$\ast$};
+  \node[noeud, lawn=rose] (d) at (-3,1.3) {$D_1$};
+  \node[noeud, lawn=menthe!80!black] (nd) at (-3,-1.3) {$\bar{D}_1$};
+  \node[noeud] (dd) at (-6,1.95) {$D_2$};
+  \node[noeud] (dn) at (-6,0.65) {$\bar{D}_2$};
+  \node[noeud] (nd2) at (-6,-0.65) {$D_2$};
+  \node[noeud] (nn) at (-6,-1.95) {$\bar{D}_2$};
+  \draw[gris, thick] (r) -- node[lab, above right] {$\frac{2}{8}$} (d);
+  \draw[gris, thick] (r) -- node[lab, below right] {$\frac{6}{8}$} (nd);
+  \draw[gris, thick] (d) -- node[lab, above] {$\frac{1}{7}$} (dd);
+  \draw[gris, thick] (d) -- node[lab, below] {$\frac{6}{7}$} (dn);
+  \draw[gris, thick] (nd) -- node[lab, above] {$\frac{2}{7}$} (nd2);
+  \draw[gris, thick] (nd) -- node[lab, below] {$\frac{5}{7}$} (nn);
+  \node[anchor=east] at (-6.6,1.95) {$P(D_1\cap D_2)=\frac{2}{8}\times\frac{1}{7}=\frac{2}{56}$};
+  \node[anchor=east] at (-6.6,0.65) {$P(D_1\cap\bar{D}_2)=\frac{2}{8}\times\frac{6}{7}=\frac{12}{56}$};
+  \node[anchor=east] at (-6.6,-0.65) {$P(\bar{D}_1\cap D_2)=\frac{6}{8}\times\frac{2}{7}=\frac{12}{56}$};
+  \node[anchor=east] at (-6.6,-1.95) {$P(\bar{D}_1\cap\bar{D}_2)=\frac{6}{8}\times\frac{5}{7}=\frac{30}{56}$};
+\end{tikzpicture}
+
+{\small\color{gris} مجموع الأوراق: $\frac{2+12+12+30}{56}=1$.}
+\end{center}
+
+$P(D_1\cap D_2)=\dfrac{2}{56}=\dfrac{1}{28}\approx\kalima{$0.0357$}$.
+
+الاحتمالات الكلية (المسارات التي تنتهي بـ $D_2$): $P(D_2)=\dfrac{2}{56}+\dfrac{12}{56}=\dfrac{14}{56}=\kalima{$\dfrac{1}{4}$}$، مثل $P(D_1)$.
+
+\LR{2}) «نصعد» في الشجرة (بايز): $P(D_1\mid D_2)=\dfrac{P(D_1\cap D_2)}{P(D_2)}=\dfrac{2/56}{14/56}=\dfrac{1}{7}\approx\kalima{$0.143$}$.
+
+\LR{3}) قاعدة السلسلة: $P(\bar{D}_1\cap\bar{D}_2\cap\bar{D}_3)=\dfrac{6}{8}\times\dfrac{5}{7}\times\dfrac{4}{6}=\dfrac{120}{336}=\kalima{$\dfrac{5}{14}$}\approx0.357$.
+
+بالتوفيقات: $3$ سليمة من الـ$6$ السليمة، على $3$ سماعات من $8$: $\dfrac{C_6^3}{C_8^3}=\dfrac{20}{56}=\dfrac{5}{14}$ \checkmark
+
+\LR{4}) واحدة معيبة على الأقل: $1-\dfrac{5}{14}=\dfrac{9}{14}\approx\kalima{$0.643$}$.
+
+واحدة بالضبط: $\dfrac{C_2^1\times C_6^2}{C_8^3}=\dfrac{2\times15}{56}=\dfrac{30}{56}=\dfrac{15}{28}\approx\kalima{$0.536$}$.
+
+مراقبة: $0$ أو $1$ أو $2$ معيبة تعطي $\frac{20}{56}+\frac{30}{56}+\frac{6}{56}=1$ (مع $C_2^2\times C_6^1=6$).
+\end{corrige}
+
+\begin{corrige}{7}
+الملف \cc{c\_examples\_en/serie3/fraud\_bayes.c}.
+
+الترجمة: \cc{gcc -Wall -Wextra fraud\_bayes.c -o fraud\_bayes -lm}.
+\end{corrige}
+
+\begin{ccode}
+#include <stdio.h>
+#define N 20
+
+int count(const int a[], int n)              /* number of 1s */
+{
+    int nb = 0;
+    for (int i = 0; i < n; i++) nb += a[i];
+    return nb;
+}
+int count_both(const int a[], const int b[], int n)
+{
+    int nb = 0;
+    for (int i = 0; i < n; i++)
+        if (a[i] && b[i]) nb++;
+    return nb;
+}
+double prob_given(const int a[], const int b[], int n)     /* P(A|B) */
+{
+    return (double)count_both(a, b, n) / count(b, n);
+}
+unsigned long long combination(int n, int k)
+{
+    if (k > n - k) k = n - k;
+    unsigned long long r = 1;
+    for (int i = 1; i <= k; i++) r = r * (n - k + i) / i;
+    return r;
+}
+int main(void)
+{
+    int fraud[N] = {0,0,0,1,0,0,0,0,0,0, 0,1,0,0,0,0,1,0,0,0};
+    int alert[N] = {0,0,0,1,0,0,0,1,0,0, 0,1,0,0,1,0,0,0,1,0};
+    double pf = (double)count(fraud, N) / N;
+    double pa = (double)count(alert, N) / N;
+    double pa_f = prob_given(alert, fraud, N);
+    double pf_a = prob_given(fraud, alert, N);
+    printf("P(F)=%.4f  P(A)=%.4f\n", pf, pa);
+    printf("P(A|F)=%.4f  P(F|A)=%.4f\n", pa_f, pf_a);
+    printf("Bayes: P(F)P(A|F)/P(A)=%.4f\n", pf * pa_f / pa);
+    unsigned long long all = combination(N, 3);
+    unsigned long long clean = combination(N - count(fraud, N), 3);
+    printf("audits=%llu  without fraud=%llu\n", all, clean);
+    printf("P(at least one fraud)=%.4f\n", 1 - (double)clean / all);
+    return 0;
+}
+\end{ccode}
+
+\begin{sortie}
+P(F)=0.1500  P(A)=0.2500
+P(A|F)=0.6667  P(F|A)=0.4000
+Bayes: P(F)P(A|F)/P(A)=0.4000
+audits=1140  without fraud=680
+P(at least one fraud)=0.4035
+\end{sortie}
+
+{\renewcommand{\Tsolution}{تابع الحل}\begin{corrige}{7}
+تحقّق يدوي: $3$ حالات احتيال (الطلبيات $4$ و$12$ و$17$)، $5$ إنذارات (الطلبيات $4$ و$8$ و$12$ و$15$ و$19$)، وطلبيتان مشتركتان ($4$ و$12$).
+
+$P(F)=\frac{3}{20}=0.15$، $P(A)=\frac{5}{20}=0.25$، $P(A\mid F)=\frac{2}{3}\approx0.6667$، $P(F\mid A)=\frac{2}{5}=\kalima{$0.4$}$.
+
+بايز: $\dfrac{0.15\times\frac{2}{3}}{0.25}=\dfrac{0.1}{0.25}=0.4$ \checkmark. التحويل \cc{(double)} يمنع القسمة الصحيحة ($2/5$ تعطي $0$).
+
+التدقيق: $C_{20}^3=1140$ اختيارًا؛ دون احتيال: $C_{17}^3=680$. $P=1-\frac{680}{1140}=\frac{23}{57}\approx\kalima{$0.4035$}$.
+
+تعليق: $40\,\%$ فقط من الإنذارات احتيال حقيقي، وحالة احتيال من كل ثلاث (الطلبية $17$) تمرّ دون أن تُكتشف.
+\end{corrige}}
+
+\begin{corrige}{8}
+\LR{1}) $\{S_1,S_2,S_3\}$ جملة تامة. الشجرة:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[racine] (r) at (0,0) {$\ast$};
+  \node[noeud, lawn=prune] (f1) at (-3,2.0) {$S_1$};
+  \node[noeud, lawn=prune] (f2) at (-3,0) {$S_2$};
+  \node[noeud, lawn=prune] (f3) at (-3,-2.0) {$S_3$};
+  \draw[gris, thick] (r) -- node[lab, above right] {\textenglish{0.5}} (f1);
+  \draw[gris, thick] (r) -- node[lab] {\textenglish{0.3}} (f2);
+  \draw[gris, thick] (r) -- node[lab, below right] {\textenglish{0.2}} (f3);
+  \foreach \f/\y/\p/\q in {f1/2.0/0.02/0.98, f2/0/0.04/0.96, f3/-2.0/0.06/0.94} {
+    \node[noeud, lawn=corail] (D\f) at (-6,\y+0.5) {$D$};
+    \node[noeud] (N\f) at (-6,\y-0.5) {$\bar{D}$};
+    \draw[gris, thick] (\f) -- node[lab, above] {\textenglish{\p}} (D\f);
+    \draw[gris, thick] (\f) -- node[lab, below] {\textenglish{\q}} (N\f);}
+  \node[anchor=east] at (-6.6,2.5) {$P(S_1\cap D)=0.5\times0.02=0.010$};
+  \node[anchor=east] at (-6.6,0.5) {$P(S_2\cap D)=0.3\times0.04=0.012$};
+  \node[anchor=east] at (-6.6,-1.5) {$P(S_3\cap D)=0.2\times0.06=0.012$};
+\end{tikzpicture}
+\end{center}
+
+الاحتمالات الكلية: $P(D)=0.010+0.012+0.012=\kalima{$0.034$}$، أي $3.4\,\%$ من الشواحن معيبة.
+
+\LR{2}) بايز: $P(S_1\mid D)=\dfrac{0.010}{0.034}=\dfrac{5}{17}\approx\kalima{$0.294$}$؛ \ $P(S_2\mid D)=P(S_3\mid D)=\dfrac{0.012}{0.034}=\dfrac{6}{17}\approx\kalima{$0.353$}$.
+
+مراقبة: $\frac{5+6+6}{17}=1$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, ybar, bar width=7mm, width=9cm, height=3.7cm, ymin=0, ymax=60,
+    symbolic x coords={S1,S2,S3}, xtick=data, xticklabels={$S_1$,$S_2$,$S_3$},
+    ylabel={\%}, enlarge x limits=0.25,
+    legend style={font=\small, draw=gris!40, at={(-0.12,0.5)}, anchor=east},
+    nodes near coords, nodes near coords style={font=\scriptsize\bfseries},
+    point meta=explicit symbolic]
+  \addplot[fill=prune!55, draw=prune] coordinates {(S1,50)[\textenglish{50}] (S2,30)[\textenglish{30}] (S3,20)[\textenglish{20}]};
+  \addplot[fill=corail!55, draw=corail] coordinates {(S1,29.4)[\textenglish{29.4}] (S2,35.3)[\textenglish{35.3}] (S3,35.3)[\textenglish{35.3}]};
+  \legend{الحصة من المخزون, الحصة من العيوب}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+المورد $S_3$ يوفّر $20\,\%$ فقط من المخزون لكنه مسؤول عن \kalima{$35.3\,\%$ من العيوب}: إنه المورد الذي يجب مراقبته.
+
+\LR{3}) $\{D,\bar{D}\}$ جملة تامة، مع $P(\bar{D})=1-0.034=0.966$.
+
+$P(R)=P(D)\,P(R\mid D)+P(\bar{D})\,P(R\mid\bar{D})=0.034\times0.9+0.966\times0.05=0.0306+0.0483=\kalima{$0.0789$}$.
+
+$P(D\mid R)=\dfrac{0.0306}{0.0789}\approx\kalima{$0.388$}$: أقل من $4$ إرجاعات من كل $10$ تخص عيبًا حقيقيًا.
+
+\LR{4}) الاستقلال: احتمال ألّا يكون أي منهما معيبًا $0.966^2=0.933156$.
+
+احتمال أن يكون أحدهما على الأقل معيبًا: $1-0.933156\approx\kalima{$0.0668$}$.
+\end{corrige}
+
+\begin{devoir}
+\textbf{المسألة \LR{1} (الاحتيال).} $0.5\,\%$ من عمليات الدفع احتيالية. يطلق المرشّح إنذارًا لـ $95\,\%$ من حالات الاحتيال، وخطأً لـ $2\,\%$ من عمليات الدفع النزيهة.
+
+\LR{1}) ارسم الشجرة واحسب احتمال أن تُطلق عملية دفع إنذارًا.
+
+\LR{2}) أطلقت عملية دفع إنذارًا. ما احتمال أن تكون احتيالية؟ علّق.
+
+\LR{3}) مرشّح ثانٍ مماثل ومستقل يطلق إنذارًا أيضًا. ما احتمال الاحتيال؟
+
+\textbf{المسألة \LR{2} (تحضير الطلبيات).} في مستودع $5$ محضّرين و$3$ موزّعين.
+
+\LR{1}) بكم طريقة يمكن تكوين فريق من محضّرَين وموزّع واحد؟
+
+\LR{2}) تُسنَد كل طلبية من الطلبيات العاجلة الأربع لهذا اليوم إلى محضّر عشوائيًا (قد يتلقى المحضّر عدة طلبيات). ما احتمال أن تذهب الطلبيات الأربع إلى $4$ محضّرين مختلفين؟
+
+\LR{3}) بلغة \textenglish{C}: اكتب \cc{double prob\_distinct(int n, int k)} التي تُرجع $A_n^k/n^k$، واعرضها لـ $n=5$.
+\end{devoir}
+
+\end{document}

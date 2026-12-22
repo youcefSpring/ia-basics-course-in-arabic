@@ -1,7 +1,7 @@
 """Chapitre 2 : classes et objets.
 Convention mémoire : chaque objet a un numéro (#1, #2...). Une variable objet
 montre une flèche ("→ #1") et les attributs s'écrivent "#1.name", "#1.price"."""
-from gen import T, text, code, run, quiz, boxes
+from gen import T, text, code, run, quiz, boxes, mindmap, intro
 
 NUM = 2
 TITLE = T("Classes et objets", "Classes and objects", "الأصناف والكائنات")
@@ -10,16 +10,17 @@ SUB = T("Fabriquer ses propres objets avec new",
         "نصنع كائناتنا بأنفسنا باستعمال \\LR{new}")
 
 SLIDES = [
-    text(T("Qu'est-ce qu'une classe ?", "What is a class?", "ما هو الصنف؟"),
-         [T("Une **classe** est un plan : elle décrit un genre d'objet.",
-            "A **class** is a plan: it describes a kind of object.",
-            "**الصنف** مخطط: يصف نوعًا من الكائنات."),
-          T("Elle dit quels **attributs** il a et quelles **méthodes** il sait faire.",
-            "It says which **attributes** it has and which **methods** it can do.",
-            "يقول ما هي **صفاته** وما هي **الطرائق** التي يعرفها."),
-          T("Le nom d'une classe commence par une majuscule : `Product`.",
-            "A class name starts with a capital letter: `Product`.",
-            "يبدأ اسم الصنف بحرف كبير: `Product`.")]),
+    intro(T("Qu'est-ce qu'une classe ?", "What is a class?", "ما هو الصنف؟"),
+          [(T("Classe", "Class", "صنف"), T("le plan qui décrit un genre d'objet", "the plan that describes a kind of object", "المخطط الذي يصف نوعًا من الكائنات")),
+           (T("Majuscule", "Capital letter", "حرف كبير"), T("une grande lettre : P et pas p", "a big letter: P and not p", "حرف لاتيني كبير: P وليس p"))],
+          T("on écrit la classe une fois, puis on crée des objets avec.", "we write the class once, then create objects with it.", "نكتب الصنف مرة واحدة، ثم ننشئ به كائنات.")),
+    mindmap(T("Qu'est-ce qu'une classe ?", "What is a class?", "ما هو الصنف؟"),
+            T("La classe `Product`", "The class `Product`", "الصنف `Product`"),
+            [(T("Un plan", "A plan", "مخطط"), T("elle décrit un genre\nd'objet", "it describes a kind\nof object", "يصف نوعًا\nمن الكائنات"), "prune"),
+             (T("Des attributs", "Attributes", "صفات"), T("ce que l'objet sait", "what the object knows", "ما يعرفه الكائن"), "rose"),
+             (T("Des méthodes", "Methods", "طرائق"), T("ce que l'objet fait", "what the object does", "ما يفعله الكائن"), "menthe"),
+             (T("Un nom", "A name", "اسم"), T("commence par\nune majuscule", "starts with\na capital letter", "يبدأ\nبحرف كبير"), "soleil")],
+            layout="tree"),
     code(T("Écrire une classe", "Writing a class", "نكتب صنفًا"),
          [T("Deux attributs (le nom et le prix) et une méthode `show`.",
             "Two attributes (name and price) and one method `show`.",
@@ -50,16 +51,17 @@ SLIDES = [
         intro=T("Java commence dans `main` : la classe n'est qu'un plan.",
                 "Java starts in `main`: the class is only a plan.",
                 "تبدأ \\LR{Java} من `main`: الصنف مجرد مخطط.")),
-    text(T("Les valeurs par défaut", "Default values", "القيم الافتراضية"),
-         [T("Juste après `new`, chaque attribut a une valeur de départ.",
-            "Right after `new`, each attribute has a starting value.",
-            "بعد `new` مباشرة، لكل صفة قيمة بداية."),
-          T("`int` vaut 0, `double` vaut 0.0, `boolean` vaut `false`.",
-            "`int` is 0, `double` is 0.0, `boolean` is `false`.",
-            "`int` تساوي 0، و`double` تساوي 0.0، و`boolean` تساوي `false`."),
-          T("Un `String` vaut `null` : il n'y a encore rien dedans.",
-            "A `String` is `null`: there is nothing in it yet.",
-            "و`String` تساوي `null`: لا شيء فيها بعد.")]),
+    intro(T("Les valeurs par défaut", "Default values", "القيم الافتراضية"),
+          [(T("Valeur par défaut", "Default value", "قيمة افتراضية"), T("la valeur que Java met tout seul", "the value Java puts by itself", "القيمة التي تضعها \\LR{Java} وحدها")),
+           (T("`null`", "`null`", "`null`"), T("rien : la boîte est vide", "nothing: the box is empty", "لا شيء: العلبة فارغة"))],
+          T("juste après `new`, chaque attribut a déjà une valeur.", "right after `new`, each attribute already has a value.", "مباشرة بعد `new`، لكل صفة قيمة.")),
+    mindmap(T("Les valeurs par défaut", "Default values", "القيم الافتراضية"),
+            T("Juste après `new`", "Right after `new`", "مباشرة بعد `new`"),
+            [(T("`int`", "`int`", "`int`"), T("0", "0", "0"), "prune"),
+             (T("`double`", "`double`", "`double`"), T("0.0", "0.0", "0.0"), "rose"),
+             (T("`boolean`", "`boolean`", "`boolean`"), T("`false`", "`false`", "`false`"), "menthe"),
+             (T("`String`", "`String`", "`String`"), T("`null` : rien\ndedans", "`null`: nothing\ninside", "`null`: لا شيء\nفيها"), "soleil")],
+            layout="tree"),
     run(T("Appeler une méthode", "Calling a method", "نستدعي طريقة"),
         'class Product {\n  String name;\n  int price;\n  void show() {\n    System.out.println(name + " " + price);\n  }\n}\n// in main\nProduct p1 = new Product();\np1.name = "khimar";\np1.price = 1200;\np1.show();',
         [(9, {"p1": "→ #1", "#1.name": "null", "#1.price": "0"}, None, T("On crée l'objet n° 1.", "We create object 1.", "ننشئ الكائن رقم 1.")),

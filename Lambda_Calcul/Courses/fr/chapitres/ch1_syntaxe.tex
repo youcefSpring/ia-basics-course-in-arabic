@@ -1,0 +1,298 @@
+%================================================
+% Chapitre 1 : Syntaxe du lambda-calcul
+%================================================
+\unwan{1}{Les termes du lambda-calcul}{Variables, abstraction, application, variables libres et substitution}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item dire ce qu'est le $\lambda$-calcul et à quoi il sert ;
+  \item lire et écrire un $\lambda$-terme, avec ou sans parenthèses ;
+  \item dessiner l'arbre d'un terme ;
+  \item trouver les variables \textbf{libres} et \textbf{liées} d'un terme ;
+  \item faire une \textbf{substitution} sans erreur de capture.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi le lambda-calcul ?}
+%================================================
+
+Le $\lambda$-calcul a été inventé par \kalima{Alonzo Church} vers 1936.
+
+C'est un langage très petit : il n'y a \textbf{que des fonctions}.
+
+Pas de nombres, pas de booléens, pas de boucles : tout cela se \textbf{construit} avec des fonctions.
+
+Malgré cela, il peut calculer tout ce qu'un ordinateur peut calculer (comme une machine de Turing).
+
+\begin{nasiha}[À quoi ça sert ?]
+C'est la base théorique des \textbf{langages fonctionnels} (Lisp, Haskell, OCaml).
+
+On le retrouve aussi dans les « lambdas » des langages modernes et dans la théorie des types.
+\end{nasiha}
+
+\far{Une fonction sans nom}
+En mathématiques, on écrit souvent : $f(x) = x + 1$.
+
+En $\lambda$-calcul, on écrit la même fonction \textbf{sans lui donner de nom} :
+\begin{formule}
+$\lambda x.\, x + 1$
+\end{formule}
+
+On lit : « la fonction qui à $x$ associe $x + 1$ ».
+
+Pour l'appliquer à 5, on écrit $(\lambda x.\, x + 1)\ 5$, et on obtient $5 + 1$.
+
+\begin{intabih}
+Dans ce cours, les nombres et le $+$ des exemples d'introduction servent seulement à donner l'intuition.
+
+Le $\lambda$-calcul « pur » n'a que des variables et des fonctions : on construira les nombres au chapitre 3.
+\end{intabih}
+
+%================================================
+\qism{Les lambda-termes}
+%================================================
+
+\begin{taarif}
+Un \kalima{$\lambda$-terme} est construit avec seulement trois règles :
+\begin{enumerate}
+  \item une \kalima{variable} : $x$, $y$, $z$\dots{} est un terme ;
+  \item une \kalima{abstraction} : si $M$ est un terme et $x$ une variable, alors $\lambda x.\, M$ est un terme ;
+  \item une \kalima{application} : si $M$ et $N$ sont des termes, alors $(M\ N)$ est un terme.
+\end{enumerate}
+\end{taarif}
+
+On résume souvent cette définition par une petite grammaire :
+\begin{formule}[Grammaire des termes]
+$M,\ N \;::=\; x \;\mid\; \lambda x.\, M \;\mid\; (M\ N)$
+\end{formule}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{3.2cm}|m{8.4cm}|}
+\hline
+\ras{Forme} & \ras{Exemple} & \ras{Sens} \\ \hline
+variable & $x$ & une valeur inconnue, un paramètre \\ \hline
+abstraction & $\lambda x.\, x$ & la fonction qui prend $x$ et rend $x$ (la fonction identité) \\ \hline
+application & $(f\ a)$ & on donne l'argument $a$ à la fonction $f$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}
+$\lambda x.\, x$ : la fonction identité.
+
+$\lambda x.\, \lambda y.\, x$ : prend $x$, puis $y$, et rend $x$.
+
+$(\lambda x.\, x)\ y$ : on applique l'identité à $y$.
+
+$\lambda f.\, \lambda x.\, f\ (f\ x)$ : prend $f$ et $x$, applique $f$ deux fois.
+\end{mithal}
+
+\far{Les conventions d'écriture}
+Avec toutes les parenthèses, les termes deviennent vite illisibles.
+
+On utilise donc trois conventions pour en enlever.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{5.2cm}|m{4.2cm}|m{5.2cm}|}
+\hline
+\ras{Règle} & \ras{On écrit} & \ras{Cela veut dire} \\ \hline
+l'application est associative \textbf{à gauche} & $M\ N\ P$ & $((M\ N)\ P)$ \\ \hline
+le corps d'une abstraction va \textbf{le plus loin possible à droite} & $\lambda x.\, M\ N$ & $\lambda x.\, (M\ N)$ \\ \hline
+plusieurs $\lambda$ se regroupent & $\lambda x\, y\, z.\, M$ & $\lambda x.\, \lambda y.\, \lambda z.\, M$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+$\lambda x.\, M\ N$ n'est \textbf{pas} $(\lambda x.\, M)\ N$.
+
+Pour appliquer une abstraction, il faut des parenthèses : $(\lambda x.\, x)\ y$.
+\end{intabih}
+
+\far{Fonctions à plusieurs arguments : la curryfication}
+Une fonction du $\lambda$-calcul prend \textbf{un seul} argument.
+
+Pour deux arguments, on écrit une fonction qui rend une autre fonction : c'est la \kalima{curryfication}.
+
+\begin{mithal}
+L'addition $add(x, y)$ s'écrit $\lambda x.\, \lambda y.\, x + y$, c'est-à-dire $\lambda x\, y.\, x + y$.
+
+$(\lambda x\, y.\, x + y)\ 3$ donne $\lambda y.\, 3 + y$ : une fonction qui ajoute 3.
+
+Puis $(\lambda y.\, 3 + y)\ 4$ donne $3 + 4$.
+\end{mithal}
+
+\far{L'arbre d'un terme}
+Un terme se dessine comme un arbre.
+
+Un nœud $\lambda x$ a un enfant (le corps), un nœud $@$ (application) a deux enfants : la fonction à gauche, l'argument à droite.
+
+\begin{center}
+\begin{tikzpicture}[level distance=13mm, sibling distance=26mm, edge from parent/.style={draw=gris, thick}]
+\node[noeud] {$@$}
+  child {node[noeud] {$\lambda x$}
+    child {node[noeud] {$@$}
+      child {node[feuille] {$x$}}
+      child {node[feuille] {$y$}}}}
+  child {node[noeud] {$\lambda z$}
+    child {node[feuille] {$z$}}};
+\end{tikzpicture}
+\end{center}
+\begin{center}\small\color{gris}
+Arbre du terme $(\lambda x.\, x\ y)\ (\lambda z.\, z)$.
+\end{center}
+
+\begin{nasiha}
+L'arbre montre sans ambiguïté où sont les parenthèses.
+
+En cas de doute sur une convention, dessinez l'arbre.
+\end{nasiha}
+
+%================================================
+\qism{Variables libres et variables liées}
+%================================================
+
+Dans $\lambda x.\, x\ y$, le $x$ du corps est « attaché » au $\lambda x$ ; le $y$, lui, ne l'est pas.
+
+\begin{taarif}
+Une occurrence de $x$ est \kalima{liée} si elle se trouve sous un $\lambda x$.
+
+Sinon, elle est \kalima{libre}.
+
+Le $\lambda x$ qui attache $x$ est son \kalima{lieur} ; la partie $M$ dans $\lambda x.\, M$ est la \kalima{portée} de ce lieur.
+\end{taarif}
+
+L'ensemble des variables libres $\VL(M)$ se calcule avec trois règles, une par forme de terme :
+\begin{formule}[Variables libres]
+$\VL(x) = \{x\} \qquad \VL(\lambda x.\, M) = \VL(M) \setminus \{x\} \qquad \VL(M\ N) = \VL(M) \cup \VL(N)$
+\end{formule}
+
+\begin{mithal}
+$\VL(\lambda x.\, x\ y) = \VL(x\ y) \setminus \{x\} = \{x, y\} \setminus \{x\} = \{y\}$.
+
+$\VL((\lambda x.\, x)\ x) = \VL(\lambda x.\, x) \cup \VL(x) = \emptyset \cup \{x\} = \{x\}$.
+\end{mithal}
+
+\begin{intabih}
+Une même variable peut être libre \textbf{et} liée dans un terme.
+
+Dans $(\lambda x.\, x)\ x$, le premier $x$ est lié, le dernier est libre.
+\end{intabih}
+
+\begin{taarif}
+Un terme sans variable libre ($\VL(M) = \emptyset$) est dit \kalima{clos}, ou \kalima{combinateur}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.6cm}|m{3.2cm}|m{3.2cm}|m{2.4cm}|}
+\hline
+\ras{Terme} & \ras{Libres} & \ras{Liées} & \ras{Clos ?} \\ \hline
+$\lambda x.\, x$ & $\emptyset$ & $\{x\}$ & oui \\ \hline
+$\lambda x.\, x\ y$ & $\{y\}$ & $\{x\}$ & non \\ \hline
+$\lambda x\, y.\, y\ x$ & $\emptyset$ & $\{x, y\}$ & oui \\ \hline
+$(\lambda x.\, x)\ x$ & $\{x\}$ & $\{x\}$ & non \\ \hline
+$\lambda x.\, (\lambda y.\, y\ z)\ x$ & $\{z\}$ & $\{x, y\}$ & non \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Le renommage : l'alpha-équivalence}
+%================================================
+
+Le nom d'une variable liée n'a pas d'importance.
+
+$\lambda x.\, x$ et $\lambda y.\, y$ sont la même fonction : l'identité.
+
+\begin{taarif}
+Renommer une variable liée (et toutes ses occurrences liées par le même lieur) s'appelle une \kalima{$\alpha$-conversion}.
+
+Deux termes qui ne diffèrent que par ce renommage sont \kalima{$\alpha$-équivalents} : on note $M \aeq N$.
+\end{taarif}
+
+\begin{formule}[Règle $\alpha$]
+$\lambda x.\, M \;\aeq\; \lambda y.\, \sub{M}{x}{y} \qquad$ si $y$ n'apparaît pas dans $M$
+\end{formule}
+
+\begin{mithal}
+$\lambda x.\, x\ z \aeq \lambda y.\, y\ z$ : correct.
+
+$\lambda x.\, x\ z \aeq \lambda z.\, z\ z$ : \textbf{faux} ! Le $z$ libre est devenu lié.
+\end{mithal}
+
+\begin{intabih}
+On ne renomme jamais une variable \textbf{libre}, et le nouveau nom doit être « neuf ».
+\end{intabih}
+
+%================================================
+\qism{La substitution}
+%================================================
+
+Appliquer une fonction, c'est remplacer son paramètre par l'argument.
+
+On note $\sub{M}{x}{N}$ : « dans $M$, remplacer les $x$ \textbf{libres} par $N$ ».
+
+\begin{formule}[Substitution $M\lbrack x:=N\rbrack$]
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{rcll}
+$\sub{x}{x}{N}$ & $=$ & $N$ & \\
+$\sub{y}{x}{N}$ & $=$ & $y$ & si $y \neq x$ \\
+$\sub{(P\ Q)}{x}{N}$ & $=$ & $(\sub{P}{x}{N})\ (\sub{Q}{x}{N})$ & \\
+$\sub{(\lambda x.\, P)}{x}{N}$ & $=$ & $\lambda x.\, P$ & $x$ est lié : on s'arrête \\
+$\sub{(\lambda y.\, P)}{x}{N}$ & $=$ & $\lambda y.\, \sub{P}{x}{N}$ & si $y \notin \VL(N)$ \\
+\end{tabular}
+\end{formule}
+
+\begin{mithal}
+$\sub{(x\ y\ x)}{x}{a} = a\ y\ a$.
+
+$\sub{(\lambda y.\, x\ y)}{x}{a} = \lambda y.\, a\ y$.
+
+$\sub{(\lambda x.\, x\ y)}{x}{a} = \lambda x.\, x\ y$ : ici $x$ est lié, rien ne change.
+\end{mithal}
+
+\far{Le piège : la capture de variable}
+Que vaut $\sub{(\lambda y.\, x\ y)}{x}{y}$ ?
+
+Si on remplace bêtement, on obtient $\lambda y.\, y\ y$ : le $y$ libre qu'on a mis est \kalima{capturé} par $\lambda y$.
+
+Le sens a changé : c'est une erreur.
+
+\begin{taarif}
+Avant de substituer sous $\lambda y$, si $y$ est libre dans $N$, on renomme d'abord $y$ en une variable neuve ($\alpha$-conversion).
+\end{taarif}
+
+\begin{mithal}[Substitution correcte]
+$\sub{(\lambda y.\, x\ y)}{x}{y}$ : $y$ est libre dans $N = y$, il y a danger.
+
+On renomme : $\lambda y.\, x\ y \aeq \lambda y'.\, x\ y'$.
+
+On substitue : $\sub{(\lambda y'.\, x\ y')}{x}{y} = \lambda y'.\, y\ y'$. \hfill \textbf{Correct.}
+\end{mithal}
+
+\begin{tamrin}[Vérifiez-vous]
+1) Ajoutez toutes les parenthèses de $\lambda x\, y.\, x\ y\ z$.
+
+2) Calculez $\VL(\lambda x.\, (\lambda y.\, x\ y)\ y)$.
+
+3) Calculez $\sub{(\lambda z.\, x\ z)}{x}{z\ w}$.
+\end{tamrin}
+\begin{hall}
+1) $\lambda x.\, (\lambda y.\, ((x\ y)\ z))$.
+
+2) $\VL((\lambda y.\, x\ y)\ y) = \{x\} \cup \{y\} = \{x, y\}$, puis on enlève $x$ : $\{y\}$.
+
+3) $z$ est libre dans $z\ w$ : on renomme $\lambda z.\, x\ z \aeq \lambda z'.\, x\ z'$, puis on obtient $\lambda z'.\, (z\ w)\ z'$.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Trois formes de termes : variable $x$, abstraction $\lambda x.\, M$, application $M\ N$.
+  \item Application associative à gauche ; corps d'un $\lambda$ le plus long possible ; $\lambda x\, y.\, M = \lambda x.\, \lambda y.\, M$.
+  \item $\VL(\lambda x.\, M) = \VL(M) \setminus \{x\}$ ; un terme sans variable libre est un combinateur.
+  \item $\alpha$ : renommer une variable liée ne change pas le terme.
+  \item $\sub{M}{x}{N}$ remplace les $x$ libres ; renommer avant pour éviter la capture.
+\end{itemize}
+\end{khulasa}

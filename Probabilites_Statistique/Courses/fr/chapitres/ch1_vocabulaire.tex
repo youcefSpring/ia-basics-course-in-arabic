@@ -1,0 +1,696 @@
+%================================================
+% Chapitre 1 : Notions de base et vocabulaire statistique
+%================================================
+\unwan{1}{Vocabulaire statistique}{Population, variables, tableaux statistiques et représentations graphiques}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item reconnaître la population, l'individu, l'échantillon et la variable étudiée ;
+  \item classer une variable : qualitative (nominale, ordinale) ou quantitative (discrète, continue) ;
+  \item construire un tableau d'effectifs, de fréquences et d'effectifs cumulés ;
+  \item choisir et tracer le bon graphique : secteurs, tuyaux d'orgue, bande, bâtons, histogramme, polygone ;
+  \item compter des effectifs et dessiner un diagramme avec une boucle en C.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Pourquoi la statistique ?}
+%================================================
+
+Un enseignant a les 40 notes de sa section : une longue liste de nombres difficile à lire.
+
+La \kalima{statistique descriptive} résume ces données en tableaux, en graphiques et en quelques nombres.
+
+Pour un informaticien, une série de données est simplement un tableau C : \cc{int notes[40]}.
+
+Ce chapitre apprend à \textbf{organiser} et à \textbf{dessiner} ces données ; le chapitre 2 apprendra à les \textbf{résumer par des nombres}.
+
+%================================================
+\qism{Concepts de base}
+%================================================
+
+\far{Population et individu}
+\begin{taarif}
+La \kalima{population} est l'ensemble de tous les éléments étudiés.
+
+Chaque élément de la population est un \kalima{individu} (ou unité statistique).
+
+Le nombre total d'individus est l'\kalima{effectif total}, noté $n$ (ou $N$).
+\end{taarif}
+
+\begin{mithal}[Une section de première année]
+Population : les 40 étudiants de la section ; individu : un étudiant ; $n = 40$.
+
+Un individu n'est pas forcément une personne : un fichier, une voiture, une journée, un lancer de dé.
+\end{mithal}
+
+\far{Échantillon}
+\begin{taarif}
+Un \kalima{échantillon} est une partie de la population que l'on observe réellement.
+
+On l'utilise quand la population est trop grande (tous les étudiants du pays, toutes les puces d'une usine).
+\end{taarif}
+
+\begin{intabih}
+Un échantillon doit être choisi \textbf{au hasard} pour représenter la population.
+
+Interroger seulement les étudiants du club d'informatique ne dit rien de toute l'université.
+\end{intabih}
+
+\far{Variable (ou caractère) et modalités}
+\begin{taarif}
+Une \kalima{variable} (ou \kalima{caractère}) est la propriété que l'on mesure sur chaque individu.
+
+Les \kalima{modalités} sont les différentes valeurs possibles de la variable.
+\end{taarif}
+
+\begin{mithal}
+Variable « nombre de frères et sœurs » : modalités 0, 1, 2, 3, 4.
+
+Variable « système préféré » : modalités Windows, Linux, macOS, Android.
+\end{mithal}
+
+\far{Les types de variables}
+
+Une variable est \kalima{qualitative} si ses modalités sont des mots (des catégories).
+
+Elle est \kalima{quantitative} si ses modalités sont des nombres mesurés ou comptés.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  boite/.style={draw=#1, fill=#1!10, thick, rounded corners=5pt, align=center,
+    minimum height=0.9cm, text width=3.3cm, font=\small\bfseries},
+  ex/.style={align=center, text width=3.5cm, font=\footnotesize, text=gris}]
+  \node[boite=prune, text width=3cm] (v) at (0,0) {Variable};
+  \node[boite=rose] (ql) at (-4.2,-1.5) {Qualitative\\\normalfont(des mots)};
+  \node[boite=menthe] (qt) at (4.2,-1.5) {Quantitative\\\normalfont(des nombres)};
+  \node[boite=rose] (no) at (-6.2,-3.2) {Nominale\\\normalfont pas d'ordre};
+  \node[boite=rose] (or) at (-2.2,-3.2) {Ordinale\\\normalfont ordre naturel};
+  \node[boite=menthe] (di) at (2.2,-3.2) {Discrète\\\normalfont valeurs isolées};
+  \node[boite=menthe] (co) at (6.2,-3.2) {Continue\\\normalfont tout un intervalle};
+  \node[ex] at (-6.2,-4.4) {sexe, wilaya,\\groupe sanguin};
+  \node[ex] at (-2.2,-4.4) {mention, niveau\\(faible, moyen, bon)};
+  \node[ex] at (2.2,-4.4) {nombre d'enfants,\\nombre d'erreurs};
+  \node[ex] at (6.2,-4.4) {taille, note /20,\\temps d'exécution};
+  \draw[sahm] (v) -- (ql); \draw[sahm] (v) -- (qt);
+  \draw[sahm] (ql) -- (no); \draw[sahm] (ql) -- (or);
+  \draw[sahm] (qt) -- (di); \draw[sahm] (qt) -- (co);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Le lien avec les types du C]
+Une variable discrète se range bien dans un \cc{int} : on \textbf{compte} (0, 1, 2…).
+
+Une variable continue se range dans un \cc{double} : on \textbf{mesure} (12,75 s ; 1,82 m).
+
+Une variable qualitative se range dans une chaîne \cc{char *} ou un code (\cc{enum}).
+\end{nasiha}
+
+\begin{intabih}[Un nombre n'est pas toujours quantitatif]
+Le code postal ou le numéro de téléphone sont écrits avec des chiffres, mais ce sont des \textbf{étiquettes}.
+
+Faire la moyenne de deux codes postaux n'a aucun sens : la variable est qualitative.
+\end{intabih}
+
+%================================================
+\qism{Les tableaux statistiques}
+%================================================
+
+Les données brutes sont une liste, dans l'ordre où on les a recueillies.
+
+On les range dans un \kalima{tableau statistique} : une ligne par modalité.
+
+\far{Effectif, fréquence et pourcentage}
+\begin{taarif}
+L'\kalima{effectif} $n_i$ d'une modalité $x_i$ est le nombre d'individus qui ont cette modalité.
+
+La \kalima{fréquence} $f_i$ est la part de ces individus dans la population.
+\end{taarif}
+
+\begin{formule}[Fréquence et pourcentage]
+$\displaystyle n=\sum_{i=1}^{k} n_i \qquad f_i=\frac{n_i}{n} \qquad \sum_{i=1}^{k} f_i = 1 \qquad \text{pourcentage} = 100\, f_i$
+\end{formule}
+
+Ici $k$ est le nombre de modalités ; le symbole $\Sigma$ se lit « somme », comme une boucle \cc{for} qui additionne.
+
+\far{Effectifs et fréquences cumulés}
+\begin{taarif}
+L'\kalima{effectif cumulé croissant} $N_i$ est le nombre d'individus dont la valeur est \textbf{inférieure ou égale} à $x_i$.
+
+La \kalima{fréquence cumulée croissante} vaut $F_i = N_i / n$.
+\end{taarif}
+
+\begin{formule}
+$N_i = n_1 + n_2 + \dots + n_i \qquad F_i = f_1 + f_2 + \dots + f_i \qquad N_k = n,\ F_k = 1$
+\end{formule}
+
+Les cumuls n'ont de sens que si les modalités sont \textbf{ordonnées} (quantitative ou ordinale).
+
+\begin{mithal}[Nombre de frères et sœurs de 20 étudiants]
+Données brutes : 2, 1, 0, 3, 1, 2, 4, 1, 3, 2, 0, 1, 2, 3, 1, 4, 2, 0, 1, 3.
+
+On compte combien de fois apparaît chaque valeur, puis on cumule :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+0 & 3 & 0{,}15 & 15 & 3 & 0{,}15 \\ \hline
+1 & 6 & 0{,}30 & 30 & 9 & 0{,}45 \\ \hline
+2 & 5 & 0{,}25 & 25 & 14 & 0{,}70 \\ \hline
+3 & 4 & 0{,}20 & 20 & 18 & 0{,}90 \\ \hline
+4 & 2 & 0{,}10 & 10 & 20 & 1{,}00 \\ \hline
+\textbf{Total} & \textbf{20} & \textbf{1} & \textbf{100} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+Lecture : $N_3 = 14$ étudiants ont \textbf{au plus} 2 frères et sœurs ; $F_3 = 70\,\%$.
+\end{mithal}
+
+\far{Compter les effectifs en C}
+
+Chaque valeur lue sert d'\textbf{indice} : \cc{effectif[valeur]++} ajoute 1 dans la bonne case.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_ELEVES 20
+#define VAL_MAX 4   /* plus grand nombre de frères et sœurs */
+
+int main(void)
+{
+    /* série brute : nombre de frères et sœurs de 20 étudiants */
+    int freres[NB_ELEVES] = {2, 1, 0, 3, 1, 2, 4, 1, 3, 2,
+                             0, 1, 2, 3, 1, 4, 2, 0, 1, 3};
+    int effectif[VAL_MAX + 1] = {0};   /* n_i, tous à 0 au départ */
+    int i, cumul = 0;
+
+    /* 1) compter : chaque valeur lue ajoute 1 à sa case */
+    for (i = 0; i < NB_ELEVES; i++)
+        effectif[freres[i]]++;
+
+    /* 2) afficher n_i, f_i, pourcentage et effectif cumulé */
+    printf("x_i  n_i   f_i    %%    N_i\n");
+    for (i = 0; i <= VAL_MAX; i++) {
+        double frequence = (double)effectif[i] / NB_ELEVES;
+        cumul += effectif[i];
+        printf("%3d  %3d  %.2f  %3.0f  %3d\n",
+               i, effectif[i], frequence, 100 * frequence, cumul);
+    }
+    printf("Total : %d étudiants\n", cumul);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+x_i  n_i   f_i    %    N_i
+  0    3  0.15   15    3
+  1    6  0.30   30    9
+  2    5  0.25   25   14
+  3    4  0.20   20   18
+  4    2  0.10   10   20
+Total : 20 étudiants
+\end{sortie}
+
+\begin{intabih}[La division entière]
+\cc{effectif[i] / NB\_ELEVES} entre deux \cc{int} donne 0 (par exemple $3/20 = 0$ en C).
+
+Le \cc{(double)} force une division réelle : $3/20 = 0{,}15$.
+\end{intabih}
+
+\far{Regroupement en classes}
+
+Quand la variable est continue (ou a trop de valeurs), on regroupe les valeurs en \kalima{classes} $[a\,;\,b[$.
+
+\begin{taarif}
+Pour une classe $[a\,;\,b[$ : $a$ et $b$ sont les \kalima{bornes} (inférieure et supérieure).
+
+L'\kalima{amplitude} est $b - a$ ; le \kalima{centre} est le milieu de la classe.
+\end{taarif}
+
+\begin{formule}[Amplitude et centre d'une classe]
+$a_i = b - a \qquad\qquad c_i = \dfrac{a + b}{2}$
+\end{formule}
+
+\begin{mithal}[Notes de 40 étudiants regroupées en 5 classes]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{Classe} & \ras{$a_i$} & \ras{$c_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+$[0\,;4[$ & 4 & 2 & 3 & 0{,}075 & 3 & 0{,}075 \\ \hline
+$[4\,;8[$ & 4 & 6 & 7 & 0{,}175 & 10 & 0{,}250 \\ \hline
+$[8\,;12[$ & 4 & 10 & 14 & 0{,}350 & 24 & 0{,}600 \\ \hline
+$[12\,;16[$ & 4 & 14 & 11 & 0{,}275 & 35 & 0{,}875 \\ \hline
+$[16\,;20]$ & 4 & 18 & 5 & 0{,}125 & 40 & 1{,}000 \\ \hline
+\textbf{Total} & -- & -- & \textbf{40} & \textbf{1} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+La note 12 va dans $[12\,;16[$ et pas dans $[8\,;12[$ : la borne droite est exclue.
+\end{mithal}
+
+%================================================
+\qism{Représenter une variable qualitative}
+%================================================
+
+Exemple suivi : on demande à 40 étudiants leur système d'exploitation préféré.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Système} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{Angle $= f_i\times 360°$} \\ \hline
+Windows & 18 & 0{,}45 & 45 & $0{,}45\times 360 = 162°$ \\ \hline
+Linux & 12 & 0{,}30 & 30 & $0{,}30\times 360 = 108°$ \\ \hline
+macOS & 6 & 0{,}15 & 15 & $0{,}15\times 360 = 54°$ \\ \hline
+Android & 4 & 0{,}10 & 10 & $0{,}10\times 360 = 36°$ \\ \hline
+\textbf{Total} & \textbf{40} & \textbf{1} & \textbf{100} & \textbf{360°} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Représentation circulaire par secteurs (camembert)}
+
+Le disque entier (360°) représente toute la population ; chaque modalité reçoit un secteur.
+
+\begin{formule}[Angle d'un secteur]
+$\alpha_i = f_i \times 360° = \dfrac{n_i}{n}\times 360°$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \def\r{2.1}
+  \fill[prune!65] (0,0) -- (90:\r) arc (90:252:\r) -- cycle;
+  \fill[rose!70] (0,0) -- (252:\r) arc (252:360:\r) -- cycle;
+  \fill[menthe!70] (0,0) -- (0:\r) arc (0:54:\r) -- cycle;
+  \fill[corail!55] (0,0) -- (54:\r) arc (54:90:\r) -- cycle;
+  \foreach \a in {90,252,0,54} \draw[white, line width=1.2pt] (0,0) -- (\a:\r);
+  \node[white, font=\small\bfseries] at (171:1.3) {162°};
+  \node[white, font=\small\bfseries] at (306:1.3) {108°};
+  \node[white, font=\small\bfseries] at (27:1.4) {54°};
+  \node[white, font=\scriptsize\bfseries] at (72:1.55) {36°};
+  \node[anchor=east] at (171:2.35) {Windows 45\,\%};
+  \node[anchor=north west] at (306:2.25) {Linux 30\,\%};
+  \node[anchor=west] at (27:2.3) {macOS 15\,\%};
+  \node[anchor=south west] at (72:2.25) {Android 10\,\%};
+\end{tikzpicture}
+
+{\small\color{gris}Système préféré de 40 étudiants : un secteur par modalité, angle proportionnel à l'effectif.}
+\end{center}
+
+\begin{nasiha}[L'angle en C]
+Une seule ligne suffit : \cc{angle = (double)effectif[i] / total * 360;}
+
+La somme des angles doit toujours redonner 360° : c'est un bon test du programme.
+\end{nasiha}
+
+\far{Représentation en tuyaux d'orgue}
+
+Chaque modalité est un rectangle (un « tuyau ») de même largeur, séparé des autres.
+
+La \textbf{hauteur} est proportionnelle à l'effectif (ou à la fréquence).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=5.4cm, bar width=12mm,
+  symbolic x coords={Windows,Linux,macOS,Android}, xtick=data,
+  ymin=0, ymax=20, ylabel={effectif $n_i$}, enlarge x limits=0.18]
+  \addplot[fill=prune!55, draw=prune] coordinates {(Windows,18) (Linux,12) (macOS,6) (Android,4)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Tuyaux d'orgue : l'ordre des modalités est libre, les tuyaux ne se touchent pas.}
+\end{center}
+
+\begin{intabih}
+Pour une variable qualitative, l'axe horizontal n'a pas d'unité : on peut changer l'ordre des tuyaux.
+
+On les range souvent par effectif décroissant pour faciliter la lecture.
+\end{intabih}
+
+\far{Diagramme en bandes}
+
+Toute la population est une seule bande horizontale (100\,\%), découpée en morceaux.
+
+La \textbf{longueur} de chaque morceau est proportionnelle à la fréquence.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  % bande de 12 cm : 1 % = 0,12 cm
+  \fill[prune!65] (0,0) rectangle (5.4,1);
+  \fill[rose!70] (5.4,0) rectangle (9,1);
+  \fill[menthe!70] (9,0) rectangle (10.8,1);
+  \fill[corail!55] (10.8,0) rectangle (12,1);
+  \draw[white, line width=1.2pt] (5.4,0) -- (5.4,1) (9,0) -- (9,1) (10.8,0) -- (10.8,1);
+  \node[white, font=\small\bfseries] at (2.7,0.5) {45\,\%};
+  \node[white, font=\small\bfseries] at (7.2,0.5) {30\,\%};
+  \node[white, font=\small\bfseries] at (9.9,0.5) {15\,\%};
+  \node[white, font=\small\bfseries] at (11.4,0.5) {10\,\%};
+  \node[below] at (2.7,0) {Windows};
+  \node[below] at (7.2,0) {Linux};
+  \node[below] at (9.9,0) {macOS};
+  \node[below] at (11.4,0) {Android};
+  \draw[gris, |-|] (0,1.35) -- node[above]{100\,\% = 12 cm} (12,1.35);
+\end{tikzpicture}
+
+{\small\color{gris}Bande de 12 cm : Windows occupe $0{,}45\times 12 = 5{,}4$ cm, Linux $3{,}6$ cm, macOS $1{,}8$ cm, Android $1{,}2$ cm.}
+\end{center}
+
+\begin{nasiha}[Quel graphique choisir ?]
+Secteurs ou bande : pour voir la \textbf{part} de chaque modalité dans le tout.
+
+Tuyaux d'orgue : pour \textbf{comparer} les modalités entre elles.
+\end{nasiha}
+
+%================================================
+\qism{Représenter une variable quantitative discrète}
+%================================================
+
+\far{Le diagramme en bâtons}
+
+Sur l'axe horizontal, on place les valeurs $x_i$ (cet axe a maintenant une vraie échelle).
+
+En chaque $x_i$, on trace un \textbf{trait vertical fin} de hauteur $n_i$ (ou $f_i$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.4cm, ymin=0, ymax=7, xmin=0, xmax=4,
+  xtick={0,1,2,3,4}, ytick={0,1,...,7},
+  xlabel={nombre de frères et sœurs $x_i$}, ylabel={effectif $n_i$}]
+  \addplot+[ycomb, prune, line width=3pt, mark=*, mark options={fill=rose, draw=rose, scale=1.3},
+    nodes near coords, nodes near coords style={font=\small\bfseries, color=prune}]
+    coordinates {(0,3) (1,6) (2,5) (3,4) (4,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Diagramme en bâtons des 20 étudiants (même tableau que la section 3).}
+\end{center}
+
+\begin{intabih}[Bâton ou tuyau ?]
+Une variable discrète ne prend \textbf{que} les valeurs 0, 1, 2… : rien entre 1 et 2.
+
+C'est pour cela qu'on dessine des traits fins (bâtons) et non des rectangles collés.
+\end{intabih}
+
+\far{La courbe des effectifs cumulés (en escalier)}
+
+Pour une variable discrète, $N(x)$ = nombre d'individus de valeur $\le x$ reste constant entre deux valeurs, puis saute.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.2cm, ymin=0, ymax=21, xmin=-1, xmax=5,
+  xtick={0,1,2,3,4}, ytick={0,3,9,14,18,20},
+  xlabel={$x$}, ylabel={$N(x)$}, enlargelimits=false]
+  \addplot[const plot, menthe!80!black, line width=1.5pt]
+    coordinates {(-1,0) (0,3) (1,9) (2,14) (3,18) (4,20) (5,20)};
+  \addplot[only marks, mark=*, rose, mark size=2.2pt]
+    coordinates {(0,3) (1,9) (2,14) (3,18) (4,20)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Fonction cumulative en escalier : chaque marche a la hauteur $n_i$ du bâton correspondant.}
+\end{center}
+
+%================================================
+\qism{Représenter une variable quantitative continue}
+%================================================
+
+\far{L'histogramme (classes de même amplitude)}
+
+Chaque classe est un rectangle posé sur l'intervalle $[a\,;b[$ ; les rectangles sont \textbf{collés}.
+
+Quand toutes les amplitudes sont égales, la hauteur est simplement l'effectif $n_i$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.6cm, ymin=0, ymax=16, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, xlabel={note /20}, ylabel={effectif $n_i$}]
+  \addplot[ybar interval, fill=prune!45, draw=prune]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:2,3) {3};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:6,7) {7};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:10,14) {14};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:14,11) {11};
+  \node[above, font=\small\bfseries, text=prune] at (axis cs:18,5) {5};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Histogramme des notes de 40 étudiants : la classe $[8\,;12[$ est la plus fréquente (classe modale).}
+\end{center}
+
+Avec la sortie du programme C ci-dessous, on retrouve exactement ces effectifs à partir des 40 notes brutes.
+
+\far{Regrouper en classes et dessiner en C}
+
+L'indice de classe s'obtient par une division : la note 9,5 donne $\lfloor 9{,}5 / 4 \rfloor = 2$, donc la classe $[8\,;12[$.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_NOTES 40
+#define NB_CLASSES 5
+#define AMPLITUDE 4.0   /* classes [0,4[ [4,8[ ... [16,20] */
+
+int main(void)
+{
+    double notes[NB_NOTES] = {
+        10, 12, 5, 14, 9, 2.5, 13.5, 16, 11.5, 6.5,
+        8.5, 15, 10.5, 7, 17.5, 11, 12.5, 3, 9.5, 4.5,
+        13, 8, 18, 10, 14.5, 7.5, 11.75, 15.5, 1.5, 9.25,
+        19, 6, 12.25, 10.25, 5.5, 13.75, 11, 20, 8.75, 14.25};
+    int effectif[NB_CLASSES] = {0};
+    int i, j, classe;
+
+    for (i = 0; i < NB_NOTES; i++) {
+        classe = (int)(notes[i] / AMPLITUDE);   /* 9.5 / 4 -> 2 */
+        if (classe == NB_CLASSES)               /* la note 20 */
+            classe = NB_CLASSES - 1;            /* va dans [16,20] */
+        effectif[classe]++;
+    }
+
+    /* diagramme en barres horizontal : une étoile = un étudiant */
+    for (i = 0; i < NB_CLASSES; i++) {
+        char fin = (i == NB_CLASSES - 1) ? ']' : '[';
+        printf("[%2.0f,%2.0f%c %2d | ", i * AMPLITUDE,
+               (i + 1) * AMPLITUDE, fin, effectif[i]);
+        for (j = 0; j < effectif[i]; j++)
+            printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+[ 0, 4[  3 | ***
+[ 4, 8[  7 | *******
+[ 8,12[ 14 | **************
+[12,16[ 11 | ***********
+[16,20]  5 | *****
+\end{sortie}
+
+Tournez la page de 90° : les lignes d'étoiles forment l'histogramme ci-dessus !
+
+\far{L'histogramme (classes d'amplitudes inégales)}
+
+Durée (en minutes) passée par 40 étudiants sur un TP, avec des classes de largeurs différentes :
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Classe (min)} & \ras{$n_i$} & \ras{$a_i$} & \ras{Densité $d_i = n_i/a_i$} & \ras{Effectif corrigé ($a_0=10$)} \\ \hline
+$[0\,;20[$ & 4 & 20 & 0{,}2 & 2 \\ \hline
+$[20\,;30[$ & 6 & 10 & 0{,}6 & 6 \\ \hline
+$[30\,;40[$ & 10 & 10 & 1{,}0 & 10 \\ \hline
+$[40\,;60[$ & 12 & 20 & 0{,}6 & 6 \\ \hline
+$[60\,;100]$ & 8 & 40 & 0{,}2 & 2 \\ \hline
+\textbf{Total} & \textbf{40} & -- & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}
+Dans un histogramme, c'est l'\textbf{aire} du rectangle (et non sa hauteur) qui est proportionnelle à l'effectif.
+
+Si les amplitudes diffèrent, la hauteur doit être la \kalima{densité} $d_i$, ou l'\kalima{effectif corrigé}.
+\end{taarif}
+
+\begin{formule}[Hauteur d'un rectangle]
+$d_i = \dfrac{n_i}{a_i} \qquad\qquad n_i^{\,c} = n_i \times \dfrac{a_0}{a_i}\quad (a_0 = \text{amplitude de référence})$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=13, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={durée (min)}, ylabel={$n_i$},
+  title={\small\color{corail}\textbf{Faux} : hauteur $= n_i$}]
+  \addplot[ybar interval, fill=corail!35, draw=corail]
+    coordinates {(0,4) (20,6) (30,10) (40,12) (60,8) (100,8)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=11, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={durée (min)}, ylabel={effectif corrigé},
+  title={\small\color{menthe!80!black}\textbf{Juste} : hauteur $= n_i\times 10/a_i$}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,2) (20,6) (30,10) (40,6) (60,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}À gauche, la large classe $[60\,;100]$ semble énorme ; à droite, l'aire (et donc l'effectif) est respectée.}
+\end{center}
+
+\begin{intabih}
+Sans correction, une classe large paraît beaucoup plus peuplée qu'elle ne l'est.
+
+Vérification : aire de $[60\,;100]$ à droite $= 40 \times 0{,}2 = 8$ étudiants, c'est bien $n_5$.
+\end{intabih}
+
+\far{Le polygone des effectifs (ou des fréquences)}
+
+On relie par des segments les \textbf{milieux des côtés supérieurs} des rectangles (points $(c_i\,;\,n_i)$).
+
+On ferme le polygone sur l'axe, au centre d'une classe vide ajoutée de chaque côté.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.6cm, ymin=0, ymax=16, xmin=-2, xmax=22,
+  xtick={-2,2,6,10,14,18,22}, xlabel={note /20 (centres des classes)}, ylabel={effectif $n_i$}]
+  \addplot[ybar interval, fill=prune!15, draw=prune!40]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \addplot[rose, line width=1.6pt, mark=*, mark options={fill=white, draw=rose}]
+    coordinates {(-2,0) (2,3) (6,7) (10,14) (14,11) (18,5) (22,0)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Polygone des effectifs des 40 notes : il commence en $(-2\,;0)$ et finit en $(22\,;0)$.}
+\end{center}
+
+\begin{nasiha}
+Le polygone montre la \textbf{forme} de la distribution : ici, une seule bosse autour de 10.
+
+Avec deux séries (deux sections), on superpose deux polygones pour les comparer facilement.
+\end{nasiha}
+
+\far{La courbe cumulative (ogive) : préparation de la médiane}
+
+On place les points (borne supérieure ; $F_i$) et on les relie par des segments, à partir de $(0\,;0)$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.8cm, ymin=0, ymax=100, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, ytick={0,25,50,75,100},
+  xlabel={note /20}, ylabel={$F$ (\%)}, enlargelimits=0.05]
+  \addplot[menthe!80!black, line width=1.6pt, mark=*, mark options={fill=menthe}]
+    coordinates {(0,0) (4,7.5) (8,25) (12,60) (16,87.5) (20,100)};
+  \draw[corail, dashed, thick] (axis cs:0,50) -- (axis cs:10.86,50) -- (axis cs:10.86,0);
+  \node[corail, font=\small\bfseries, anchor=south west] at (axis cs:10.9,2) {$\approx 10{,}9$};
+  \node[gris, font=\scriptsize, anchor=south west] at (axis cs:0.3,51) {50\,\% des étudiants};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Ogive des fréquences cumulées : 25\,\% en 8, 60\,\% en 12, 100\,\% en 20.}
+\end{center}
+
+On lit qu'environ la moitié des étudiants ont moins de 10,9 : c'est la \kalima{médiane}.
+
+Le calcul exact (par interpolation) sera fait au chapitre 2 : $8 + 4\times\dfrac{50-25}{60-25} \approx 10{,}86$.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{Type de variable} & \ras{Graphique des effectifs} & \ras{Graphique cumulé} \\ \hline
+qualitative nominale & secteurs, tuyaux d'orgue, bande & -- (pas d'ordre) \\ \hline
+qualitative ordinale & tuyaux d'orgue (dans l'ordre), bande & possible \\ \hline
+quantitative discrète & diagramme en bâtons & courbe en escalier \\ \hline
+quantitative continue & histogramme, polygone & ogive (segments) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Exercices corrigés}
+%================================================
+
+\begin{tamrin}[Vocabulaire]
+On interroge 200 étudiants choisis au hasard parmi les 3\,000 inscrits d'une université.
+
+Donner la population, l'individu, l'échantillon, puis le type de chaque variable :
+
+a) la wilaya d'origine ; b) la mention au bac ; c) le nombre de matières ratées ; d) la taille en cm ; e) le code postal.
+\end{tamrin}
+\begin{hall}
+Population : les 3\,000 inscrits ; individu : un étudiant ; échantillon : les 200 interrogés ($n = 200$).
+
+a) qualitative nominale ; b) qualitative ordinale (passable < assez bien < bien < très bien).
+
+c) quantitative discrète (on compte) ; d) quantitative continue (on mesure).
+
+e) qualitative nominale : ce sont des chiffres, mais une moyenne de codes postaux n'a pas de sens.
+\end{hall}
+
+\begin{tamrin}[Groupes sanguins]
+Sur 50 donneurs : A = 20, B = 8, AB = 2, O = 20.
+
+1) Dresser le tableau des fréquences et des angles. 2) Quelle longueur pour chaque morceau d'une bande de 10 cm ?
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Groupe} & \ras{$n_i$} & \ras{$f_i$} & \ras{Angle $f_i\times 360°$} & \ras{Bande $f_i\times 10$ cm} \\ \hline
+A & 20 & 0{,}40 & 144° & 4 cm \\ \hline
+B & 8 & 0{,}16 & 57{,}6° & 1{,}6 cm \\ \hline
+AB & 2 & 0{,}04 & 14{,}4° & 0{,}4 cm \\ \hline
+O & 20 & 0{,}40 & 144° & 4 cm \\ \hline
+\textbf{Total} & \textbf{50} & \textbf{1} & \textbf{360°} & \textbf{10 cm} \\ \hline
+\end{tabular}
+\end{center}
+
+Contrôle : la somme des angles fait bien 360° et la somme des longueurs 10 cm.
+\end{hall}
+
+\begin{tamrin}[Histogramme à classes inégales]
+Taille (en Ko) de 75 fichiers : $[0\,;10[$ : 15 ; $[10\,;20[$ : 20 ; $[20\,;50[$ : 30 ; $[50\,;100]$ : 10.
+
+1) Calculer les effectifs corrigés (référence $a_0 = 10$) et tracer l'histogramme. 2) Donner les effectifs cumulés $N_i$.
+\end{tamrin}
+\begin{hall}
+\begin{minipage}[c]{0.47\linewidth}
+\centering
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Classe} & \ras{$n_i$} & \ras{$a_i$} & \ras{$n_i \times \frac{10}{a_i}$} & \ras{$N_i$} \\ \hline
+$[0\,;10[$ & 15 & 10 & 15 & 15 \\ \hline
+$[10\,;20[$ & 20 & 10 & 20 & 35 \\ \hline
+$[20\,;50[$ & 30 & 30 & 10 & 65 \\ \hline
+$[50\,;100]$ & 10 & 50 & 2 & 75 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.2cm, height=4.6cm, ymin=0, ymax=22, xmin=0, xmax=100,
+  xtick={0,10,20,50,100}, xlabel={taille (Ko)}, ylabel={effectif corrigé}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,15) (10,20) (20,10) (50,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+La classe $[20\,;50[$ a le plus grand effectif (30), mais elle est trois fois plus large : sa hauteur n'est que 10.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Population = tous les individus étudiés ; échantillon = la partie observée ; variable = ce qu'on mesure.
+  \item Qualitative (nominale / ordinale) : des mots ; quantitative (discrète / continue) : des nombres.
+  \item $f_i = n_i / n$, $\sum f_i = 1$ ; cumulés $N_i = n_1 + \dots + n_i$ (seulement si les modalités sont ordonnées).
+  \item Classe $[a\,;b[$ : amplitude $b-a$, centre $(a+b)/2$.
+  \item Qualitative : secteurs (angle $= f_i \times 360°$), tuyaux d'orgue, bande de longueur $\propto f_i$.
+  \item Discrète : bâtons ; continue : histogramme (aire $\propto n_i$, hauteur $= n_i/a_i$ si classes inégales), polygone, ogive.
+  \item En C : \cc{effectif[valeur]++} dans une boucle compte les $n_i$ ; \cc{(double)} évite la division entière.
+\end{itemize}
+\end{khulasa}

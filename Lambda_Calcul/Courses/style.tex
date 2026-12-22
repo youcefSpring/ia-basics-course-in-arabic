@@ -1,0 +1,501 @@
+%================================================
+% Lambda-calcul — style commun, repris du cours de Probabilités et statistique
+% Compiler depuis Courses/<langue>/ avec : tectonic chX.tex
+% Avant \input{../style}, définir : \newcommand{\coursLang}{ar|fr|en}
+%================================================
+
+\usepackage{etoolbox}
+\usepackage[a4paper, margin=1.9cm, top=2.4cm, bottom=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{setspace}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,calc,fadings,patterns,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{statistics,fillbetween}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{fontawesome5}
+\usepackage{polyglossia}
+
+\newif\ifarabe
+\ifdefstring{\coursLang}{ar}{\arabetrue}{\arabefalse}
+
+%------------------------------------------------
+% Langues et polices
+%------------------------------------------------
+\ifarabe
+  \setdefaultlanguage[calendar=gregorian, numerals=maghrib]{arabic}
+  \setotherlanguage{english}
+  \newfontfamily\arabicfont[Script=Arabic, Scale=1.07, Path=../../fonts/,
+      Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+      ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]{Amiri}
+  \newfontfamily\arabicfontsf[Script=Arabic, Scale=1.07, Path=../../fonts/,
+      Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+      ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]{Amiri}
+  \newfontfamily\khatt[Script=Arabic, Scale=1.18, Path=../../fonts/,
+      BoldFont=ae_AlBattar.ttf]{ae_AlBattar.ttf}
+\else
+  \ifdefstring{\coursLang}{fr}{\setdefaultlanguage{french}\setkeys{french}{autospacing=false}}{\setdefaultlanguage{english}}
+  \setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular,
+      BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular,
+      BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \newfontfamily\khatt{texgyreheros}[Extension=.otf, UprightFont=*-regular,
+      BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\setmonofont[Scale=0.86]{DejaVu Sans Mono}
+\ifarabe\newfontfamily\arabicfonttt[Scale=0.86, Script=Latin]{DejaVu Sans Mono}\fi
+
+% Texte en sens gauche→droite (code, noms Python) dans les trois langues
+\ifarabe
+  \newcommand{\ltr}[1]{\LR{#1}}
+\else
+  \newcommand{\ltr}[1]{#1}
+\fi
+\ifarabe\newcommand{\codeLTR}{\selectlanguage{english}}\else\newcommand{\codeLTR}{}\fi
+% Code dans le texte
+\ifarabe
+  \newcommand{\py}[1]{\textenglish{\colorbox{lavande}{\ttfamily\color{prune}\strut #1}}}
+\else
+  \newcommand{\py}[1]{\colorbox{lavande}{\ttfamily\color{prune}\strut #1}}
+\fi
+
+%------------------------------------------------
+% Palette « douce » : prune + rose poudré + lavande
+% (changer ces lignes suffit pour recolorer tout le cours)
+%------------------------------------------------
+\definecolor{prune}{HTML}{6D4C8F}    % couleur principale
+\definecolor{rose}{HTML}{D96C8F}     % accent
+\definecolor{menthe}{HTML}{3F9C8A}   % astuce / correct
+\definecolor{corail}{HTML}{D2564F}   % attention / erreur
+\definecolor{encre}{HTML}{2F2838}    % titres
+\definecolor{gris}{HTML}{6F6778}     % texte secondaire
+\definecolor{lavande}{HTML}{F4EFF9}  % fond doux
+\definecolor{blush}{HTML}{FCEFF3}    % fond rosé
+\definecolor{brume}{HTML}{EEF7F5}    % fond menthe
+
+\ifarabe\newcommand{\Tsep}{{\arabicfont\ ~|~ }}\else\newcommand{\Tsep}{\ — }\fi
+%------------------------------------------------
+% Textes fixes selon la langue
+%------------------------------------------------
+\ifdefstring{\coursLang}{ar}{%
+  \def\Tprof{الأستاذ: د. بن عبد الرزاق يوسف}
+  \def\Tmodule{الاحتمالات والإحصاء 1}
+  \def\Tobjectifs{أهداف الدرس}
+  \def\Tdefinition{تعريف}
+  \def\Texemple{مثال}
+  \def\Tattention{انتبه!}
+  \def\Tastuce{نصيحة}
+  \def\Tresume{خلاصة الدرس}
+  \def\Texercice{تمرين}
+  \def\Tsolution{الحل}
+  \def\Talgo{خوارزمية}
+  \def\Tsortie{التنفيذ}
+  \def\Tquiz{اختبر فهمك}
+  \def\Treponses{الإجابات}
+  \def\Tchapitre{الفصل}
+  \def\Tsommaire{الفهرس}
+  \def\Ttitre{الاحتمالات\\والإحصاء 1}
+  \def\Tsoustitre{الإحصاء الوصفي، المقاييس العددية\\والتحليل التوافقي وحساب الاحتمالات}
+}{}
+\ifdefstring{\coursLang}{fr}{%
+  \def\Tprof{Enseignant : Dr. Benabderrezak Youcef}
+  \def\Tmodule{Lambda-calcul}
+  \def\Tobjectifs{Objectifs du cours}
+  \def\Tdefinition{Définition}
+  \def\Texemple{Exemple}
+  \def\Tattention{Attention !}
+  \def\Tastuce{Astuce}
+  \def\Tresume{À retenir}
+  \def\Texercice{Exercice}
+  \def\Tsolution{Solution}
+  \def\Talgo{Algorithme}
+  \def\Tsortie{Exécution}
+  \def\Tquiz{Testez-vous}
+  \def\Treponses{Réponses}
+  \def\Tchapitre{Chapitre}
+  \def\Tsommaire{Sommaire}
+  \def\Ttitre{Le lambda-calcul}
+  \def\Tsoustitre{Définitions simples, règles de réduction,\\codages de Church et exercices corrigés}
+}{}
+\ifdefstring{\coursLang}{en}{%
+  \def\Tprof{Instructor: Dr. Benabderrezak Youcef}
+  \def\Tmodule{Probability and Statistics 1}
+  \def\Tobjectifs{Learning goals}
+  \def\Tdefinition{Definition}
+  \def\Texemple{Example}
+  \def\Tattention{Watch out!}
+  \def\Tastuce{Tip}
+  \def\Tresume{Key takeaways}
+  \def\Texercice{Exercise}
+  \def\Tsolution{Solution}
+  \def\Talgo{Algorithm}
+  \def\Tsortie{Output}
+  \def\Tquiz{Check yourself}
+  \def\Treponses{Answers}
+  \def\Tchapitre{Chapter}
+  \def\Tsommaire{Contents}
+  \def\Ttitre{Probability\\and Statistics 1}
+  \def\Tsoustitre{Descriptive statistics, numerical summaries,\\counting and probability}
+}{}
+
+%------------------------------------------------
+% Boîtes
+%------------------------------------------------
+\ifarabe
+  \def\cote{east}
+\else
+  \def\cote{west}
+\fi
+
+\tcbset{
+  doux/.style={
+    enhanced,
+    arc=3mm, boxrule=0pt, frame hidden,
+    colback=#1!7!white,
+    borderline \cote={3pt}{0pt}{#1},
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
+    before skip=9pt, after skip=9pt},
+  doux/.default=prune
+}
+
+\newcommand{\ico}[1]{{\small#1}\ }
+
+\newtcolorbox{ahdaf}{enhanced, breakable, arc=3mm, boxrule=0.8pt,
+  colframe=rose!45, colback=blush, left=12pt, right=12pt, top=8pt, bottom=8pt,
+  title={\ico{\faBullseye}\Tobjectifs}, fonttitle=\khatt\bfseries,
+  coltitle=white, colbacktitle=rose,
+  before skip=10pt, after skip=12pt}
+
+\newtcolorbox{taarif}[1][\Tdefinition]{doux=prune,
+  before upper={{\khatt\bfseries\color{prune}\ico{\faBookOpen}#1}\par\smallskip}}
+\newtcolorbox{mithal}[1][\Texemple]{doux=rose,
+  before upper={{\khatt\bfseries\color{rose}\ico{\faLightbulb}#1}\par\smallskip}}
+\newtcolorbox{intabih}[1][\Tattention]{doux=corail,
+  before upper={{\khatt\bfseries\color{corail}\ico{\faExclamationTriangle}#1}\par\smallskip}}
+\newtcolorbox{nasiha}[1][\Tastuce]{doux=menthe,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faAtom}#1}\par\smallskip}}
+
+% Formule encadrée (au centre, fond lavande)
+\tcbset{formulebase/.style={enhanced, arc=3mm, boxrule=0.8pt, colframe=prune!40, colback=lavande!60,
+  halign=flush center, left=8pt, right=8pt, top=4pt, bottom=4pt, before skip=8pt, after skip=8pt}}
+\newtcolorbox{formuleT}[1]{formulebase, top=8pt, before skip=12pt, title={#1}, fonttitle=\khatt\bfseries\small,
+  coltitle=white, colbacktitle=prune!75, attach boxed title to top center={yshift=-2.5mm},
+  boxed title style={arc=2mm, boxrule=0pt}}
+\newtcolorbox{formuleS}{formulebase}
+% \begin{formule}[titre] ... \end{formule}  (titre facultatif)
+\newenvironment{formule}[1][]{\ifstrempty{#1}{\begin{formuleS}}{\begin{formuleT}{#1}}\def\finformule{\ifstrempty{#1}{\end{formuleS}}{\end{formuleT}}}}{\finformule}
+
+% Lambda-calcul
+\newcommand{\lam}[1]{\lambda #1.\,}          % \lam{x} M  ->  λx. M
+\newcommand{\red}{\to_\beta}                 % une étape de β-réduction
+\newcommand{\reds}{\twoheadrightarrow_\beta} % plusieurs étapes
+\newcommand{\aeq}{=_\alpha}
+\newcommand{\VL}{\mathrm{VL}}                % variables libres
+\newcommand{\VLi}{\mathrm{VLi}}              % variables liées
+\newcommand{\cn}[1]{\overline{#1}}           % entier de Church
+\newcommand{\comb}[1]{\mathsf{#1}}           % combinateur : I, K, S, Y...
+\newcommand{\sub}[3]{#1[#2:=#3]}             % substitution M[x:=N]
+
+\newcounter{tamrin}
+\newtcolorbox{tamrin}[1][]{enhanced, before={\par\Needspace*{6\baselineskip}\noindent},  arc=3mm, boxrule=0.8pt,
+  colframe=prune!35, colback=white, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={\stepcounter{tamrin}%
+    {\khatt\bfseries\color{prune}\ico{\faPencil*}\Texercice\ \thetamrin}%
+    \ifstrempty{#1}{}{\ {\color{gris}— #1}}\par\smallskip},
+  before skip=9pt, after skip=6pt}
+\newtcolorbox{hall}{enhanced, arc=3mm, boxrule=0pt, frame hidden,
+  colback=brume, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={{\khatt\bfseries\color{menthe}\ico{\faCheckCircle}\Tsolution}\par\smallskip},
+  before skip=4pt, after skip=10pt}
+
+\newtcolorbox{khulasa}{enhanced, breakable, before={\par\Needspace*{8\baselineskip}\noindent},  arc=3mm, boxrule=0pt, frame hidden,
+  interior style={left color=lavande, right color=blush},
+  left=12pt, right=12pt, top=8pt, bottom=8pt,
+  before upper={{\large\khatt\bfseries\color{prune}\ico{\faStar}\Tresume}\par\smallskip},
+  before skip=12pt}
+
+% Pseudo-code (texte dans la langue du cours ; mots-clés avec \kw{})
+\newcommand{\kw}[1]{\textbf{\color{prune}#1}}
+\newtcolorbox{algo}[1][]{enhanced, breakable, before={\par\Needspace*{6\baselineskip}\noindent},  arc=2mm, boxrule=0.6pt,
+  colframe=prune!30, colback=white, left=12pt, right=12pt, top=6pt, bottom=6pt,
+  title={\ico{\faProjectDiagram}\Talgo\ifstrempty{#1}{}{ : #1}},
+  fonttitle=\khatt\bfseries\small, coltitle=prune, colbacktitle=lavande,
+  titlerule=0pt, before skip=8pt, after skip=8pt}
+\newcommand{\ind}{\hspace*{1.6em}}
+
+%------------------------------------------------
+% Code Python
+%------------------------------------------------
+\lstdefinestyle{pystyle}{
+  language=Python,
+  basicstyle=\ttfamily\small\color{encre},
+  keywordstyle=\color{prune}\bfseries,
+  keywordstyle=[2]\color{rose!85!black},
+  morekeywords=[2]{print,input,int,float,str,bool,len,range,type,abs,round,max,min,sum,list,True,False,None},
+  stringstyle=\color{menthe!80!black},
+  commentstyle=\color{gris}\itshape,
+  numberstyle=\tiny\color{gris!70},
+  numbers=left, numbersep=8pt,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  tabsize=4, breaklines=true,
+  extendedchars=true, upquote=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1
+           {É}{{\'E}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {â}{{\^a}}1 {œ}{{\oe}}1
+}
+\lstset{style=pystyle}
+
+\newtcblisting{python}{enhanced, breakable, before={\par\Needspace*{5\baselineskip}\noindent},  arc=2.5mm,
+  boxrule=0pt, frame hidden, colback=lavande,
+  borderline \cote={2.5pt}{0pt}{prune!60},
+  listing only, listing options={style=pystyle}, before upper={\codeLTR\setstretch{1}},
+  left=16pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=prune, text=white, rounded corners=1.5mm, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-5pt]frame.north east)
+      {\ltr{Python}};},
+  before skip=8pt, after skip=8pt}
+
+
+%------------------------------------------------
+% Code C (langage d'illustration du module)
+%------------------------------------------------
+\lstdefinestyle{cstyle}{
+  language=C,
+  basicstyle=\ttfamily\small\color{encre},
+  keywordstyle=\color{prune}\bfseries,
+  keywordstyle=[2]\color{rose!85!black},
+  morekeywords=[2]{printf,scanf,malloc,free,strcmp,strcpy,strlen,isdigit,isalpha,isalnum,isspace,getchar,exit,fgets,puts,putchar,size_t,FILE,NULL,bool,true,false},
+  stringstyle=\color{menthe!80!black},
+  commentstyle=\color{gris}\itshape,
+  morecomment=[l][\color{rose!70!black}]{\#},
+  numberstyle=\tiny\color{gris!70},
+  numbers=left, numbersep=8pt,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  tabsize=4, breaklines=true,
+  extendedchars=true, upquote=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1
+           {É}{{\'E}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {â}{{\^a}}1 {œ}{{\oe}}1
+}
+\newtcblisting{ccode}{enhanced, breakable, before={\par\Needspace*{16\baselineskip}\noindent},  arc=2.5mm,
+  boxrule=0pt, frame hidden, colback=lavande,
+  borderline \cote={2.5pt}{0pt}{prune!60},
+  listing only, listing options={style=cstyle}, before upper={\codeLTR\setstretch{1}},
+  left=16pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      fill=prune, text=white, rounded corners=1.5mm, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-5pt]frame.north east)
+      {\ltr{C}};},
+  before skip=8pt, after skip=8pt}
+% Code dans le texte (alias lisible pour le C)
+\let\cc\py
+
+
+
+
+% Grammaire / texte brut (règles, sources Lex/Yacc, code intermédiaire)
+\newtcblisting{grammaire}{enhanced, breakable, before={\par\Needspace*{4\baselineskip}\noindent}, arc=2.5mm,
+  boxrule=0.6pt, colframe=rose!40, colback=blush, listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{encre}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}, mathescape=true,
+    extendedchars=true, literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=8pt}
+
+% Sortie console
+\newtcblisting{sortie}{enhanced, arc=2.5mm, boxrule=0pt,
+  frame hidden, colback=encre, listing only, before upper={\codeLTR\setstretch{1}},
+  listing options={basicstyle=\ttfamily\small\color{white}, numbers=none,
+    columns=fullflexible, keepspaces=true, language={}},
+  left=10pt, right=8pt, top=4pt, bottom=4pt,
+  overlay={\node[anchor=north east, font=\scriptsize\sffamily\bfseries,
+      text=rose!60, inner sep=3pt]
+      at ([xshift=-6pt,yshift=-4pt]frame.north east) {\faTerminal};},
+  before skip=4pt, after skip=8pt}
+
+%------------------------------------------------
+% Titres de sections
+%------------------------------------------------
+\newcounter{qism}
+% Numéro en forme de dé (carré arrondi, points aux coins)
+% \numpuce{taille}{police}{texte}
+\newcommand{\numpuce}[3]{%
+  \begin{tikzpicture}[baseline=(n.base)]
+    \node[fill=prune, text=white, rounded corners=0.28*#1, minimum width=#1,
+      minimum height=#1, inner sep=1pt, text height=1.6ex, text depth=0.2ex,
+      font=#2\sffamily\bfseries] (n) {\ltr{#3}};
+  \end{tikzpicture}}
+\newcommand{\qism}[1]{%
+  \stepcounter{qism}%
+  \par\Needspace*{11\baselineskip}\addcontentsline{toc}{subsection}{\arabic{qism}.\ #1}\bigskip\noindent
+  \numpuce{7mm}{\normalsize}{\arabic{qism}}\ \ \ %
+  {\Large\khatt\bfseries\color{encre}#1}\par
+  \vspace{2pt}{\color{rose!35}\rule{\linewidth}{1pt}}\par\nopagebreak[4]
+  \smallskip}
+
+\ifarabe
+  \newcommand{\far}[1]{\par\Needspace*{7\baselineskip}\smallskip
+    {\large\color{encre}\khatt\bfseries{\color{rose}\faCaretLeft}\ #1}\par\nopagebreak[4]}
+\else
+  \newcommand{\far}[1]{\par\Needspace*{7\baselineskip}\smallskip
+    {\large\color{encre}\khatt\bfseries{\color{rose}\faCaretRight}\ #1}\par\nopagebreak[4]}
+\fi
+
+\newcommand{\kalima}[1]{\textbf{\color{prune}#1}}
+
+%------------------------------------------------
+% Couverture de chapitre
+% \unwan{numéro}{titre}{sous-titre}
+%------------------------------------------------
+\newcommand{\unwan}[3]{%
+  \clearpage\setcounter{qism}{0}%
+  \addcontentsline{toc}{section}{\Tchapitre\ #1 : #2}%
+  \thispagestyle{empty}%
+  \noindent
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[left color=prune, right color=rose]
+      (current page.north west) rectangle ([yshift=-6.4cm]current page.north east);
+    \fill[white, opacity=0.08] ([xshift=-3cm,yshift=1cm]current page.north east) circle (4.2cm);
+    \fill[white, opacity=0.06] ([xshift=2.5cm,yshift=-6cm]current page.north west) circle (3cm);
+    \node[anchor=north, text=white, font=\khatt\bfseries\small,
+      fill=white, fill opacity=0.18, text opacity=1, rounded corners=2.5mm,
+      inner xsep=10pt, inner ysep=4pt]
+      at ([yshift=-1.9cm]current page.north) {\Tchapitre\ \ltr{#1}};
+    \node[anchor=north, text=white, font=\khatt\bfseries\Huge, align=center,
+      text width=15cm]
+      at ([yshift=-2.85cm]current page.north) {#2};
+    \node[anchor=north, text=white, font=\khatt\large, opacity=0.92,
+      align=center, text width=15cm]
+      at ([yshift=-4.5cm]current page.north) {#3};
+    \node[anchor=north, text=white, font=\khatt\small, opacity=0.85]
+      at ([yshift=-5.55cm]current page.north) {\Tmodule};
+  \end{tikzpicture}%
+  \par\vspace*{4.1cm}}
+
+%------------------------------------------------
+% TikZ : organigrammes
+%------------------------------------------------
+\newcommand{\nodecolor}{}
+\ifarabe
+\tikzset{lawn/.code={\def\nodecolor{\color{#1}}}}
+\tikzset{every node/.append style={
+    execute at begin node={\nodecolor\everypar{\beginR}\beginR},
+    execute at end node=\endR}}
+\else
+\tikzset{lawn/.style={text=#1}}
+\fi
+\tikzset{
+  khatwa/.style={draw=#1, fill=#1!10, thick, rounded corners=5pt,
+    minimum height=1.1cm, text width=2.4cm, align=center,
+    font=\khatt\bfseries\small, lawn=encre},
+  khatwa/.default=prune,
+  sahm/.style={-{Stealth[length=2.6mm]}, thick, color=gris},
+  % organigramme
+  terminal/.style={draw=rose, fill=blush, thick, rounded rectangle,
+    minimum width=2.6cm, minimum height=0.9cm, font=\khatt\bfseries\small},
+  traitement/.style={draw=prune, fill=lavande, thick, rectangle,
+    rounded corners=2pt, minimum width=3.2cm, minimum height=0.9cm,
+    align=center, font=\small},
+  entree/.style={draw=menthe, fill=brume, thick, trapezium,
+    trapezium left angle=70, trapezium right angle=110,
+    minimum width=2.8cm, minimum height=0.9cm, align=center, font=\small},
+  decision/.style={draw=corail, fill=corail!8, thick, diamond, aspect=2,
+    inner sep=1pt, align=center, font=\small},
+}
+
+%------------------------------------------------
+% Mise en page
+%------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[C]{\color{gris}\khatt\footnotesize\Tmodule}
+\fancyfoot[C]{\raisebox{-2.8mm}{\numpuce{5.6mm}{\footnotesize}{\thepage}}}
+\ifarabe
+  \fancyfoot[R]{\color{gris}\khatt\footnotesize\Tprof}
+\else
+  \fancyfoot[L]{\color{gris}\khatt\footnotesize\Tprof}
+\fi
+\fancypagestyle{empty}{\fancyhf{}%
+  \fancyfoot[C]{\raisebox{-2.8mm}{\numpuce{5.6mm}{\footnotesize}{\thepage}}}}
+
+\parindent 0pt
+\setlength{\parskip}{5pt}
+\setlength{\headsep}{14pt}
+\color{encre}
+
+\setlist[itemize]{itemsep=2pt, topsep=3pt,
+  label={\color{rose}\small$\bullet$}}
+\setlist[enumerate,1]{label={\color{prune}\bfseries\arabic*)}, itemsep=2pt, topsep=3pt}
+
+% Tableaux
+\arrayrulecolor{prune!45}
+\setlength{\arrayrulewidth}{0.5pt}
+\renewcommand{\arraystretch}{1.4}
+\newcommand{\ras}[1]{\cellcolor{prune}\color{white}\bfseries #1}
+
+%------------------------------------------------
+% Interligne 1,5 pour le texte ; simple pour code, tableaux et schémas
+%------------------------------------------------
+\onehalfspacing
+\AtBeginEnvironment{tabular}{\setstretch{1}}
+\AtBeginEnvironment{tikzpicture}{\setstretch{1}}
+
+% En arabe (RTL), les couleurs alternées masquent les traits verticaux :
+% on les désactive pour garder la grille complète.
+\ifarabe\renewcommand{\rowcolors}[3]{}\fi
+\ifarabe\tikzset{khatwa/.append style={text width=2.7cm}}\fi
+
+%------------------------------------------------
+% Sommaire et page de garde (document unique)
+%------------------------------------------------
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{Sommaire}
+\makeatletter
+\renewcommand{\l@section}[2]{\par\addvspace{8pt}\noindent
+  {\large\khatt\bfseries\color{prune}#1\hfill #2}\par}
+\renewcommand{\l@subsection}[2]{\par\noindent\hspace*{1.6em}%
+  {\color{encre}#1}\dotfill{\color{gris}#2}\par}
+\makeatother
+
+\fancypagestyle{garde}{\fancyhf{}}
+\newcommand{\couverture}[2]{%
+  \thispagestyle{garde}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[left color=encre, right color=prune]
+      (current page.north west) rectangle (current page.south east);
+    \fill[rose, opacity=0.25] ([xshift=-2cm,yshift=-1cm]current page.north east) circle (5cm);
+    \fill[rose, opacity=0.15] ([xshift=2cm,yshift=3cm]current page.south west) circle (4cm);
+    \begin{scope}[shift={([yshift=-2.2cm]current page.center)}]
+      \node[text=white, opacity=0.10, font=\fontsize{250}{250}\selectfont] at (0,0.4) {$\lambda$};
+      \tikzset{nd/.style={circle, fill=white, text=prune, font=\sffamily\bfseries\small, minimum size=9mm, inner sep=0pt},
+               lf/.style={rounded corners=2mm, fill=rose!75, text=white, font=\sffamily\bfseries\small, minimum size=7mm}}
+      \node[nd] (app) at (0,3) {@};
+      \node[nd] (l1) at (-2.4,1.4) {$\lambda x$};
+      \node[nd] (l2) at (2.4,1.4) {$\lambda y$};
+      \node[nd] (a2) at (-2.4,-0.2) {@};
+      \node[lf] (x1) at (-3.5,-1.8) {$x$};
+      \node[lf] (x2) at (-1.3,-1.8) {$x$};
+      \node[lf] (y1) at (2.4,-0.2) {$y$};
+      \foreach \u/\v in {app/l1,app/l2,l1/a2,a2/x1,a2/x2,l2/y1} \draw[white, opacity=0.8, line width=1.2pt] (\u)--(\v);
+      \node[text=white, font=\Large] at (0,-3.4) {$(\lambda x.\,x\,x)\,(\lambda y.\,y) \;\to_\beta\; (\lambda y.\,y)\,(\lambda y.\,y) \;\to_\beta\; \lambda y.\,y$};
+    \end{scope}
+    \node[text=white, opacity=0.13, font=\large, align=center]
+      at ([yshift=4.9cm]current page.south) {$\mathsf{I}=\lambda x.x \qquad \mathsf{K}=\lambda x\,y.x \qquad \mathsf{S}=\lambda x\,y\,z.\,x\,z\,(y\,z) \qquad \overline{2}=\lambda f\,x.\,f\,(f\,x)$\\[2mm]
+      $\mathsf{Y}=\lambda f.\,(\lambda x.\,f\,(x\,x))\,(\lambda x.\,f\,(x\,x)) \qquad \Omega=(\lambda x.\,x\,x)\,(\lambda x.\,x\,x)$};
+    \node[text=white, font=\khatt\bfseries\fontsize{34}{40}\selectfont, align=center,
+      text width=16cm] at ([yshift=-4.6cm]current page.north) {#1};
+    \node[text=white, font=\khatt\large, align=center, text width=15cm, opacity=0.92]
+      at ([yshift=-7.6cm]current page.north) {#2};
+    \draw[rose!70, line width=1pt] ([xshift=-3cm,yshift=-6.7cm]current page.north) -- ([xshift=3cm,yshift=-6.7cm]current page.north);
+    \node[text=white, font=\khatt\large, opacity=0.95]
+      at ([yshift=2.4cm]current page.south) {\Tprof};
+  \end{tikzpicture}%
+  \clearpage}

@@ -1,0 +1,279 @@
+%================================================
+% Chapitre 3 : Programmer en lambda-calcul
+%================================================
+\unwan{3}{Programmer avec des fonctions}{Booléens, couples et entiers de Church, récursion, combinateurs et types simples}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item coder les \textbf{booléens} et le \textbf{si-alors-sinon} avec des fonctions ;
+  \item coder les \textbf{couples} et les \textbf{entiers de Church} ;
+  \item calculer $+$ et $\times$ sur les entiers de Church ;
+  \item expliquer comment le combinateur $\comb{Y}$ permet la \textbf{récursion} ;
+  \item utiliser les combinateurs $\comb{S}$, $\comb{K}$, $\comb{I}$ et donner un \textbf{type} simple à un terme.
+\end{itemize}
+\end{ahdaf}
+
+On donne des \textbf{noms} aux termes pour les lire plus facilement : $\comb{TRUE}$, $\comb{PLUS}$\dots
+
+Ce sont seulement des abréviations : on peut toujours remplacer le nom par le terme.
+
+%================================================
+\qism{Les booléens de Church}
+%================================================
+
+Un booléen sert à \textbf{choisir} entre deux choses.
+
+L'idée de Church : un booléen est une fonction qui reçoit deux choses et en garde une.
+
+\begin{formule}[Booléens]
+$\comb{TRUE} = \lambda x\, y.\, x \qquad \comb{FALSE} = \lambda x\, y.\, y \qquad \comb{IF} = \lambda b\, t\, e.\, b\ t\ e$
+\end{formule}
+
+$\comb{TRUE}$ garde le premier, $\comb{FALSE}$ garde le second.
+
+$\comb{IF}\ b\ t\ e$ donne simplement $t$ et $e$ au booléen $b$, qui choisit.
+
+\begin{mithal}[$\comb{IF}\ \comb{TRUE}\ a\ b$]
+$(\lambda b\, t\, e.\, b\ t\ e)\ \comb{TRUE}\ a\ b \reds \comb{TRUE}\ a\ b = (\lambda x\, y.\, x)\ a\ b \red (\lambda y.\, a)\ b \red a$
+\end{mithal}
+
+\far{Les opérateurs logiques}
+\begin{formule}[Opérateurs]
+$\comb{NOT} = \lambda b.\, b\ \comb{FALSE}\ \comb{TRUE} \qquad \comb{AND} = \lambda p\, q.\, p\ q\ \comb{FALSE} \qquad \comb{OR} = \lambda p\, q.\, p\ \comb{TRUE}\ q$
+\end{formule}
+
+On les comprend comme des « si » : $\comb{AND}\ p\ q$ = « si $p$ alors $q$ sinon faux ».
+
+\begin{mithal}[$\comb{AND}\ \comb{TRUE}\ \comb{FALSE}$, en 4 étapes]
+$(\lambda p\, q.\, p\ q\ \comb{FALSE})\ \comb{TRUE}\ \comb{FALSE}$
+
+$\red (\lambda q.\, \comb{TRUE}\ q\ \comb{FALSE})\ \comb{FALSE}$
+
+$\red \comb{TRUE}\ \comb{FALSE}\ \comb{FALSE}$
+
+$\red (\lambda y.\, \comb{FALSE})\ \comb{FALSE} \red \comb{FALSE}$
+\end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{$p$} & \ras{$q$} & \ras{$\comb{AND}\ p\ q$} & \ras{$\comb{OR}\ p\ q$} & \ras{$\comb{NOT}\ p$} \\ \hline
+$\comb{TRUE}$ & $\comb{TRUE}$ & $\comb{TRUE}$ & $\comb{TRUE}$ & $\comb{FALSE}$ \\ \hline
+$\comb{TRUE}$ & $\comb{FALSE}$ & $\comb{FALSE}$ & $\comb{TRUE}$ & $\comb{FALSE}$ \\ \hline
+$\comb{FALSE}$ & $\comb{TRUE}$ & $\comb{FALSE}$ & $\comb{TRUE}$ & $\comb{TRUE}$ \\ \hline
+$\comb{FALSE}$ & $\comb{FALSE}$ & $\comb{FALSE}$ & $\comb{FALSE}$ & $\comb{TRUE}$ \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Les couples}
+%================================================
+
+Un couple garde deux valeurs ; on veut pouvoir reprendre la première ou la seconde.
+
+\begin{formule}[Couples]
+$\comb{PAIR} = \lambda a\, b\, f.\, f\ a\ b \qquad \comb{FST} = \lambda p.\, p\ \comb{TRUE} \qquad \comb{SND} = \lambda p.\, p\ \comb{FALSE}$
+\end{formule}
+
+$\comb{PAIR}\ a\ b$ donne $\lambda f.\, f\ a\ b$ : une fonction qui attend un « sélecteur » $f$.
+
+$\comb{FST}$ lui donne $\comb{TRUE}$ (garde le premier), $\comb{SND}$ lui donne $\comb{FALSE}$ (garde le second).
+
+\begin{mithal}
+$\comb{FST}\ (\comb{PAIR}\ a\ b) \reds \comb{FST}\ (\lambda f.\, f\ a\ b) \red (\lambda f.\, f\ a\ b)\ \comb{TRUE} \red \comb{TRUE}\ a\ b \reds a$
+\end{mithal}
+
+%================================================
+\qism{Les entiers de Church}
+%================================================
+
+L'entier $n$ est codé par la fonction qui \textbf{applique $f$ exactement $n$ fois} à $x$.
+
+\begin{formule}[Entiers de Church]
+$\cn{0} = \lambda f\, x.\, x \qquad \cn{1} = \lambda f\, x.\, f\ x \qquad \cn{2} = \lambda f\, x.\, f\ (f\ x) \qquad \cn{n} = \lambda f\, x.\, \underbrace{f\ (f\ (\dots (f}_{n \text{ fois}}\ x)))$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[x=1.55cm, y=1cm]
+\foreach \n/\y in {0/0, 1/-1, 2/-2, 3/-3} {
+  \node[anchor=east, font=\small\bfseries, text=prune] at (-0.3,\y) {$\cn{\n}$ :};
+  \node[feuille] (p\n0) at (0,\y) {$x$};
+}
+\foreach \n/\y in {1/-1, 2/-2, 3/-3} {
+  \foreach \k in {1,...,\n} {
+    \node[noeud, minimum size=7mm] (p\n\k) at (\k,\y) {$f$};
+  }
+}
+\foreach \a/\b in {10/11, 20/21, 21/22, 30/31, 31/32, 32/33} \draw[sahm] (p\a) -- (p\b);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small\color{gris}
+$\cn{n}$ fait passer $x$ par $f$ exactement $n$ fois.
+\end{center}
+
+\begin{mithal}
+$\cn{2}\ (\lambda y.\, y)\ a \reds a$ : appliquer deux fois l'identité ne change rien.
+
+$\cn{3}\ g\ a \reds g\ (g\ (g\ a))$.
+\end{mithal}
+
+\far{L'arithmétique}
+\begin{formule}[Opérations]
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{rcll}
+$\comb{SUCC}$ & $=$ & $\lambda n\, f\, x.\, f\ (n\ f\ x)$ & encore un $f$ \\
+$\comb{PLUS}$ & $=$ & $\lambda m\, n\, f\, x.\, m\ f\ (n\ f\ x)$ & $n$ fois $f$, puis $m$ fois $f$ \\
+$\comb{MULT}$ & $=$ & $\lambda m\, n\, f.\, m\ (n\ f)$ & $m$ fois « $n$ fois $f$ » \\
+$\comb{ISZERO}$ & $=$ & $\lambda n.\, n\ (\lambda z.\, \comb{FALSE})\ \comb{TRUE}$ & $\comb{TRUE}$ si aucun $f$ \\
+\end{tabular}
+\end{formule}
+
+\begin{mithal}[$\comb{SUCC}\ \cn{2}$, en 3 étapes]
+$(\lambda n\, f\, x.\, f\ (n\ f\ x))\ \cn{2}$
+
+$\red \lambda f\, x.\, f\ (\cn{2}\ f\ x) = \lambda f\, x.\, f\ ((\lambda f\, x.\, f\ (f\ x))\ f\ x)$
+
+$\red \lambda f\, x.\, f\ ((\lambda x.\, f\ (f\ x))\ x) \red \lambda f\, x.\, f\ (f\ (f\ x)) = \cn{3}$
+\end{mithal}
+
+\begin{mithal}[$\comb{PLUS}\ \cn{2}\ \cn{3}$]
+$\comb{PLUS}\ \cn{2}\ \cn{3} \reds \lambda f\, x.\, \cn{2}\ f\ (\cn{3}\ f\ x)$.
+
+$\cn{3}\ f\ x \reds f\ (f\ (f\ x))$, puis $\cn{2}$ ajoute deux $f$ devant : $\lambda f\, x.\, f\,(f\,(f\,(f\,(f\ x)))) = \cn{5}$.
+\end{mithal}
+
+\begin{mithal}[$\comb{ISZERO}$]
+$\comb{ISZERO}\ \cn{0} \reds \cn{0}\ (\lambda z.\, \comb{FALSE})\ \comb{TRUE} \reds \comb{TRUE}$ : on applique 0 fois, il reste $\comb{TRUE}$.
+
+$\comb{ISZERO}\ \cn{1} \reds (\lambda z.\, \comb{FALSE})\ \comb{TRUE} \red \comb{FALSE}$.
+\end{mithal}
+
+\begin{nasiha}[Le prédécesseur]
+Enlever 1 est plus difficile. Une solution connue :
+
+$\comb{PRED} = \lambda n\, f\, x.\, n\ (\lambda g\, h.\, h\ (g\ f))\ (\lambda u.\, x)\ (\lambda u.\, u)$, avec $\comb{PRED}\ \cn{0} = \cn{0}$.
+
+On vérifie (en 11 étapes) que $\comb{PRED}\ \cn{3} \reds \cn{2}$.
+\end{nasiha}
+
+%================================================
+\qism{La récursion : le combinateur Y}
+%================================================
+
+Pour écrire la factorielle, on voudrait qu'une fonction s'appelle elle-même.
+
+Mais une $\lambda$-fonction n'a \textbf{pas de nom} : elle ne peut pas écrire son propre nom dans son corps.
+
+\begin{taarif}
+Un \kalima{point fixe} de $F$ est un terme $X$ tel que $F\ X =_\beta X$.
+
+Le combinateur $\comb{Y}$ fabrique un point fixe pour \textbf{n'importe quel} $F$.
+\end{taarif}
+
+\begin{formule}[Combinateur de point fixe]
+$\comb{Y} = \lambda f.\, (\lambda x.\, f\ (x\ x))\ (\lambda x.\, f\ (x\ x)) \qquad \comb{Y}\ F \;=_\beta\; F\ (\comb{Y}\ F)$
+\end{formule}
+
+\begin{mithal}[Pourquoi $\comb{Y}\ F =_\beta F\ (\comb{Y}\ F)$]
+$\comb{Y}\ F \red (\lambda x.\, F\ (x\ x))\ (\lambda x.\, F\ (x\ x))$ \hfill notons ce terme $W$
+
+$W \red F\ ((\lambda x.\, F\ (x\ x))\ (\lambda x.\, F\ (x\ x))) = F\ W$
+
+Donc $\comb{Y}\ F \reds F\ W$ et $\comb{Y}\ F \reds W$ : les deux valent « le même calcul », d'où $\comb{Y}\ F =_\beta F\ (\comb{Y}\ F)$.
+\end{mithal}
+
+\far{La factorielle}
+On écrit la factorielle avec un paramètre $r$ qui joue le rôle de « l'appel récursif » :
+\begin{formule}
+$\comb{FACT} = \comb{Y}\ (\lambda r\, n.\, \comb{IF}\ (\comb{ISZERO}\ n)\ \cn{1}\ (\comb{MULT}\ n\ (r\ (\comb{PRED}\ n))))$
+\end{formule}
+
+$\comb{Y}$ donne à $r$ la fonction elle-même : c'est comme un appel récursif en C.
+
+En stratégie normale, $\comb{FACT}\ \cn{3} \reds \cn{6}$ (vérifié avec un petit réducteur : 694 étapes !).
+
+\begin{intabih}
+$\comb{Y}\ F$ n'a pas de forme normale : il se déplie sans fin.
+
+$\comb{FACT}$ termine quand même, car la stratégie normale ne déplie $\comb{Y}$ que lorsque $\comb{IF}$ choisit la branche récursive.
+\end{intabih}
+
+%================================================
+\qism{Les combinateurs S, K, I}
+%================================================
+
+Trois combinateurs suffisent pour écrire tous les termes clos, sans aucune variable !
+
+\begin{formule}[Combinateurs]
+$\comb{I} = \lambda x.\, x \qquad \comb{K} = \lambda x\, y.\, x \qquad \comb{S} = \lambda x\, y\, z.\, x\ z\ (y\ z)$
+\end{formule}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|m{4.8cm}|m{6.6cm}|}
+\hline
+\ras{Nom} & \ras{Règle} & \ras{Rôle} \\ \hline
+$\comb{I}$ & $\comb{I}\ a \reds a$ & identité \\ \hline
+$\comb{K}$ & $\comb{K}\ a\ b \reds a$ & garde le premier, jette le second (constante) \\ \hline
+$\comb{S}$ & $\comb{S}\ a\ b\ c \reds a\ c\ (b\ c)$ & distribue $c$ aux deux fonctions $a$ et $b$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$\comb{S}\ \comb{K}\ \comb{K}$ se comporte comme $\comb{I}$]
+$\comb{S}\ \comb{K}\ \comb{K}\ a \reds \comb{K}\ a\ (\comb{K}\ a) \reds a$.
+
+Pour tout argument $a$, on obtient $a$ : donc $\comb{I}$ n'est pas indispensable, $\comb{I} = \comb{S}\ \comb{K}\ \comb{K}$.
+\end{mithal}
+
+%================================================
+\qism{Le lambda-calcul simplement typé}
+%================================================
+
+Les types évitent des termes « absurdes », comme appliquer un booléen à lui-même.
+
+\begin{taarif}
+Les \kalima{types simples} sont construits à partir de types de base $\alpha, \beta, \dots$ et de la flèche : si $\sigma$ et $\tau$ sont des types, $\sigma \to \tau$ en est un.
+
+$\sigma \to \tau$ est le type des fonctions qui prennent un $\sigma$ et rendent un $\tau$.
+\end{taarif}
+
+La flèche est associative à droite : $\alpha \to \beta \to \gamma$ veut dire $\alpha \to (\beta \to \gamma)$.
+
+\begin{formule}[Règles de typage ($\Gamma$ = types des variables)]
+$\dfrac{x : \sigma \in \Gamma}{\Gamma \vdash x : \sigma}\ (\mathrm{Var})
+\qquad
+\dfrac{\Gamma,\ x : \sigma \vdash M : \tau}{\Gamma \vdash \lambda x.\, M : \sigma \to \tau}\ (\mathrm{Abs})
+\qquad
+\dfrac{\Gamma \vdash M : \sigma \to \tau \quad \Gamma \vdash N : \sigma}{\Gamma \vdash M\ N : \tau}\ (\mathrm{App})$
+\end{formule}
+
+\begin{mithal}
+$\lambda x.\, x : \alpha \to \alpha$ \hfill (prend un $\alpha$, rend le même)
+
+$\comb{K} = \lambda x\, y.\, x : \alpha \to \beta \to \alpha$
+
+$\cn{2} = \lambda f\, x.\, f\ (f\ x) : (\alpha \to \alpha) \to \alpha \to \alpha$
+\end{mithal}
+
+\begin{intabih}
+$\lambda x.\, x\ x$ n'a \textbf{pas} de type simple : $x$ devrait avoir un type $\sigma$ et aussi $\sigma \to \tau$, ce qui est impossible.
+
+Donc $\Omega$ et $\comb{Y}$ ne sont pas typables.
+\end{intabih}
+
+\begin{formule}[Normalisation forte]
+Tout terme simplement typé a une forme normale, et \textbf{toutes} les stratégies la trouvent.
+\end{formule}
+
+\begin{khulasa}
+\begin{itemize}
+  \item $\comb{TRUE} = \lambda x\, y.\, x$, $\comb{FALSE} = \lambda x\, y.\, y$, $\comb{IF}\ b\ t\ e = b\ t\ e$.
+  \item $\comb{PAIR}\ a\ b = \lambda f.\, f\ a\ b$ ; $\comb{FST}$ et $\comb{SND}$ choisissent avec $\comb{TRUE}$ / $\comb{FALSE}$.
+  \item $\cn{n} = \lambda f\, x.\, f^n\ x$ ; $\comb{SUCC}$, $\comb{PLUS}$, $\comb{MULT}$ empilent des $f$.
+  \item $\comb{Y}\ F =_\beta F\ (\comb{Y}\ F)$ : la récursion sans nom.
+  \item $\comb{S}$, $\comb{K}$ suffisent ($\comb{I} = \comb{S}\ \comb{K}\ \comb{K}$).
+  \item Types simples : $\lambda x.\, x\ x$ n'est pas typable ; tout terme typé termine.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,699 @@
+%================================================
+% الفصل 1: المفاهيم الأساسية والمصطلحات الإحصائية
+%================================================
+\unwan{1}{المصطلحات الإحصائية}{المجتمع الإحصائي، المتغيرات، الجداول الإحصائية والتمثيلات البيانية}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستكون قادرًا على:
+\begin{itemize}
+  \item تحديد المجتمع الإحصائي، الفرد، العينة والمتغير المدروس؛
+  \item تصنيف المتغير: نوعي (اسمي، ترتيبي) أو كمي (متقطع، مستمر)؛
+  \item إنشاء جدول التكرارات، التكرارات النسبية والتكرارات المتجمعة؛
+  \item اختيار ورسم التمثيل المناسب: الدائرة النسبية، الأعمدة، الشريط، الأعمدة البسيطة (العصي)، المدرج التكراري، المضلع التكراري؛
+  \item عدّ التكرارات ورسم مخطط باستعمال حلقة في لغة \LR{C}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{لماذا الإحصاء؟}
+%================================================
+
+لدى أستاذ علامات طلبة فوجه الأربعين: قائمة طويلة من الأعداد يصعب قراءتها.
+
+\kalima{الإحصاء الوصفي} يلخّص هذه المعطيات في جداول وتمثيلات بيانية وبضعة أعداد.
+
+بالنسبة للمعلوماتي، سلسلة المعطيات هي ببساطة جدول في لغة \LR{C}: \cc{int grades[40]}.
+
+يعلّمك هذا الفصل كيف \textbf{تنظّم} هذه المعطيات و\textbf{ترسمها}؛ أما الفصل 2 فيعلّمك كيف \textbf{تلخّصها بأعداد}.
+
+%================================================
+\qism{المفاهيم الأساسية}
+%================================================
+
+\far{المجتمع الإحصائي والفرد}
+\begin{taarif}
+\kalima{المجتمع الإحصائي} هو مجموعة كل العناصر المدروسة.
+
+كل عنصر من المجتمع الإحصائي هو \kalima{فرد} (أو وحدة إحصائية).
+
+العدد الكلي للأفراد هو \kalima{الحجم الكلي} (التكرار الكلي)، ونرمز له بـ $n$ (أو $N$).
+\end{taarif}
+
+\begin{mithal}[فوج من السنة الأولى]
+المجتمع الإحصائي: الطلبة الأربعون في الفوج؛ الفرد: طالب واحد؛ $n = 40$.
+
+الفرد ليس بالضرورة شخصًا: قد يكون ملفًا، سيارة، يومًا، أو رمية زهر نرد.
+\end{mithal}
+
+\far{العينة}
+\begin{taarif}
+\kalima{العينة} جزء من المجتمع الإحصائي نلاحظه فعلًا.
+
+نستعملها عندما يكون المجتمع كبيرًا جدًا (كل طلبة البلد، كل الشرائح الإلكترونية في مصنع).
+\end{taarif}
+
+\begin{intabih}
+يجب اختيار العينة \textbf{عشوائيًا} لكي تمثّل المجتمع الإحصائي.
+
+سؤال طلبة نادي الإعلام الآلي وحدهم لا يخبرنا شيئًا عن الجامعة كلها.
+\end{intabih}
+
+\far{المتغير (أو الخاصية) وقيمه}
+\begin{taarif}
+\kalima{المتغير} (أو \kalima{الخاصية}) هو الصفة التي نقيسها عند كل فرد.
+
+\kalima{القيم} (أو الطبائع) هي مختلف القيم الممكنة للمتغير.
+\end{taarif}
+
+\begin{mithal}
+المتغير «عدد الإخوة والأخوات»: قيمه $0$، $1$، $2$، $3$، $4$.
+
+المتغير «نظام التشغيل المفضل»: قيمه \textenglish{Windows, Linux, macOS, Android}.
+\end{mithal}
+
+\far{أنواع المتغيرات}
+
+يكون المتغير \kalima{نوعيًا} إذا كانت قيمه كلمات (أصنافًا).
+
+ويكون \kalima{كميًا} إذا كانت قيمه أعدادًا نقيسها أو نعدّها.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  boite/.style={draw=#1, fill=#1!10, thick, rounded corners=5pt, align=center,
+    minimum height=0.9cm, text width=3.3cm, font=\small\bfseries, lawn=encre},
+  ex/.style={align=center, text width=3.5cm, font=\footnotesize, lawn=gris}]
+  \node[boite=prune, text width=3cm] (v) at (0,0) {المتغير};
+  \node[boite=rose] (ql) at (4.2,-1.5) {نوعي\\\normalfont(كلمات)};
+  \node[boite=menthe] (qt) at (-4.2,-1.5) {كمي\\\normalfont(أعداد)};
+  \node[boite=rose] (no) at (6.2,-3.2) {اسمي\\\normalfont بدون ترتيب};
+  \node[boite=rose] (or) at (2.2,-3.2) {ترتيبي\\\normalfont ترتيب طبيعي};
+  \node[boite=menthe] (di) at (-2.2,-3.2) {متقطع\\\normalfont قيم منفصلة};
+  \node[boite=menthe] (co) at (-6.2,-3.2) {مستمر\\\normalfont مجال كامل};
+  \node[ex] at (6.2,-4.4) {الجنس، الولاية،\\الزمرة الدموية};
+  \node[ex] at (2.2,-4.4) {التقدير، المستوى\\(ضعيف، متوسط، جيد)};
+  \node[ex] at (-2.2,-4.4) {عدد الأطفال،\\عدد الأخطاء};
+  \node[ex] at (-6.2,-4.4) {الطول، العلامة،\\زمن التنفيذ};
+  \draw[sahm] (v) -- (ql); \draw[sahm] (v) -- (qt);
+  \draw[sahm] (ql) -- (no); \draw[sahm] (ql) -- (or);
+  \draw[sahm] (qt) -- (di); \draw[sahm] (qt) -- (co);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[العلاقة مع أنواع لغة C]
+المتغير المتقطع يُخزَّن جيدًا في \cc{int}: نحن \textbf{نعدّ} ($0$، $1$، $2$، ...).
+
+المتغير المستمر يُخزَّن في \cc{double}: نحن \textbf{نقيس} ($12.75$ ثا؛ $1.82$ م).
+
+المتغير النوعي يُخزَّن في سلسلة حروف \cc{char *} أو في رمز (\cc{enum}).
+\end{nasiha}
+
+\begin{intabih}[العدد ليس دائمًا كميًا]
+الرمز البريدي أو رقم الهاتف يُكتبان بأرقام، لكنهما \textbf{مجرد تسميات}.
+
+حساب متوسط رمزين بريديين لا معنى له: المتغير هنا نوعي.
+\end{intabih}
+
+%================================================
+\qism{الجداول الإحصائية}
+%================================================
+
+المعطيات الخام قائمة مرتبة حسب ترتيب جمعها.
+
+نرتبها في \kalima{جدول إحصائي}: سطر لكل قيمة.
+
+\far{التكرار، التكرار النسبي والنسبة المئوية}
+\begin{taarif}
+\kalima{التكرار} $n_i$ للقيمة $x_i$ هو عدد الأفراد الذين لهم هذه القيمة.
+
+\kalima{التكرار النسبي} $f_i$ هو حصة هؤلاء الأفراد من المجتمع الإحصائي.
+\end{taarif}
+
+\begin{formule}[التكرار النسبي والنسبة المئوية]
+$\displaystyle n=\sum_{i=1}^{k} n_i \qquad f_i=\frac{n_i}{n} \qquad \sum_{i=1}^{k} f_i = 1 \qquad \%_i = 100\, f_i$
+\end{formule}
+
+هنا $k$ هو عدد القيم؛ والرمز $\Sigma$ يُقرأ «مجموع»، مثل حلقة \cc{for} تجمع القيم.
+
+\far{التكرارات والتكرارات النسبية المتجمعة}
+\begin{taarif}
+\kalima{التكرار المتجمع الصاعد} $N_i$ هو عدد الأفراد الذين قيمتهم \textbf{أصغر من أو تساوي} $x_i$.
+
+\kalima{التكرار النسبي المتجمع الصاعد} هو $F_i = N_i / n$.
+\end{taarif}
+
+\begin{formule}
+$N_i = n_1 + n_2 + \dots + n_i \qquad F_i = f_1 + f_2 + \dots + f_i \qquad N_k = n,\ F_k = 1$
+\end{formule}
+
+التكرارات المتجمعة لا معنى لها إلا إذا كانت القيم \textbf{مرتبة} (متغير كمي أو ترتيبي).
+
+\begin{mithal}[عدد الإخوة والأخوات لدى 20 طالبًا]
+المعطيات الخام: \textenglish{2, 1, 0, 3, 1, 2, 4, 1, 3, 2, 0, 1, 2, 3, 1, 4, 2, 0, 1, 3}.
+
+نعدّ كم مرة تظهر كل قيمة، ثم نجمع تراكميًا:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+0 & 3 & $0.15$ & 15 & 3 & $0.15$ \\ \hline
+1 & 6 & $0.30$ & 30 & 9 & $0.45$ \\ \hline
+2 & 5 & $0.25$ & 25 & 14 & $0.70$ \\ \hline
+3 & 4 & $0.20$ & 20 & 18 & $0.90$ \\ \hline
+4 & 2 & $0.10$ & 10 & 20 & $1.00$ \\ \hline
+\textbf{المجموع} & \textbf{20} & \textbf{1} & \textbf{100} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+القراءة: $N_3 = 14$ طالبًا لديهم \textbf{على الأكثر} أخوان (2)؛ $F_3 = 70\,\%$.
+\end{mithal}
+
+\far{عدّ التكرارات في لغة C}
+
+كل قيمة مقروءة تُستعمل \textbf{كمؤشر}: \cc{count[value]++} يضيف 1 في الخانة المناسبة.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_STUDENTS 20
+#define MAX_VALUE 4   /* largest number of siblings */
+
+int main(void)
+{
+    /* raw series: number of siblings of 20 students */
+    int siblings[NB_STUDENTS] = {2, 1, 0, 3, 1, 2, 4, 1, 3, 2,
+                                 0, 1, 2, 3, 1, 4, 2, 0, 1, 3};
+    int count[MAX_VALUE + 1] = {0};   /* n_i, all 0 at start */
+    int i, cumul = 0;
+
+    /* 1) count: each value read adds 1 to its cell */
+    for (i = 0; i < NB_STUDENTS; i++)
+        count[siblings[i]]++;
+
+    /* 2) print n_i, f_i, percentage and cumulative count */
+    printf("x_i  n_i   f_i    %%    N_i\n");
+    for (i = 0; i <= MAX_VALUE; i++) {
+        double frequency = (double)count[i] / NB_STUDENTS;
+        cumul += count[i];
+        printf("%3d  %3d  %.2f  %3.0f  %3d\n",
+               i, count[i], frequency, 100 * frequency, cumul);
+    }
+    printf("Total: %d students\n", cumul);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+x_i  n_i   f_i    %    N_i
+  0    3  0.15   15    3
+  1    6  0.30   30    9
+  2    5  0.25   25   14
+  3    4  0.20   20   18
+  4    2  0.10   10   20
+Total: 20 students
+\end{sortie}
+
+\begin{intabih}[القسمة الصحيحة]
+العبارة \cc{count[i] / NB\_STUDENTS} بين عددين من نوع \cc{int} تعطي 0 (مثلًا $3/20 = 0$ في لغة \LR{C}).
+
+التحويل \cc{(double)} يفرض قسمة حقيقية: $3/20 = 0.15$.
+\end{intabih}
+
+\far{التجميع في فئات}
+
+عندما يكون المتغير مستمرًا (أو له قيم كثيرة جدًا)، نجمع القيم في \kalima{فئات} $[a\,;\,b[$.
+
+\begin{taarif}
+بالنسبة للفئة $[a\,;\,b[$: العددان $a$ و$b$ هما \kalima{حدّا الفئة} (الأدنى والأعلى).
+
+\kalima{طول الفئة} هو $b - a$؛ و\kalima{مركز الفئة} هو منتصفها.
+\end{taarif}
+
+\begin{formule}[طول الفئة ومركزها]
+$a_i = b - a \qquad\qquad c_i = \dfrac{a + b}{2}$
+\end{formule}
+
+\begin{mithal}[علامات 40 طالبًا مجمعة في 5 فئات]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{الفئة} & \ras{$a_i$} & \ras{$c_i$} & \ras{$n_i$} & \ras{$f_i$} & \ras{$N_i$} & \ras{$F_i$} \\ \hline
+$[0\,;4[$ & 4 & 2 & 3 & $0.075$ & 3 & $0.075$ \\ \hline
+$[4\,;8[$ & 4 & 6 & 7 & $0.175$ & 10 & $0.250$ \\ \hline
+$[8\,;12[$ & 4 & 10 & 14 & $0.350$ & 24 & $0.600$ \\ \hline
+$[12\,;16[$ & 4 & 14 & 11 & $0.275$ & 35 & $0.875$ \\ \hline
+$[16\,;20]$ & 4 & 18 & 5 & $0.125$ & 40 & $1.000$ \\ \hline
+\textbf{المجموع} & -- & -- & \textbf{40} & \textbf{1} & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+العلامة 12 تنتمي إلى $[12\,;16[$ وليس إلى $[8\,;12[$: الحد الأيمن مُستبعَد.
+\end{mithal}
+
+%================================================
+\qism{تمثيل متغير نوعي}
+%================================================
+
+مثال متابَع: نسأل 40 طالبًا عن نظام التشغيل المفضل لديهم.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{النظام} & \ras{$n_i$} & \ras{$f_i$} & \ras{\%} & \ras{الزاوية $\alpha_i = f_i\times 360^\circ$} \\ \hline
+\textenglish{Windows} & 18 & $0.45$ & 45 & $0.45\times 360 = 162^\circ$ \\ \hline
+\textenglish{Linux} & 12 & $0.30$ & 30 & $0.30\times 360 = 108^\circ$ \\ \hline
+\textenglish{macOS} & 6 & $0.15$ & 15 & $0.15\times 360 = 54^\circ$ \\ \hline
+\textenglish{Android} & 4 & $0.10$ & 10 & $0.10\times 360 = 36^\circ$ \\ \hline
+\textbf{المجموع} & \textbf{40} & \textbf{1} & \textbf{100} & $\mathbf{360^\circ}$ \\ \hline
+\end{tabular}
+\end{center}
+
+\far{التمثيل بالدائرة النسبية (القطاعات)}
+
+القرص كله ($360^\circ$) يمثّل كل المجتمع الإحصائي؛ وكل قيمة تأخذ قطاعًا.
+
+\begin{formule}[زاوية القطاع]
+$\alpha_i = f_i \times 360^\circ = \dfrac{n_i}{n}\times 360^\circ$
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \def\r{2.1}
+  \fill[prune!65] (0,0) -- (90:\r) arc (90:252:\r) -- cycle;
+  \fill[rose!70] (0,0) -- (252:\r) arc (252:360:\r) -- cycle;
+  \fill[menthe!70] (0,0) -- (0:\r) arc (0:54:\r) -- cycle;
+  \fill[corail!55] (0,0) -- (54:\r) arc (54:90:\r) -- cycle;
+  \foreach \a in {90,252,0,54} \draw[white, line width=1.2pt] (0,0) -- (\a:\r);
+  \node[lawn=white, font=\small\bfseries] at (171:1.3) {$162^\circ$};
+  \node[lawn=white, font=\small\bfseries] at (306:1.3) {$108^\circ$};
+  \node[lawn=white, font=\small\bfseries] at (27:1.4) {$54^\circ$};
+  \node[lawn=white, font=\scriptsize\bfseries] at (72:1.55) {$36^\circ$};
+  \node[anchor=east] at (171:2.35) {\textenglish{Windows 45\,\%}};
+  \node[anchor=north west] at (306:2.25) {\textenglish{Linux 30\,\%}};
+  \node[anchor=west] at (27:2.3) {\textenglish{macOS 15\,\%}};
+  \node[anchor=south west] at (72:2.25) {\textenglish{Android 10\,\%}};
+\end{tikzpicture}
+
+{\small\color{gris}النظام المفضل لدى 40 طالبًا: قطاع لكل قيمة، وزاويته متناسبة مع التكرار.}
+\end{center}
+
+\begin{nasiha}[الزاوية في لغة C]
+يكفي سطر واحد: \cc{angle = (double)count[i] / total * 360;}
+
+مجموع الزوايا يجب أن يعطي دائمًا $360^\circ$: إنه اختبار جيد للبرنامج.
+\end{nasiha}
+
+\far{التمثيل بالأعمدة (أنابيب الأرغن)}
+
+كل قيمة تمثَّل بمستطيل («أنبوب») له نفس العرض، ومنفصل عن الآخرين.
+
+\textbf{الارتفاع} متناسب مع التكرار (أو التكرار النسبي).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=5.4cm, bar width=12mm,
+  symbolic x coords={Windows,Linux,macOS,Android}, xtick=data,
+  xticklabel={\textenglish{\tick}},
+  ymin=0, ymax=20, ylabel={التكرار $n_i$}, enlarge x limits=0.18,
+  nodes near coords style={font=\small\bfseries, lawn=prune}]
+  \addplot[fill=prune!55, draw=prune] coordinates {(Windows,18) (Linux,12) (macOS,6) (Android,4)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}الأعمدة: ترتيب القيم حر، والأعمدة لا تتلامس.}
+\end{center}
+
+\begin{intabih}
+بالنسبة لمتغير نوعي، المحور الأفقي ليس له وحدة: يمكن تغيير ترتيب الأعمدة.
+
+غالبًا نرتبها حسب التكرار تنازليًا لتسهيل القراءة.
+\end{intabih}
+
+\far{المخطط الشريطي}
+
+كل المجتمع الإحصائي شريط أفقي واحد ($100\,\%$)، مقسَّم إلى أجزاء.
+
+\textbf{طول} كل جزء متناسب مع التكرار النسبي.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  % شريط طوله 12 سم: 1 % = 0.12 سم
+  \fill[prune!65] (0,0) rectangle (5.4,1);
+  \fill[rose!70] (5.4,0) rectangle (9,1);
+  \fill[menthe!70] (9,0) rectangle (10.8,1);
+  \fill[corail!55] (10.8,0) rectangle (12,1);
+  \draw[white, line width=1.2pt] (5.4,0) -- (5.4,1) (9,0) -- (9,1) (10.8,0) -- (10.8,1);
+  \node[lawn=white, font=\small\bfseries] at (2.7,0.5) {\textenglish{45\,\%}};
+  \node[lawn=white, font=\small\bfseries] at (7.2,0.5) {\textenglish{30\,\%}};
+  \node[lawn=white, font=\small\bfseries] at (9.9,0.5) {\textenglish{15\,\%}};
+  \node[lawn=white, font=\small\bfseries] at (11.4,0.5) {\textenglish{10\,\%}};
+  \node[below] at (2.7,0) {\textenglish{Windows}};
+  \node[below] at (7.2,0) {\textenglish{Linux}};
+  \node[below] at (9.9,0) {\textenglish{macOS}};
+  \node[below] at (11.4,0) {\textenglish{Android}};
+  \draw[gris, |-|] (0,1.35) -- node[above, lawn=gris]{\textenglish{100\,\% = 12 cm}} (12,1.35);
+\end{tikzpicture}
+
+{\small\color{gris}شريط طوله 12 سم: \textenglish{Windows} يشغل $0.45\times 12 = 5.4$ سم، \textenglish{Linux} $3.6$ سم، \textenglish{macOS} $1.8$ سم، \textenglish{Android} $1.2$ سم.}
+\end{center}
+
+\begin{nasiha}[أي تمثيل نختار؟]
+الدائرة أو الشريط: لرؤية \textbf{حصة} كل قيمة من الكل.
+
+الأعمدة: \textbf{للمقارنة} بين القيم.
+\end{nasiha}
+
+%================================================
+\qism{تمثيل متغير كمي متقطع}
+%================================================
+
+\far{مخطط الأعمدة البسيطة (العصي)}
+
+على المحور الأفقي نضع القيم $x_i$ (هذا المحور له الآن سلّم حقيقي).
+
+عند كل $x_i$ نرسم \textbf{خطًا عموديًا رفيعًا} ارتفاعه $n_i$ (أو $f_i$).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.4cm, ymin=0, ymax=7, xmin=0, xmax=4,
+  xtick={0,1,2,3,4}, ytick={0,1,...,7},
+  xlabel={عدد الإخوة والأخوات $x_i$}, ylabel={التكرار $n_i$}]
+  \addplot+[ycomb, prune, line width=3pt, mark=*, mark options={fill=rose, draw=rose, scale=1.3},
+    nodes near coords, nodes near coords style={font=\small\bfseries, lawn=prune}]
+    coordinates {(0,3) (1,6) (2,5) (3,4) (4,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}مخطط الأعمدة البسيطة للطلبة العشرين (نفس جدول القسم 3).}
+\end{center}
+
+\begin{intabih}[عصا أم عمود؟]
+المتغير المتقطع يأخذ \textbf{فقط} القيم $0$، $1$، $2$، ...: لا شيء بين 1 و2.
+
+لهذا نرسم خطوطًا رفيعة (عصيًا) وليس مستطيلات ملتصقة.
+\end{intabih}
+
+\far{منحنى التكرارات المتجمعة (الدرجي)}
+
+بالنسبة لمتغير متقطع، $N(x)$ = عدد الأفراد الذين قيمتهم أصغر من أو تساوي $x$، يبقى ثابتًا بين قيمتين، ثم يقفز.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=10cm, height=5.2cm, ymin=0, ymax=21, xmin=-1, xmax=5,
+  xtick={0,1,2,3,4}, ytick={0,3,9,14,18,20},
+  xlabel={$x$}, ylabel={$N(x)$}, enlargelimits=false]
+  \addplot[const plot, menthe!80!black, line width=1.5pt]
+    coordinates {(-1,0) (0,3) (1,9) (2,14) (3,18) (4,20) (5,20)};
+  \addplot[only marks, mark=*, rose, mark size=2.2pt]
+    coordinates {(0,3) (1,9) (2,14) (3,18) (4,20)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}الدالة التجميعية الدرجية: ارتفاع كل درجة هو $n_i$ للعصا الموافقة.}
+\end{center}
+
+%================================================
+\qism{تمثيل متغير كمي مستمر}
+%================================================
+
+\far{المدرج التكراري (فئات متساوية الطول)}
+
+كل فئة مستطيل قاعدته المجال $[a\,;b[$؛ والمستطيلات \textbf{ملتصقة}.
+
+عندما تكون كل الأطوال متساوية، يكون الارتفاع ببساطة هو التكرار $n_i$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=5.6cm, ymin=0, ymax=16, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, xlabel={العلامة من 20}, ylabel={التكرار $n_i$}]
+  \addplot[ybar interval, fill=prune!45, draw=prune]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \node[above, font=\small\bfseries, lawn=prune] at (axis cs:2,3) {3};
+  \node[above, font=\small\bfseries, lawn=prune] at (axis cs:6,7) {7};
+  \node[above, font=\small\bfseries, lawn=prune] at (axis cs:10,14) {14};
+  \node[above, font=\small\bfseries, lawn=prune] at (axis cs:14,11) {11};
+  \node[above, font=\small\bfseries, lawn=prune] at (axis cs:18,5) {5};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}المدرج التكراري لعلامات 40 طالبًا: الفئة $[8\,;12[$ هي الأكثر تكرارًا (الفئة المنوالية).}
+\end{center}
+
+بمخرجات برنامج \LR{C} أدناه، نجد تمامًا هذه التكرارات انطلاقًا من العلامات الخام الأربعين.
+
+\far{التجميع في فئات والرسم في لغة C}
+
+نحصل على رقم الفئة بقسمة: العلامة $9.5$ تعطي $\lfloor 9.5 / 4 \rfloor = 2$، أي الفئة $[8\,;12[$.
+
+\begin{ccode}
+#include <stdio.h>
+
+#define NB_GRADES 40
+#define NB_CLASSES 5
+#define WIDTH 4.0   /* classes [0,4[ [4,8[ ... [16,20] */
+
+int main(void)
+{
+    double grades[NB_GRADES] = {
+        10, 12, 5, 14, 9, 2.5, 13.5, 16, 11.5, 6.5,
+        8.5, 15, 10.5, 7, 17.5, 11, 12.5, 3, 9.5, 4.5,
+        13, 8, 18, 10, 14.5, 7.5, 11.75, 15.5, 1.5, 9.25,
+        19, 6, 12.25, 10.25, 5.5, 13.75, 11, 20, 8.75, 14.25};
+    int count[NB_CLASSES] = {0};
+    int i, j, cls;
+
+    for (i = 0; i < NB_GRADES; i++) {
+        cls = (int)(grades[i] / WIDTH);   /* 9.5 / 4 -> 2 */
+        if (cls == NB_CLASSES)            /* the grade 20 */
+            cls = NB_CLASSES - 1;         /* goes into [16,20] */
+        count[cls]++;
+    }
+
+    /* horizontal bar chart: one star = one student */
+    for (i = 0; i < NB_CLASSES; i++) {
+        char end = (i == NB_CLASSES - 1) ? ']' : '[';
+        printf("[%2.0f,%2.0f%c %2d | ", i * WIDTH,
+               (i + 1) * WIDTH, end, count[i]);
+        for (j = 0; j < count[i]; j++)
+            printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+[ 0, 4[  3 | ***
+[ 4, 8[  7 | *******
+[ 8,12[ 14 | **************
+[12,16[ 11 | ***********
+[16,20]  5 | *****
+\end{sortie}
+
+أدِر الصفحة بزاوية $90^\circ$: أسطر النجوم تشكّل المدرج التكراري السابق!
+
+\far{المدرج التكراري (فئات غير متساوية الطول)}
+
+المدة (بالدقائق) التي قضاها 40 طالبًا في حصة أعمال تطبيقية، بفئات مختلفة العرض:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{الفئة (د)} & \ras{$n_i$} & \ras{$a_i$} & \ras{الكثافة $d_i = n_i/a_i$} & \ras{التكرار المعدَّل ($a_0=10$)} \\ \hline
+$[0\,;20[$ & 4 & 20 & $0.2$ & 2 \\ \hline
+$[20\,;30[$ & 6 & 10 & $0.6$ & 6 \\ \hline
+$[30\,;40[$ & 10 & 10 & $1.0$ & 10 \\ \hline
+$[40\,;60[$ & 12 & 20 & $0.6$ & 6 \\ \hline
+$[60\,;100]$ & 8 & 40 & $0.2$ & 2 \\ \hline
+\textbf{المجموع} & \textbf{40} & -- & -- & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}
+في المدرج التكراري، \textbf{مساحة} المستطيل (وليس ارتفاعه) هي التي تتناسب مع التكرار.
+
+إذا اختلفت الأطوال، يجب أن يكون الارتفاع هو \kalima{الكثافة} $d_i$، أو \kalima{التكرار المعدَّل}.
+\end{taarif}
+
+\begin{formule}[ارتفاع المستطيل]
+$d_i = \dfrac{n_i}{a_i} \qquad\qquad n_i^{\,c} = n_i \times \dfrac{a_0}{a_i}$
+\end{formule}
+
+حيث $a_0$ هو الطول المرجعي.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=13, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={المدة (د)}, ylabel={$n_i$},
+  title style={lawn=corail}, title={\small\textbf{خطأ}: الارتفاع هو $n_i$}]
+  \addplot[ybar interval, fill=corail!35, draw=corail]
+    coordinates {(0,4) (20,6) (30,10) (40,12) (60,8) (100,8)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[graphe, width=8.3cm, height=5cm, ymin=0, ymax=11, xmin=0, xmax=100,
+  xtick={0,20,40,60,100}, xlabel={المدة (د)}, ylabel={التكرار المعدَّل},
+  title style={lawn=menthe!80!black}, title={\small\textbf{صحيح}: الارتفاع هو $n_i\times 10/a_i$}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,2) (20,6) (30,10) (40,6) (60,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}في اليسار، الفئة العريضة $[60\,;100]$ تبدو ضخمة؛ وفي اليمين، المساحة (أي التكرار) محترمة.}
+\end{center}
+
+\begin{intabih}
+بدون تعديل، تبدو الفئة العريضة أكثر امتلاءً بكثير مما هي عليه.
+
+التحقق: مساحة $[60\,;100]$ في اليمين هي $40 \times 0.2 = 8$ طلبة، وهو فعلًا $n_5$.
+\end{intabih}
+
+\far{المضلع التكراري (للتكرارات أو التكرارات النسبية)}
+
+نصل بقطع مستقيمة \textbf{منتصفات الأضلاع العليا} للمستطيلات (النقاط $(c_i\,;\,n_i)$).
+
+نغلق المضلع على المحور، في مركز فئة فارغة نضيفها من كل جهة.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=4.8cm, ymin=0, ymax=16, xmin=-2, xmax=22,
+  xtick={-2,2,6,10,14,18,22}, xlabel={العلامة من 20 (مراكز الفئات)}, ylabel={التكرار $n_i$}]
+  \addplot[ybar interval, fill=prune!15, draw=prune!40]
+    coordinates {(0,3) (4,7) (8,14) (12,11) (16,5) (20,5)};
+  \addplot[rose, line width=1.6pt, mark=*, mark options={fill=white, draw=rose}]
+    coordinates {(-2,0) (2,3) (6,7) (10,14) (14,11) (18,5) (22,0)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}المضلع التكراري للعلامات الأربعين: يبدأ من $(-2\,;0)$ وينتهي عند $(22\,;0)$.}
+\end{center}
+
+\begin{nasiha}
+يُظهر المضلع \textbf{شكل} التوزيع: هنا، قمة واحدة حول 10.
+
+مع سلسلتين (فوجين)، نرسم مضلعين متراكبين لمقارنتهما بسهولة.
+\end{nasiha}
+
+\far{المنحنى التجميعي (المضلع المتجمع): تمهيد للوسيط}
+
+نضع النقاط (الحد الأعلى؛ $F_i$) ونصلها بقطع مستقيمة، انطلاقًا من $(0\,;0)$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=4.9cm, ymin=0, ymax=100, xmin=0, xmax=20,
+  xtick={0,4,8,12,16,20}, ytick={0,25,50,75,100},
+  xlabel={العلامة من 20}, ylabel={$F$ (\%)}, enlargelimits=0.05]
+  \addplot[menthe!80!black, line width=1.6pt, mark=*, mark options={fill=menthe}]
+    coordinates {(0,0) (4,7.5) (8,25) (12,60) (16,87.5) (20,100)};
+  \draw[corail, dashed, thick] (axis cs:0,50) -- (axis cs:10.86,50) -- (axis cs:10.86,0);
+  \node[lawn=corail, font=\small\bfseries, anchor=south west] at (axis cs:10.9,2) {$\approx 10.9$};
+  \node[lawn=gris, font=\scriptsize, anchor=south west] at (axis cs:0.3,51) {نصف الطلبة};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}المنحنى التجميعي للتكرارات النسبية المتجمعة: $25\,\%$ عند 8، $60\,\%$ عند 12، $100\,\%$ عند 20.}
+\end{center}
+
+نقرأ أن حوالي نصف الطلبة علاماتهم أقل من $10.9$: إنه \kalima{الوسيط}.
+
+الحساب الدقيق (بالاستكمال الخطي) سيكون في الفصل 2: $8 + 4\times\dfrac{50-25}{60-25} \approx 10.86$.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|}
+\hline
+\ras{نوع المتغير} & \ras{تمثيل التكرارات} & \ras{التمثيل المتجمع} \\ \hline
+نوعي اسمي & الدائرة، الأعمدة، الشريط & -- (لا ترتيب) \\ \hline
+نوعي ترتيبي & الأعمدة (بالترتيب)، الشريط & ممكن \\ \hline
+كمي متقطع & الأعمدة البسيطة (العصي) & المنحنى الدرجي \\ \hline
+كمي مستمر & المدرج التكراري، المضلع التكراري & المنحنى التجميعي (قطع) \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تمارين محلولة}
+%================================================
+
+\begin{tamrin}[المصطلحات]
+نسأل 200 طالب اختيروا عشوائيًا من بين $3\,000$ طالب مسجَّل في جامعة.
+
+أعط المجتمع الإحصائي، الفرد، العينة، ثم نوع كل متغير:
+
+أ) ولاية الأصل؛ ب) تقدير البكالوريا؛ ج) عدد المواد غير المتحصَّل عليها؛ د) الطول بالسنتيمتر؛ هـ) الرمز البريدي.
+\end{tamrin}
+\begin{hall}
+المجتمع الإحصائي: الطلبة المسجلون $3\,000$؛ الفرد: طالب؛ العينة: الطلبة المسؤولون الـ 200 ($n = 200$).
+
+أ) نوعي اسمي؛ ب) نوعي ترتيبي (مقبول، قريب من الجيد، جيد، جيد جدًا: ترتيب طبيعي).
+
+ج) كمي متقطع (نعدّ)؛ د) كمي مستمر (نقيس).
+
+هـ) نوعي اسمي: إنها أرقام، لكن متوسط الرموز البريدية لا معنى له.
+\end{hall}
+
+\begin{tamrin}[الزمر الدموية]
+لدى 50 متبرعًا: \textenglish{A = 20, B = 8, AB = 2, O = 20}.
+
+1) أنشئ جدول التكرارات النسبية والزوايا. 2) ما طول كل جزء في شريط طوله 10 سم؟
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{الزمرة} & \ras{$n_i$} & \ras{$f_i$} & \ras{الزاوية $f_i\times 360^\circ$} & \ras{الشريط $f_i\times 10$ سم} \\ \hline
+\textenglish{A} & 20 & $0.40$ & $144^\circ$ & 4 سم \\ \hline
+\textenglish{B} & 8 & $0.16$ & $57.6^\circ$ & $1.6$ سم \\ \hline
+\textenglish{AB} & 2 & $0.04$ & $14.4^\circ$ & $0.4$ سم \\ \hline
+\textenglish{O} & 20 & $0.40$ & $144^\circ$ & 4 سم \\ \hline
+\textbf{المجموع} & \textbf{50} & \textbf{1} & $\mathbf{360^\circ}$ & \textbf{10 سم} \\ \hline
+\end{tabular}
+\end{center}
+
+التحقق: مجموع الزوايا يساوي فعلًا $360^\circ$ ومجموع الأطوال 10 سم.
+\end{hall}
+
+\begin{tamrin}[مدرج تكراري بفئات غير متساوية]
+حجم 75 ملفًا (بالكيلوبايت \LR{Ko}): $[0\,;10[$: 15؛ $[10\,;20[$: 20؛ $[20\,;50[$: 30؛ $[50\,;100]$: 10.
+
+1) احسب التكرارات المعدَّلة (المرجع $a_0 = 10$) وارسم المدرج التكراري. 2) أعط التكرارات المتجمعة $N_i$.
+\end{tamrin}
+\begin{hall}
+\begin{minipage}[c]{0.47\linewidth}
+\centering
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{الفئة} & \ras{$n_i$} & \ras{$a_i$} & \ras{$n_i \times \frac{10}{a_i}$} & \ras{$N_i$} \\ \hline
+$[0\,;10[$ & 15 & 10 & 15 & 15 \\ \hline
+$[10\,;20[$ & 20 & 10 & 20 & 35 \\ \hline
+$[20\,;50[$ & 30 & 30 & 10 & 65 \\ \hline
+$[50\,;100]$ & 10 & 50 & 2 & 75 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[graphe, width=7.8cm, height=4.1cm, ymin=0, ymax=22, xmin=0, xmax=100,
+  xtick={0,10,20,50,100}, xlabel={الحجم (\textenglish{Ko})}, ylabel={التكرار المعدَّل}]
+  \addplot[ybar interval, fill=menthe!40, draw=menthe!80!black]
+    coordinates {(0,15) (10,20) (20,10) (50,2) (100,2)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+
+الفئة $[20\,;50[$ لها أكبر تكرار (30)، لكنها أعرض بثلاث مرات: ارتفاعها 10 فقط.
+\end{hall}
+
+\begin{khulasa}\small\setstretch{1.0}
+\begin{itemize}[itemsep=0pt]
+  \item المجتمع الإحصائي = كل الأفراد المدروسين؛ العينة = الجزء الملاحَظ؛ المتغير = ما نقيسه.
+  \item نوعي (اسمي / ترتيبي): كلمات؛ كمي (متقطع / مستمر): أعداد.
+  \item $f_i = n_i / n$، $\sum f_i = 1$؛ المتجمعة $N_i = n_1 + \dots + n_i$ (فقط إذا كانت القيم مرتبة).
+  \item الفئة $[a\,;b[$: طولها $b-a$، ومركزها $(a+b)/2$. في \LR{C}: \cc{count[value]++} يعدّ $n_i$.
+  \item النوعي: الدائرة (الزاوية $\alpha_i = f_i \times 360^\circ$)، الأعمدة، الشريط (طول الجزء متناسب مع $f_i$).
+  \item المتقطع: العصي؛ المستمر: المدرج التكراري (الارتفاع $d_i = n_i/a_i$ للفئات غير المتساوية)، المضلع، المنحنى التجميعي.
+\end{itemize}
+\end{khulasa}

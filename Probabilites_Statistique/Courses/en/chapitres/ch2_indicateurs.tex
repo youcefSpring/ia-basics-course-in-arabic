@@ -1,0 +1,796 @@
+%================================================
+% Chapter 2: Numerical summaries of data
+%================================================
+\unwan{2}{Numerical summaries}{Numerical summaries of data: central tendency, position and dispersion}
+
+\begin{ahdaf}
+By the end of this chapter, you will be able to:
+\begin{itemize}
+  \item compute the median, the quartiles and the interquartile range, and draw a box plot;
+  \item find the mode and the modal class;
+  \item choose the right mean: arithmetic, weighted, geometric, harmonic or quadratic;
+  \item measure dispersion: range, variance, standard deviation, mean absolute deviation, coefficient of variation;
+  \item program all these indicators in C on an array of values.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{Why summarise a series with numbers?}
+%================================================
+
+In chapter 1, we represented a series with tables and charts.
+
+A chart speaks for itself, but we often want \textbf{a single number} to compare two series.
+
+We use two families of indicators:
+
+\begin{itemize}
+  \item \kalima{central tendency (position)}: ``around which value are the data?'';
+  \item \kalima{dispersion}: ``are the data close together or spread out?''.
+\end{itemize}
+
+\begin{mithal}[The running example of the chapter]
+Grades (out of 20) of $n=10$ students in a programming lab:
+
+\begin{center}
+$12,\ 8,\ 15,\ 10,\ 6,\ 13,\ 11,\ 16,\ 9,\ 12$
+\end{center}
+
+In C, this series is simply an array:
+\begin{center}\cc{double grades[10] = \{12, 8, 15, 10, 6, 13, 11, 16, 9, 12\};}\end{center}
+\end{mithal}
+
+The chart below places each grade on an axis: we can already ``see'' the centre and the spread.
+
+\begin{center}
+\begin{tikzpicture}[x=0.95cm]
+  \draw[gris!70, -{Stealth[length=2.4mm]}] (5.2,0) -- (17,0);
+  \foreach \v in {6,...,16} \draw[gris!70] (\v,0.08) -- (\v,-0.08) node[below, font=\small, text=gris] {\v};
+  \foreach \v/\h in {6/1,8/1,9/1,10/1,11/1,12/1,12/2,13/1,15/1,16/1}
+    \fill[prune] (\v,0.32*\h) circle (0.13);
+  \draw[rose, thick, dashed] (11.2,-0.05) -- (11.2,1.25) node[above, font=\small, text=rose] {$\bar{x}=11.2$};
+  \draw[menthe, thick, dashed] (11.5,-0.05) -- (11.5,0.95);
+  \node[font=\small, text=menthe, anchor=west] at (11.6,0.95) {$Me=11.5$};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, gris] (6,-0.65) -- (16,-0.65)
+    node[midway, below=5pt, font=\small, text=gris] {range $=16-6=10$};
+\end{tikzpicture}
+
+{\small\color{gris}Dot plot of the 10 grades: mean, median and range.}
+\end{center}
+
+%================================================
+\qism{The median}
+%================================================
+
+\begin{taarif}
+The \kalima{median} $Me$ is the value that splits the \textbf{sorted} series into two halves of equal size.
+
+At least 50\,\% of the values are $\le Me$ and at least 50\,\% are $\ge Me$.
+\end{taarif}
+
+\begin{intabih}
+You must \textbf{always sort} the series before looking for the median.
+
+In C, this means calling a sort (for example \cc{qsort}) before reading the middle of the array.
+\end{intabih}
+
+\far{Series of values: $n$ odd or even}
+
+\begin{formule}[Rank of the median (sorted series $x_1\le x_2\le\dots\le x_n$)]
+$n$ odd: $Me = x_{\frac{n+1}{2}}$ \qquad\qquad $n$ even: $Me = \dfrac{x_{\frac{n}{2}} + x_{\frac{n}{2}+1}}{2}$
+\end{formule}
+
+\begin{mithal}[$n$ odd]
+Ages of 7 students: $19,\ 21,\ 18,\ 20,\ 22,\ 19,\ 23$.
+
+Sorted series: $18,\ 19,\ 19,\ \mathbf{20},\ 21,\ 22,\ 23$. The rank is $\frac{7+1}{2}=4$, so $Me = 20$ years.
+\end{mithal}
+
+\begin{mithal}[$n$ even: the running example]
+Sorted series: $6,\ 8,\ 9,\ 10,\ \mathbf{11},\ \mathbf{12},\ 12,\ 13,\ 15,\ 16$.
+
+The middle ranks are $5$ and $6$, so $Me = \dfrac{11+12}{2} = 11.5$.
+\end{mithal}
+
+\begin{nasiha}[Watch the indices in C]
+In C, the first element is \cc{sorted[0]}. So rank $k$ corresponds to \cc{sorted[k-1]}.
+
+$n$ odd: \cc{sorted[n/2]}; $n$ even: \cc{(sorted[n/2-1] + sorted[n/2]) / 2}.
+\end{nasiha}
+
+\far{Discrete series with counts}
+
+When a value repeats, we give a table of the counts $n_i$ and of the \kalima{cumulative counts} $N_i$.
+
+\begin{mithal}[Number of brothers and sisters of $N=25$ students]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{Total} \\ \hline
+$n_i$ & 3 & 7 & 8 & 5 & 2 & 25 \\ \hline
+$N_i$ (cumulative) & 3 & 10 & 18 & 23 & 25 & \\ \hline
+\end{tabular}
+\end{center}
+
+$N=25$ is odd: the median is the value of rank $\frac{25+1}{2}=13$.
+
+The first cumulative count that reaches 13 is $N_i=18$, so $Me = 2$.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[barres, width=10cm, height=4.4cm, bar width=7mm, xtick={0,...,4},
+    xlabel={number of brothers and sisters $x_i$}, ylabel={count $n_i$}, ymin=0, ymax=9.5]
+  \addplot[fill=prune!55, draw=prune] coordinates {(0,3) (1,7) (2,8) (3,5) (4,2)};
+  \draw[menthe, thick, dashed] (axis cs:2,0) -- (axis cs:2,8);
+  \node[font=\small, text=menthe, anchor=west] at (axis cs:2.3,9) {$Me=2$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Bar chart of the ``brothers and sisters'' series: the 13\textsuperscript{th} value falls in the bar $x=2$.}
+\end{center}
+
+\far{Data grouped in classes: interpolation}
+
+When the data are grouped in classes, we no longer know the exact values.
+
+We assume the values are \textbf{spread evenly} inside each class and we read the median on the \kalima{cumulative count curve} (cumulative polygon).
+
+\begin{mithal}[Time (in minutes) spent by $N=50$ students on an exercise]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{Class} & \ras{$[0;10[$} & \ras{$[10;20[$} & \ras{$[20;30[$} & \ras{$[30;40[$} & \ras{$[40;50[$} & \ras{Total} \\ \hline
+$n_i$ & 4 & 10 & 16 & 12 & 8 & 50 \\ \hline
+$N_i$ (cumulative) & 4 & 14 & 30 & 42 & 50 & \\ \hline
+\end{tabular}
+\end{center}
+
+Half of the total is $\frac{N}{2}=25$: it is reached in the class $[20;30[$ (from 14 to 30).
+\end{mithal}
+
+\begin{formule}[Median by linear interpolation]
+$Me = a + (b-a)\times\dfrac{\frac{N}{2} - N_{\text{before}}}{n_{\text{class}}}$
+
+{\small $[a;b[$: median class; $N_{\text{before}}$: cumulative count before this class; $n_{\text{class}}$: its count}
+\end{formule}
+
+Here: $Me = 20 + 10\times\dfrac{25-14}{16} = 20 + 6.875 = 26.875$ minutes.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=12cm, height=5.8cm, xmin=0, xmax=50, ymin=0, ymax=50,
+    enlargelimits=0.04, xtick={0,10,...,50}, ytick={0,12.5,25,37.5,50},
+    yticklabels={0,12.5,25,37.5,50},
+    xlabel={time (minutes)}, ylabel={cumulative count $N_i$}]
+  \addplot[prune, very thick, mark=*, mark options={fill=white}] coordinates {(0,0) (10,4) (20,14) (30,30) (40,42) (50,50)};
+  % median and quartiles
+  \draw[menthe, thick, dashed] (axis cs:0,25) -- (axis cs:26.875,25) -- (axis cs:26.875,0);
+  \draw[rose, dashed] (axis cs:0,12.5) -- (axis cs:18.5,12.5) -- (axis cs:18.5,0);
+  \draw[rose, dashed] (axis cs:0,37.5) -- (axis cs:36.25,37.5) -- (axis cs:36.25,0);
+  \node[font=\small, text=rose, anchor=south west] at (axis cs:18.5,0.5) {$Q_1=18.5$};
+  \node[font=\small, text=menthe, anchor=south west] at (axis cs:26.875,5) {$Me\approx26.9$};
+  \node[font=\small, text=rose, anchor=south west] at (axis cs:36.25,9.5) {$Q_3\approx36.3$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Cumulative count curve: start from $N/2$, $N/4$ and $3N/4$ on the vertical axis and go down to the time axis.}
+\end{center}
+
+%================================================
+\qism{Quartiles, interquartile range and box plot}
+%================================================
+
+\begin{taarif}
+The \kalima{quartiles} cut the sorted series into four parts of about 25\,\% each.
+
+$Q_1$: at least 25\,\% of the values are $\le Q_1$. \quad $Q_3$: at least 75\,\% of the values are $\le Q_3$.
+
+The median is the second quartile: $Q_2 = Me$.
+\end{taarif}
+
+\begin{formule}[Ranks of the quartiles (sorted series of $n$ values)]
+$Q_1 = x_k$ with $k$ the smallest integer $\ge \dfrac{n}{4}$ \qquad $Q_3 = x_k$ with $k$ the smallest integer $\ge \dfrac{3n}{4}$
+\end{formule}
+
+\begin{intabih}
+There are several conventions for quartiles (software, calculators).
+
+They give close results; in this course we always use the rule above.
+\end{intabih}
+
+\begin{mithal}[Running example, $n=10$]
+$\frac{10}{4}=2.5$ so $k=3$: $Q_1 = x_3 = 9$.
+
+$\frac{3\times10}{4}=7.5$ so $k=8$: $Q_3 = x_8 = 13$.
+\end{mithal}
+
+For grouped data, we interpolate as for the median, with $\frac{N}{4}$ and $\frac{3N}{4}$:
+
+$Q_1 = 10 + 10\times\dfrac{12.5-4}{10} = 18.5$ \qquad $Q_3 = 30 + 10\times\dfrac{37.5-30}{12} = 36.25$ (see the curve above).
+
+\begin{formule}[Interquartile interval]
+$[Q_1\,;\,Q_3]$ contains about 50\,\% of the central values. \qquad Interquartile range: $IQR = Q_3 - Q_1$
+\end{formule}
+
+For the running example: $IQR = 13 - 9 = 4$ points. The central half of the grades fits in 4 points.
+
+\begin{nasiha}[Why the interquartile range?]
+The interquartile range ignores the 25\,\% smallest and the 25\,\% largest values.
+
+So it is not disturbed by one extreme grade (an isolated 0 or 20).
+\end{nasiha}
+
+\far{The box plot}
+
+The \kalima{box plot} (or box-and-whisker plot) summarises the series with 5 numbers: $\min$, $Q_1$, $Me$, $Q_3$, $\max$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=13cm, height=4cm, axis lines=left, axis line style={gris!70},
+    xmin=4, xmax=18, ymin=0.3, ymax=1.9, ytick=\empty, xtick={4,6,...,18},
+    tick label style={font=\small}, xlabel={grade out of 20}, label style={font=\small},
+    xmajorgrids, grid style={gris!20}]
+  \addplot[boxplot prepared={lower whisker=6, lower quartile=9, median=11.5,
+      upper quartile=13, upper whisker=16, box extend=0.55},
+      draw=prune, thick, fill=lavande] coordinates {};
+  \node[font=\small, text=gris, fill=white, inner sep=1pt] at (axis cs:6,1.55) {min $=6$};
+  \node[font=\small, text=rose, fill=white, inner sep=1pt] at (axis cs:9,1.55) {$Q_1=9$};
+  \node[font=\small, text=menthe, fill=white, inner sep=1pt] at (axis cs:11.5,1.75) {$Me=11.5$};
+  \node[font=\small, text=rose, fill=white, inner sep=1pt] at (axis cs:13,1.55) {$Q_3=13$};
+  \node[font=\small, text=gris, fill=white, inner sep=1pt] at (axis cs:16,1.55) {max $=16$};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Box plot of the running example: the box goes from $Q_1$ to $Q_3$, the central line is the median.}
+\end{center}
+
+We read at once: the centre ($Me$), the spread of the central half (width of the box), the extremes (whiskers).
+
+\far{Median and quartiles in C}
+
+The standard library provides \cc{qsort} (in \cc{stdlib.h}): we give it the array, its size, the size of one element and a comparison function.
+
+Once the array is sorted, the median and the quartiles are read directly from their rank (full program in section 7).
+
+\begin{nasiha}[Rounding up in C]
+Dividing two integers rounds down: \cc{10/4} gives \cc{2}.
+
+For the ``smallest integer $\ge \frac{n}{4}$'', write \cc{(n + 3) / 4}; for $\frac{3n}{4}$, \cc{(3*n + 3) / 4}.
+\end{nasiha}
+
+%================================================
+\qism{The mode and the modal class}
+%================================================
+
+\begin{taarif}
+The \kalima{mode} $Mo$ is the value with the \textbf{largest count} (the most frequent one).
+
+For data grouped in classes of equal width, the \kalima{modal class} is the class with the largest count.
+\end{taarif}
+
+\begin{mithal}
+Running example: the grade 12 appears twice, the others only once. So $Mo = 12$.
+
+Brothers and sisters: the largest count is $n_i=8$, so $Mo = 2$.
+
+Time spent: the modal class is $[20;30[$ (count 16).
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, width=11cm, height=4.4cm, ybar interval, xmin=0, xmax=50, ymin=0, ymax=18,
+    enlargelimits=false, xtick={0,10,...,50}, xticklabel interval boundaries=false,
+    xlabel={time (minutes)}, ylabel={count}]
+  \addplot[draw=prune, fill=lavande] coordinates {(0,4) (10,10) (20,16) (30,12) (40,8) (50,8)};
+  \draw[rose, fill=rose!45] (axis cs:20,0) rectangle (axis cs:30,16);
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Histogram of the time spent: the modal class $[20;30[$ is the highest bar (in pink).}
+\end{center}
+
+\begin{intabih}
+A series can have \textbf{several modes} (bimodal series) or none (all values have the same count).
+
+If the classes do not have the same width, compare the \textbf{densities} $n_i/\text{width}$, not the counts.
+\end{intabih}
+
+The mode is the only position indicator that also exists for a \textbf{qualitative} variable (favourite colour, field of study\dots).
+
+%================================================
+\qism{The means}
+%================================================
+
+\far{The arithmetic mean}
+
+\begin{taarif}
+The \kalima{arithmetic mean} $\bar{x}$ is the sum of the values divided by their number.
+
+It is the common value every individual would have if the total were ``shared fairly''.
+\end{taarif}
+
+\begin{formule}[Arithmetic mean]
+Series of values: $\bar{x} = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n} x_i$
+\qquad
+Series with counts: $\bar{x} = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,x_i = \sum_{i=1}^{k} f_i\,x_i$
+\end{formule}
+
+\begin{mithal}
+Running example: $\bar{x} = \dfrac{12+8+15+10+6+13+11+16+9+12}{10} = \dfrac{112}{10} = 11.2$.
+
+Brothers and sisters: $\bar{x} = \dfrac{0\times3 + 1\times7 + 2\times8 + 3\times5 + 4\times2}{25} = \dfrac{46}{25} = 1.84$.
+
+Grouped data: replace each class by its \textbf{midpoint} $c_i$ (5, 15, 25, 35, 45):
+$\bar{x} = \dfrac{5\times4+15\times10+25\times16+35\times12+45\times8}{50} = \dfrac{1350}{50} = 27$ min.
+\end{mithal}
+
+\begin{nasiha}[The $\Sigma$ is a loop]
+$\sum_{i=1}^{n} x_i$ translates into C as \cc{for (i = 0; i < n; i++) sum += x[i];}
+
+Every formula of this chapter is programmed with one or two loops of this kind.
+\end{nasiha}
+
+\begin{intabih}[Mean and extreme values]
+If the student with 6 had got 0, the mean would drop to $10.6$, but the median would stay $11.5$.
+
+The mean is \textbf{sensitive} to extreme values; the median is \textbf{robust}.
+\end{intabih}
+
+\far{The weighted arithmetic mean}
+
+\begin{taarif}
+In a \kalima{weighted mean}, each value $x_i$ counts with a weight (coefficient) $p_i$.
+\end{taarif}
+
+\begin{formule}[Weighted mean]
+$\bar{x}_p = \dfrac{\displaystyle\sum_{i} p_i\,x_i}{\displaystyle\sum_{i} p_i}$
+\end{formule}
+
+\begin{mithal}[Semester average]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{Module} & \ras{Grade $x_i$} & \ras{Coefficient $p_i$} & \ras{$p_i\,x_i$} \\ \hline
+Mathematics & 12 & 4 & 48 \\ \hline
+Algorithmics & 15 & 5 & 75 \\ \hline
+English & 10 & 2 & 20 \\ \hline
+Total & & 11 & 143 \\ \hline
+\end{tabular}
+\end{center}
+
+$\bar{x}_p = \dfrac{143}{11} = 13$. The simple mean would be $\frac{12+15+10}{3}\approx 12.33$: algorithmics, with a high coefficient, pulls the average up.
+\end{mithal}
+
+The mean with counts is a special case: the weights are the counts $n_i$.
+
+
+\far{The geometric mean}
+
+\begin{taarif}
+The \kalima{geometric mean} $G$ of \textbf{strictly positive} values is the $n$-th root of their product.
+
+It is used for quantities that \textbf{multiply}: growth rates, change factors.
+\end{taarif}
+
+\begin{formule}[Geometric mean]
+$G = \sqrt[n]{x_1\times x_2\times\dots\times x_n} = \left(\displaystyle\prod_{i=1}^{n} x_i\right)^{1/n}$
+\qquad
+$\ln G = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}\ln x_i$
+\end{formule}
+
+\begin{mithal}[Growth of the members of a club]
+The club gains $10\,\%$ members in the 1\textsuperscript{st} year, then $20\,\%$ in the 2\textsuperscript{nd}.
+
+The multiplying factors are $1.10$ and $1.20$: in total $\times\,1.32$.
+
+Mean rate: $G = \sqrt{1.10\times1.20} = \sqrt{1.32} \approx 1.1489$, that is $+14.89\,\%$ per year (not $15\,\%$).
+
+Check: $1.1489^2 \approx 1.32$; whereas $1.15^2 = 1.3225$ gives a total that is too large.
+\end{mithal}
+
+\begin{nasiha}[Product and overflow]
+With many values, the product can become huge and overflow.
+
+In C, we rather compute \cc{exp(sum of log(x[i]) / n)}: this is the formula with $\ln G$.
+\end{nasiha}
+
+\far{The harmonic mean}
+
+\begin{taarif}
+The \kalima{harmonic mean} $H$ is the inverse of the mean of the inverses.
+
+It is used for \textbf{ratios} (speeds, flow rates, unit prices) when the numerator (the distance, the quantity) is fixed.
+\end{taarif}
+
+\begin{formule}[Harmonic mean]
+$H = \dfrac{n}{\displaystyle\sum_{i=1}^{n}\dfrac{1}{x_i}}$
+\qquad
+weighted: $H = \dfrac{\sum p_i}{\sum \dfrac{p_i}{x_i}}$
+\end{formule}
+
+\begin{mithal}[Average speed of a round trip]
+A student drives 60 km out at $60$ km/h, and comes back (60 km) at $40$ km/h.
+
+Total time: $1 + 1.5 = 2.5$ h for $120$ km, so average speed $= 48$ km/h.
+
+This is indeed $H = \dfrac{2}{\frac{1}{60}+\frac{1}{40}} = \dfrac{2}{\frac{5}{120}} = 48$, and not the arithmetic mean $50$.
+\end{mithal}
+
+\far{The quadratic mean}
+
+\begin{taarif}
+The \kalima{quadratic mean} $Q$ is the square root of the mean of the squares.
+
+It is used when values can be negative and we want their \textbf{size}: measurement errors, deviations, electric voltages.
+\end{taarif}
+
+\begin{formule}[Quadratic mean]
+$Q = \sqrt{\dfrac{1}{n}\displaystyle\sum_{i=1}^{n} x_i^2}$
+\end{formule}
+
+\begin{mithal}[Errors of a sensor]
+Measured errors: $-3,\ 1,\ 2$. The arithmetic mean is $0$: it suggests there is no error.
+
+$Q = \sqrt{\dfrac{9+1+4}{3}} = \sqrt{\dfrac{14}{3}} \approx 2.16$: the ``typical'' error is about 2.
+\end{mithal}
+
+\far{Comparing the four means}
+
+\begin{formule}[Inequality of the means (strictly positive values)]
+$\min \le H \le G \le \bar{x} \le Q \le \max$
+\qquad (equalities only if all values are equal)
+\end{formule}
+
+\begin{mithal}[The values $2,\ 4,\ 8$]
+$H = \dfrac{3}{\frac12+\frac14+\frac18} = \dfrac{3}{0.875} \approx 3.43$
+\qquad
+$G = \sqrt[3]{2\times4\times8} = \sqrt[3]{64} = 4$
+
+$\bar{x} = \dfrac{14}{3} \approx 4.67$
+\qquad
+$Q = \sqrt{\dfrac{4+16+64}{3}} = \sqrt{28} \approx 5.29$
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=1.6cm]
+  \draw[gris!70, -{Stealth[length=2.4mm]}] (1.6,0) -- (8.5,0);
+  \foreach \v in {2,...,8} \draw[gris!70] (\v,0.08) -- (\v,-0.08) node[below, font=\small, text=gris] {\v};
+  \foreach \v in {2,4,8} \fill[gris] (\v,0) circle (0.09);
+  \foreach \v/\nom/\coul/\h in {3.4286/H/corail/0.9, 4/G/menthe/1.6, 4.6667/{\bar{x}}/prune/0.9, 5.2915/Q/rose/1.6} {
+    \draw[\coul, thick] (\v,0) -- (\v,\h);
+    \fill[\coul] (\v,0) circle (0.07);
+    \node[above, font=\small, text=\coul] at (\v,\h) {$\nom$};
+  }
+  \node[font=\small, text=corail] at (3.4286,-0.75) {$3.43$};
+  \node[font=\small, text=prune] at (4.6667,-0.75) {$4.67$};
+  \node[font=\small, text=rose] at (5.2915,-0.75) {$5.29$};
+\end{tikzpicture}
+
+{\small\color{gris}The four means of $2, 4, 8$ (grey dots) on the same axis: $H \le G \le \bar{x} \le Q$.}
+\end{center}
+
+The full program of section 7 computes these four means in C with \cc{pow}, \cc{sqrt} and \cc{log}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{2.8cm}|m{4.6cm}|m{7.4cm}|}
+\hline
+\ras{Mean} & \ras{Formula} & \ras{When to use it?} \\ \hline
+arithmetic & $\frac{1}{n}\sum x_i$ & general case: grades, heights, salaries \\ \hline
+weighted & $\sum p_i x_i / \sum p_i$ & values of different importance: coefficients \\ \hline
+geometric & $\sqrt[n]{\prod x_i}$ & growth rates, successive changes \\ \hline
+harmonic & $n / \sum \frac{1}{x_i}$ & average speeds, flow rates, average prices with a fixed budget \\ \hline
+quadratic & $\sqrt{\frac{1}{n}\sum x_i^2}$ & errors, positive and negative deviations \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Measures of dispersion}
+%================================================
+
+Two series can have \textbf{the same mean} and be very different.
+
+\begin{mithal}[Two tutorial groups, same mean $\bar{x}=10$]
+Group A: $8,\ 9,\ 9,\ 10,\ 10,\ 11,\ 11,\ 12$ \qquad Group B: $4,\ 6,\ 8,\ 10,\ 10,\ 12,\ 14,\ 16$
+
+In A, everyone is close to 10. In B, there are very low and very high grades.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[graphe, name=ga, width=8.2cm, height=5cm, xmin=0.5, xmax=8.5, ymin=2, ymax=18,
+    enlargelimits=false, xtick={1,...,8}, ytick={4,6,...,16}, xlabel={student}, ylabel={grade},
+    title={Group A: $\sigma\approx1.22$}, title style={font=\small\bfseries, text=prune}]
+  \fill[menthe!18] (axis cs:0.5,8.7753) rectangle (axis cs:8.5,11.2247);
+  \draw[rose, very thick] (axis cs:0.5,10) -- (axis cs:8.5,10);
+  \addplot[only marks, mark=*, mark size=2.6pt, color=prune] coordinates
+    {(1,8) (2,9) (3,9) (4,10) (5,10) (6,11) (7,11) (8,12)};
+\end{axis}
+\begin{axis}[graphe, at={(ga.east)}, anchor=west, xshift=0.6cm, width=8.2cm, height=5cm,
+    xmin=0.5, xmax=8.5, ymin=2, ymax=18, enlargelimits=false, xtick={1,...,8}, ytick={4,6,...,16},
+    xlabel={student}, title={Group B: $\sigma\approx3.74$}, title style={font=\small\bfseries, text=prune}]
+  \fill[menthe!18] (axis cs:0.5,6.2583) rectangle (axis cs:8.5,13.7417);
+  \draw[rose, very thick] (axis cs:0.5,10) -- (axis cs:8.5,10);
+  \addplot[only marks, mark=*, mark size=2.6pt, color=prune] coordinates
+    {(1,4) (2,6) (3,8) (4,10) (5,10) (6,12) (7,14) (8,16)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris}Same mean (pink line), different dispersion: the green band goes from $\bar{x}-\sigma$ to $\bar{x}+\sigma$.}
+\end{center}
+
+So we need indicators that measure the \kalima{spread} around the centre.
+
+\far{The range}
+
+\begin{formule}[Range]
+$e = x_{\max} - x_{\min}$
+\end{formule}
+
+Group A: $e = 12-8 = 4$. Group B: $e = 16-4 = 12$. Running example: $e = 16-6 = 10$.
+
+The range is very simple, but it uses only \textbf{two} values: a single extreme value is enough to blow it up.
+
+\far{The variance and the standard deviation}
+
+\begin{taarif}
+The \kalima{variance} $V$ (or $\sigma^2$) is the mean of the squared deviations from the mean.
+
+The \kalima{standard deviation} $\sigma$ is the square root of the variance: it is expressed in the \textbf{same unit} as the data.
+\end{taarif}
+
+\begin{formule}[Variance: definition]
+$V = \sigma^2 = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}(x_i-\bar{x})^2$
+\qquad
+with counts: $V = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,(x_i-\bar{x})^2$
+\qquad
+$\sigma = \sqrt{V}$
+\end{formule}
+
+\begin{formule}[König-Huygens formula: ``mean of the squares minus square of the mean'']
+$V = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}x_i^2 \;-\; \bar{x}^{\,2}$
+\qquad
+with counts: $V = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\,x_i^2 \;-\; \bar{x}^{\,2}$
+\end{formule}
+
+\begin{mithal}[Group A with the definition]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\ras{$x_i$} & \ras{8} & \ras{9} & \ras{9} & \ras{10} & \ras{10} & \ras{11} & \ras{11} & \ras{12} & \ras{Sum} \\ \hline
+$x_i-\bar{x}$ & $-2$ & $-1$ & $-1$ & 0 & 0 & 1 & 1 & 2 & 0 \\ \hline
+$(x_i-\bar{x})^2$ & 4 & 1 & 1 & 0 & 0 & 1 & 1 & 4 & 12 \\ \hline
+\end{tabular}
+\end{center}
+
+$V_A = \dfrac{12}{8} = 1.5$ and $\sigma_A = \sqrt{1.5} \approx 1.22$.
+
+Same computation for B: $\sum (x_i-\bar{x})^2 = 112$, $V_B = 14$, $\sigma_B \approx 3.74$: B is three times more spread out.
+\end{mithal}
+
+\begin{mithal}[Brothers and sisters with König-Huygens]
+$\sum n_i x_i^2 = 0\times3 + 1\times7 + 4\times8 + 9\times5 + 16\times2 = 116$.
+
+$V = \dfrac{116}{25} - 1.84^2 = 4.64 - 3.3856 = 1.2544$ and $\sigma \approx 1.12$.
+\end{mithal}
+
+\begin{nasiha}[Why König-Huygens is handy in C]
+The definition needs two loops: one for $\bar{x}$, another for the deviations.
+
+König-Huygens needs \textbf{a single loop}: we accumulate $\sum x_i$ and $\sum x_i^2$ at the same time.
+\end{nasiha}
+
+\begin{intabih}
+The sum of the deviations $\sum(x_i-\bar{x})$ is always $0$: that is why we square them.
+
+A variance is always $\ge 0$. If you find a negative variance, there is a calculation error.
+\end{intabih}
+
+\far{The mean absolute deviation}
+
+\begin{taarif}
+The \kalima{mean absolute deviation} $MAD$ is the mean of the distances (absolute values of the deviations) from the mean.
+\end{taarif}
+
+\begin{formule}[Mean absolute deviation]
+$MAD = \dfrac{1}{n}\displaystyle\sum_{i=1}^{n}\left|x_i-\bar{x}\right|$
+\qquad
+with counts: $MAD = \dfrac{1}{N}\displaystyle\sum_{i=1}^{k} n_i\left|x_i-\bar{x}\right|$
+\end{formule}
+
+Group A: $MAD = \dfrac{2+1+1+0+0+1+1+2}{8} = 1$.
+
+Group B: $MAD = \dfrac{6+4+2+0+0+2+4+6}{8} = 3$.
+
+In C, the absolute value of a \cc{double} is given by \cc{fabs} (in \cc{math.h}).
+
+\far{The coefficient of variation}
+
+\begin{taarif}
+The \kalima{coefficient of variation} compares the standard deviation to the mean. It has \textbf{no unit}.
+
+It lets us compare the dispersion of series with different units or orders of magnitude.
+\end{taarif}
+
+\begin{formule}[Coefficient of variation ($\bar{x} > 0$)]
+$CV = \dfrac{\sigma}{\bar{x}}\ (\times 100\ \text{in }\%)$
+\end{formule}
+
+Group A: $CV = \frac{1.22}{10} \approx 12.2\,\%$. Group B: $CV \approx 37.4\,\%$. Running example: $CV = \frac{2.93}{11.2} \approx 26.1\,\%$.
+
+
+\far{Dispersion indicators in C}
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+void dispersion(const char name[], const double x[], int n)
+{
+    double sum = 0, sum_squares = 0, mini = x[0], maxi = x[0];
+    for (int i = 0; i < n; i++) {
+        sum += x[i];
+        sum_squares += x[i] * x[i];
+        if (x[i] < mini) mini = x[i];
+        if (x[i] > maxi) maxi = x[i];
+    }
+    double mean = sum / n, var = 0, mad = 0;
+    for (int i = 0; i < n; i++) {
+        var += (x[i] - mean) * (x[i] - mean);   /* definition */
+        mad += fabs(x[i] - mean);
+    }
+    var /= n;
+    mad /= n;
+    double var_kh = sum_squares / n - mean * mean;   /* König-Huygens */
+    double sigma = sqrt(var);
+    printf("%s: mean=%.2f range=%.0f\n", name, mean, maxi - mini);
+    printf("  variance=%.2f (Konig-Huygens: %.2f)\n", var, var_kh);
+    printf("  sigma=%.2f MAD=%.2f CV=%.1f%%\n", sigma, mad, 100 * sigma / mean);
+}
+
+int main(void)
+{
+    double group_a[8] = {8, 9, 9, 10, 10, 11, 11, 12};
+    double group_b[8] = {4, 6, 8, 10, 10, 12, 14, 16};
+    dispersion("Group A", group_a, 8);
+    dispersion("Group B", group_b, 8);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Group A: mean=10.00 range=4
+  variance=1.50 (Konig-Huygens: 1.50)
+  sigma=1.22 MAD=1.00 CV=12.2%
+Group B: mean=10.00 range=12
+  variance=14.00 (Konig-Huygens: 14.00)
+  sigma=3.74 MAD=3.00 CV=37.4%
+\end{sortie}
+
+The two variance formulas give the same result.
+
+%================================================
+\qism{Full program: summary of a series}
+%================================================
+
+This program gathers the functions \cc{mean}, \cc{median}, \cc{quartile} and \cc{variance}.
+
+It sorts the running example with \cc{qsort}, then prints all its indicators.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 10
+
+int compare(const void *a, const void *b)           /* required by qsort */
+{
+    double x = *(const double *)a, y = *(const double *)b;
+    return (x > y) - (x < y);
+}
+double mean(const double x[], int n)
+{
+    double sum = 0;
+    for (int i = 0; i < n; i++) sum += x[i];
+    return sum / n;
+}
+double median(const double sorted[], int n)         /* sorted series */
+{
+    if (n % 2 == 1) return sorted[n / 2];            /* rank (n+1)/2 */
+    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2;  /* ranks n/2 and n/2+1 */
+}
+double quartile(const double sorted[], int n, int q)  /* q = 1 or 3 */
+{
+    return sorted[(n * q + 3) / 4 - 1];              /* rank ceil(n*q/4) */
+}
+double variance(const double x[], int n)            /* König-Huygens */
+{
+    double sum_squares = 0, m = mean(x, n);
+    for (int i = 0; i < n; i++) sum_squares += x[i] * x[i];
+    return sum_squares / n - m * m;
+}
+int main(void)
+{
+    double grades[N] = {12, 8, 15, 10, 6, 13, 11, 16, 9, 12};
+    double sum_inv = 0, sum_log = 0, sum_squares = 0, mad = 0;
+    qsort(grades, N, sizeof(double), compare);       /* ascending sort */
+    double m = mean(grades, N), sigma = sqrt(variance(grades, N));
+    for (int i = 0; i < N; i++) {
+        sum_inv += 1.0 / grades[i];
+        sum_log += log(grades[i]);        /* product = exp(sum of logs) */
+        sum_squares += grades[i] * grades[i];
+        mad += fabs(grades[i] - m) / N;
+    }
+    printf("min=%.0f max=%.0f range=%.0f\n",
+           grades[0], grades[N - 1], grades[N - 1] - grades[0]);
+    printf("Me=%.1f Q1=%.0f Q3=%.0f\n", median(grades, N),
+           quartile(grades, N, 1), quartile(grades, N, 3));
+    printf("H=%.2f G=%.2f mean=%.2f Q=%.2f\n", N / sum_inv,
+           exp(sum_log / N), m, sqrt(sum_squares / N));
+    printf("variance=%.2f sigma=%.2f MAD=%.2f CV=%.1f%%\n",
+           sigma * sigma, sigma, mad, 100 * sigma / m);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+min=6 max=16 range=10
+Me=11.5 Q1=9 Q3=13
+H=10.35 G=10.79 mean=11.20 Q=11.58
+variance=8.56 sigma=2.93 MAD=2.40 CV=26.1%
+\end{sortie}
+
+\begin{nasiha}[Check by hand]
+$\sum x_i^2 = 1340$, so $V = \frac{1340}{10} - 11.2^2 = 134 - 125.44 = 8.56$ and $\sigma \approx 2.93$.
+
+We also find $H \le G \le \bar{x} \le Q$: $10.35 \le 10.79 \le 11.20 \le 11.58$.
+\end{nasiha}
+
+%================================================
+\qism{Solved exercises}
+%================================================
+
+\begin{tamrin}[Full series]
+Durations (in minutes) of 8 lab sessions: $9,\ 5,\ 12,\ 7,\ 14,\ 8,\ 7,\ 10$.
+
+Compute: the median, $Q_1$, $Q_3$, the mode, the mean, the range, the variance, the standard deviation and the $CV$.
+\end{tamrin}
+\begin{hall}
+Sorted series: $5,\ 7,\ 7,\ 8,\ 9,\ 10,\ 12,\ 14$ ($n=8$ even).
+
+$Me = \frac{8+9}{2} = 8.5$. $\frac{8}{4}=2$: $Q_1 = x_2 = 7$. $\frac{3\times 8}{4}=6$: $Q_3 = x_6 = 10$. Mode: $7$.
+
+$\bar{x} = \frac{72}{8} = 9$. Range: $14-5 = 9$.
+
+$\sum x_i^2 = 25+49+49+64+81+100+144+196 = 708$, so $V = \frac{708}{8} - 81 = 7.5$.
+
+$\sigma = \sqrt{7.5} \approx 2.74$ and $CV = \frac{2.74}{9} \approx 30.4\,\%$.
+\end{hall}
+
+\begin{tamrin}[Choosing the right mean]
+1) A car drives 120 km at 60 km/h then 120 km at 120 km/h. What is its average speed?
+
+2) The number of members of a club rises by $50\,\%$ one year then falls by $50\,\%$ the next year. What is the mean yearly rate?
+\end{tamrin}
+\begin{hall}
+1) Equal distances: harmonic mean. $H = \dfrac{2}{\frac{1}{60}+\frac{1}{120}} = \dfrac{2}{\frac{3}{120}} = 80$ km/h.
+
+Check: $2 + 1 = 3$ h for $240$ km, that is $80$ km/h (not $90$).
+
+2) Factors $1.5$ and $0.5$: geometric mean. $G = \sqrt{1.5\times0.5} = \sqrt{0.75} \approx 0.866$.
+
+The club loses $13.4\,\%$ per year on average. The arithmetic mean ($0\,\%$) is wrong: only $75\,\%$ of the members remain.
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Position}: median (sorted series, rank $\frac{n+1}{2}$), quartiles $Q_1$, $Q_3$, mode, means.
+  \item Grouped data: \textbf{interpolation} on the cumulative count curve; modal class. Box plot: $\min$, $Q_1$, $Me$, $Q_3$, $\max$; $IQR = Q_3 - Q_1$ holds the central half.
+  \item Means: arithmetic (general case), weighted (coefficients), geometric (rates), harmonic (speeds), quadratic (errors); $H \le G \le \bar{x} \le Q$.
+  \item \textbf{Dispersion}: range $x_{\max}-x_{\min}$, variance $\frac{1}{n}\sum(x_i-\bar{x})^2 = \frac{1}{n}\sum x_i^2 - \bar{x}^2$, standard deviation $\sigma=\sqrt{V}$, $MAD$, $CV = \sigma/\bar{x}$.
+  \item In C: a $\Sigma$ is a loop; the median needs a sort (\cc{qsort}), \cc{math.h} needs \cc{-lm}.
+\end{itemize}
+\end{khulasa}

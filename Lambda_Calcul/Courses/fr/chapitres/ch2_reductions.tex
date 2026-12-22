@@ -1,0 +1,223 @@
+%================================================
+% Chapitre 2 : Les réductions
+%================================================
+\unwan{2}{Calculer : les réductions}{Bêta-réduction, êta-réduction, formes normales, stratégies et confluence}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item repérer un \textbf{rédex} et faire une étape de $\beta$-réduction ;
+  \item réduire un terme jusqu'à sa \textbf{forme normale} ;
+  \item reconnaître un terme qui ne termine pas ;
+  \item comparer les stratégies \textbf{normale} et \textbf{applicative} ;
+  \item énoncer le théorème de \textbf{Church-Rosser}.
+\end{itemize}
+\end{ahdaf}
+
+%================================================
+\qism{La bêta-réduction}
+%================================================
+
+« Calculer » en $\lambda$-calcul, c'est appliquer une fonction à son argument.
+
+\begin{taarif}
+Un \kalima{rédex} (expression réductible) est un terme de la forme $(\lambda x.\, M)\ N$ : une abstraction appliquée à un argument.
+
+La \kalima{$\beta$-réduction} remplace le rédex par le corps $M$ où $x$ devient $N$.
+\end{taarif}
+
+\begin{formule}[Règle $\beta$]
+$(\lambda x.\, M)\ N \;\red\; \sub{M}{x}{N}$
+\end{formule}
+
+\begin{mithal}
+$(\lambda x.\, x)\ a \red a$ \hfill (l'identité rend son argument)
+
+$(\lambda x.\, x\ x)\ a \red a\ a$
+
+$(\lambda x\, y.\, x)\ a \red \lambda y.\, a$ \hfill (il reste une fonction)
+
+$(\lambda x.\, y)\ a \red y$ \hfill ($x$ n'est pas utilisé : l'argument disparaît)
+\end{mithal}
+
+\far{Plusieurs étapes}
+On note $M \reds N$ quand $N$ s'obtient à partir de $M$ en zéro, une ou plusieurs étapes $\red$.
+
+\begin{mithal}[Réduction pas à pas]
+$(\lambda x\, y.\, y\ x)\ a\ (\lambda z.\, z)$
+
+$\red (\lambda y.\, y\ a)\ (\lambda z.\, z)$ \hfill $x := a$
+
+$\red (\lambda z.\, z)\ a$ \hfill $y := \lambda z.\, z$
+
+$\red a$ \hfill $z := a$
+\end{mithal}
+
+\begin{nasiha}[Méthode]
+1) Repérez un rédex : un $(\lambda x.\, \dots)$ suivi d'un argument.
+
+2) Dessinez mentalement le corps, et remplacez chaque $x$ libre par l'argument.
+
+3) Recommencez tant qu'il reste un rédex.
+\end{nasiha}
+
+\begin{intabih}
+Dans $x\ (\lambda y.\, y)$, il n'y a \textbf{pas} de rédex : $x$ est une variable, pas une abstraction.
+
+Dans $\lambda x.\, (\lambda y.\, y)\ x$, il y a un rédex \textbf{à l'intérieur} : on peut réduire sous un $\lambda$.
+\end{intabih}
+
+%================================================
+\qism{La forme normale}
+%================================================
+
+\begin{taarif}
+Un terme est en \kalima{forme normale} s'il ne contient \textbf{aucun} rédex.
+
+Si $M \reds N$ et $N$ est en forme normale, on dit que $N$ est \textbf{la forme normale} de $M$ : c'est le « résultat » du calcul.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{4.4cm}|m{3.4cm}|m{6.6cm}|}
+\hline
+\ras{Terme} & \ras{Forme normale ?} & \ras{Pourquoi} \\ \hline
+$\lambda x.\, x$ & oui & pas d'application \\ \hline
+$x\ (\lambda y.\, y)$ & oui & $x$ n'est pas une abstraction \\ \hline
+$(\lambda x.\, x)\ y$ & non & c'est un rédex \\ \hline
+$\lambda z.\, (\lambda x.\, x)\ z$ & non & rédex sous le $\lambda z$ \\ \hline
+\end{tabular}
+\end{center}
+
+\par\Needspace*{16\baselineskip}
+\far{Un terme qui ne termine pas}
+Tous les termes n'ont pas de forme normale.
+
+Le terme le plus célèbre est $\Omega$ (oméga) :
+\begin{formule}
+$\Omega = (\lambda x.\, x\ x)\ (\lambda x.\, x\ x) \;\red\; (\lambda x.\, x\ x)\ (\lambda x.\, x\ x) = \Omega$
+\end{formule}
+
+Chaque étape redonne exactement le même terme : le calcul tourne en rond, comme une boucle infinie \cc{while(1)}.
+
+\begin{center}
+\begin{tikzpicture}
+\node[terme] (o) at (0,0) {$(\lambda x.\, x\ x)\ (\lambda x.\, x\ x)$};
+\draw[-{Stealth[length=3mm]}, very thick, rose] (o.east) .. controls +(2.2,1.4) and +(2.2,-1.4) .. node[right, font=\small, text=rose] {$\beta$} (o.east);
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Les stratégies de réduction}
+%================================================
+
+Quand un terme contient plusieurs rédex, lequel réduire d'abord ?
+
+Une \kalima{stratégie} est une règle qui choisit le rédex.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.6cm}|m{6cm}|m{4.6cm}|}
+\hline
+\ras{Stratégie} & \ras{Règle} & \ras{Ressemble à} \\ \hline
+\textbf{normale} & le rédex le plus \textbf{à gauche}, le plus \textbf{à l'extérieur} & appel par nom (on passe l'argument sans le calculer) \\ \hline
+\textbf{applicative} & le rédex le plus \textbf{à gauche}, le plus \textbf{à l'intérieur} : on calcule d'abord les arguments & appel par valeur, comme en C \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Deux chemins pour $(\lambda x.\, x\ x)\ ((\lambda y.\, y)\ z)$]
+\textbf{Normale} : $\red ((\lambda y.\, y)\ z)\ ((\lambda y.\, y)\ z) \red z\ ((\lambda y.\, y)\ z) \red z\ z$ \hfill 3 étapes
+
+\textbf{Applicative} : $\red (\lambda x.\, x\ x)\ z \red z\ z$ \hfill 2 étapes
+\end{mithal}
+
+Ici, la stratégie applicative est plus rapide : l'argument est calculé une seule fois.
+
+\far{Quand la stratégie change tout}
+Prenons $\comb{K} = \lambda x\, y.\, x$ (garde le premier argument) et le terme $\comb{K}\ a\ \Omega$.
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm and 14mm]
+\node[terme] (m) {$(\lambda x\, y.\, x)\ a\ \Omega$};
+\node[terme, below=of m] (n1) {$(\lambda y.\, a)\ \Omega$};
+\node[terme, below left=of n1, fill=menthe!25, draw=menthe] (n2) {$a$};
+\node[terme, below right=of n1] (a1) {$(\lambda y.\, a)\ \Omega$};
+\draw[sahm] (m) -- node[right, font=\small, text=gris] {les deux stratégies} (n1);
+\draw[sahm] (n1) -- node[above, sloped, font=\small, text=prune] {normale} (n2);
+\draw[sahm, corail] (n1) -- node[above, sloped, font=\small, text=corail] {applicative} (a1);
+\draw[-{Stealth[length=2.6mm]}, thick, corail] (a1.east) .. controls +(1.6,0.9) and +(1.6,-0.9) .. node[right, font=\small, text=corail] {$\Omega \red \Omega$} (a1.east);
+\end{tikzpicture}
+\end{center}
+
+La stratégie normale jette $\Omega$ sans le calculer et trouve $a$.
+
+La stratégie applicative veut d'abord calculer l'argument $\Omega$ : elle redonne toujours le même terme et ne termine jamais.
+
+\begin{formule}[Théorème de normalisation]
+Si un terme a une forme normale, la \textbf{stratégie normale} la trouve toujours.
+\end{formule}
+
+%================================================
+\qism{La confluence : le théorème de Church-Rosser}
+%================================================
+
+Deux chemins différents peuvent-ils donner deux résultats différents ?
+
+\begin{formule}[Théorème de Church-Rosser]
+Si $M \reds N_1$ et $M \reds N_2$, alors il existe $P$ tel que $N_1 \reds P$ et $N_2 \reds P$.
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm and 16mm]
+\node[terme] (m) {$M$};
+\node[terme, below left=of m] (n1) {$N_1$};
+\node[terme, below right=of m] (n2) {$N_2$};
+\node[terme, below right=of n1, fill=menthe!25, draw=menthe] (p) {$P$};
+\draw[sahm] (m) -- (n1); \draw[sahm] (m) -- (n2);
+\draw[sahm, dashed] (n1) -- (p); \draw[sahm, dashed] (n2) -- (p);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small\color{gris}
+Le « diamant » : deux chemins qui se séparent peuvent toujours se rejoindre.
+\end{center}
+
+\begin{taarif}
+Conséquence : un terme a \textbf{au plus une} forme normale (à $\alpha$-équivalence près).
+
+L'ordre des calculs peut changer le \textbf{temps} de calcul, ou la terminaison, mais jamais le \textbf{résultat}.
+\end{taarif}
+
+Dans l'exemple de la section précédente, les deux chemins arrivent bien au même $z\ z$.
+
+%================================================
+\qism{L'êta-réduction}
+%================================================
+
+$\lambda x.\, f\ x$ prend $x$ et le donne à $f$ : elle fait exactement la même chose que $f$.
+
+\begin{formule}[Règle $\eta$]
+$\lambda x.\, M\ x \;\to_\eta\; M \qquad$ si $x \notin \VL(M)$
+\end{formule}
+
+\begin{mithal}
+$\lambda x.\, f\ x \to_\eta f$ : correct.
+
+$\lambda x.\, (\lambda y.\, y)\ x \to_\eta \lambda y.\, y$ : correct.
+
+$\lambda x.\, x\ x$ : \textbf{pas} d'$\eta$-réduction, car $x \in \VL(x)$.
+\end{mithal}
+
+\begin{nasiha}
+L'$\eta$-réduction exprime une idée simple : deux fonctions qui donnent le même résultat pour tout argument sont égales (\kalima{extensionnalité}).
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item $\beta$ : $(\lambda x.\, M)\ N \red \sub{M}{x}{N}$ ; un rédex est une abstraction appliquée.
+  \item Forme normale : plus aucun rédex ; $\Omega = (\lambda x.\, x\ x)\ (\lambda x.\, x\ x)$ n'en a pas.
+  \item Stratégie normale (extérieur d'abord) : trouve la forme normale si elle existe.
+  \item Stratégie applicative (arguments d'abord) : souvent plus rapide, mais peut boucler.
+  \item Church-Rosser : la forme normale, si elle existe, est unique.
+  \item $\eta$ : $\lambda x.\, M\ x \to_\eta M$ si $x$ n'est pas libre dans $M$.
+\end{itemize}
+\end{khulasa}

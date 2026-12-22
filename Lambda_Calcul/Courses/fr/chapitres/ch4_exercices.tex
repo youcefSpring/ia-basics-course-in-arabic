@@ -1,0 +1,300 @@
+%================================================
+% Chapitre 4 : Exercices corrigés
+%================================================
+\setcounter{tamrin}{0}
+\unwan{4}{Exercices corrigés}{Syntaxe, substitution, réductions, stratégies, codages de Church et types}
+
+\begin{ahdaf}
+Ces exercices reprennent tout le cours, du plus simple au plus difficile.
+
+Essayez chaque exercice \textbf{avant} de lire la solution, avec un brouillon.
+
+\begin{itemize}
+  \item exercices 1 à 5 : syntaxe, variables, substitution (chapitre 1) ;
+  \item exercices 6 à 9 : réductions et stratégies (chapitre 2) ;
+  \item exercices 10 à 14 : booléens, entiers, combinateurs, récursion, types (chapitre 3).
+\end{itemize}
+\end{ahdaf}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|m{3.4cm}|m{11cm}|}
+\hline
+\ras{Rappel} & \ras{Règle} \\ \hline
+conventions & $M\ N\ P = (M\ N)\ P$ ; $\lambda x.\, M\ N = \lambda x.\, (M\ N)$ ; $\lambda x\, y.\, M = \lambda x.\, \lambda y.\, M$ \\ \hline
+variables libres & $\VL(x) = \{x\}$ ; $\VL(\lambda x.\, M) = \VL(M) \setminus \{x\}$ ; $\VL(M\ N) = \VL(M) \cup \VL(N)$ \\ \hline
+$\beta$ & $(\lambda x.\, M)\ N \red \sub{M}{x}{N}$ (renommer si capture) \\ \hline
+$\eta$ & $\lambda x.\, M\ x \to_\eta M$ si $x \notin \VL(M)$ \\ \hline
+booléens & $\comb{TRUE} = \lambda x\, y.\, x$ ; $\comb{FALSE} = \lambda x\, y.\, y$ ; $\comb{NOT} = \lambda b.\, b\ \comb{FALSE}\ \comb{TRUE}$ \\ \hline
+entiers & $\cn{n} = \lambda f\, x.\, f^n\ x$ ; $\comb{SUCC} = \lambda n\, f\, x.\, f\ (n\ f\ x)$ ; $\comb{PLUS} = \lambda m\, n\, f\, x.\, m\ f\ (n\ f\ x)$ \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Syntaxe et variables}
+%================================================
+
+\begin{tamrin}[Les parenthèses]
+Écrivez chaque terme avec \textbf{toutes} ses parenthèses.
+
+1) $a\ b\ c\ d$ \qquad 2) $\lambda x\, y.\, x\ y\ z$ \qquad 3) $\lambda x.\, x\ (\lambda y.\, y\ x)$ \qquad 4) $(\lambda x.\, x)\ y\ z$
+\end{tamrin}
+\begin{hall}
+1) L'application est associative à gauche : $(((a\ b)\ c)\ d)$.
+
+2) On sépare les $\lambda$, puis le corps va jusqu'au bout : $(\lambda x.\, (\lambda y.\, ((x\ y)\ z)))$.
+
+3) $(\lambda x.\, (x\ (\lambda y.\, (y\ x))))$ : le corps de $\lambda y$ est $y\ x$.
+
+4) $(((\lambda x.\, x)\ y)\ z)$ : on applique d'abord l'identité à $y$, puis le résultat à $z$.
+\end{hall}
+
+\begin{tamrin}[L'arbre d'un terme]
+Dessinez l'arbre de $\lambda x.\, x\ (\lambda y.\, y\ x)$, puis celui de $(\lambda x.\, x\ x)\ (\lambda y.\, y)$.
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tikzpicture}[level distance=11mm, edge from parent/.style={draw=gris, thick}]
+\begin{scope}[sibling distance=20mm]
+\node[noeud] {$\lambda x$}
+  child {node[noeud] {$@$}
+    child {node[feuille] {$x$}}
+    child {node[noeud] {$\lambda y$}
+      child {node[noeud] {$@$}
+        child {node[feuille] {$y$}}
+        child {node[feuille] {$x$}}}}};
+\end{scope}
+\begin{scope}[xshift=8cm, sibling distance=26mm]
+\node[noeud] {$@$}
+  child {node[noeud] {$\lambda x$}
+    child {node[noeud] {$@$}
+      child[sibling distance=14mm] {node[feuille] {$x$}}
+      child[sibling distance=14mm] {node[feuille] {$x$}}}}
+  child {node[noeud] {$\lambda y$}
+    child {node[feuille] {$y$}}};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+Dans le premier, la racine est un $\lambda$ : c'est une fonction. Dans le second, la racine est $@$ : c'est un rédex.
+\end{hall}
+
+\begin{tamrin}[Variables libres et liées]
+Pour chaque terme, donnez $\VL(M)$, les variables liées, et dites s'il est clos.
+
+1) $(\lambda x.\, x\ y)\ (\lambda y.\, y\ z)$ \qquad 2) $\lambda x.\, (\lambda y.\, x\ y\ z)\ y$ \qquad 3) $\lambda f\, x.\, f\ (f\ x)$
+\end{tamrin}
+\begin{hall}
+\begin{center}
+\begin{tabular}{|m{1cm}|m{7.6cm}|m{2.2cm}|m{1.8cm}|}
+\hline
+\ras{N°} & \ras{Calcul de $\VL$} & \ras{Liées} & \ras{Clos ?} \\ \hline
+1) & $\VL(\lambda x.\, x\ y) \cup \VL(\lambda y.\, y\ z) = \{y\} \cup \{z\} = \{y, z\}$ & $\{x, y\}$ & non \\ \hline
+2) & $\VL(\lambda y.\, x\ y\ z) = \{x, z\}$, puis $\cup\ \{y\} = \{x, y, z\}$, puis $\setminus \{x\}$ : $\{y, z\}$ & $\{x, y\}$ & non \\ \hline
+3) & $\VL(f\ (f\ x)) = \{f, x\}$, puis on enlève $x$ et $f$ : $\emptyset$ & $\{f, x\}$ & oui \\ \hline
+\end{tabular}
+\end{center}
+Dans 1) et 2), $y$ est à la fois libre (une occurrence) et liée (une autre occurrence).
+\end{hall}
+
+\begin{tamrin}[Alpha-équivalence]
+Ces paires sont-elles $\alpha$-équivalentes ? Justifiez.
+
+1) $\lambda x.\, x\ y$ et $\lambda z.\, z\ y$ \qquad 2) $\lambda x.\, x\ y$ et $\lambda y.\, y\ y$ \qquad 3) $\lambda x\, y.\, x$ et $\lambda y\, x.\, y$ \qquad 4) $\lambda x\, y.\, x$ et $\lambda x\, y.\, y$
+\end{tamrin}
+\begin{hall}
+1) \kalima{Oui} : on renomme la variable liée $x$ en $z$, qui est neuve.
+
+2) \kalima{Non} : le $y$ libre devient lié (capture). Le premier dépend de $y$, pas le second.
+
+3) \kalima{Oui} : les deux rendent leur \textbf{premier} argument ; on a juste échangé les noms.
+
+4) \kalima{Non} : le premier rend le premier argument ($\comb{TRUE}$), le second rend le second ($\comb{FALSE}$).
+\end{hall}
+
+\begin{tamrin}[Substitution]
+Calculez, en évitant toute capture :
+
+1) $\sub{(x\ (\lambda x.\, x))}{x}{a}$ \qquad 2) $\sub{(\lambda y.\, x\ y)}{x}{y}$ \qquad 3) $\sub{(\lambda y.\, x\ y)}{x}{\lambda z.\, z}$ \qquad 4) $\sub{(\lambda x.\, x\ z)}{z}{x}$
+\end{tamrin}
+\begin{hall}
+1) Seul le premier $x$ est libre : $a\ (\lambda x.\, x)$.
+
+2) $y$ est libre dans $N = y$ : on renomme d'abord, $\lambda y'.\, x\ y'$, puis $\lambda y'.\, y\ y'$.
+
+3) $y \notin \VL(\lambda z.\, z)$, pas de danger : $\lambda y.\, (\lambda z.\, z)\ y$.
+
+4) $x$ est libre dans $N = x$ et le $\lambda x$ le capturerait : $\lambda x.\, x\ z \aeq \lambda w.\, w\ z$, puis $\lambda w.\, w\ x$.
+\end{hall}
+
+%================================================
+\qism{Réductions et stratégies}
+%================================================
+
+\begin{tamrin}[Bêta-réduction jusqu'à la forme normale]
+Réduisez jusqu'à la forme normale, en montrant chaque étape.
+
+1) $(\lambda x.\, x\ x)\ (\lambda y.\, y)$ \qquad 2) $(\lambda f\, x.\, f\ (f\ x))\ (\lambda y.\, y)\ a$ \qquad 3) $(\lambda x\, y.\, x)\ y$
+\end{tamrin}
+\begin{hall}
+1) $\red (\lambda y.\, y)\ (\lambda y.\, y) \red \lambda y.\, y$. \hfill \kalima{2 étapes}, résultat : l'identité.
+
+2) $\red (\lambda x.\, (\lambda y.\, y)\ ((\lambda y.\, y)\ x))\ a$
+
+\quad $\red (\lambda y.\, y)\ ((\lambda y.\, y)\ a) \red (\lambda y.\, y)\ a \red a$. \hfill \kalima{4 étapes}, résultat : $a$.
+
+3) Attention à la capture : $\sub{(\lambda y.\, x)}{x}{y}$ demande de renommer.
+
+\quad $(\lambda x\, y.\, x)\ y \red \lambda y'.\, y$. \hfill \kalima{1 étape} : une fonction constante qui rend toujours $y$.
+\end{hall}
+
+\begin{tamrin}[Forme normale ou non ?]
+Dites si chaque terme est en forme normale. Sinon, soulignez un rédex.
+
+1) $\lambda x.\, x\ (\lambda y.\, y)$ \qquad 2) $x\ ((\lambda y.\, y)\ z)$ \qquad 3) $(\lambda x.\, x\ x)\ (\lambda x.\, x\ x)$ \qquad 4) $\lambda f.\, f\ f$
+\end{tamrin}
+\begin{hall}
+1) \kalima{Oui} : $x$ est appliqué, mais $x$ n'est pas une abstraction.
+
+2) \kalima{Non} : le rédex est $(\lambda y.\, y)\ z$, il donne $x\ z$.
+
+3) \kalima{Non} : c'est $\Omega$, il se réduit en lui-même et n'a \textbf{pas} de forme normale.
+
+4) \kalima{Oui} : aucune abstraction n'est appliquée.
+\end{hall}
+
+\begin{tamrin}[Stratégies]
+1) Réduisez $(\lambda x.\, z)\ \Omega$ avec la stratégie normale, puis avec la stratégie applicative.
+
+2) Même question pour $(\lambda x.\, x\ x)\ ((\lambda y.\, y)\ z)$. Le résultat est-il le même ?
+\end{tamrin}
+\begin{hall}
+1) \textbf{Normale} : on réduit d'abord le rédex extérieur, $x$ n'est pas utilisé : $\red z$ en \kalima{1 étape}.
+
+\textbf{Applicative} : on réduit d'abord l'argument $\Omega \red \Omega \red \dots$ : \kalima{ne termine pas}.
+
+2) \textbf{Normale} : $\red ((\lambda y.\, y)\ z)\ ((\lambda y.\, y)\ z) \red z\ ((\lambda y.\, y)\ z) \red z\ z$ (3 étapes).
+
+\textbf{Applicative} : $\red (\lambda x.\, x\ x)\ z \red z\ z$ (2 étapes).
+
+Même résultat $z\ z$, comme le garantit le théorème de Church-Rosser.
+\end{hall}
+
+\begin{tamrin}[Êta-réduction]
+Quelles $\eta$-réductions sont correctes ?
+
+1) $\lambda x.\, g\ x \to_\eta g$ \qquad 2) $\lambda x.\, x\ x \to_\eta x$ \qquad 3) $\lambda x.\, (\lambda y.\, y)\ x \to_\eta \lambda y.\, y$ \qquad 4) $\lambda x.\, f\ x\ x \to_\eta f\ x$
+\end{tamrin}
+\begin{hall}
+1) \kalima{Correct} : $M = g$ et $x \notin \VL(g)$.
+
+2) \kalima{Faux} : $M = x$ et $x \in \VL(x)$.
+
+3) \kalima{Correct} : $M = \lambda y.\, y$ est clos.
+
+4) \kalima{Faux} : $M = f\ x$ contient $x$ libre.
+\end{hall}
+
+%================================================
+\qism{Programmer en lambda-calcul}
+%================================================
+
+\begin{tamrin}[Booléens]
+1) Calculez $\comb{NOT}\ \comb{TRUE}$ et $\comb{OR}\ \comb{FALSE}\ \comb{TRUE}$ étape par étape.
+
+2) On pose $\comb{XOR} = \lambda p\, q.\, p\ (\comb{NOT}\ q)\ q$. Vérifiez la table de vérité.
+\end{tamrin}
+\begin{hall}
+1) $\comb{NOT}\ \comb{TRUE} \red \comb{TRUE}\ \comb{FALSE}\ \comb{TRUE} \red (\lambda y.\, \comb{FALSE})\ \comb{TRUE} \red \comb{FALSE}$ \hfill (3 étapes)
+
+$\comb{OR}\ \comb{FALSE}\ \comb{TRUE} \reds \comb{FALSE}\ \comb{TRUE}\ \comb{TRUE} \red (\lambda y.\, y)\ \comb{TRUE} \red \comb{TRUE}$ \hfill (4 étapes)
+
+2) $\comb{XOR}\ p\ q \reds p\ (\comb{NOT}\ q)\ q$ : si $p = \comb{TRUE}$ on obtient $\comb{NOT}\ q$, sinon $q$.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\ras{$p$} & \ras{$q$} & \ras{$p$ choisit} & \ras{$\comb{XOR}\ p\ q$} \\ \hline
+$\comb{TRUE}$ & $\comb{TRUE}$ & $\comb{NOT}\ \comb{TRUE}$ & $\comb{FALSE}$ \\ \hline
+$\comb{TRUE}$ & $\comb{FALSE}$ & $\comb{NOT}\ \comb{FALSE}$ & $\comb{TRUE}$ \\ \hline
+$\comb{FALSE}$ & $\comb{TRUE}$ & $q$ & $\comb{TRUE}$ \\ \hline
+$\comb{FALSE}$ & $\comb{FALSE}$ & $q$ & $\comb{FALSE}$ \\ \hline
+\end{tabular}
+\end{center}
+C'est bien le « ou exclusif » : vrai quand exactement un des deux est vrai.
+\end{hall}
+
+\begin{tamrin}[Entiers de Church]
+1) Calculez $\comb{SUCC}\ \cn{1}$ et $\comb{PLUS}\ \cn{1}\ \cn{2}$.
+
+2) Que vaut $\comb{MULT}\ \cn{2}\ \cn{2}$ ? Expliquez avec l'idée « $m$ fois ($n$ fois $f$) ».
+
+3) Calculez $\comb{ISZERO}\ \cn{2}$.
+\end{tamrin}
+\begin{hall}
+1) $\comb{SUCC}\ \cn{1} \red \lambda f\, x.\, f\ (\cn{1}\ f\ x) \reds \lambda f\, x.\, f\ (f\ x) = \cn{2}$.
+
+$\comb{PLUS}\ \cn{1}\ \cn{2} \reds \lambda f\, x.\, \cn{1}\ f\ (\cn{2}\ f\ x) \reds \lambda f\, x.\, f\ (f\ (f\ x)) = \cn{3}$.
+
+2) $\comb{MULT}\ \cn{2}\ \cn{2} \reds \lambda f.\, \cn{2}\ (\cn{2}\ f)$ : « 2 fois (2 fois $f$) » $= 4$ fois $f$, donc $\cn{4}$.
+
+3) $\comb{ISZERO}\ \cn{2} \reds (\lambda z.\, \comb{FALSE})\ ((\lambda z.\, \comb{FALSE})\ \comb{TRUE}) \reds \comb{FALSE}$ : 2 n'est pas zéro.
+\end{hall}
+
+\begin{tamrin}[Pair ou impair]
+On pose $\comb{EVEN} = \lambda n.\, n\ \comb{NOT}\ \comb{TRUE}$.
+
+Calculez $\comb{EVEN}\ \cn{2}$ et $\comb{EVEN}\ \cn{3}$. Que fait $\comb{EVEN}$ ?
+\end{tamrin}
+\begin{hall}
+$\comb{EVEN}\ \cn{n} \reds \comb{NOT}\ (\comb{NOT}\ (\dots (\comb{NOT}\ \comb{TRUE})))$ avec $n$ fois $\comb{NOT}$.
+
+$\comb{EVEN}\ \cn{2} \reds \comb{NOT}\ (\comb{NOT}\ \comb{TRUE}) \reds \comb{NOT}\ \comb{FALSE} \reds \comb{TRUE}$.
+
+$\comb{EVEN}\ \cn{3} \reds \comb{NOT}\ \comb{TRUE} \reds \comb{FALSE}$.
+
+$\comb{EVEN}$ teste si un entier est \kalima{pair} : chaque $\comb{NOT}$ inverse la réponse.
+\end{hall}
+
+\begin{tamrin}[Combinateurs et point fixe]
+1) Réduisez $\comb{S}\ \comb{K}\ \comb{K}\ a$ en montrant les 5 étapes.
+
+2) Montrez que $\comb{K}\ \comb{I}\ a\ b \reds b$ : à quel booléen ressemble $\comb{K}\ \comb{I}$ ?
+
+3) Montrez que $\comb{Y}\ g \reds g\ W$ où $W = (\lambda x.\, g\ (x\ x))\ (\lambda x.\, g\ (x\ x))$.
+\end{tamrin}
+\begin{hall}
+1) $(\lambda x\, y\, z.\, x\ z\ (y\ z))\ \comb{K}\ \comb{K}\ a \red (\lambda y\, z.\, \comb{K}\ z\ (y\ z))\ \comb{K}\ a \red (\lambda z.\, \comb{K}\ z\ (\comb{K}\ z))\ a$
+
+\quad $\red \comb{K}\ a\ (\comb{K}\ a) \red (\lambda y.\, a)\ (\comb{K}\ a) \red a$. \hfill \kalima{5 étapes}
+
+2) $\comb{K}\ \comb{I}\ a\ b \red (\lambda y.\, \comb{I})\ a\ b \red \comb{I}\ b \red b$ : il rend le second argument, comme $\comb{FALSE}$.
+
+3) $\comb{Y}\ g \red (\lambda x.\, g\ (x\ x))\ (\lambda x.\, g\ (x\ x)) = W$, et $W \red g\ ((\lambda x.\, g\ (x\ x))\ (\lambda x.\, g\ (x\ x))) = g\ W$.
+
+Donc $\comb{Y}\ g \reds g\ W$, avec $\comb{Y}\ g \reds W$ : c'est la propriété de point fixe.
+\end{hall}
+
+\begin{tamrin}[Types simples]
+Donnez le type le plus général de chaque terme, ou expliquez pourquoi il n'est pas typable.
+
+1) $\lambda x\, y.\, y$ \qquad 2) $\lambda f\, x.\, f\ x$ \qquad 3) $\lambda f\, g\, x.\, f\ (g\ x)$ \qquad 4) $\lambda x.\, x\ x$
+\end{tamrin}
+\begin{hall}
+1) $x : \alpha$, $y : \beta$, on rend $y$ : \kalima{$\alpha \to \beta \to \beta$}.
+
+2) $f$ est appliqué à $x : \alpha$, donc $f : \alpha \to \beta$ : \kalima{$(\alpha \to \beta) \to \alpha \to \beta$}.
+
+3) $x : \alpha$, $g : \alpha \to \beta$, $f : \beta \to \gamma$ : \kalima{$(\beta \to \gamma) \to (\alpha \to \beta) \to \alpha \to \gamma$} (la composition).
+
+4) \kalima{Pas typable} : si $x : \sigma$, alors $x\ x$ demande $\sigma = \sigma \to \tau$, impossible (un type ne peut pas se contenir lui-même).
+\end{hall}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Toujours repérer les parenthèses (dessinez l'arbre en cas de doute).
+  \item Avant de substituer sous un $\lambda y$, vérifier que $y$ n'est pas libre dans l'argument.
+  \item Un rédex est $(\lambda x.\, M)\ N$ ; la forme normale n'a plus de rédex.
+  \item La stratégie normale trouve la forme normale si elle existe ; Church-Rosser garantit son unicité.
+  \item Booléens = « choisir », entiers = « répéter $f$ », $\comb{Y}$ = « récursion ».
+\end{itemize}
+\end{khulasa}
