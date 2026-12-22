@@ -1,0 +1,181 @@
+%================================================
+% TP 1 : Hygiène de base sous Linux
+%================================================
+\unwan{1}{Hygiène de base sous Linux}{Permissions des fichiers, qualité des mots de passe, empreinte d'un fichier}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : protéger ses fichiers (rapport de PFE, notes) contre la lecture et la modification par les autres.
+  \item \textbf{Prérequis} : chapitre I (confidentialité, intégrité, authentification) ; savoir ouvrir un terminal.
+  \item \textbf{Durée} : 1 h 30. \textbf{Matériel} : un PC sous Linux (Ubuntu, Linux Mint\dots), sans droits administrateur.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le TP en 4 étapes :}
+\etapes{prune/{Lire}/{les droits avec \texttt{ls -l}}, rose/{Protéger}/{\texttt{chmod} 600, 640, 700}, soleil/{Tester}/{la force d'un mot de passe}, menthe/{Vérifier}/{l'empreinte SHA-256}}
+
+Travaille dans un dossier à toi. Ouvre un terminal (\texttt{Ctrl + Alt + T}) et tape :
+\begin{shell}
+mkdir ~/tp1 && cd ~/tp1                       # créer le dossier du TP et y entrer
+echo "Rapport PFE - version 1" > rapport_pfe.txt
+echo "Notes du club" > notes.txt
+\end{shell}
+
+\begin{nasiha}[Les sorties de ce TP]
+Vraies sorties d'un PC Linux ; l'utilisateur s'appelle ici \texttt{etudiant}. Chez toi : ton nom, ta date.
+\end{nasiha}
+
+%------------------------------------------------
+\Etape{1}{Lire les permissions d'un fichier}
+
+\textbf{À faire.} Affiche les deux fichiers avec leurs droits :
+\begin{shell}
+ls -l rapport_pfe.txt notes.txt
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+-rw-rw-r-- 1 etudiant etudiant 14 Dec 22 18:56 notes.txt
+-rw-rw-r-- 1 etudiant etudiant 24 Dec 22 18:56 rapport_pfe.txt
+\end{sortie}
+
+\Needspace*{9\baselineskip}
+Les 10 premiers caractères de \texttt{-rw-rw-r-{}-} se lisent ainsi :
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, minimum width=7mm, minimum height=7mm, font=\ttfamily\bfseries}]
+  \node[c=gris] (t) at (0,0) {-};
+  \foreach \ch/\x in {r/9,w/16,-/23}  \node[c=prune] at (\x,0) {\ch};
+  \foreach \ch/\x in {r/33,w/40,-/47} \node[c=rose] at (\x,0) {\ch};
+  \foreach \ch/\x in {r/57,-/64,-/71} \node[c=soleil] at (\x,0) {\ch};
+  \node[font=\scriptsize, text=gris, align=center] at (0,-8) {type\\(- = fichier)};
+  \node[font=\scriptsize\bfseries, text=prune] at (16,-7) {propriétaire (u)};
+  \node[font=\scriptsize\bfseries, text=rose] at (40,-7) {groupe (g)};
+  \node[font=\scriptsize\bfseries, text=soleil] at (64,-7) {les autres (o)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2cm}|L{4.6cm}|L{8cm}|}
+\hline
+\ras{Lettre} & \ras{Sur un fichier} & \ras{Sur un dossier} \\ \hline
+\texttt{r} (4) & lire le contenu & voir la liste des fichiers \\ \hline
+\texttt{w} (2) & modifier le contenu & créer ou supprimer des fichiers dedans \\ \hline
+\texttt{x} (1) & exécuter (programme) & entrer dans le dossier (\texttt{cd}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\texttt{-rw-rw-r-{}-} : le propriétaire et le groupe \textbf{lisent et modifient} ; \textbf{tous les autres} \textbf{lisent}. Sur un PC partagé, ton rapport n'est donc pas \kalima{confidentiel}.
+\end{hall}
+
+\begin{devoir}
+Tape \texttt{ls -ld \textasciitilde} puis \texttt{ls -l /etc/passwd /etc/shadow}. Écris les droits de chaque ligne et explique pourquoi \texttt{/etc/shadow} est plus fermé que \texttt{/etc/passwd}.
+
+\textit{Indice : \texttt{shadow} contient les empreintes des mots de passe.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Protéger ses fichiers avec chmod}
+
+\textbf{À faire.} Le rapport ne doit être lu que par toi ; les notes peuvent être lues par ton groupe, pas par les autres.
+\begin{shell}
+chmod 600 rapport_pfe.txt        # rw- --- ---
+chmod 640 notes.txt              # rw- r-- ---
+mkdir secret && chmod 700 secret # rwx --- --- : un dossier privé
+ls -l rapport_pfe.txt notes.txt
+ls -ld secret
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+-rw------- 1 etudiant etudiant 24 Dec 22 18:56 rapport_pfe.txt
+-rw-r----- 1 etudiant etudiant 14 Dec 22 18:56 notes.txt
+drwx------ 2 etudiant etudiant 4096 Dec 22 18:56 secret
+\end{sortie}
+
+\begin{hall}
+Chaque chiffre est une somme : $r = 4$, $w = 2$, $x = 1$ ; donc $6 = 4 + 2$ (lire et écrire) et $0$ = rien.
+\cartes{prune/\faUser/{600}/{moi seul : lire et écrire}, rose/\faUsers/{640}/{moi \texttt{rw-} ; groupe \texttt{r-{}-} ; autres rien}, soleil/\faFolder/{700 (dossier)}/{moi seul : entrer, lister, créer}}
+C'est le \kalima{moindre privilège} : le minimum de droits nécessaire.
+\end{hall}
+
+\begin{devoir}
+Crée un script \texttt{bonjour.sh} qui contient \texttt{echo Salam}. Essaie de le lancer avec \texttt{./bonjour.sh}, puis donne-lui le droit d'exécution pour toi seul et relance-le. Quel nombre octal as-tu utilisé ?
+
+\textit{Indice : il faut ajouter $x$ (1) au propriétaire : $4 + 2 + 1$.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Tester la qualité d'un mot de passe}
+
+\textbf{À faire.} L'outil \texttt{cracklib-check} dit si un mot de passe est trop faible. Il lit un mot de passe par ligne.
+\begin{shell}
+printf 'azerty123\nyasmine2004\npassword\nabc\naaaaaaaa\nK7#pvL!q29_Zm\n' \
+  | cracklib-check
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+azerty123: it is based on a dictionary word
+yasmine2004: OK
+password: it is based on a dictionary word
+abc: it is WAY too short
+aaaaaaaa: it does not contain enough DIFFERENT characters
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faBook/{\texttt{azerty123}, \texttt{password}}/{dans les dictionnaires : essayés en premier}, soleil/\faCompress/{\texttt{abc}, \texttt{aaaaaaaa}}/{trop court ; pas assez varié}, rose/\faUserFriends/{\texttt{yasmine2004}}/{« OK », mais prénom + année : devinable}, menthe/\faCheckCircle/{\texttt{K7\#pvL!q29\_Zm}}/{long, varié, sans sens : bon}}
+L'outil ne connaît pas ta vie : garde ton bon sens, et range les bons mots de passe dans KeePassXC.
+\end{hall}
+
+\begin{intabih}
+Ne tape jamais ton \textbf{vrai} mot de passe (Facebook, BaridiMob, PROGRES) dans une commande : il resterait dans l'historique du terminal (\texttt{\textasciitilde/.bash\_history}).
+\end{intabih}
+
+\begin{devoir}
+Invente 5 mots de passe « à l'algérienne » (prénom, club de foot, ville, date\dots) et teste-les. Puis construis une \textbf{phrase de passe} de 4 mots sans lien (ex. \texttt{chameau-tablette-pluie-orange}) et teste-la.
+
+\textit{Indice : la longueur compte plus que les symboles compliqués.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Vérifier l'intégrité d'un fichier avec SHA-256}
+
+\textbf{À faire.} Calcule l'empreinte du rapport, garde-la dans un fichier, puis vérifie.
+\begin{shell}
+sha256sum rapport_pfe.txt                       # afficher l'empreinte
+sha256sum rapport_pfe.txt > rapport_pfe.sha256  # la garder
+sha256sum -c rapport_pfe.sha256                 # vérifier plus tard
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+57b91628d7edddaf49d68edee6ddad6cabf63fe489822cb018838dfa4e89a1fe  rapport_pfe.txt
+rapport_pfe.txt: OK
+\end{sortie}
+
+Maintenant, change \textbf{un seul caractère} (on ajoute un point à la fin) et vérifie de nouveau :
+\begin{shell}
+echo "Rapport PFE - version 1." > rapport_pfe.txt
+sha256sum rapport_pfe.txt
+sha256sum -c rapport_pfe.sha256
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+d3ed5c14ab0dc9284793144266ed8b865911adecbdfe6c07e3bfe49837148cc5  rapport_pfe.txt
+rapport_pfe.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+\end{sortie}
+
+\begin{hall}
+\texttt{sha256sum -c} répond \texttt{FAILED} : le fichier n'est plus l'original. C'est un contrôle d'\kalima{intégrité}.
+\cartes{soleil/\faBolt/{Effet avalanche}/{un point ajouté : toute l'empreinte change}, menthe/\faCheck/{Ce qu'il dit}/{\textbf{si} le fichier a changé}, corail/\faTimes/{Ce qu'il ne dit pas}/{\textbf{qui} l'a changé : il faut une signature (TP 4)}}
+\end{hall}
+
+\begin{devoir}
+Télécharge une image ISO de Linux Mint (ou un petit fichier du site officiel) et compare son empreinte SHA-256 avec celle publiée sur le site. Écris en deux phrases à quoi sert cette vérification.
+
+\textit{Indice : le site donne un fichier \texttt{sha256sum.txt} ; utilise \texttt{sha256sum -c}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faLock/{Droits}/{\texttt{ls -l} pour voir ; \texttt{chmod 600} = moi seul}, rose/\faKey/{Mot de passe}/{« OK » pour l'outil ne veut pas dire sûr}, menthe/\faFingerprint/{Empreinte}/{un caractère changé = autre empreinte}}
+\end{khulasa}

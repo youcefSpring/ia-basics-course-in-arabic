@@ -1,0 +1,174 @@
+%================================================
+% العمل التطبيقي 4 : التشفير الحديث بـ OpenSSL
+%================================================
+\unwan{4}{التشفير الحديث بـ\LR{OpenSSL}}{البصمات، التشفير بـ\LR{AES}، مفاتيح \LR{RSA}، توقيع ملف}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: استعمال الأدوات الحقيقية للفصل الثاني: التجزئة، التشفير المتناظر (\LR{AES})، غير المتناظر (\LR{RSA}) والتوقيع.
+  \item \textbf{المتطلبات}: الفصل الثاني، من \LR{II.4} إلى \LR{II.6}؛ العمل التطبيقي \LR{1} (الخطوة \LR{4}).
+  \item \textbf{المدة}: ساعتان. \textbf{العتاد}: \tl{openssl} (مثبّت في \LR{Ubuntu} و\LR{Linux Mint}؛ تحقّق بـ\tl{openssl version}). المخرجات أُخذت بالإصدار \textenglish{OpenSSL 3.0.2}.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{العمل التطبيقي في \LR{4} خطوات:}
+\etapes{soleil/{البصمات}/{\LR{MD5} و\LR{SHA-1} و\textenglish{SHA-256}}, prune/{\LR{AES}}/{مفتاح واحد}, rose/{\LR{RSA}}/{مفتاح عام ومفتاح خاص}, menthe/{التوقيع}/{وقّع ثم تحقّق}}
+
+حضّر مجلدًا وملفًّا صغيرًا:
+\begin{shell}
+mkdir ~/tp4 && cd ~/tp4
+printf 'PFE report: chapter 1\nNote: confidential\n' > pfe.txt
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{مقارنة \LR{MD5} و\LR{SHA-1} و\LR{SHA-256}}
+
+\textbf{المطلوب.} احسب البصمات الثلاث للكلمة \tl{ENSB}، ثم بصمة \LR{SHA-256} لـ\tl{ENSb} (حرف واحد يتغيّر). الخيار \tl{-n} للأمر \tl{echo} يمنع إضافة رجوع إلى السطر.
+\begin{shell}
+echo -n "ENSB" | md5sum
+echo -n "ENSB" | sha1sum
+echo -n "ENSB" | sha256sum
+echo -n "ENSb" | sha256sum
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+dab38da97005bb1d390571c32a228894  -
+cf06876a5f4da514fcbb644506fbae845ede3c91  -
+c4933e63f62107b99c11e94725c6e13cace508d8e674d749a086a60216374b16  -
+d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
+\end{sortie}
+
+\begin{hall}
+كل رقم ست عشري يساوي \LR{4} بت: \LR{$32 \times 4 = 128$} بت.
+\begin{center}
+\begin{tikzpicture}[x=0.42mm,y=1mm]
+  \foreach \nom/\hexa/\bits/\col/\etat [count=\i] in {MD5/32/128/corail/{مكسورة (تصادمات)}, SHA-1/40/160/corail/{مكسورة منذ \LR{2017}}, SHA-256/64/256/menthe/{آمنة، يجب استعمالها}}{
+    \pgfmathsetmacro\y{-\i*9}
+    \node[anchor=west, font=\small\bfseries] at (3,\y) {\textenglish{\nom}};
+    \fill[\col!75, rounded corners=1.5pt] (0,\y-3) rectangle (-\bits,\y+3);
+    \node[anchor=east, font=\scriptsize, lawn=white] at (-2,\y) {\LR{\hexa} رقمًا = \LR{\bits} بت};
+    \node[anchor=east, font=\scriptsize\bfseries, lawn=\col] at (-\bits-3,\y) {\etat};}
+\end{tikzpicture}
+\end{center}
+\tl{ENSB} و\tl{ENSb}: بصمتان لا شيء مشترك بينهما (أثر الانهيار).
+\end{hall}
+
+\begin{devoir}
+احسب \LR{SHA-256} لاسمك مع \tl{-n} ودونه. لماذا النتيجتان مختلفتان؟
+
+\textit{تلميح: دون \tl{-n}، يضيف \tl{echo} المحرف \tl{\textbackslash n}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{تشفير ملف بـ\LR{AES-256} (متناظر)}
+
+\textbf{المطلوب.} شفّر \tl{pfe.txt} بكلمة مرور، ثم فكّ تشفيره وقارنه بالأصلي.
+\begin{shell}
+openssl enc -aes-256-cbc -pbkdf2 -salt -in pfe.txt \
+  -out pfe.txt.enc -pass pass:Club2025
+stat -c '%s %n' pfe.txt pfe.txt.enc
+openssl enc -d -aes-256-cbc -pbkdf2 -in pfe.txt.enc \
+  -out pfe_decrypted.txt -pass pass:Club2025
+cmp pfe.txt pfe_decrypted.txt && echo "identical"
+\end{shell}
+\textbf{النتيجة المتحصل عليها} (الأحجام بالبايت، ثم الاختبار):
+\begin{sortie}
+41 pfe.txt
+64 pfe.txt.enc
+identical
+\end{sortie}
+بكلمة مرور خاطئة (\tl{club2025}، بحرف صغير):
+\begin{sortie}
+bad decrypt
+40F722DE43790000:error:1C800064:Provider routines:ossl_cipher_unpadblock:bad decrypt:...
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{كلمة المرور}/{\tl{Club2025}}, rose/{\tl{-pbkdf2}}/{يصنع المفتاح ببطء}, soleil/{\tl{-salt}}/{\LR{8} بايتات عشوائية: \kalima{الملح}}, menthe/{\textenglish{AES-256}}/{يشفّر بكتل من \LR{16} بايتًا}}
+\LR{41} بايتًا $\leftarrow$ \LR{64} بايتًا: \LR{16} (\tl{Salted\_\_} والملح) + \LR{48} (الرسالة مُكمَّلة إلى مضاعف لـ\LR{16}). بفضل الملح، تشفيران للملف نفسه مختلفان.
+
+هذا تشفير \kalima{متناظر}: المفتاح \textbf{نفسه} يشفّر ويفكّ. كيف تعطيه لزميلك دون أن يُعترض؟ الخطوة \LR{3}.
+\end{hall}
+
+\begin{nasiha}
+كتابة كلمة المرور في الأمر (\tl{pass:}) عملية في العمل التطبيقي، لكنها تبقى في السجلّ. في الحياة الحقيقية احذف \tl{-pass}: سيطلبها منك \LR{OpenSSL} دون أن يعرضها.
+\end{nasiha}
+
+\begin{devoir}
+شفّر الملف نفسه مرتين بكلمة المرور نفسها (\tl{pfe1.enc}، \tl{pfe2.enc}) وقارن بصمتيهما \LR{SHA-256}. اشرح النتيجة.
+
+\textit{تلميح: انظر إلى البايتات من \LR{9} إلى \LR{16} بالأمر \tl{head -c 16 pfe1.enc | od -c}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{إنشاء زوج مفاتيح \LR{RSA} وتشفير سرّ}
+
+\textbf{المطلوب.} أنشئ مفتاحك الخاص (\LR{2048} بت)، استخرج المفتاح العام، ثم شفّر سرًّا صغيرًا بالمفتاح العام.
+\begin{shell}
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+openssl pkey -in private.pem -pubout -out public.pem
+stat -c '%A %s %n' private.pem public.pem
+printf 'BaridiMob code: 1234' > secret.txt
+openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+openssl pkeyutl -decrypt -inkey private.pem -in secret.bin
+\end{shell}
+\textbf{النتيجة المتحصل عليها} (الصلاحيات، الحجم، الاسم) ثم السرّ بعد فكّ تشفيره:
+\begin{sortie}
+-rw------- 1704 private.pem
+-rw-rw-r-- 451 public.pem
+BaridiMob code: 1234
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faLock/{\tl{private.pem}}/{الصلاحيات \LR{600}: لا يقرؤه غيرك أبدًا}, menthe/\faKey/{\tl{public.pem}}/{يُعطى للجميع: زميلك يشفّر به}, soleil/\faRandom/{\kalima{الهجين} (\LR{HTTPS})}/{\LR{RSA} يشفّر مفتاح \LR{AES}؛ و\LR{AES} يشفّر الملف}}
+حجم \tl{secret.bin} هو \LR{256} بايتًا = \LR{2048} بت، أي حجم المفتاح: \LR{RSA} بطيء ويشفّر بيانات قليلة.
+\end{hall}
+
+\begin{devoir}
+تبادل مفتاحك العام مع زميلك (مفتاح \LR{USB} أو بريد إلكتروني). كل واحد يشفّر رسالة قصيرة للآخر ويرسلها إليه. تحقّقا من أن المرسَل إليه الصحيح وحده يستطيع قراءتها.
+
+\textit{تلميح: لا نرسل \tl{private.pem} أبدًا.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{توقيع ملف والتحقق من التوقيع}
+
+\textbf{المطلوب.} وقّع \tl{pfe.txt} بمفتاحك الخاص، تحقّق بمفتاحك العام، ثم عدّل الملف وتحقّق من جديد.
+\begin{shell}
+openssl dgst -sha256 -sign private.pem -out pfe.sig pfe.txt
+openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
+echo "Note: 20/20" >> pfe.txt                      # someone cheats
+openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Verified OK
+40F7C597FB710000:error:02000068:rsa routines:ossl_rsa_verify:bad signature:...
+40F7C597FB710000:error:1C880004:Provider routines:rsa_verify:RSA lib:...
+Verification failure
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=9mm, text width=24mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=prune] (f) at (0,0) {\LR{pfe.txt}};
+  \node[b=soleil] (h) at (34,0) {\LR{SHA-256}\\(البصمة)};
+  \node[b=corail] (s) at (68,0) {مشفّرة بالمفتاح\\\textbf{الخاص}};
+  \node[b=menthe] (sig) at (102,0) {\LR{pfe.sig}\\(التوقيع)};
+  \draw[-{Stealth}, thick, gris] (f) -- (h); \draw[-{Stealth}, thick, gris] (h) -- (s); \draw[-{Stealth}, thick, gris] (s) -- (sig);
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+للتحقق، يفكّ \LR{OpenSSL} تشفير التوقيع بالمفتاح \textbf{العام} ويقارنه بالبصمة الحالية. بعد «\tl{Note: 20/20}» تختلفان: \tl{Verification failure}.
+\cartes{menthe/\faCheck/{\kalima{السلامة}}/{الملف لم يتغيّر}, prune/\faIdCard/{\kalima{المصادقة}}/{إنه مفتاحك فعلًا}, corail/\faSignature/{\kalima{عدم الإنكار}}/{لا تستطيع إنكار أنك وقّعت}}
+\end{hall}
+
+\begin{devoir}
+مؤطّرك يستلم \tl{pfe.txt} و\tl{pfe.sig} و\tl{public.pem} بالبريد الإلكتروني. قرصان يستبدل الملفات الثلاثة بملفاته. التحقق يقول \tl{Verified OK}. لماذا هذه مشكلة، وكيف نتجنّبها؟
+
+\textit{تلميح: يجب التأكد من أن المفتاح العام هو مفتاحك فعلًا: هذا دور الشهادة (العمل التطبيقي \LR{5}).}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{soleil/\faFingerprint/{البصمات}/{\LR{MD5} و\textenglish{SHA-1} مكسورتان: \textenglish{SHA-256}}, prune/\faKey/{\LR{AES}}/{مفتاح واحد، سريع؛ الملح يجعله فريدًا}, rose/\faLock/{\LR{RSA}}/{التشفير: العام؛ الفكّ: الخاص}, menthe/\faSignature/{التوقيع}/{التوقيع: الخاص؛ التحقق: العام}}
+\end{khulasa}

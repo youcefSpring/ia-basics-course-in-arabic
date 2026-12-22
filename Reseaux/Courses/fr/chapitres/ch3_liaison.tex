@@ -1,0 +1,579 @@
+%================================================
+% Chapitre 3 : Couche liaison de données
+%================================================
+
+\unwan{3}{Couche liaison de données}{Adressage MAC, contrôle de flux, Ethernet, erreurs, accès multiple, commutation}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Trame}{l'unité de données de la couche liaison}{un « colis » de bits avec une étiquette}
+\mot{Hexadécimal}{écrire les nombres en base 16 : 0 à 9 puis A à F}{\texttt{FF} = 255}
+\mot{XOR ($\oplus$)}{OU exclusif : 1 si les deux bits sont différents}{$1 \oplus 1 = 0$, $1 \oplus 0 = 1$}
+\mot{Carte réseau}{la pièce qui relie le PC au réseau}{la puce Wi-Fi de ton portable}
+\mot{Collision}{deux trames envoyées en même temps sur le même support}{deux personnes qui parlent ensemble}
+\mot{Accusé (ACK)}{un petit message « bien reçu »}{les deux coches bleues de WhatsApp}
+\end{mots}
+\end{prerequis}
+
+La \textbf{couche liaison} range les bits en \kalima{trames} et les porte d'un nœud au \textbf{nœud voisin}.
+
+\carteetoile{Couche liaison}{prune/{Adresser}/{l'adresse MAC de la carte}, rose/{Contrôler le flux}/{ne pas noyer le récepteur}, menthe/{Encadrer}/{la trame Ethernet 802.3}, corail/{Détecter les erreurs}/{parité et somme et CRC}, soleil/{Partager le support}/{ALOHA et CSMA/CD et CSMA/CA}}
+
+%================================================
+\qism{Adressage : l'adresse MAC}
+%================================================
+
+\begin{taarif}[Adresse MAC]
+L'\kalima{adresse MAC} est l'adresse \textbf{physique} d'une carte réseau : \textbf{48 bits} (6 octets) en hexadécimal, gravés par le fabricant.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, o/.style={draw=#1, fill=#1!12, thick, minimum width=15mm, minimum height=8mm, font=\ttfamily\bfseries}]
+  \foreach \i/\v in {0/08,1/00,2/27}{\node[o=prune] at (\i*16,0) {\v};}
+  \foreach \i/\v in {3/3A,4/5B,5/7C}{\node[o=rose] at (\i*16,0) {\v};}
+  \draw[decorate, decoration={brace, amplitude=2mm, mirror}, prune, thick] (-7,-5) -- (39,-5) node[midway, below=3mm, font=\small\bfseries, text=prune] {OUI : le fabricant (24 bits)};
+  \draw[decorate, decoration={brace, amplitude=2mm, mirror}, rose, thick] (41,-5) -- (87,-5) node[midway, below=3mm, font=\small\bfseries, text=rose] {numéro de la carte (24 bits)};
+\end{tikzpicture}
+\end{center}
+
+Sous Linux, la commande \texttt{ip link} affiche les cartes réseau et leurs adresses MAC :
+
+\begin{shell}
+ip -br link            # -br = affichage court
+\end{shell}
+\begin{sortie}
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+wlo1             UP             08:00:27:3a:5b:7c <BROADCAST,MULTICAST,UP,LOWER_UP>
+\end{sortie}
+
+\texttt{lo} est la carte virtuelle « vers soi-même ». \texttt{wlo1} est la carte Wi-Fi.
+
+Son adresse MAC est \texttt{08:00:27:3a:5b:7c}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.8cm}|L{4.6cm}|L{3.6cm}|L{3.7cm}|}
+\hline
+\ras{Type} & \ras{La trame va\dots} & \ras{Comment la reconnaître} & \ras{Exemple} \\ \hline
+\textbf{Unicast} & à une seule carte & 1\ier{} octet pair (dernier bit = 0) & \texttt{08:00:27:3A:5B:7C} \\ \hline
+\textbf{Multicast} & à un groupe de cartes & 1\ier{} octet impair (dernier bit = 1) & \texttt{01:00:5E:00:00:01} \\ \hline
+\textbf{Broadcast} & à toutes les cartes du réseau local & tous les bits à 1 & \texttt{FF:FF:FF:FF:FF:FF} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{MAC ou IP ?}
+\cartes{prune/\faNetworkWired/{Adresse MAC}/{dans le réseau local, d'un nœud au voisin}, rose/\faGlobe/{Adresse IP}/{traverse plusieurs réseaux (chapitre 4)}, soleil/\faEnvelope/{Comme une lettre}/{l'étape change, l'adresse finale reste}}
+
+%================================================
+\qism{Contrôle de flux}
+%================================================
+
+Le \kalima{contrôle de flux} oblige l'émetteur à \textbf{attendre} que le récepteur soit prêt.
+\etapes{corail/{Serveur rapide}/{envoie beaucoup de trames}, soleil/{PC lent}/{sa mémoire déborde}, gris/{Trames perdues}/{il faut les renvoyer}, menthe/{Contrôle de flux}/{l'émetteur attend le récepteur}}
+
+\far{Envoyer et attendre (stop-and-wait)}
+L'émetteur envoie \textbf{une} trame, puis attend l'\textbf{accusé de réception} (ACK) avant d'envoyer la suivante.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[font=\small\bfseries, text=prune] at (0,6) {Émetteur};
+  \node[font=\small\bfseries, text=rose] at (60,6) {Récepteur};
+  \draw[prune, line width=1.5pt] (0,2) -- (0,-50);
+  \draw[rose, line width=1.5pt] (60,2) -- (60,-50);
+  \draw[sahm, prune, very thick] (0,0) -- node[above, sloped, font=\scriptsize\bfseries]{trame 0} (60,-10);
+  \draw[sahm, menthe, very thick] (60,-12) -- node[above, sloped, font=\scriptsize\bfseries]{ACK 0} (0,-22);
+  \draw[sahm, prune, very thick] (0,-24) -- node[above, sloped, font=\scriptsize\bfseries]{trame 1} (60,-34);
+  \draw[sahm, menthe, very thick] (60,-36) -- node[above, sloped, font=\scriptsize\bfseries]{ACK 1} (0,-46);
+  \draw[{Stealth}-{Stealth}, corail, thick] (-4,0) -- node[left, font=\scriptsize\bfseries, text=corail, align=center]{un aller-\\retour\\(RTT)} (-4,-22);
+  \node[anchor=west, font=\small, text width=62mm] at (72,-22) {Simple et sûr, mais \textbf{lent} : pendant tout l'aller-retour, la ligne reste vide.\\[2mm]Si un ACK n'arrive pas avant un délai (\emph{timeout}), l'émetteur \textbf{renvoie} la trame.};
+\end{tikzpicture}
+\end{center}
+
+\far{La fenêtre glissante}
+Pour aller plus vite, l'émetteur peut envoyer \textbf{plusieurs trames} sans attendre, jusqu'à une limite $W$ : la \kalima{fenêtre}. Quand un ACK arrive, la fenêtre \textbf{glisse} d'une case vers la droite.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, f/.style={draw=#1, fill=#1!18, thick, minimum width=10mm, minimum height=8mm, font=\small\bfseries}]
+  \foreach \i in {0,1}{\node[f=menthe] at (\i*12,0) {\i};}
+  \foreach \i in {2,3}{\node[f=soleil] at (\i*12,0) {\i};}
+  \foreach \i in {4,5}{\node[f=prune] at (\i*12,0) {\i};}
+  \foreach \i in {6,7,8}{\node[f=gris] at (\i*12,0) {\i};}
+  \draw[corail, line width=2pt, rounded corners=2mm] (18,-6) rectangle (66,6);
+  \node[font=\scriptsize\bfseries, text=corail] at (36,9) {fenêtre $W = 4$};
+  \node[font=\scriptsize, text=menthe!70!black, text width=22mm, align=center] at (6,-11) {envoyées et confirmées};
+  \node[font=\scriptsize, text=soleil!80!black, text width=22mm, align=center] at (30,-11) {envoyées, en attente d'ACK};
+  \node[font=\scriptsize, text=prune, text width=22mm, align=center] at (54,-11) {peuvent partir tout de suite};
+  \node[font=\scriptsize, text=gris, text width=30mm, align=center] at (84,-11) {attendent que la fenêtre glisse};
+  \draw[sahm, corail, very thick] (56,9) -- node[above, font=\scriptsize\bfseries, text=corail]{glisse} (72,9);
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{22\baselineskip}
+Combien de temps gagne-t-on ? Le programme suivant compare l'envoi de 8 trames avec des fenêtres de 1, 2 et 4 trames (un aller-retour = 2 unités de temps) :
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Contrôle de flux : envoyer et attendre (stop-and-wait) contre fenêtre glissante.
+   Un aller simple dure 1 unité de temps, donc un aller-retour (RTT) = 2. */
+int main(void)
+{
+    int trames = 8, rtt = 2;
+    for (int w = 1; w <= 4; w *= 2) {          /* taille de la fenêtre */
+        int tours = (trames + w - 1) / w;      /* nombre d'allers-retours */
+        printf("Fenetre de %d trame(s) : %d allers-retours -> %2d unites de temps\n",
+               w, tours, tours * rtt);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Fenetre de 1 trame(s) : 8 allers-retours -> 16 unites de temps
+Fenetre de 2 trame(s) : 4 allers-retours ->  8 unites de temps
+Fenetre de 4 trame(s) : 2 allers-retours ->  4 unites de temps
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=9cm, height=4.6cm, bar width=12mm, ymin=0, ymax=19, symbolic x coords={1,2,4}, xtick=data,
+  xlabel={taille de la fenêtre $W$}, ylabel={unités de temps}, nodes near coords, axis lines*=left,
+  enlarge x limits=0.3, every node near coord/.append style={font=\small\bfseries}]
+\addplot[fill=prune!60, draw=prune] coordinates {(1,16) (2,8) (4,4)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+$W = 1$, c'est « envoyer et attendre ». Doubler $W$ divise le temps par deux.
+
+%================================================
+\qism{La norme 802.3 et le format Ethernet}
+%================================================
+
+\kalima{Ethernet} (norme \textbf{IEEE 802.3}) est la technologie des réseaux locaux filaires : le câble RJ45 du labo et le switch.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!15, thick, minimum height=11mm, font=\scriptsize\bfseries, align=center, inner sep=1pt}]
+  \node[c=gris, minimum width=20mm] at (10,0) {Préambule};
+  \node[c=gris, minimum width=10mm] at (25,0) {SFD};
+  \node[c=prune, minimum width=22mm] at (41,0) {MAC\\destination};
+  \node[c=prune, minimum width=22mm] at (63,0) {MAC\\source};
+  \node[c=soleil, minimum width=14mm] at (81,0) {Type};
+  \node[c=menthe, minimum width=40mm] at (108,0) {Données\\(paquet IP)};
+  \node[c=corail, minimum width=14mm] at (135,0) {FCS\\(CRC)};
+  \foreach \x/\t in {10/7, 25/1, 41/6, 63/6, 81/2, 108/{46 à 1500}, 135/4}{\node[font=\scriptsize, text=gris] at (\x,-9) {\t};}
+  \node[font=\scriptsize, text=gris, anchor=east] at (-1,-9) {octets :};
+  \draw[decorate, decoration={brace, amplitude=2mm}, encre, thick] (30,7) -- (142,7) node[midway, above=3mm, font=\scriptsize\bfseries] {la trame : de 64 à 1518 octets};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{1.8cm}|L{9.9cm}|}
+\hline
+\ras{Champ} & \ras{Taille} & \ras{Rôle} \\ \hline
+\textbf{Préambule + SFD} & 7 + 1 o & une suite \texttt{1010\dots} pour synchroniser les horloges, puis \texttt{10101011} = « la trame commence » \\ \hline
+\textbf{MAC destination} & 6 o & la carte qui doit recevoir la trame \\ \hline
+\textbf{MAC source} & 6 o & la carte qui envoie \\ \hline
+\textbf{Type} & 2 o & ce qu'il y a dedans : \texttt{0x0800} = IPv4, \texttt{0x0806} = ARP, \texttt{0x86DD} = IPv6 \\ \hline
+\textbf{Données} & 46 à 1500 o & le paquet de la couche réseau ; complété par des 0 s'il est trop court \\ \hline
+\textbf{FCS} & 4 o & un CRC de 32 bits pour détecter les erreurs \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{3cm}|L{3.6cm}|L{4.7cm}|}
+\hline
+\ras{Norme} & \ras{Débit} & \ras{Support} & \ras{Nom courant} \\ \hline
+\textbf{802.3i} (10BASE-T) & 10 Mbit/s & paire torsadée & Ethernet \\ \hline
+\textbf{802.3u} (100BASE-TX) & 100 Mbit/s & paire torsadée & Fast Ethernet \\ \hline
+\textbf{802.3ab} (1000BASE-T) & 1 Gbit/s & paire torsadée & Gigabit Ethernet \\ \hline
+\textbf{802.3ae} & 10 Gbit/s & fibre optique & 10 Gigabit Ethernet \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \n/\v/\t [count=\i] in {802.3i/1/{10 Mbit/s}, 802.3u/2/{100 Mbit/s}, 802.3ab/3/{1 Gbit/s}, 802.3ae/4/{10 Gbit/s}}{
+    \node[anchor=east, font=\small\bfseries] at (-2,-\i*7) {\n};
+    \fill[prune!55, draw=prune, rounded corners=1pt] (0,-\i*7-2.4) rectangle (\v*24,-\i*7+2.4);
+    \node[anchor=west, font=\small\bfseries, text=prune] at (\v*24+1.5,-\i*7) {\t};}
+  \node[font=\scriptsize, text=gris] at (48,-35) {chaque génération : débit $\times 10$};
+\end{tikzpicture}
+\end{center}
+\begin{nasiha}[Pourquoi 64 octets minimum ?]
+Avec CSMA/CD (voir plus loin), l'émetteur doit encore être en train d'envoyer quand une collision revient vers lui. Une trame trop courte finirait avant : il ne verrait pas la collision.
+\end{nasiha}
+
+\Needspace*{40\baselineskip}
+En C, l'en-tête Ethernet est une simple \texttt{struct} de 14 octets. Le programme affiche les adresses avec \texttt{\%02X} (deux chiffres hexadécimaux) et teste le bit « groupe » du premier octet :
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* En-tête d'une trame Ethernet (norme 802.3 / Ethernet II) : 14 octets. */
+struct entete_ethernet {
+    uint8_t  mac_dst[6];     /* adresse MAC de destination */
+    uint8_t  mac_src[6];     /* adresse MAC de la source */
+    uint16_t type;           /* 0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6 */
+};
+
+void afficher_mac(const char *nom, const uint8_t m[6])
+{
+    printf("%s : %02X:%02X:%02X:%02X:%02X:%02X", nom,
+           m[0], m[1], m[2], m[3], m[4], m[5]);
+    if (m[0] & 1)                                    /* bit I/G du 1er octet */
+        printf("  (diffusion/groupe)");
+    else
+        printf("  (une seule carte, fabricant %02X:%02X:%02X)", m[0], m[1], m[2]);
+    printf("\n");
+}
+
+int main(void)
+{
+    struct entete_ethernet e = {
+        {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},       /* à tout le monde */
+        {0x08, 0x00, 0x27, 0x3A, 0x5B, 0x7C},
+        0x0806 };
+    afficher_mac("Destination", e.mac_dst);
+    afficher_mac("Source     ", e.mac_src);
+    printf("Type        : 0x%04X (ARP)\n", e.type);
+    printf("Taille de l'en-tete : %zu octets\n", sizeof e);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Destination : FF:FF:FF:FF:FF:FF  (diffusion/groupe)
+Source      : 08:00:27:3A:5B:7C  (une seule carte, fabricant 08:00:27)
+Type        : 0x0806 (ARP)
+Taille de l'en-tete : 14 octets
+\end{sortie}
+
+
+%================================================
+\qism{Contrôle des erreurs}
+%================================================
+
+Le bruit peut inverser un bit. Le récepteur doit \textbf{détecter} l'erreur. L'idée est toujours la même :
+\etapes{prune/{Calculer}/{l'émetteur calcule quelques bits}, rose/{Ajouter}/{il les colle à la trame}, soleil/{Recalculer}/{le récepteur refait le calcul}, corail/{Comparer}/{différent : erreur, renvoi}}
+
+\cartechemins{Détecter une erreur}{prune/{1 bit ajouté}/{\textbf{parité} : très simple ; rate 2 erreurs}, soleil/{16 bits ajoutés}/{\textbf{somme de contrôle} : IP et TCP et UDP}, corail/{32 bits ajoutés}/{\textbf{CRC} : Ethernet et Wi-Fi ; très fiable}}
+
+\far{Le bit de parité}
+On ajoute un bit pour que le nombre total de 1 soit \textbf{pair}. Si un bit change, le nombre de 1 devient impair : erreur détectée.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Bit de parité paire : on ajoute un bit pour que le nombre de 1 soit pair. */
+int bit_parite(unsigned char octet)
+{
+    int nb_uns = 0;
+    for (int i = 0; i < 8; i++)
+        nb_uns += (octet >> i) & 1;        /* compter les bits à 1 */
+    return nb_uns % 2;                     /* 1 si le nombre de 1 est impair */
+}
+
+int main(void)
+{
+    unsigned char envoye = 'C';            /* 'C' = 67 = 01000011 */
+    int p = bit_parite(envoye);
+    printf("Envoye : 'C' = 0x%02X, bit de parite = %d\n", envoye, p);
+
+    unsigned char recu = envoye ^ 0x08;    /* le bruit inverse un bit */
+    if (bit_parite(recu) != p)
+        printf("Recu   : 0x%02X -> parite fausse : ERREUR detectee\n", recu);
+
+    unsigned char recu2 = envoye ^ 0x0C;   /* deux bits inversés */
+    if (bit_parite(recu2) == p)
+        printf("Recu   : 0x%02X -> parite juste, mais 2 bits sont faux !\n", recu2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Envoye : 'C' = 0x43, bit de parite = 1
+Recu   : 0x4B -> parite fausse : ERREUR detectee
+Recu   : 0x4F -> parite juste, mais 2 bits sont faux !
+\end{sortie}
+
+\begin{intabih}
+La parité détecte \textbf{une} erreur, mais pas \textbf{deux} : les deux changements s'annulent. C'est pour cela qu'Ethernet utilise le CRC.
+\end{intabih}
+
+\far{La somme de contrôle d'Internet}
+\etapes{prune/{Découper}/{en mots de 16 bits}, rose/{Additionner}/{tous les mots}, soleil/{Replier}/{la retenue revient à droite}, corail/{Inverser}/{tous les bits : la somme}}
+À l'arrivée, on additionne tout, \textbf{somme comprise} : 0 après inversion = pas d'erreur visible.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* Somme de contrôle d'Internet : on additionne des mots de 16 bits,
+   on replie les retenues, puis on inverse tous les bits. */
+uint16_t somme_controle(const uint16_t *mots, int n)
+{
+    uint32_t somme = 0;
+    for (int i = 0; i < n; i++)
+        somme += mots[i];
+    while (somme >> 16)                         /* replier la retenue */
+        somme = (somme & 0xFFFF) + (somme >> 16);
+    return (uint16_t)~somme;                    /* complément à 1 */
+}
+
+int main(void)
+{
+    uint16_t donnees[3] = {0x4500, 0x0030, 0xF4E1};
+    uint16_t c = somme_controle(donnees, 3);
+    printf("Somme de controle envoyee : 0x%04X\n", c);
+
+    uint16_t recu[4] = {0x4500, 0x0030, 0xF4E1, c};   /* données + somme */
+    printf("Verification a l'arrivee  : 0x%04X (0 = pas d'erreur)\n",
+           somme_controle(recu, 4));
+
+    recu[1] = 0x0031;                                 /* un bit change */
+    printf("Avec une erreur           : 0x%04X\n", somme_controle(recu, 4));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Somme de controle envoyee : 0xC5ED
+Verification a l'arrivee  : 0x0000 (0 = pas d'erreur)
+Avec une erreur           : 0xFFFE
+\end{sortie}
+
+À la main : $\texttt{4500} + \texttt{0030} + \texttt{F4E1} = \texttt{13A11}$. On replie la retenue : $\texttt{3A11} + \texttt{1} = \texttt{3A12}$. On inverse : $\texttt{C5ED}$.
+
+\far{Le CRC (code de redondance cyclique)}
+Le CRC voit les bits comme un \textbf{polynôme}. Les deux côtés connaissent un \kalima{polynôme générateur} $G$ de degré $r$.
+\etapes{prune/{Ajouter}/{$r$ zéros à la fin}, rose/{Diviser}/{par $G$ avec des XOR}, soleil/{Remplacer}/{les zéros par le reste}, menthe/{Vérifier}/{à l'arrivée : reste $= 0$}}
+
+\begin{mithal}[Division posée]
+Données \texttt{1101011011}, générateur $G(x) = x^4 + x + 1$ = \texttt{10011} ($r = 4$). On ajoute 4 zéros, puis on fait un XOR sous chaque 1 de tête :
+\begin{grammaire}
+11010110110000    données + 4 zéros
+10011             XOR G
+-----
+ 10011            on abaisse le bit suivant
+ 10011            XOR G
+ -----
+ 00000
+      10110       on saute les 0 et on abaisse
+      10011       XOR G
+      -----
+        10100
+        10011     XOR G
+        -----
+          1110    reste = CRC
+\end{grammaire}
+Trame envoyée : \texttt{1101011011} suivi de \texttt{1110}, soit \texttt{11010110111110}.
+\end{mithal}
+
+Le programme refait cette division, vérifie la trame, puis inverse un bit :
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* CRC : division binaire par XOR. Le reste est ajouté à la fin de la trame. */
+void division(const char *bits, const char *gen, char *reste)
+{
+    int n = strlen(bits), g = strlen(gen);
+    char t[64];
+    strcpy(t, bits);
+    for (int i = 0; i <= n - g; i++)
+        if (t[i] == '1')                       /* on soustrait (XOR) le générateur */
+            for (int j = 0; j < g; j++)
+                t[i + j] = (t[i + j] == gen[j]) ? '0' : '1';
+    strcpy(reste, t + n - (g - 1));            /* les g-1 derniers bits */
+}
+
+int main(void)
+{
+    const char *donnees = "1101011011", *gen = "10011";  /* G(x) = x^4 + x + 1 */
+    char tmp[64], reste[16], trame[64];
+
+    strcpy(tmp, donnees);
+    strcat(tmp, "0000");                        /* ajouter g-1 = 4 zéros */
+    division(tmp, gen, reste);
+    printf("Donnees         : %s\n", donnees);
+    printf("Reste (CRC)     : %s\n", reste);
+
+    strcpy(trame, donnees);
+    strcat(trame, reste);                       /* trame envoyée */
+    printf("Trame envoyee   : %s\n", trame);
+
+    division(trame, gen, reste);
+    printf("Reste a l'arrivee : %s (0000 = trame correcte)\n", reste);
+
+    trame[3] = (trame[3] == '1') ? '0' : '1';   /* le bruit inverse un bit */
+    division(trame, gen, reste);
+    printf("Avec un bit faux  : %s -> erreur detectee\n", reste);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Donnees         : 1101011011
+Reste (CRC)     : 1110
+Trame envoyee   : 11010110111110
+Reste a l'arrivee : 0000 (0000 = trame correcte)
+Avec un bit faux  : 0111 -> erreur detectee
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{2.6cm}|L{4.4cm}|L{4.5cm}|}
+\hline
+\ras{Méthode} & \ras{Bits ajoutés} & \ras{Détecte} & \ras{Utilisée par} \\ \hline
+\textbf{Parité} & 1 & un nombre impair d'erreurs & mémoires, liaisons série \\ \hline
+\textbf{Somme de contrôle} & 16 & la plupart des erreurs simples & IP, TCP, UDP \\ \hline
+\textbf{CRC-32} & 32 & toutes les rafales de moins de 33 bits & Ethernet, Wi-Fi, fichiers ZIP \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Contrôle d'accès multiple}
+%================================================
+
+Dans un Wi-Fi ou un vieux réseau en bus, \textbf{tout le monde partage le même support}. Si deux machines parlent en même temps, les signaux se mélangent : c'est une \kalima{collision}. Les méthodes d'\kalima{accès multiple} règlent la prise de parole.
+
+\cartearbre{Accès multiple}{corail/{ALOHA}/{on parle quand on veut}, soleil/{CSMA}/{on écoute avant de parler}, prune/{CSMA/CD}/{on détecte la collision (Ethernet)}, menthe/{CSMA/CA}/{on évite la collision (Wi-Fi)}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.7cm}|L{6.8cm}|L{2.4cm}|L{2.8cm}|}
+\hline
+\ras{Méthode} & \ras{Principe} & \ras{Efficacité max} & \ras{Usage} \\ \hline
+\textbf{ALOHA pur} & on envoie dès qu'on a une trame ; s'il n'y a pas d'ACK, on réessaie après un temps au hasard & 18 \% & radio à Hawaï (1970) \\ \hline
+\textbf{ALOHA discrétisé} & on n'envoie qu'au début d'un créneau de temps & 37 \% & premiers réseaux satellite \\ \hline
+\textbf{CSMA} & on \textbf{écoute} le support : on n'envoie que s'il est libre & meilleure & base des suivants \\ \hline
+\textbf{CSMA/CD} & on écoute \textbf{pendant} l'envoi ; collision $\Rightarrow$ on arrête et on attend au hasard & très bonne & Ethernet en bus ou avec hub \\ \hline
+\textbf{CSMA/CA} & on attend un temps au hasard avant d'envoyer, et on peut réserver (RTS/CTS) & bonne & Wi-Fi (802.11) \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{26\baselineskip}
+\far{CSMA/CD pas à pas}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, node distance=7mm]
+  \node[terminal] (d) at (0,0) {Trame prête};
+  \node[decision] (l) at (0,-17) {Support\\libre ?};
+  \node[traitement] (e) at (0,-36) {Envoyer en écoutant};
+  \node[decision] (c) at (0,-55) {Collision ?};
+  \node[terminal] (ok) at (0,-73) {Envoi réussi};
+  \node[traitement] (j) at (62,-55) {Envoyer un signal\\de brouillage (jam)};
+  \node[traitement] (a) at (62,-30) {Attendre un temps\\au hasard};
+  \node[traitement] (w) at (-50,-17) {Attendre};
+  \draw[sahm] (d) -- (l);
+  \draw[sahm] (l) -- node[right, font=\scriptsize]{oui} (e);
+  \draw[sahm] (l) -- node[above, font=\scriptsize]{non} (w);
+  \draw[sahm] (w.north) |- ($(d.west)+(0,0)$);
+  \draw[sahm] (e) -- (c);
+  \draw[sahm] (c) -- node[right, font=\scriptsize]{non} (ok);
+  \draw[sahm] (c) -- node[above, font=\scriptsize]{oui} (j);
+  \draw[sahm] (j) -- (a);
+  \draw[sahm] (a.north) |- (l.east);
+\end{tikzpicture}
+\end{center}
+
+Après chaque collision, l'attente au hasard est tirée dans un intervalle \textbf{deux fois plus grand} : c'est le « recul exponentiel ».
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=9cm, height=4.6cm, bar width=10mm, ymin=0, ymax=19, xtick={1,2,3,4},
+  xlabel={nombre de collisions}, ylabel={créneaux possibles}, nodes near coords, axis lines*=left,
+  enlarge x limits=0.2, every node near coord/.append style={font=\small\bfseries}]
+\addplot[fill=corail!55, draw=corail] coordinates {(1,2) (2,4) (3,8) (4,16)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Le Wi-Fi de la cité U]
+En émettant, une carte Wi-Fi n'entend plus les autres : elle \textbf{évite} la collision (CSMA/CA). Le soir, avec 200 étudiants connectés, les attentes s'allongent : le Wi-Fi ralentit.
+\end{mithal}
+
+\begin{nasiha}[Et avec un switch ?]
+Avec un switch en \textbf{full duplex}, chaque PC a son propre câble : aucune collision, CSMA/CD ne sert presque plus.
+\end{nasiha}
+
+%================================================
+\qism{Commutation de circuit}
+%================================================
+
+Un grand réseau passe par des \textbf{commutateurs}. Il y a deux façons de faire.
+
+\begin{taarif}[Commutation de circuit]
+La \kalima{commutation de circuit} \textbf{réserve} un chemin complet \textbf{avant} de parler, pour toute la communication, même pendant les silences (téléphone classique).
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, s/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm, font=\scriptsize\bfseries}, h/.style={rounded corners=1.5mm, fill=#1, text=white, font=\scriptsize\bfseries, minimum width=9mm, minimum height=6mm}]
+  \node[font=\small\bfseries, text=prune] at (32,16) {Commutation de circuit};
+  \node[h=menthe] (a) at (0,0) {A};
+  \node[s] (1) at (18,8) {C1}; \node[s] (2) at (18,-8) {C2};
+  \node[s] (3) at (40,8) {C3}; \node[s] (4) at (40,-8) {C4};
+  \node[h=corail] (b) at (58,0) {B};
+  \draw[gris, thick] (a) -- (2) -- (4) -- (b) (1) -- (2) (3) -- (4) (2) -- (3);
+  \draw[menthe, line width=3pt, opacity=0.8] (a) -- (1) -- (3) -- (b);
+  \node[font=\scriptsize, text=menthe!70!black] at (29,-17) {un chemin réservé de bout en bout};
+  \begin{scope}[xshift=78mm]
+  \node[font=\small\bfseries, text=rose] at (32,16) {Commutation de paquets};
+  \node[h=menthe] (a) at (0,0) {A};
+  \node[s] (1) at (18,8) {R1}; \node[s] (2) at (18,-8) {R2};
+  \node[s] (3) at (40,8) {R3}; \node[s] (4) at (40,-8) {R4};
+  \node[h=corail] (b) at (58,0) {B};
+  \draw[gris, thick] (a) -- (1) -- (3) -- (b) (a) -- (2) -- (4) -- (b) (1) -- (2) (3) -- (4) (2) -- (3);
+  \foreach \p/\c in {{(9,4)}/prune, {(29,8)}/soleil, {(29,-8)}/rose, {(49,-4)}/prune}{\node[fill=\c, minimum size=3mm, inner sep=0pt] at \p {};}
+  \node[font=\scriptsize, text=rose] at (29,-17) {chaque paquet suit son chemin};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Critère} & \ras{Commutation de circuit} & \ras{Commutation de paquets} \\ \hline
+\textbf{Avant de parler} & établir le circuit (on compose le numéro) & rien : on envoie tout de suite \\ \hline
+\textbf{Ressources} & réservées, même pendant les silences & partagées entre tous \\ \hline
+\textbf{Débit} & garanti et constant & variable selon la charge \\ \hline
+\textbf{Délai} & faible et fixe après l'établissement & variable (files d'attente) \\ \hline
+\textbf{Panne d'un lien} & la communication est coupée & les paquets prennent un autre chemin \\ \hline
+\textbf{Exemple} & téléphone fixe classique, appel GSM 2G & Internet, 4G, WhatsApp \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{Appel classique ou appel WhatsApp ?}
+\cartes{prune/\faPhone/{Appel fixe}/{un circuit à toi, même en silence}, rose/\faMobile*/{Appel WhatsApp}/{ta voix en paquets, partagés avec tous}, soleil/\faBalanceScale/{Le bilan}/{moins cher, qualité variable (chapitre 4)}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Adresse MAC : 48 bits, OUI du fabricant + numéro de carte ; unicast, multicast, broadcast (\texttt{FF:FF:FF:FF:FF:FF}).
+  \item Contrôle de flux : envoyer et attendre (1 trame par aller-retour) ou fenêtre glissante ($W$ trames).
+  \item Trame Ethernet 802.3 : préambule, MAC dest., MAC source, type, données (46 à 1500 o), FCS (CRC-32).
+  \item Erreurs : parité (1 bit), somme de contrôle (16 bits), CRC (division par XOR, reste = 0 à l'arrivée).
+  \item Accès multiple : ALOHA (18 \%), ALOHA discrétisé (37 \%), CSMA/CD (Ethernet), CSMA/CA (Wi-Fi).
+  \item Circuit : chemin réservé, débit garanti ; paquets : partage, souplesse, délai variable.
+\end{itemize}
+\end{khulasa}
+
+\far{Testez-vous}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item Combien d'octets fait une adresse MAC ? Que désigne \texttt{FF:FF:FF:FF:FF:FF} ?
+  \item Quel bit de parité paire faut-il ajouter à \texttt{1011001} ?
+  \item Calculez le CRC des données \texttt{1011} avec le générateur \texttt{101}.
+  \item Quelle est la taille minimale d'une trame Ethernet ? Pourquoi ce minimum ?
+  \item Pourquoi le Wi-Fi utilise-t-il CSMA/CA et non CSMA/CD ?
+  \item Citez un avantage et un inconvénient de la commutation de circuit.
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item 6 octets (48 bits). C'est l'adresse de \textbf{diffusion} : toutes les cartes du réseau local.
+  \item \texttt{1011001} contient quatre 1 (pair) : le bit de parité est \textbf{0}.
+  \item On divise \texttt{101100} par \texttt{101} : $\texttt{101}\oplus\texttt{101} = \texttt{000}$, puis $\texttt{100}\oplus\texttt{101} = \texttt{001}$. Reste = \textbf{\texttt{01}} ; trame envoyée : \texttt{101101}.
+  \item 64 octets : l'émetteur doit encore émettre quand la collision revient, pour la détecter.
+  \item Une carte Wi-Fi ne peut pas écouter pendant qu'elle émet : elle ne peut pas détecter la collision, elle l'évite.
+  \item Avantage : débit garanti et délai fixe. Inconvénient : ressources gaspillées pendant les silences.
+\end{enumerate}
+\end{hall}

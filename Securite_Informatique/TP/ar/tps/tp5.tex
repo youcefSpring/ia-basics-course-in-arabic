@@ -1,0 +1,181 @@
+%================================================
+% العمل التطبيقي 5 : الشهادات والبنية التحتية للمفاتيح العامة
+%================================================
+\unwan{5}{الشهادات وسلطة التصديق}{إنشاء بنية \LR{PKI} صغيرة للنادي، توقيع شهادة والتحقق منها}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: فهم كيف يعرف \LR{HTTPS} أن المفتاح العام ملك لموقع ما فعلًا، بإنشاء \kalima{سلطة تصديق} (\LR{CA}) بنفسك لنادي المدرسة.
+  \item \textbf{المتطلبات}: الفصل الثاني (\LR{PKI}، الشهادات)؛ العمل التطبيقي \LR{4} (مفاتيح \LR{RSA}، التوقيع).
+  \item \textbf{المدة}: ساعتان. \textbf{العتاد}: \tl{openssl}. كل شيء يبقى في حاسوبك: الاسم \tl{club.ensb.local} غير موجود على الإنترنت.
+\end{itemize}
+\end{ahdaf}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=10mm, text width=30mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=corail] (ac) at (0,0) {سلطة تصديق النادي\\(\LR{ca.key + ca.crt})};
+  \node[b=prune] (csr) at (55,12) {الطلب (\LR{CSR})\\\LR{server.csr}};
+  \node[b=menthe] (crt) at (55,-12) {الشهادة\\\LR{server.crt}};
+  \node[b=soleil] (nav) at (110,0) {المتصفّح\\(يثق في السلطة)};
+  \draw[-{Stealth}, thick, gris] (csr) -- node[above, font=\tiny, sloped, lawn=encre] {الخطوة \LR{2}} (ac);
+  \draw[-{Stealth}, thick, gris] (ac) -- node[below, font=\tiny, sloped, lawn=encre] {الخطوة \LR{3}: توقّع} (crt);
+  \draw[-{Stealth}, thick, gris] (crt) -- node[below, font=\tiny, sloped, lawn=encre] {الخطوة \LR{4}: يتحقّق} (nav);
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+mkdir ~/tp5 && cd ~/tp5
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{إنشاء سلطة التصديق للنادي}
+
+\textbf{المطلوب.} أمر واحد ينشئ المفتاح الخاص للسلطة وشهادتها \textbf{الموقَّعة ذاتيًّا}، الصالحة \LR{10} سنوات (\LR{3650} يومًا):
+\begin{shell}
+openssl req -x509 -newkey rsa:2048 -noenc -keyout ca.key -out ca.crt -days 3650 \
+  -subj "/C=DZ/O=Club Securite ENSB/CN=Club ENSB CA"
+openssl x509 -in ca.crt -noout -subject -issuer -dates
+openssl x509 -in ca.crt -noout -ext basicConstraints
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+subject=C = DZ, O = Club Securite ENSB, CN = Club ENSB CA
+issuer=C = DZ, O = Club Securite ENSB, CN = Club ENSB CA
+notBefore=Dec 22 18:06:01 2026 GMT
+notAfter=Dec 19 18:06:01 2036 GMT
+X509v3 Basic Constraints: critical
+    CA:TRUE
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faCertificate/{\kalima{سلطة جذر}}/{\tl{subject} = \tl{issuer}: توقّع لنفسها}, menthe/\faStamp/{\tl{CA:TRUE}}/{يحق لها توقيع شهادات أخرى}, soleil/\faKey/{\tl{-noenc}}/{بلا كلمة مرور: للعمل التطبيقي فقط (السلطة الحقيقية تشفّره)}}
+\tl{C} = البلد، \tl{O} = المنظمة، \tl{CN} = الاسم الشائع.
+\end{hall}
+
+\begin{devoir}
+افتح \LR{Firefox}، واذهب إلى \LR{\emph{Settings $\rightarrow$ Privacy \& Security $\rightarrow$ View Certificates $\rightarrow$ Authorities}} (الإعدادات~$\leftarrow$~الخصوصية والأمان~$\leftarrow$~عرض الشهادات~$\leftarrow$~السلطات). جد سلطتي جذر معروفتين وسجّل تاريخ انتهاء صلاحيتهما. لماذا تدوم سلطة الجذر كل هذه المدة؟
+
+\textit{تلميح: كل متصفّح وكل هاتف يجب أن يعرفها مسبقًا.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{خادم النادي يطلب شهادة (\LR{CSR})}
+
+\textbf{المطلوب.} الخادم ينشئ مفتاحه الخاص و\kalima{طلب توقيع} (\LR{\emph{CSR}}). المفتاح الخاص للخادم لا يغادر الخادم أبدًا: الطلب وحده يُرسَل إلى السلطة.
+\begin{shell}
+openssl req -newkey rsa:2048 -noenc -keyout server.key -out server.csr \
+  -subj "/C=DZ/O=Club Securite ENSB/CN=club.ensb.local"
+openssl req -in server.csr -noout -subject -verify
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Certificate request self-signature verify OK
+subject=C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{الخادم}/{ينشئ مفتاحه الخاص والطلب \LR{CSR}}, rose/{الطلب \LR{CSR}}/{المفتاح العام + الاسم، موقَّع من الخادم}, menthe/{\tl{verify OK}}/{صاحب الطلب يملك المفتاح الخاص فعلًا}}
+السلطة لا ترى \tl{server.key} أبدًا.
+\end{hall}
+
+\begin{devoir}
+اعرض كل محتوى الطلب بالأمر \tl{openssl req -in server.csr -noout -text}. جد حجم المفتاح العام وخوارزمية التوقيع.
+
+\textit{تلميح: ابحث عن السطرين \tl{Public-Key} و\tl{Signature Algorithm}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{السلطة توقّع شهادة الخادم}
+
+\textbf{المطلوب.} نكتب «الامتدادات» في ملف صغير، ثم توقّع السلطة الطلب لمدة سنة:
+\begin{shell}
+cat > server.ext <<END
+subjectAltName=DNS:club.ensb.local
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+END
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -out server.crt -days 365 -extfile server.ext
+openssl x509 -in server.crt -noout -subject -issuer -dates
+openssl x509 -in server.crt -noout -ext subjectAltName,basicConstraints,extendedKeyUsage
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+subject=C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+issuer=C = DZ, O = Club Securite ENSB, CN = Club ENSB CA
+notBefore=Dec 22 18:06:01 2026 GMT
+notAfter=Dec 22 18:06:01 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:club.ensb.local
+X509v3 Basic Constraints:
+    CA:FALSE
+X509v3 Extended Key Usage:
+    TLS Web Server Authentication
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\begin{tabular}{|L{4.2cm}|L{10.4cm}|}
+\hline
+\ras{الحقل} & \ras{المعنى} \\ \hline
+\tl{issuer} & سلطة النادي هي التي وقّعت (لا الخادم نفسه) \\ \hline
+\tl{notAfter} & صالحة سنة واحدة فقط: نجدّدها كثيرًا \\ \hline
+\tl{subjectAltName} & اسم النطاق الذي يقارنه المتصفّح بالعنوان المكتوب \\ \hline
+\tl{CA:FALSE} & هذه الشهادة لا تستطيع توقيع شهادات أخرى \\ \hline
+\tl{serverAuth} & تُستعمل لخادم ويب (\LR{HTTPS}) \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+أنشئ بالطريقة نفسها شهادة لـ\tl{biblio.ensb.local}، صالحة \LR{90} يومًا. تحقّق من تواريخها. ماذا يحتوي الآن الملف \tl{ca.srl}؟
+
+\textit{تلميح: \tl{-CAcreateserial} ينشئ هذا الملف؛ وهو يحفظ آخر رقم تسلسلي مستعمل.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{التحقق من الشهادة كما يفعل المتصفّح}
+
+\textbf{المطلوب.} تحقّق من سلسلة الثقة، ثم اختبر حالتي خطأ: سلطة مجهولة وشهادة منتهية الصلاحية.
+\begin{shell}
+# 1. the right CA
+openssl verify -CAfile ca.crt server.crt
+openssl req -x509 -newkey rsa:2048 -noenc -keyout other.key -out other.crt \
+  -days 30 -subj "/C=DZ/O=Unknown/CN=Fake CA"
+# 2. another CA
+openssl verify -CAfile other.crt server.crt
+# 3. in 2028
+openssl verify -attime $(date -d 2028-01-15 +%s) -CAfile ca.crt server.crt
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+server.crt: OK
+\end{sortie}
+\begin{sortie}
+C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error server.crt: verification failed
+\end{sortie}
+\begin{sortie}
+C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+error 10 at 0 depth lookup: certificate has expired
+error server.crt: verification failed
+\end{sortie}
+
+\begin{hall}
+\cartes{menthe/\faLock/{\LR{1}. السلطة الصحيحة}/{\tl{OK}: المتصفّح يعرض القفل}, corail/\faExclamationTriangle/{\LR{2}. سلطة أخرى}/{الخطأ \LR{20}: «الاتصال غير آمن»؛ لا تواصل}, soleil/\faCalendar/{\LR{3}. في \LR{15} جانفي \LR{2028}}/{انتهت في \LR{22} ديسمبر \LR{2027}: الخطأ \LR{10}}}
+جواب العمل التطبيقي \LR{4}: المفتاح العام \textbf{موقَّع من سلطة موثوقة}؛ لا يستطيع القرصان استبداله دون أن يفشل التحقق.
+\end{hall}
+
+% le dernier devoir reste avec « À retenir »
+\Needspace*{17\baselineskip}
+\begin{devoir}
+تحقّق من أن مفتاح الشهادة والمفتاح الخاص للخادم متطابقان: احسب \LR{SHA-256} للمفتاح العام في كل منهما. على حاسوب الأستاذ يعطي الأمران السطر نفسه \tl{SHA256(stdin)= f27ad58b\dots fd3c}.
+
+\textit{تلميح: \tl{openssl x509 -in server.crt -noout -pubkey | openssl sha256} ثم \tl{openssl pkey -in server.key -pubout | openssl sha256}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faCertificate/{سلطة الجذر}/{موقَّعة ذاتيًّا، مع \tl{CA:TRUE}}, prune/\faFileSignature/{\LR{CSR}}/{المفتاح العام يُرسَل؛ والخاص يبقى في الخادم}, menthe/\faCheckCircle/{\tl{openssl verify}}/{\tl{OK} إذا وقّعت سلطة موثوقة وكان التاريخ صالحًا}}
+\end{khulasa}

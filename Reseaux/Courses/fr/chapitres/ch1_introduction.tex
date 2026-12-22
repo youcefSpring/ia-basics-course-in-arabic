@@ -1,0 +1,407 @@
+%================================================
+% Chapitre 1 : Introduction aux réseaux
+%================================================
+
+\unwan{1}{Introduction aux réseaux}{Usages, caractéristiques, topologies, modèles OSI et TCP/IP, équipements}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Réseau}{des appareils reliés pour échanger des données}{le Wi-Fi de la cité U, Internet}
+\mot{Bit}{la plus petite information : 0 ou 1}{\texttt{1} = courant, \texttt{0} = pas de courant}
+\mot{Octet}{un groupe de 8 bits}{la lettre A = \texttt{01000001}}
+\mot{Protocole}{les règles que deux machines suivent pour se parler}{HTTP pour le web}
+\mot{Adresse}{un numéro qui désigne une machine sur le réseau}{\texttt{192.168.1.10}}
+\mot{Serveur / client}{le client demande, le serveur répond}{ton navigateur / le site PROGRES}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[Comment lire une carte ?]
+Dans ce cours, certaines idées sont dessinées en \textbf{cartes}.
+
+\textbf{Au centre} (ou \textbf{en haut}) : l'idée principale. Les numéros \textbf{1, 2, 3} : l'ordre de lecture.
+
+Sur une \textbf{flèche} : un choix. Au bout de la flèche : le résultat.
+\end{nasiha}
+
+%================================================
+\qism{Usage des réseaux}
+%================================================
+
+Des ordinateurs \textbf{reliés} partagent fichiers, imprimante et Internet.
+
+\begin{taarif}[Réseau informatique]
+Un \kalima{réseau informatique} : des appareils reliés pour \textbf{échanger des données}. Chaque appareil est un \kalima{nœud} (ou \kalima{hôte}).
+\end{taarif}
+
+\cartes{prune/\faLaptop/{Des nœuds}/{PC, téléphones, imprimantes, serveurs}, rose/\faNetworkWired/{Des supports}/{câbles, fibre, ondes radio}, menthe/\faHandshake/{Des protocoles}/{les règles pour se parler}}
+
+\carteetoile{Usages des réseaux}{prune/{Communiquer}/{e-mail et messagerie et appels vidéo}, rose/{Partager}/{fichiers et imprimante et connexion Internet}, menthe/{Accéder à distance}/{PROGRES et Moodle et BaridiMob}, soleil/{Calculer ensemble}/{serveurs et cloud et calcul partagé}, corail/{Se divertir et apprendre}/{vidéos et cours en ligne}}
+
+\far{Une journée d'Amina, étudiante}
+\etapes{prune/{Le matin}/{ses notes sur PROGRES, Wi-Fi de la cité U}, menthe/{À midi}/{une facture avec BaridiMob, en 4G}, soleil/{Le soir}/{son rapport de TP par e-mail}}
+
+Trois réseaux différents, une seule idée : \textbf{des machines qui échangent des données}.
+
+%================================================
+\qism{Caractéristiques physiques d'un réseau}
+%================================================
+
+Pour comparer deux réseaux, on regarde quatre grandeurs.
+
+\cartes{prune/\faBolt/{Débit}/{bits envoyés par seconde (bit/s). Fibre : 100 Mbit/s}, rose/\faClock/{Latence}/{temps du trajet. 47 ms vers l'étranger}, menthe/\faRulerHorizontal/{Portée}/{distance couverte. Wi-Fi : 30 m}, corail/\faExclamationTriangle/{Taux d'erreur}/{part des bits faux. Radio > fibre}}
+
+\begin{formule}[Débit et temps d'envoi]
+\[ \text{Temps d'envoi} = \frac{\text{Taille du fichier (bits)}}{\text{Débit (bit/s)}} \]
+\end{formule}
+
+Exemple : un rapport PDF de 5 Mo = 40 Mbit. Avec un débit de 10 Mbit/s, il faut $40 / 10 = 4$ secondes.
+
+\begin{intabih}[Mo et Mbit]
+1 \textbf{octet} = 8 \textbf{bits}. Les fichiers se mesurent en octets (Mo), les débits en bits (Mbit/s). N'oublie pas de multiplier par 8 !
+\end{intabih}
+
+On mesure la latence avec la commande \texttt{ping}. Elle envoie un petit paquet et attend la réponse :
+
+\begin{shell}
+ping -c 3 8.8.8.8          # 3 paquets vers un serveur public
+\end{shell}
+\begin{sortie}
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=113 time=47.7 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=113 time=47.0 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=113 time=47.2 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+\end{sortie}
+
+Chaque ligne donne le temps \textbf{aller-retour} : environ 47 ms.
+
+Vers la machine elle-même (\texttt{ping 127.0.0.1}) : environ 0{,}02 ms, sans aucun câble.
+
+\far{Les tailles de réseaux}
+On classe les réseaux selon la \textbf{distance} qu'ils couvrent :
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \r/\c in {30/soleil, 21/rose, 13/prune, 6/menthe}{
+    \fill[\c!14] (0,0) circle (\r);
+    \draw[\c, thick] (0,0) circle (\r);}
+  \node[font=\bfseries\scriptsize, text=menthe] at (0,0) {PAN};
+  \node[font=\bfseries\small, text=prune] at (0,9.5) {LAN};
+  \node[font=\bfseries\small, text=rose] at (0,17) {MAN};
+  \node[font=\bfseries\small, text=soleil] at (0,25.5) {WAN};
+  \node[anchor=west, font=\small, align=left] at (40,0) {\textbf{\textcolor{menthe}{PAN}} : autour d'une personne (1 à 10 m)\\[1mm]
+     \textbf{\textcolor{prune}{LAN}} : une salle, un bâtiment (le labo)\\[1mm]
+     \textbf{\textcolor{rose}{MAN}} : une ville (le campus)\\[1mm]
+     \textbf{\textcolor{soleil}{WAN}} : le pays, le monde};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{1.6cm}|L{3.4cm}|L{3.3cm}|L{6cm}|}
+\hline
+\ras{Type} & \ras{Portée} & \ras{Débit typique} & \ras{Exemple en Algérie} \\ \hline
+\textbf{PAN} & quelques mètres & 1 à 3 Mbit/s & écouteurs Bluetooth reliés au téléphone \\ \hline
+\textbf{LAN} & une salle, un bâtiment & 100 Mbit/s à 10 Gbit/s & le réseau du labo informatique de l'ENSB \\ \hline
+\textbf{MAN} & une ville & 100 Mbit/s à 10 Gbit/s & la fibre qui relie les sites d'une université \\ \hline
+\textbf{WAN} & un pays, le monde & très variable & Internet, le réseau 4G de Djezzy \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Topologies des réseaux}
+%================================================
+
+\begin{taarif}[Topologie]
+La \kalima{topologie} d'un réseau, c'est la \textbf{forme} de ses liaisons : comment les nœuds sont reliés entre eux.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, n/.style={circle, fill=prune, minimum size=4.2mm, inner sep=0pt}, h/.style={rounded corners=1mm, fill=rose, minimum width=7mm, minimum height=4.5mm}]
+  % Bus
+  \begin{scope}[shift={(0,0)}]
+    \draw[encre, line width=1.6pt] (0,0) -- (40,0);
+    \foreach \x in {4,16,28,40}{\draw[gris, thick] (\x-2,0) -- (\x-2,7); \node[n] at (\x-2,7) {};}
+    \foreach \x in {10,22,34}{\draw[gris, thick] (\x,0) -- (\x,-7); \node[n] at (\x,-7) {};}
+    \node[font=\bfseries\small] at (20,-15) {Bus};
+  \end{scope}
+  % Étoile
+  \begin{scope}[shift={(68,0)}]
+    \node[h] (c) at (0,0) {};
+    \foreach \a in {0,60,...,300}{\draw[gris, thick] (c) -- (\a:11); \node[n] at (\a:11) {};}
+    \node[font=\bfseries\small] at (0,-15) {Étoile};
+  \end{scope}
+  % Anneau
+  \begin{scope}[shift={(120,0)}]
+    \draw[gris, thick] (0,0) circle (10);
+    \foreach \a in {90,150,...,450}{\node[n] at (\a:10) {};}
+    \node[font=\bfseries\small] at (0,-15) {Anneau};
+  \end{scope}
+  % Maillée
+  \begin{scope}[shift={(30,-38)}]
+    \foreach \i/\a in {1/90,2/162,3/234,4/306,5/18}{\coordinate (m\i) at (\a:11);}
+    \foreach \i in {1,...,5}{\foreach \j in {1,...,5}{\ifnum\i<\j\draw[gris, thick] (m\i) -- (m\j);\fi}}
+    \foreach \i in {1,...,5}{\node[n] at (m\i) {};}
+    \node[font=\bfseries\small] at (0,-17) {Maillée};
+  \end{scope}
+  % Arbre
+  \begin{scope}[shift={(100,-30)}]
+    \node[h] (r) at (0,0) {};
+    \node[h] (a) at (-14,-11) {}; \node[h] (b) at (14,-11) {};
+    \draw[gris, thick] (r) -- (a) (r) -- (b);
+    \foreach \p in {a,b}{\foreach \d in {-6,0,6}{\draw[gris, thick] (\p) -- ++(\d,-9); \node[n] at ($(\p)+(\d,-9)$) {};}}
+    \node[font=\bfseries\small] at (0,-25) {Arbre (hiérarchique)};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}\tikz\node[circle, fill=prune, minimum size=3mm, inner sep=0pt]{}; = un ordinateur\qquad \tikz\node[rounded corners=1mm, fill=rose, minimum width=5mm, minimum height=3mm]{}; = un équipement central (switch)\par}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2cm}|L{4.4cm}|L{3.9cm}|L{4.2cm}|}
+\hline
+\ras{Topologie} & \ras{Principe} & \ras{Avantage} & \ras{Inconvénient} \\ \hline
+\textbf{Bus} & un seul câble partagé par tous & simple, peu de câble & le câble coupé = tout le réseau tombe \\ \hline
+\textbf{Étoile} & tout passe par un point central & une panne de PC ne gêne pas les autres & le centre en panne = plus rien \\ \hline
+\textbf{Anneau} & chaque nœud passe le message au suivant & pas de collisions & un nœud en panne coupe l'anneau \\ \hline
+\textbf{Maillée} & beaucoup de liens entre les nœuds & plusieurs chemins : très fiable & beaucoup de câbles, cher \\ \hline
+\textbf{Arbre} & des étoiles reliées en étages & facile à agrandir & la racine est un point faible \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le labo de l'ENSB]
+Les 30 PC du labo sont reliés à un \textbf{switch} : c'est une \textbf{étoile}.
+
+Les switchs de chaque étage sont reliés à un switch principal : l'ensemble forme un \textbf{arbre}.
+
+Internet, lui, est \textbf{maillé} : si une liaison tombe, les données prennent un autre chemin.
+\end{mithal}
+
+\begin{formule}[Nombre de liens d'un réseau totalement maillé]
+\[ \text{Liens} = \frac{n\,(n-1)}{2} \qquad \text{exemple : } n = 5 \Rightarrow \frac{5 \times 4}{2} = 10 \text{ liens} \]
+\end{formule}
+
+%================================================
+\qism{Modèles de référence : OSI et TCP/IP}
+%================================================
+
+Envoyer un message sur un réseau est un travail compliqué. On le \textbf{découpe en couches} : chaque couche fait un seul travail et rend service à la couche du dessus.
+
+\begin{taarif}[Modèle en couches]
+Un \kalima{modèle de référence} découpe la communication en \kalima{couches}. Chaque couche a son rôle et ses \textbf{protocoles}. Elle parle avec la \textbf{même couche} de l'autre machine.
+\end{taarif}
+
+\far{Comme une lettre à la poste}
+\etapes{corail/{Tu écris}/{la lettre = l'application}, menthe/{Tu mets l'adresse}/{l'enveloppe = le réseau}, prune/{Le facteur roule}/{le camion = le physique}}
+
+Chacun fait \textbf{son} travail : le facteur ne lit pas ta lettre. C'est l'idée des couches.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=7.5mm, font=\small\bfseries}]
+  \node[font=\bfseries, text=prune] at (0,62) {Modèle OSI (7 couches)};
+  \node[font=\bfseries, text=rose] at (62,62) {TCP/IP (5 couches)};
+  \foreach \i/\n/\c in {7/Application/corail, 6/Présentation/corail, 5/Session/corail, 4/Transport/soleil, 3/Réseau/menthe, 2/Liaison de données/rose, 1/Physique/prune}{
+    \node[c=\c] (o\i) at (0,\i*8) {\i.\ \n};}
+  \node[draw=corail, fill=corail!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=23.5mm, font=\small\bfseries] at (62,48) {5.\ Application};
+  \node[c=soleil] at (62,32) {4.\ Transport};
+  \node[c=menthe] at (62,24) {3.\ Réseau};
+  \node[c=rose] at (62,16) {2.\ Liaison};
+  \node[c=prune] at (62,8) {1.\ Physique};
+  \foreach \y in {32,24,16,8}{\draw[gris, dashed] (18,\y) -- (44,\y);}
+  \draw[gris, dashed] (18,48) -- (44,48);
+  \node[anchor=west, font=\scriptsize, text=gris, align=left] at (82,48) {HTTP, DNS, SMTP,\\FTP, DHCP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,32) {TCP, UDP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,24) {IP, ICMP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,16) {Ethernet, Wi-Fi};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,8) {câble, fibre, radio};
+\end{tikzpicture}
+\end{center}
+
+\textbf{OSI} (1984) : 7 couches, un modèle \textbf{théorique}.
+
+\textbf{TCP/IP} : le modèle qu'Internet utilise vraiment. Ce cours étudie ses \textbf{5 couches} (« le modèle Internet »).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.6cm}|L{5cm}|L{3cm}|L{3.8cm}|}
+\hline
+\ras{Couche} & \ras{Son travail} & \ras{Unité de données} & \ras{Adresse utilisée} \\ \hline
+\textbf{5. Application} & offrir un service à l'utilisateur & message & nom (\texttt{progres.mesrs.dz}) \\ \hline
+\textbf{4. Transport} & relier deux programmes & segment & numéro de port (80) \\ \hline
+\textbf{3. Réseau} & trouver le chemin entre deux machines & paquet & adresse IP \\ \hline
+\textbf{2. Liaison} & passer d'un nœud au nœud voisin & trame & adresse MAC \\ \hline
+\textbf{1. Physique} & envoyer les bits sur le support & bit & --- \\ \hline
+\end{tabular}
+\end{center}
+
+\cartearbre{Modèle Internet (5 couches)}{corail/{Application}/{le service : web et e-mail}, soleil/{Transport}/{d'un programme à l'autre}, menthe/{Réseau}/{d'une machine à l'autre}, rose/{Liaison}/{d'un voisin au suivant}, prune/{Physique}/{les bits sur le fil}}
+
+\far{L'encapsulation}
+En descendant, chaque couche ajoute \textbf{son en-tête} : c'est l'\kalima{encapsulation}.
+
+À l'arrivée, chaque couche enlève le sien : c'est la \kalima{décapsulation}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!15, thick, minimum height=7mm, font=\scriptsize\bfseries, inner sep=1pt}]
+  \node[b=corail, minimum width=36mm] at (90,32) {Données (message)};
+  \node[b=soleil, minimum width=18mm] at (63,24) {En-tête TCP};
+  \node[b=corail, minimum width=36mm] at (90,24) {Données};
+  \node[b=menthe, minimum width=18mm] at (45,16) {En-tête IP};
+  \node[b=soleil, minimum width=18mm] at (63,16) {TCP};
+  \node[b=corail, minimum width=36mm] at (90,16) {Données};
+  \node[b=rose, minimum width=18mm] at (27,8) {En-tête MAC};
+  \node[b=menthe, minimum width=18mm] at (45,8) {IP};
+  \node[b=soleil, minimum width=18mm] at (63,8) {TCP};
+  \node[b=corail, minimum width=36mm] at (90,8) {Données};
+  \node[b=rose, minimum width=14mm] at (115,8) {CRC};
+  \foreach \y/\t in {32/{message}, 24/{segment}, 16/{paquet}, 8/{trame}}{\node[anchor=west, font=\small\itshape, text=gris] at (124,\y) {\t};}
+  \draw[sahm, prune, line width=1.4pt] (14,34) -- node[left, font=\scriptsize\bfseries, text=prune, align=center]{on\\descend} (14,6);
+\end{tikzpicture}
+\end{center}
+
+En C, l'encapsulation ressemble à des \textbf{structures imbriquées} : trame $\supset$ paquet $\supset$ segment $\supset$ données.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Chaque couche ajoute son en-tête devant les données de la couche du dessus. */
+struct segment { int port_src, port_dst; char donnees[32]; };   /* couche 4 */
+struct paquet  { char ip_src[16], ip_dst[16]; struct segment seg; }; /* couche 3 */
+struct trame   { char mac_dst[18]; struct paquet pqt; int crc; };  /* couche 2 */
+
+int main(void)
+{
+    struct trame t;
+    strcpy(t.pqt.seg.donnees, "GET /notes");      /* message de l'application */
+    t.pqt.seg.port_src = 50000;                   /* transport : les ports */
+    t.pqt.seg.port_dst = 80;
+    strcpy(t.pqt.ip_src, "192.168.1.10");         /* réseau : les adresses IP */
+    strcpy(t.pqt.ip_dst, "193.194.83.10");
+    strcpy(t.mac_dst, "08:00:27:3a:5b:7c");       /* liaison : l'adresse MAC */
+    t.crc = 1234;                                 /* + le code de contrôle */
+
+    printf("Application : %s\n", t.pqt.seg.donnees);
+    printf("Transport   : [%d -> %d] %s\n", t.pqt.seg.port_src,
+           t.pqt.seg.port_dst, t.pqt.seg.donnees);
+    printf("Reseau      : [%s -> %s] [segment]\n", t.pqt.ip_src, t.pqt.ip_dst);
+    printf("Liaison     : [%s] [paquet] [CRC %d]\n", t.mac_dst, t.crc);
+    printf("Taille d'une trame en memoire : %zu octets\n", sizeof t);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Application : GET /notes
+Transport   : [50000 -> 80] GET /notes
+Reseau      : [192.168.1.10 -> 193.194.83.10] [segment]
+Liaison     : [08:00:27:3a:5b:7c] [paquet] [CRC 1234]
+Taille d'une trame en memoire : 96 octets
+\end{sortie}
+
+\begin{nasiha}[Lire le programme]
+\texttt{t.pqt.seg.donnees} se lit « les données du segment du paquet de la trame ». Chaque point fait \textbf{descendre d'une couche} : c'est exactement l'encapsulation.
+\end{nasiha}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{5.6cm}|L{5.9cm}|}
+\hline
+\ras{Critère} & \ras{OSI} & \ras{TCP/IP} \\ \hline
+\textbf{Nombre de couches} & 7 & 4 (ou 5 en séparant physique et liaison) \\ \hline
+\textbf{Origine} & ISO, un modèle pensé d'abord sur papier & ARPANET, les protocoles existaient avant le modèle \\ \hline
+\textbf{Usage réel} & sert surtout à \textbf{expliquer} & c'est le modèle \textbf{d'Internet} \\ \hline
+\textbf{Session, présentation} & deux couches à part & incluses dans la couche application \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Types de passerelles et équipements}
+%================================================
+
+Chaque \textbf{équipement} travaille jusqu'à une certaine \textbf{couche}. Plus elle est haute, plus il est « intelligent ».
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=30mm, minimum height=8mm, font=\small\bfseries}, e/.style={fill=#1, text=white, rounded corners=2mm, font=\small\bfseries, inner sep=2mm, minimum width=34mm}]
+  \node[c=corail] at (0,40) {5–7 Application};
+  \node[c=soleil] at (0,30) {4 Transport};
+  \node[c=menthe] at (0,20) {3 Réseau};
+  \node[c=rose] at (0,10) {2 Liaison};
+  \node[c=prune] at (0,0) {1 Physique};
+  \node[e=corail] (pg) at (60,40) {Passerelle (gateway)};
+  \node[e=menthe] (ro) at (60,20) {Routeur};
+  \node[e=rose] (sw) at (60,10) {Pont, switch};
+  \node[e=prune] (hb) at (60,0) {Répéteur, hub};
+  \foreach \y in {40,20,10,0}{\draw[sahm, gris] (43,\y) -- (16,\y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.4cm}|L{1.4cm}|L{6.2cm}|L{4.6cm}|}
+\hline
+\ras{Équipement} & \ras{Couche} & \ras{Ce qu'il fait} & \ras{Exemple} \\ \hline
+\textbf{Répéteur} & 1 & régénère le signal affaibli pour aller plus loin & répéteur Wi-Fi dans un couloir de la cité U \\ \hline
+\textbf{Hub} & 1 & recopie chaque bit reçu sur \textbf{tous} ses ports & vieux réseaux, presque disparu \\ \hline
+\textbf{Pont} & 2 & relie deux segments de LAN, filtre selon l'adresse MAC & relier deux salles \\ \hline
+\textbf{Switch} & 2 & envoie la trame \textbf{seulement} au bon port (adresse MAC) & le switch du labo \\ \hline
+\textbf{Routeur} & 3 & relie des réseaux différents, choisit le chemin (adresse IP) & la box fibre d'Algérie Télécom \\ \hline
+\textbf{Passerelle} & 4 à 7 & traduit entre deux protocoles ou technologies différents & passerelle e-mail, passerelle VoIP / téléphone \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{Je veux relier\dots}{prune/{deux câbles trop longs}/{un \textbf{répéteur} (couche 1)}, rose/{des PC d'une même salle}/{un \textbf{switch} (couche 2)}, menthe/{mon réseau à Internet}/{un \textbf{routeur} (couche 3)}, corail/{deux protocoles différents}/{une \textbf{passerelle} (couches hautes)}}
+
+\far{Hub ou switch ?}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, pc/.style={circle, fill=#1, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, lawn=white}]
+  \foreach \xs/\nom/\c in {0/Hub/corail, 82/Switch/menthe}{
+    \begin{scope}[shift={(\xs,0)}]
+      \node[rounded corners=1.5mm, fill=\c, minimum width=14mm, minimum height=7mm, font=\small\bfseries, lawn=white] (h) at (0,0) {\nom};
+      \node[pc=prune] (a) at (-24,0) {A};
+      \node[pc=gris] (b) at (0,11) {B};
+      \node[pc=gris] (c) at (24,0) {C};
+      \node[pc=gris] (d) at (0,-11) {D};
+      \draw[sahm, prune, line width=1.3pt] (a) -- (h);
+    \end{scope}}
+  \draw[sahm, corail, line width=1.3pt] (0,3.5) -- (0,8);
+  \draw[sahm, corail, line width=1.3pt] (7,0) -- (21,0);
+  \draw[sahm, corail, line width=1.3pt] (0,-3.5) -- (0,-8);
+  \draw[sahm, menthe, line width=1.3pt] (89,0) -- (103,0);
+  \node[font=\scriptsize, text width=48mm, align=center] at (0,-19) {A écrit à C : \textbf{tout le monde} reçoit la trame};
+  \node[font=\scriptsize, text width=48mm, align=center] at (82,-19) {A écrit à C : \textbf{seul C} la reçoit (adresse MAC) : plus rapide, plus sûr};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+« Passerelle par défaut » = le \textbf{routeur} de sortie (la box), pas un traducteur.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un réseau relie des nœuds par des supports pour échanger des données.
+  \item Grandeurs : débit (bit/s), latence (ms), portée, taux d'erreur. PAN < LAN < MAN < WAN.
+  \item Topologies : bus, étoile, anneau, maillée, arbre. Maillage complet : $n(n-1)/2$ liens.
+  \item OSI = 7 couches (théorique) ; modèle Internet = 5 couches : application, transport, réseau, liaison, physique.
+  \item Encapsulation : message $\to$ segment $\to$ paquet $\to$ trame $\to$ bits.
+  \item Répéteur et hub (couche 1), pont et switch (2), routeur (3), passerelle (couches hautes).
+\end{itemize}
+\end{khulasa}
+
+\far{Testez-vous}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item Combien de temps faut-il pour envoyer un fichier de 10 Mo avec un débit de 20 Mbit/s ?
+  \item Quelle topologie s'arrête complètement si son câble principal est coupé ?
+  \item Combien de liens faut-il pour mailler complètement 6 machines ?
+  \item Comment s'appelle l'unité de données de la couche réseau ? Et celle de la couche liaison ?
+  \item Un équipement lit l'adresse IP pour choisir un chemin. Qu'est-ce que c'est ?
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item 10 Mo = 80 Mbit, donc $80 / 20 = 4$ secondes.
+  \item Le \textbf{bus} : tous les nœuds partagent le même câble.
+  \item $6 \times 5 / 2 = 15$ liens.
+  \item Un \textbf{paquet} pour la couche réseau, une \textbf{trame} pour la couche liaison.
+  \item Un \textbf{routeur} (couche 3).
+\end{enumerate}
+\end{hall}

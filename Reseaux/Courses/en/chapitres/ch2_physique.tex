@@ -1,0 +1,650 @@
+%================================================
+% Chapter 2: Physical layer
+%================================================
+
+\unwan{2}{Physical layer}{Signals, media, analog and digital conversions, multiplexing}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Signal}{a quantity that varies in time and carries information}{the voltage on a cable}
+\mot{Analog}{that can take \textbf{any} value}{your voice, the temperature}
+\mot{Digital}{that takes only \textbf{a few} values (often 0 and 1)}{a file, an SMS}
+\mot{Hertz (Hz)}{the number of repetitions per second}{50 Hz for the Sonelgaz mains}
+\mot{Sine}{the simplest wave-shaped curve}{the sound of a tuning fork}
+\mot{Logarithm}{$\log_2 8 = 3$ because $2^3 = 8$}{$\log_{10} 1000 = 3$}
+\end{mots}
+\end{prerequis}
+
+The \textbf{physical layer} is the lowest one. Its job, in four steps:
+
+\etapes{prune/{Bits}/{the computer's 0s and 1s}, rose/{A signal}/{electrical, light or radio}, menthe/{A medium}/{cable, fibre or air}, soleil/{Bits}/{recovered on arrival}}
+
+\cartearbre{Physical layer}{prune/{Signals}/{frequency and noise and max rate}, rose/{Media}/{cables and fibre and waves}, menthe/{Conversions}/{analog and digital}, soleil/{Sharing}/{multiplexing and concentrator}}
+
+%================================================
+\Needspace*{26\baselineskip}
+\qism{Network terminology}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{7cm}|L{4.3cm}|}
+\hline
+\ras{Term} & \ras{Simple definition} & \ras{Unit / example} \\ \hline
+\textbf{Bandwidth} & the range of frequencies the medium lets through & Hz; phone line: 300 to 3400 Hz \\ \hline
+\textbf{Bit rate} & the number of bits sent per second & bit/s; fibre: 100 Mbit/s \\ \hline
+\textbf{Modulation rate} & the number of signal changes per second & baud (Bd) \\ \hline
+\textbf{Valence} $V$ & the number of different levels of the signal & 2 levels $\to$ 1 bit per level \\ \hline
+\textbf{Attenuation} & the signal gets weaker with distance & decibel (dB) \\ \hline
+\textbf{Noise} & an unwanted signal added to the useful signal & storm, motor, other cables \\ \hline
+\textbf{Simplex / duplex} & one way only / one way at a time (half) / both ways at once (full) & FM radio / walkie-talkie / phone \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[Bit rate and modulation rate]
+\[ D = R \times \log_2 V \qquad \text{(bit/s)} = \text{(baud)} \times \text{(bits per change)} \]
+\end{formule}
+
+Example: a modem makes $R = 2400$ changes per second with $V = 16$ levels. Each level carries $\log_2 16 = 4$ bits, so $D = 2400 \times 4 = 9600$ bit/s.
+
+%================================================
+\qism{Signals, decomposition and noise}
+%================================================
+
+\far{The periodic signal}
+A \kalima{periodic} signal repeats itself. The simplest one is the \textbf{sine}. It has three characteristics:
+
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=1cm]
+  \draw[gris, -{Stealth}] (0,0) -- (4.4,0) node[right, font=\small] {time $t$};
+  \draw[gris, -{Stealth}] (0,-1.4) -- (0,1.5) node[above, font=\small] {$s(t)$};
+  \draw[prune, line width=1.4pt, domain=0:4, samples=120, smooth] plot (\x,{sin(\x*180)});
+  \draw[rose, line width=1.1pt, dashed, domain=0:4, samples=120, smooth] plot (\x,{sin(\x*180+90)});
+  \draw[soleil, densely dotted] (0,1) -- (0.5,1);
+  \draw[{Stealth}-{Stealth}, soleil, thick] (-0.12,0) -- node[left, font=\scriptsize\bfseries, text=soleil] {amplitude $A$} (-0.12,1);
+  \draw[{Stealth}-{Stealth}, corail, thick] (0.5,-1.25) -- node[below, font=\scriptsize\bfseries, text=corail] {period $T$} (2.5,-1.25);
+  \node[font=\scriptsize\bfseries, text=rose, anchor=west] at (4.3,1.15) {same signal shifted:};
+  \node[font=\scriptsize\bfseries, text=rose, anchor=west] at (4.3,0.8) {another \textbf{phase}};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.9cm}|L{7.1cm}|L{4.7cm}|}
+\hline
+\ras{Characteristic} & \ras{It means\dots} & \ras{Formula} \\ \hline
+\textbf{Amplitude} $A$ & the maximum height of the wave & in volts (V) \\ \hline
+\textbf{Frequency} $f$ & the number of periods per second & $f = 1/T$ (Hz) \\ \hline
+\textbf{Phase} $\varphi$ & where the wave is at the start (its shift) & in degrees: 0°, 90°, 180° \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[The sine]
+\[ s(t) = A \, \sin(2\pi f t + \varphi) \]
+\end{formule}
+
+\far{Decomposition (Fourier's idea)}
+Fourier's idea: \textbf{every periodic signal is a sum of sines} ($f$, $2f$, $3f$\dots).
+
+These sines are the \kalima{harmonics}; their frequencies form the \kalima{spectrum}.
+
+\begin{center}
+\begin{tikzpicture}[x=1.4cm,y=1cm]
+  \draw[gris, -{Stealth}] (0,0) -- (4.3,0);
+  \draw[gris] (0,-1.3) -- (0,1.3);
+  \draw[gris!60, thick] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1);
+  \draw[menthe, thick, domain=0:4, samples=150, smooth] plot (\x,{4/pi*sin(\x*180)});
+  \draw[prune, line width=1.3pt, domain=0:4, samples=200, smooth] plot (\x,{4/pi*(sin(\x*180)+sin(3*\x*180)/3+sin(5*\x*180)/5)});
+  \node[anchor=west, font=\scriptsize, align=left] at (4.4,0.6) {\textcolor{menthe}{\textbf{1 sine}}: a round wave};
+  \node[anchor=west, font=\scriptsize, align=left] at (4.4,0) {\textcolor{prune}{\textbf{3 sines}} ($f$, $3f$, $5f$): almost square};
+  \node[anchor=west, font=\scriptsize, align=left] at (4.4,-0.6) {\textcolor{gris}{\textbf{grey}}: the square signal of the bits};
+\end{tikzpicture}
+\end{center}
+
+\far{What this means for our bits}
+\etapes{prune/{Square bits}/{contain high frequencies}, soleil/{Small bandwidth}/{the medium cuts these frequencies}, corail/{Rounded bits}/{distorted on arrival}}
+
+\begin{intabih}
+The more \textbf{bit rate} we want, the more \textbf{bandwidth} we need.
+\end{intabih}
+
+\far{Attenuation and noise}
+On the way, the signal gets \textbf{weaker} (attenuation) and picks up \textbf{noise}. We compare their powers $S$ and $N$ in decibels:
+
+\begin{formule}[Signal-to-noise ratio]
+\[ \left(\tfrac{S}{N}\right)_{\text{dB}} = 10 \log_{10} \frac{S}{N} \qquad \text{example: } \tfrac{S}{N} = 1000 \Rightarrow 30 \text{ dB} \]
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[x=1.3cm,y=0.8cm]
+  \draw[prune, line width=1.2pt] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1);
+  \node[font=\scriptsize\bfseries, text=prune] at (2,1.6) {sent};
+  \draw[sahm, very thick] (4.3,0) -- (5.1,0);
+  \begin{scope}[shift={(5.4,0)}]
+    \draw[corail, line width=1pt, domain=0:4, samples=160] plot (\x,{0.55*tanh(6*sin(\x*180))+0.12*sin(\x*2300)+0.08*sin(\x*3700)});
+    \node[font=\scriptsize\bfseries, text=corail] at (2,1.6) {received: weaker and noisy};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\far{The maximum bit rate of a channel}
+Two formulas give the limit of the bit rate:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.4cm}|L{4.6cm}|L{7.7cm}|}
+\hline
+\ras{Formula} & \ras{Case} & \ras{Expression} \\ \hline
+\textbf{Nyquist} & \textbf{noiseless} channel, $V$ levels & $D_{\max} = 2B \log_2 V$ \\ \hline
+\textbf{Shannon} & \textbf{noisy} channel & $C = B \log_2 \left(1 + \frac{S}{N}\right)$: we cannot do better \\ \hline
+\end{tabular}
+\end{center}
+
+Let us compute these limits in C for a phone line ($B = 3000$ Hz):
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+/* Maximum bit rate of a channel: Nyquist (no noise) and Shannon (with noise). */
+int main(void)
+{
+    double B = 3000.0;                          /* bandwidth: 3000 Hz */
+
+    for (int V = 2; V <= 8; V *= 2)             /* V = number of levels */
+        printf("Nyquist, %d levels: %6.0f bit/s\n", V, 2 * B * log2(V));
+
+    for (int db = 10; db <= 30; db += 10) {
+        double sn = pow(10, db / 10.0);         /* dB -> S/N ratio */
+        printf("Shannon, S/N = %2d dB (%4.0f): %6.0f bit/s\n", db, sn, B * log2(1 + sn));
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Nyquist, 2 levels:   6000 bit/s
+Nyquist, 4 levels:  12000 bit/s
+Nyquist, 8 levels:  18000 bit/s
+Shannon, S/N = 10 dB (  10):  10378 bit/s
+Shannon, S/N = 20 dB ( 100):  19975 bit/s
+Shannon, S/N = 30 dB (1000):  29902 bit/s
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=12.5cm, height=5.2cm, bar width=8mm, ymin=0, ymax=34000,
+  symbolic x coords={N2,N4,N8,S10,S20,S30}, xtick=data,
+  xticklabels={{Nyquist\\2 levels},{Nyquist\\4 levels},{Nyquist\\8 levels},{Shannon\\10 dB},{Shannon\\20 dB},{Shannon\\30 dB}},
+  xticklabel style={align=center, font=\scriptsize}, yticklabel style={font=\scriptsize},
+  ylabel={bit/s}, ylabel style={font=\scriptsize}, scaled y ticks=false,
+  nodes near coords, nodes near coords style={font=\scriptsize}, axis lines*=left, ymajorgrids, grid style={gris!25}]
+\addplot[fill=prune!70, draw=prune] coordinates {(N2,6000) (N4,12000) (N8,18000)};
+\addplot[fill=rose!70, draw=rose] coordinates {(S10,10378) (S20,19975) (S30,29902)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} The same results as a chart (maximum bit rate, in bit/s)}
+\end{center}
+
+\begin{nasiha}[What to remember]
+At 30 dB, a phone line tops out around \textbf{30 kbit/s} (old modems: 33.6 kbit/s). ADSL uses more than 1 MHz on the same copper pair.
+\end{nasiha}
+
+%================================================
+\qism{Transmission media}
+%================================================
+
+The \kalima{medium} (plural \textbf{media}) is the physical path of the signal. It is \textbf{guided} (a cable) or \textbf{unguided} (waves in the air).
+
+\cartearbre{Transmission media}{prune/{Guided: copper}/{twisted pair and coaxial cable}, rose/{Guided: light}/{optical fibre}, soleil/{Unguided}/{radio and Wi-Fi and microwaves and satellite}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  % twisted pair
+  \begin{scope}
+    \draw[prune, line width=1.5pt, domain=0:40, samples=80] plot (\x,{1.6*sin(\x*36)});
+    \draw[soleil, line width=1.5pt, domain=0:40, samples=80] plot (\x,{-1.6*sin(\x*36)});
+    \node[font=\small\bfseries] at (20,-7) {Twisted pair};
+  \end{scope}
+  % coaxial
+  \begin{scope}[shift={(55,0)}]
+    \fill[gris!40, rounded corners=2mm] (0,-4) rectangle (40,4);
+    \fill[gris!15] (0,-3) rectangle (40,3);
+    \fill[white] (0,-2.2) rectangle (40,2.2);
+    \fill[soleil] (0,-0.7) rectangle (40,0.7);
+    \node[font=\small\bfseries] at (20,-7) {Coaxial cable};
+  \end{scope}
+  % fibre
+  \begin{scope}[shift={(110,0)}]
+    \fill[rose!15, rounded corners=2mm] (0,-4) rectangle (40,4);
+    \fill[rose!35] (0,-1.8) rectangle (40,1.8);
+    \draw[corail, line width=1pt] (0,0) -- (5,1.8) -- (13,-1.8) -- (21,1.8) -- (29,-1.8) -- (37,1.8) -- (40,0.45);
+    \node[font=\small\bfseries] at (20,-7) {Optical fibre};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.6cm}|L{3.3cm}|L{2.5cm}|L{2.4cm}|L{3.6cm}|}
+\hline
+\ras{Medium} & \ras{The signal} & \ras{Bit rate} & \ras{Distance} & \ras{Example} \\ \hline
+\textbf{Twisted pair} & electrical, 4 pairs of copper wires & 100 Mbit/s to 10 Gbit/s & 100 m & the RJ45 cable of the lab \\ \hline
+\textbf{Coaxial} & electrical, one shielded central wire & up to 1 Gbit/s & 500 m & TV antenna \\ \hline
+\textbf{Optical fibre} & light in a glass thread & more than 100 Gbit/s & 1 to 100 km & Algérie Télécom fibre, submarine cable \\ \hline
+\textbf{Radio, Wi-Fi} & radio wave, all directions & 50 Mbit/s to 1 Gbit/s & 30 to 100 m & Wi-Fi of the cité U \\ \hline
+\textbf{Microwaves} & wave aimed between two antennas & 100 Mbit/s & 50 km (line of sight) & links between Mobilis towers \\ \hline
+\textbf{Satellite} & wave to a satellite & 10 to 100 Mbit/s & the whole country & Alcomsat-1 (Algerian satellite) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=11cm, height=5.4cm, bar width=3.2mm, ymode=normal, xmode=log, log basis x=10,
+  xmin=50, xmax=300000, symbolic y coords={Satellite,Microwaves,Wi-Fi,Coaxial,Twisted pair,Fibre}, ytick=data,
+  yticklabel style={font=\scriptsize}, xticklabel style={font=\scriptsize}, xlabel={Mbit/s (log)}, xlabel style={font=\scriptsize},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\scriptsize, anchor=west},
+  axis lines*=left, xmajorgrids, grid style={gris!25}]
+\addplot[fill=rose!70, draw=rose] coordinates {(100000,Fibre) [100 Gbit/s] (10000,Twisted pair) [10 Gbit/s] (1000,Coaxial) [1 Gbit/s] (1000,Wi-Fi) [1 Gbit/s] (100,Microwaves) [100 Mbit/s] (100,Satellite) [100 Mbit/s]};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} Maximum bit rate of each medium (values from the table, logarithmic scale)}
+\end{center}
+
+\begin{mithal}[Why ``twisted''?]
+The two wires are wound together: noise hits both the same way, so their \textbf{difference} stays clean.
+\end{mithal}
+
+\far{The satellite and latency}
+\etapes{soleil/{Up}/{36,000 km to the satellite}, soleil/{Down}/{36,000 km to the ground}, corail/{Time}/{$72\,000 / 300\,000 = 0.24$ s}}
+
+Too slow for online games, but very useful for the Great South.
+
+%================================================
+\qism{Digital transmission: analog to digital}
+%================================================
+
+Your voice is \textbf{analog}. To send it over 4G, we need bits. The method is called \kalima{PCM} (Pulse Code Modulation), in three steps:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=27mm] (a) at (0,0) {\nocoupe Analog signal};
+  \node[khatwa=rose, text width=27mm] (b) at (40,0) {\nocoupe 1. Sample};
+  \node[khatwa=menthe, text width=27mm] (c) at (80,0) {\nocoupe 2. Quantise};
+  \node[khatwa=soleil, text width=27mm] (d) at (120,0) {\nocoupe 3. Encode};
+  \foreach \u/\v in {a/b,b/c,c/d}{\draw[sahm, very thick] (\u) -- (\v);}
+  \node[font=\scriptsize, text=gris, text width=34mm, align=center] at (40,-10) {\nocoupe measure at regular intervals};
+  \node[font=\scriptsize, text=gris, text width=34mm, align=center] at (80,-10) {\nocoupe round to the nearest level};
+  \node[font=\scriptsize, text=gris, text width=34mm, align=center] at (120,-10) {\nocoupe write the level in binary};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=0.42cm]
+  \foreach \q in {0,...,7}{
+    \draw[gris!30] (0,\q) -- (8,\q);
+    \node[font=\tiny, text=gris, anchor=east] at (0,\q) {\q};}
+  \draw[gris, -{Stealth}] (0,0) -- (8.3,0) node[right, font=\scriptsize] {$n$};
+  \draw[prune!50, line width=1.2pt, domain=0:8, samples=120, smooth] plot (\x,{3.5+3.5*sin(\x*45)});
+  \foreach \n/\q in {0/4,1/6,2/7,3/6,4/4,5/1,6/0,7/1}{
+    \draw[rose, thick] (\n,0) -- (\n,{3.5+3.5*sin(\n*45)});
+    \fill[rose] (\n,{3.5+3.5*sin(\n*45)}) circle (2.2pt);
+    \fill[corail] (\n,\q) +(-3pt,-3pt) rectangle +(3pt,3pt);}
+  \node[anchor=west, font=\scriptsize, align=left] at (8.4,6) {\textcolor{prune}{\textbf{curve}}: the signal\\\textcolor{rose}{\textbf{dot}}: the sample\\\textcolor{corail}{\textbf{square}}: the rounded level};
+\end{tikzpicture}
+\end{center}
+
+The following program does these three steps on a 1 Hz sine, measured 8 times per second, with 3 bits (8 levels):
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+/* Digitise a signal: sample, quantise on 3 bits, encode. */
+int main(void)
+{
+    const double PI = 3.14159265358979;
+    double f = 1.0;        /* signal frequency: 1 Hz */
+    double fs = 8.0;       /* sampling frequency: 8 Hz (>= 2 f) */
+    int levels = 8;        /* 3 bits -> 2^3 = 8 levels */
+
+    printf(" n   t(s)    value  level  code\n");
+    for (int n = 0; n < 8; n++) {
+        double t = n / fs;                       /* time of the measure */
+        double v = sin(2 * PI * f * t);          /* value between -1 and +1 */
+        int q = (int)lround((v + 1) / 2 * (levels - 1)); /* level 0..7 */
+        printf("%2d  %5.3f  %6.3f    %d     %d%d%d\n", n, t, v, q,
+               (q >> 2) & 1, (q >> 1) & 1, q & 1);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+ n   t(s)    value  level  code
+ 0  0.000   0.000    4     100
+ 1  0.125   0.707    6     110
+ 2  0.250   1.000    7     111
+ 3  0.375   0.707    6     110
+ 4  0.500   0.000    4     100
+ 5  0.625  -0.707    1     001
+ 6  0.750  -1.000    0     000
+ 7  0.875  -0.707    1     001
+\end{sortie}
+
+Result: \texttt{100 110 111 110 100 001 000 001}.
+
+Rounding creates a small error, the \kalima{quantisation noise}. More bits = closer levels = less error.
+
+%================================================
+\qism{Sampling: the Nyquist--Shannon theorem}
+%================================================
+
+How fast must we measure? If we measure too slowly, we miss the changes of the signal.
+
+\begin{formule}[Sampling theorem]
+\[ f_s \geq 2 \, f_{\max} \]
+\end{formule}
+
+We measure \textbf{at least twice} as fast as the highest frequency.
+
+Otherwise, the rebuilt signal is wrong: this is \kalima{aliasing}.
+
+\begin{center}
+\begin{tikzpicture}[x=1.1cm,y=0.75cm]
+  \draw[gris, -{Stealth}] (0,0) -- (6.4,0);
+  \draw[prune, line width=1.2pt, domain=0:6, samples=200, smooth] plot (\x,{sin(\x*300)});
+  \foreach \n in {0,1.2,2.4,3.6,4.8,6}{\fill[corail] (\n,{sin(\n*300)}) circle (2.5pt);}
+  \draw[corail, dashed, thick, domain=0:6, samples=100, smooth] plot (\x,{sin(-\x*60)});
+  \node[anchor=west, font=\scriptsize, align=left] at (6.5,0.5) {\textcolor{prune}{\textbf{real signal}} (fast)\\\textcolor{corail}{\textbf{dots}}: too few measures\\\textcolor{corail}{\textbf{dashes}}: the false rebuilt signal};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{2.6cm}|L{2.7cm}|L{2.3cm}|L{2.7cm}|}
+\hline
+\ras{Use} & \ras{$f_{\max}$} & \ras{$f_s$ used} & \ras{Bits} & \ras{Bit rate} \\ \hline
+\textbf{Telephone (voice)} & 4 kHz & 8 kHz & 8 & 64 kbit/s \\ \hline
+\textbf{CD-quality sound} & 20 kHz & 44.1 kHz & 16 (×2 channels) & 1.4 Mbit/s \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[Bit rate of digitised voice]
+\[ D = f_s \times \text{bits per sample} = 8000 \times 8 = 64\,000 \text{ bit/s} \]
+\end{formule}
+
+%================================================
+\qism{Digital transmission: digital to digital}
+%================================================
+
+On a cable, we do not send ``0'' and ``1'': we send \textbf{voltages}. \kalima{Line coding} says which voltage stands for which bit.
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=0.55cm]
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0,5/0,6/1,7/0}{
+    \node[font=\small\bfseries, text=prune] at (\i+0.5,1.9) {\b};
+    \draw[gris!35] (\i,-10.4) -- (\i,1.4);}
+  \draw[gris!35] (8,-10.4) -- (8,1.4);
+  \foreach \y/\n in {0/NRZ,-3/NRZI,-6/Manchester,-9/{Diff. Manch.}}{
+    \node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y+0.5) {\n};
+    \draw[gris!50, densely dotted] (0,\y) -- (8,\y);}
+  \draw[prune, line width=1.4pt] (0,1) -- (1,1) -- (1,0) -- (2,0) -- (2,1) -- (3,1) -- (4,1) -- (4,0) -- (5,0) -- (6,0) -- (6,1) -- (7,1) -- (7,0) -- (8,0);
+  \begin{scope}[yshift=-3*0.55cm]
+  \draw[rose, line width=1.4pt] (0,1) -- (1,1) -- (2,1) -- (2,0) -- (3,0) -- (3,1) -- (4,1) -- (5,1) -- (6,1) -- (6,0) -- (7,0) -- (8,0);
+  \end{scope}
+  \begin{scope}[yshift=-6*0.55cm]
+  \draw[menthe, line width=1.4pt] (0,0) -- (0.5,0) -- (0.5,1) -- (1,1) -- (1.5,1) -- (1.5,0) -- (2,0) -- (2.5,0) -- (2.5,1) -- (3,1) -- (3,0) -- (3.5,0) -- (3.5,1) -- (4,1) -- (4.5,1) -- (4.5,0) -- (5,0) -- (5,1) -- (5.5,1) -- (5.5,0) -- (6,0) -- (6.5,0) -- (6.5,1) -- (7,1) -- (7.5,1) -- (7.5,0) -- (8,0);
+  \end{scope}
+  \begin{scope}[yshift=-9*0.55cm]
+  \draw[soleil, line width=1.4pt] (0,1) -- (0.5,1) -- (0.5,0) -- (1,0) -- (1,1) -- (1.5,1) -- (1.5,0) -- (2,0) -- (2.5,0) -- (2.5,1) -- (3,1) -- (3.5,1) -- (3.5,0) -- (4,0) -- (4,1) -- (4.5,1) -- (4.5,0) -- (5,0) -- (5,1) -- (5.5,1) -- (5.5,0) -- (6,0) -- (6.5,0) -- (6.5,1) -- (7,1) -- (7,0) -- (7.5,0) -- (7.5,1) -- (8,1);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.9cm}|L{6.4cm}|L{5.4cm}|}
+\hline
+\ras{Coding} & \ras{Rule} & \ras{Remark} \\ \hline
+\textbf{NRZ} & 1 = high voltage, 0 = low voltage & simple; a long run of 0s = no more time reference \\ \hline
+\textbf{NRZI} & 1 = the level \textbf{changes}, 0 = the level stays & runs of 1s stay readable \\ \hline
+\textbf{Manchester} & a transition in the \textbf{middle} of each bit: 0 = high then low, 1 = low then high & Ethernet 10 Mbit/s; the clock is in the signal \\ \hline
+\textbf{Differential Manchester} & always a transition in the middle; 0 = a transition also at the \textbf{start}, 1 = no transition at the start & still works if the two wires are swapped \\ \hline
+\textbf{4B/5B} & each group of 4 bits becomes 5 bits chosen to have enough 1s & Fast Ethernet; costs 25\% more bits \\ \hline
+\end{tabular}
+\end{center}
+
+The following program applies these rules to the bits \texttt{10110010} (+ = high, - = low). Compare its output with the drawing:
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Line coding: how to send bits on a wire.
+   + = high voltage, - = low voltage. */
+int main(void)
+{
+    const char *bits = "10110010";
+    int level = 0;                        /* NRZI: start level = low */
+
+    printf("Bits       : ");
+    for (int i = 0; bits[i]; i++) printf(" %c ", bits[i]);
+
+    printf("\nNRZ        : ");            /* 1 -> high, 0 -> low */
+    for (int i = 0; bits[i]; i++) printf(" %c ", bits[i] == '1' ? '+' : '-');
+
+    printf("\nNRZI       : ");            /* 1 -> the level changes */
+    for (int i = 0; bits[i]; i++) {
+        if (bits[i] == '1') level = !level;
+        printf(" %c ", level ? '+' : '-');
+    }
+
+    printf("\nManchester : ");            /* 0 -> high then low, 1 -> low then high */
+    for (int i = 0; bits[i]; i++) printf("%s ", bits[i] == '1' ? "-+" : "+-");
+    printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Bits       :  1  0  1  1  0  0  1  0
+NRZ        :  +  -  +  +  -  -  +  -
+NRZI       :  +  +  -  +  +  +  -  -
+Manchester : -+ +- -+ -+ +- +- -+ +-
+\end{sortie}
+
+\far{Why Manchester?}
+The receiver must know \textbf{where each bit starts}.
+
+\cartes{corail/\faTimesCircle/{NRZ}/{a thousand 0s = flat line: it loses count}, menthe/\faCheckCircle/{Manchester}/{one transition per bit = a clock}, soleil/\faBalanceScale/{The price}/{twice as many changes}}
+
+%================================================
+\qism{Analog transmission: digital to analog}
+%================================================
+
+Radio and the phone line let only a \textbf{band} of frequencies through. So we send a sine wave, the \kalima{carrier}, and change it according to the bits: this is \kalima{modulation}.
+
+\etapes{prune/{Bits}/{leave the computer}, rose/{Modem}/{changes the carrier: $A$, $f$ or phase}, menthe/{Line}/{the wave travels}, soleil/{Modem}/{recovers the bits}}
+
+\kalima{Modem} = \textbf{mo}dulator-\textbf{dem}odulator.
+
+\begin{center}
+\begin{tikzpicture}[x=1.25cm,y=0.42cm]
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0}{
+    \node[font=\small\bfseries, text=prune] at (\i+0.5,1.9) {\b};
+    \draw[gris!35] (\i,-12.6) -- (\i,1.4);}
+  \draw[gris!35] (5,-12.6) -- (5,1.4);
+  \foreach \y/\n in {0/ASK,-4.5/FSK,-9/PSK}{\node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y) {\n};}
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0}{
+    \pgfmathsetmacro\amp{\b==1 ? 1.2 : 0.35}
+    \draw[prune, thick, domain=\i:\i+1, samples=60, smooth] plot (\x,{\amp*sin(\x*720)});
+    \pgfmathsetmacro\fr{\b==1 ? 1080 : 360}
+    \draw[rose, thick, domain=\i:\i+1, samples=80, smooth] plot (\x,{-4.5+1.2*sin(\x*\fr)});
+    \pgfmathsetmacro\ph{\b==1 ? 0 : 180}
+    \draw[menthe, thick, domain=\i:\i+1, samples=60, smooth] plot (\x,{-9+1.2*sin(\x*720+\ph)});}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.3cm}|L{6cm}|}
+\hline
+\ras{Modulation} & \ras{We change\dots} & \ras{Example of use} \\ \hline
+\textbf{ASK} (amplitude) & the height of the wave & optical fibre (light on / dim) \\ \hline
+\textbf{FSK} (frequency) & the speed of the wave & old modems, Bluetooth \\ \hline
+\textbf{PSK} (phase) & the shift of the wave (0° or 180°) & Wi-Fi, contactless cards \\ \hline
+\textbf{QAM} (amplitude + phase) & the height \textbf{and} the shift at the same time & ADSL, Wi-Fi, 4G: many bits per change \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[QAM]
+\kalima{QAM} combines several amplitudes and several phases. With 16 combinations (16-QAM), each change of the signal carries $\log_2 16 = 4$ bits. The combinations are drawn as dots: this is the \textbf{constellation}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=0.75cm,y=0.75cm]
+  \draw[gris, -{Stealth}] (-2.4,0) -- (2.6,0) node[right, font=\scriptsize] {in phase};
+  \draw[gris, -{Stealth}] (0,-2.4) -- (0,2.6) node[above, font=\scriptsize] {in quadrature};
+  \foreach \x in {-1.5,-0.5,0.5,1.5}{\foreach \y in {-1.5,-0.5,0.5,1.5}{\fill[prune] (\x,\y) circle (3.2pt);}}
+  \node[font=\scriptsize\bfseries, text=prune] at (0,-3.1) {16-QAM: 16 dots = 4 bits};
+  \begin{scope}[xshift=6.5cm]
+  \draw[gris, -{Stealth}] (-2.4,0) -- (2.6,0);
+  \draw[gris, -{Stealth}] (0,-2.4) -- (0,2.6);
+  \fill[menthe] (1.5,0) circle (3.2pt) node[above, font=\scriptsize] {1};
+  \fill[menthe] (-1.5,0) circle (3.2pt) node[above, font=\scriptsize] {0};
+  \node[font=\scriptsize\bfseries, text=menthe] at (0,-3.1) {PSK: 2 dots = 1 bit};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Analog transmission: analog to analog}
+%================================================
+
+A voice (\textbf{already analog}) goes on the radio ``riding'' a high-frequency carrier.
+
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=0.5cm]
+  \foreach \y/\n in {0/{message},-4/AM,-8/FM}{\node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y) {\n};}
+  \draw[corail, line width=1.3pt, domain=0:6, samples=100, smooth] plot (\x,{1.2*sin(\x*60)});
+  \draw[prune, thick, domain=0:6, samples=500] plot (\x,{-4+(1+0.6*sin(\x*60))*1.1*sin(\x*1440)});
+  \draw[corail!40, dashed, domain=0:6, samples=100, smooth] plot (\x,{-4+(1+0.6*sin(\x*60))*1.1});
+  \draw[rose, thick, domain=0:6, samples=600] plot (\x,{-8+1.2*sin(\x*1440 - 300*cos(\x*60))});
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{6cm}|L{5.7cm}|}
+\hline
+\ras{Modulation} & \ras{The message changes\dots} & \ras{Example} \\ \hline
+\textbf{AM} (amplitude) & the height of the carrier & long-wave radio; sensitive to noise \\ \hline
+\textbf{FM} (frequency) & the frequency of the carrier & FM radio of the Algerian Radio (88 to 108 MHz) \\ \hline
+\textbf{PM} (phase) & the phase of the carrier & close to FM; used in some radio systems \\ \hline
+\end{tabular}
+\end{center}
+
+\carteetoile{Convert}{prune/{Analog to digital}/{PCM: sample and quantise and encode}, rose/{Digital to digital}/{line coding: NRZ and Manchester}, menthe/{Digital to analog}/{modulation: ASK and FSK and PSK and QAM}, soleil/{Analog to analog}/{AM and FM and PM}}
+
+%================================================
+\qism{Multiplexer and concentrator}
+%================================================
+
+A fibre is expensive: we send \textbf{several communications} over it. This is \kalima{multiplexing}.
+
+The \kalima{MUX} mixes the channels at the start; the \kalima{DEMUX} separates them on arrival.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \y/\c/\n in {10/prune/A, 0/rose/B, -10/menthe/C}{
+    \node[circle, fill=\c, text=white, font=\small\bfseries, minimum size=7mm] (s\n) at (0,\y) {\n};
+    \node[circle, fill=\c, text=white, font=\small\bfseries, minimum size=7mm] (d\n) at (130,\y) {\n};
+    \draw[gris, thick] (s\n) -- (18,\y);
+    \draw[gris, thick] (112,\y) -- (d\n);}
+  \draw[prune, thick, fill=lavande] (18,15) -- (30,6) -- (30,-6) -- (18,-15) -- cycle;
+  \draw[prune, thick, fill=lavande] (112,15) -- (100,6) -- (100,-6) -- (112,-15) -- cycle;
+  \node[font=\scriptsize\bfseries, text=prune] at (23,0) {MUX};
+  \node[font=\scriptsize\bfseries, text=prune, rotate=90] at (107,0) {DEMUX};
+  \draw[encre, line width=3pt] (30,0) -- (100,0);
+  \foreach \x/\c/\n in {37/prune/A, 45/rose/B, 53/menthe/C, 61/prune/A, 69/rose/B, 77/menthe/C, 85/prune/A}{
+    \node[fill=\c, text=white, font=\scriptsize\bfseries, minimum width=7mm, minimum height=5mm, inner sep=0pt] at (\x+4,5.5) {\n};}
+  \node[font=\scriptsize, text=gris] at (65,-5) {one single medium (TDM: each in turn)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Technique} & \ras{Each channel gets\dots} & \ras{Example} \\ \hline
+\textbf{FDM} (frequency) & its own \textbf{frequency band}, all the time & FM radio stations, ADSL (voice and Internet) \\ \hline
+\textbf{TDM} (time) & the \textbf{whole} band, but for a short slot, each in turn & the digital phone network (E1 = 32 channels) \\ \hline
+\textbf{WDM} (wavelength) & its own \textbf{colour} of light in the fibre & long-distance and submarine fibres \\ \hline
+\end{tabular}
+\end{center}
+
+\far{ADSL at home: FDM}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[gris, -{Stealth}] (0,0) -- (132,0) node[below left, font=\scriptsize] {frequency};
+  \fill[menthe!25] (0,0) rectangle (18,14); \draw[menthe, thick] (0,0) rectangle (18,14);
+  \node[font=\scriptsize\bfseries, text=menthe, align=center] at (9,7) {\faPhone\\Phone};
+  \fill[prune!20] (34,0) rectangle (128,14); \draw[prune, thick] (34,0) rectangle (128,14);
+  \node[font=\scriptsize\bfseries, text=prune] at (81,7) {\faGlobe\ Internet (ADSL)};
+  \node[font=\scriptsize, text=gris, below] at (0,0) {0};
+  \node[font=\scriptsize, text=gris, below] at (18,0) {4 kHz};
+  \node[font=\scriptsize, text=gris, below] at (34,0) {25 kHz};
+  \node[font=\scriptsize, text=corail, align=center] at (26,20) {\faFilter\ the filter\\separates};
+\end{tikzpicture}
+\end{center}
+
+One Algérie Télécom copper pair, two frequency bands.
+
+\begin{taarif}[Concentrator]
+A \kalima{concentrator} groups slow lines onto one fast line, \textbf{without} fixed slots: it only sends the channels that talk (\textbf{statistical} multiplexing).
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Criterion} & \ras{Multiplexer (TDM)} & \ras{Concentrator} \\ \hline
+\textbf{Slot of each channel} & fixed, even if the channel is silent & only if the channel talks \\ \hline
+\textbf{Output bit rate} & sum of the input bit rates & smaller than the sum \\ \hline
+\textbf{Memory} & not needed & needed (queue) \\ \hline
+\textbf{Risk} & wasted slots & waiting if everybody talks at once \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A sine has an amplitude, a frequency ($f = 1/T$) and a phase. Every periodic signal is a sum of sines (Fourier).
+  \item Max bit rate: Nyquist $2B\log_2 V$ (no noise), Shannon $B\log_2(1 + S/N)$ (with noise). $D = R \log_2 V$.
+  \item Guided media (twisted pair, coaxial, fibre) and unguided media (radio, microwaves, satellite).
+  \item Analog $\to$ digital: PCM = sample ($f_s \geq 2f_{\max}$), quantise, encode.
+  \item Digital $\to$ digital: NRZ, NRZI, Manchester, differential Manchester, 4B/5B.
+  \item Digital $\to$ analog: ASK, FSK, PSK, QAM. Analog $\to$ analog: AM, FM, PM.
+  \item Multiplexing: FDM, TDM, WDM. The concentrator shares according to real activity.
+\end{itemize}
+\end{khulasa}
+
+\enlargethispage{3\baselineskip}
+\far{Test yourself}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=0pt]
+  \item A signal has a period of 2 ms. What is its frequency?
+  \item A line has $B = 4000$ Hz and $S/N = 15$. What is its capacity according to Shannon?
+  \item A sound has a maximum frequency of 5 kHz. At what minimum frequency must it be sampled?
+  \item Encode the bits \texttt{0011} in Manchester (0 = high then low).
+  \item A signal runs at 1200 bauds with 8 levels. What is its bit rate?
+  \item Which multiplexing technique uses colours of light?
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=0pt]
+  \item $f = 1/T = 1 / 0.002 = 500$ Hz.
+  \item $C = 4000 \times \log_2 16 = 4000 \times 4 = 16\,000$ bit/s.
+  \item $f_s \geq 2 \times 5 = 10$ kHz.
+  \item \texttt{+- +- -+ -+} (high-low, high-low, low-high, low-high).
+  \item $D = 1200 \times \log_2 8 = 1200 \times 3 = 3600$ bit/s.
+  \item \textbf{WDM} (wavelength division multiplexing), in optical fibre.
+\end{enumerate}
+\end{hall}

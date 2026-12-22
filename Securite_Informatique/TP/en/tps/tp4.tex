@@ -1,0 +1,174 @@
+%================================================
+% Lab 4: Modern cryptography with OpenSSL
+%================================================
+\unwan{4}{Modern cryptography with OpenSSL}{Fingerprints, AES encryption, RSA keys, signing a file}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: use the real tools of chapter II: hashing, symmetric encryption (AES), asymmetric encryption (RSA) and signatures.
+  \item \textbf{Prerequisites}: chapters II.4 to II.6; Lab 1 (step 4).
+  \item \textbf{Duration}: 2 h. \textbf{Equipment}: \texttt{openssl} (installed on Ubuntu and Linux Mint; check with \texttt{openssl version}). The outputs were produced with OpenSSL 3.0.2.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab in 4 steps:}
+\etapes{soleil/{Fingerprints}/{MD5, SHA-1, SHA-256}, prune/{AES}/{one single key}, rose/{RSA}/{a public key, a private key}, menthe/{Signature}/{sign, then verify}}
+
+Prepare a folder and a small file:
+\begin{shell}
+mkdir ~/lab4 && cd ~/lab4
+printf 'Final project report: chapter 1\nNote: confidential\n' > report.txt
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Compare MD5, SHA-1 and SHA-256}
+
+\textbf{To do.} Compute the three fingerprints of the word \texttt{ENSB}, then the SHA-256 fingerprint of \texttt{ENSb} (one single letter changes). The \texttt{-n} option of \texttt{echo} avoids adding a newline.
+\begin{shell}
+echo -n "ENSB" | md5sum
+echo -n "ENSB" | sha1sum
+echo -n "ENSB" | sha256sum
+echo -n "ENSb" | sha256sum
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+dab38da97005bb1d390571c32a228894  -
+cf06876a5f4da514fcbb644506fbae845ede3c91  -
+c4933e63f62107b99c11e94725c6e13cace508d8e674d749a086a60216374b16  -
+d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
+\end{sortie}
+
+\begin{hall}
+Each hexadecimal digit is worth 4 bits: 32 digits $\times$ 4 = 128 bits.
+\begin{center}
+\begin{tikzpicture}[x=0.42mm,y=1mm]
+  \foreach \nom/\hexa/\bits/\col/\etat [count=\i] in {MD5/32/128/corail/{broken (collisions)}, SHA-1/40/160/corail/{broken since 2017}, SHA-256/64/256/menthe/{safe, use it}}{
+    \pgfmathsetmacro\y{-\i*9}
+    \node[anchor=east, font=\small\bfseries] at (-3,\y) {\nom};
+    \fill[\col!75, rounded corners=1.5pt] (0,\y-3) rectangle (\bits,\y+3);
+    \node[anchor=west, font=\scriptsize, lawn=white] at (2,\y) {\hexa{} digits = \bits{} bits};
+    \node[anchor=west, font=\scriptsize\bfseries, lawn=\col] at (\bits+3,\y) {\etat};}
+\end{tikzpicture}
+\end{center}
+\texttt{ENSB} and \texttt{ENSb}: two fingerprints with nothing in common (avalanche effect).
+\end{hall}
+
+\begin{devoir}
+Compute the SHA-256 of your first name with and without \texttt{-n}. Why are the two results different?
+
+\textit{Hint: without \texttt{-n}, \texttt{echo} adds the character \texttt{\textbackslash n}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Encrypt a file with AES-256 (symmetric)}
+
+\textbf{To do.} Encrypt \texttt{report.txt} with a password, then decrypt it and compare with the original.
+\begin{shell}
+openssl enc -aes-256-cbc -pbkdf2 -salt \
+  -in report.txt -out report.txt.enc -pass pass:Club2025
+ls -l report.txt report.txt.enc
+openssl enc -d -aes-256-cbc -pbkdf2 \
+  -in report.txt.enc -out report_decrypted.txt -pass pass:Club2025
+cmp report.txt report_decrypted.txt && echo "identical"
+\end{shell}
+\textbf{Output} (sizes in bytes, then the test):
+\begin{sortie}
+51 report.txt
+80 report.txt.enc
+identical
+\end{sortie}
+With a wrong password (\texttt{club2025}, small letter):
+\begin{sortie}
+bad decrypt
+40F753A9BD780000:error:1C800064:Provider routines:ossl_cipher_unpadblock:bad decrypt:...
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{Password}/{\texttt{Club2025}}, rose/{\texttt{-pbkdf2}}/{builds the key, slowly}, soleil/{\texttt{-salt}}/{8 random bytes: the \kalima{salt}}, menthe/{AES-256}/{encrypts in blocks of 16 bytes}}
+51 $\rightarrow$ 80 bytes: 16 (\texttt{Salted\_\_} + salt) + 64 (message padded to a multiple of 16). With the salt, two encryptions of the same file differ.
+
+This is \kalima{symmetric}: the \textbf{same} key encrypts and decrypts. How do you give it to your partner without it being intercepted? Step 3.
+\end{hall}
+
+\begin{nasiha}
+Typing the password in the command (\texttt{pass:}) is handy for a lab, but it stays in the history. In real life, remove \texttt{-pass}: OpenSSL will ask for it without showing it.
+\end{nasiha}
+
+\begin{devoir}
+Encrypt the same file twice with the same password (\texttt{report1.enc}, \texttt{report2.enc}) and compare their SHA-256. Explain the result.
+
+\textit{Hint: look at bytes 9 to 16 with \texttt{head -c 16 report1.enc | od -c}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Create an RSA key pair and encrypt a secret}
+
+\textbf{To do.} Create your private key (2048 bits), extract the public key, then encrypt a small secret with the public key.
+\begin{shell}
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+openssl pkey -in private.pem -pubout -out public.pem
+ls -l private.pem public.pem
+printf 'BaridiMob code: 1234' > secret.txt
+openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+openssl pkeyutl -decrypt -inkey private.pem -in secret.bin
+\end{shell}
+\textbf{Output} (permissions, size, name) then the decrypted secret:
+\begin{sortie}
+-rw------- 1704 private.pem
+-rw-rw-r-- 451 public.pem
+BaridiMob code: 1234
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faLock/{\texttt{private.pem}}/{permissions 600: never read by anyone else}, menthe/\faKey/{\texttt{public.pem}}/{given to all: your partner encrypts with it}, soleil/\faRandom/{\kalima{Hybrid} (HTTPS)}/{RSA encrypts an AES key; AES encrypts the file}}
+\texttt{secret.bin} is 256 bytes = 2048 bits, the key size: RSA is slow and encrypts little data.
+\end{hall}
+
+\begin{devoir}
+Swap public keys with your lab partner (USB stick or e-mail). Each of you encrypts a short message for the other and sends it. Check that only the right recipient can read it.
+
+\textit{Hint: never send \texttt{private.pem}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Sign a file and verify the signature}
+
+\textbf{To do.} Sign \texttt{report.txt} with your private key, verify with your public key, then change the file and verify again.
+\begin{shell}
+openssl dgst -sha256 -sign private.pem -out report.sig report.txt
+openssl dgst -sha256 -verify public.pem -signature report.sig report.txt
+echo "Grade: 20/20" >> report.txt                     # someone cheats
+openssl dgst -sha256 -verify public.pem -signature report.sig report.txt
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+Verified OK
+4057D40E4D710000:error:02000068:rsa routines:ossl_rsa_verify:bad signature:...
+4057D40E4D710000:error:1C880004:Provider routines:rsa_verify:RSA lib:...
+Verification failure
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=9mm, text width=24mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=prune] (f) at (0,0) {report.txt};
+  \node[b=soleil] (h) at (34,0) {SHA-256\\(fingerprint)};
+  \node[b=corail] (s) at (68,0) {encrypted with\\the \textbf{private} key};
+  \node[b=menthe] (sig) at (102,0) {report.sig\\(signature)};
+  \draw[-{Stealth}, thick, gris] (f) -- (h); \draw[-{Stealth}, thick, gris] (h) -- (s); \draw[-{Stealth}, thick, gris] (s) -- (sig);
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+To verify, OpenSSL decrypts the signature with the \textbf{public} key and compares it with the current fingerprint. After ``Grade: 20/20'', they differ: \texttt{Verification failure}.
+\cartes{menthe/\faCheck/{\kalima{Integrity}}/{the file has not changed}, prune/\faIdCard/{\kalima{Authentication}}/{it really is your key}, corail/\faSignature/{\kalima{Non-repudiation}}/{you cannot deny having signed}}
+\end{hall}
+
+\begin{devoir}
+Your supervisor receives \texttt{report.txt}, \texttt{report.sig} and \texttt{public.pem} by e-mail. A hacker replaces all three files with their own. The verification says \texttt{Verified OK}. Why is this a problem, and how can it be avoided?
+
+\textit{Hint: you must be sure that the public key really is yours: this is the role of the certificate (Lab 5).}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{soleil/\faFingerprint/{Fingerprints}/{MD5 and SHA-1 broken: SHA-256}, prune/\faKey/{AES}/{one key, fast; the salt makes it unique}, rose/\faLock/{RSA}/{encrypt: public; decrypt: private}, menthe/\faSignature/{Signature}/{sign: private; verify: public}}
+\end{khulasa}

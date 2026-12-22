@@ -1,0 +1,255 @@
+%================================================
+% العمل التطبيقي 3 : التشفير الكلاسيكي بلغة C
+%================================================
+\unwan{3}{التشفير الكلاسيكي بلغة \LR{C}}{قيصر، هجوم القوة العمياء على رسالتك أنت، فيجنير، السكيتال}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: برمجة طرق التشفير في الفصل الثاني، ورؤية \textbf{لماذا} شفرة قيصر ضعيفة.
+  \item \textbf{المتطلبات}: الفصل الثاني، الفقرة \LR{II.3}؛ لغة \LR{C} (الحلقات، الجداول، السلاسل، باقي القسمة \tl{\%}).
+  \item \textbf{المدة}: ساعتان. \textbf{العتاد}: \tl{gcc} ومحرّر نصوص. البرامج موجودة في المجلد \tl{TP/code/en}.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{العمل التطبيقي في \LR{4} خطوات:}
+\etapes{prune/{قيصر}/{برمجة الإزاحة}, corail/{القوة العمياء}/{تجريب المفاتيح الـ\LR{26}}, rose/{فيجنير}/{المفتاح كلمة}, soleil/{السكيتال}/{تغيير ترتيب الحروف}}
+
+لترجمة برنامج وتشغيله:
+\begin{shell}
+gcc -Wall -Wextra -o caesar tp3_caesar.c   # compile (no warning expected)
+./caesar                                   # run
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{برمجة شفرة قيصر}
+
+\textbf{المطلوب.} اكتب دالة \tl{caesar(text, k)} تُزيح كل حرف كبير بـ\tl{k} مواضع إلى الأمام (وإلى الخلف إذا كان \tl{k} سالبًا). الفراغات لا تتغيّر. اختبرها بـ\LR{$k = 7$}.
+
+\begin{hall}
+\etapes{prune/{حرف $\leftarrow$ عدد}/{\textenglish{\texttt{A} = 0 \dots{} \texttt{Z} = 25}}, rose/{أضف \tl{k}}/{و\LR{26} ليبقى موجبًا}, soleil/{باقي القسمة على \LR{26}}/{نبقى بين \LR{0} و\LR{25}}, menthe/{عدد $\leftarrow$ حرف}/{\tl{'A'} + الناتج}}
+\end{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Shift each capital letter by k places (k may be negative). */
+void caesar(char *text, int k)
+{
+    for (int i = 0; text[i] != '\0'; i++)
+        if (isupper((unsigned char)text[i]))
+            text[i] = 'A' + (text[i] - 'A' + k % 26 + 26) % 26;
+}
+
+int main(void)
+{
+    char msg[] = "RENDEZ VOUS AU CLUB";
+    int k = 7;
+    printf("Plain     : %s\n", msg);
+    caesar(msg, k);
+    printf("Cipher    : %s\n", msg);
+    caesar(msg, -k);
+    printf("Decrypted : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Plain     : RENDEZ VOUS AU CLUB
+Cipher    : YLUKLG CVBZ HB JSBI
+Decrypted : RENDEZ VOUS AU CLUB
+\end{sortie}
+
+\begin{devoir}
+عدّل البرنامج ليشفّر الحروف الصغيرة أيضًا (من \tl{'a'} إلى \tl{'z'})، ثم ليقرأ الرسالة والمفتاح من لوحة المفاتيح (\tl{fgets}، \tl{scanf}).
+
+\textit{تلميح: نفس الصيغة مع \tl{'a'} مكان \tl{'A'}، والدالة \tl{islower}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{كسر شفرة قيصر على رسالتك أنت (القوة العمياء)}
+
+\textbf{المطلوب.} نسيت مفتاح رسالتك \tl{YLUKLG CVBZ HB JSBI}. لا يوجد إلا \textbf{\LR{26} مفتاحًا ممكنًا}: جرّبها كلها وابحث عن السطر المقروء.
+
+\begin{intabih}
+نقوم بهذه التجربة فقط على \textbf{رسالة شفّرناها بأنفسنا}، لفهم ضعف شفرة قيصر.
+\end{intabih}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Try the 26 possible shifts on OUR OWN encrypted message. */
+int main(void)
+{
+    const char *cipher = "YLUKLG CVBZ HB JSBI";
+    for (int k = 0; k < 26; k++) {
+        printf("k = %2d : ", k);
+        for (int i = 0; cipher[i] != '\0'; i++) {
+            char c = cipher[i];
+            if (isupper((unsigned char)c))
+                c = 'A' + (c - 'A' - k + 26) % 26;
+            putchar(c);
+        }
+        putchar('\n');
+    }
+    return 0;
+}
+\end{ccode}
+\textbf{النتيجة المتحصل عليها} (مقتطف من الأسطر \LR{26}):
+\begin{sortie}
+k =  0 : YLUKLG CVBZ HB JSBI
+k =  1 : XKTJKF BUAY GA IRAH
+...
+k =  6 : SFOEFA WPVT BV DMVC
+k =  7 : RENDEZ VOUS AU CLUB
+k =  8 : QDMCDY UNTR ZT BKTA
+...
+k = 25 : ZMVLMH DWCA IC KTCJ
+\end{sortie}
+
+\begin{hall}
+سطر واحد فقط له معنى: \tl{k = 7} يعطي \tl{RENDEZ VOUS AU CLUB} («موعدنا في النادي»).
+\cartes{corail/\faUnlock/{قيصر: \LR{26} مفتاحًا}/{\kalima{القوة العمياء} تربح في أقل من جزء من الألف من الثانية}, soleil/\faKey/{فضاء المفاتيح}/{الأمان يتعلّق بعدد المفاتيح}, menthe/\faLock/{\textenglish{AES-256}: \LR{$2^{256}$} مفتاحًا}/{يستحيل تجريبها كلها}}
+\end{hall}
+
+\begin{devoir}
+بدل قراءة الأسطر \LR{26} بالعين، اجعل البرنامج يجد المفتاح الصحيح: لكل \tl{k}، احسب عدد الحروف \tl{E} (الحرف الأكثر تكرارًا في الفرنسية) واحتفظ بـ\tl{k} الذي يعطي أكبر عدد منها.
+
+\textit{تلميح: هذا هو \textbf{تحليل التكرارات}، فكرة الكندي (القرن \LR{9} م).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{برمجة شفرة فيجنير}
+
+\textbf{المطلوب.} المفتاح كلمة (\tl{CLUB}). الحرف الأول يُزاح بـ\tl{C} (\LR{2})، والثاني بـ\tl{L} (\LR{11})، والثالث بـ\tl{U} (\LR{20})، والرابع بـ\tl{B} (\LR{1})، ثم نعيد من البداية. نتجاوز الفراغات.
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* dir = +1 to encrypt, -1 to decrypt. Spaces do not move. */
+void vigenere(char *text, const char *key, int dir)
+{
+    int n = strlen(key), j = 0;
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] < 'A' || text[i] > 'Z') continue;
+        int k = key[j % n] - 'A';
+        text[i] = 'A' + (text[i] - 'A' + dir * k + 26) % 26;
+        j++;
+    }
+}
+
+int main(void)
+{
+    char msg[] = "LE SERVEUR DU CLUB";
+    const char *key = "CLUB";
+    printf("Plain     : %s\n", msg);
+    vigenere(msg, key, +1);
+    printf("Cipher    : %s\n", msg);
+    vigenere(msg, key, -1);
+    printf("Decrypted : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Plain     : LE SERVEUR DU CLUB
+Cipher    : NP MFTGYVT OO DNFV
+Decrypted : LE SERVEUR DU CLUB
+\end{sortie}
+
+\begin{hall}
+التحقق باليد من الحروف الأربعة الأولى:
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{الواضح} & \ras{\LR{L (11)}} & \ras{\LR{E (4)}} & \ras{\LR{S (18)}} & \ras{\LR{E (4)}} \\ \hline
+المفتاح & \LR{C (2)} & \LR{L (11)} & \LR{U (20)} & \LR{B (1)} \\ \hline
+المجموع \LR{mod 26} & \LR{13} & \LR{15} & \LR{38 mod 26 = 12} & \LR{5} \\ \hline
+المشفّر & \textbf{\LR{N}} & \textbf{\LR{P}} & \textbf{\LR{M}} & \textbf{\LR{F}} \\ \hline
+\end{tabular}
+\end{center}
+حرفا \tl{E} يعطيان \tl{P} ثم \tl{F}: الحرف نفسه يتغيّر مشفَّره، فلم يعد تحليل التكرارات البسيط يعمل.
+\end{hall}
+
+\begin{devoir}
+فكّ تشفير \tl{NP MFTG} باليد بالمفتاح \tl{CLUB}، ثم تحقّق بالبرنامج. بعدها شفّر اسمك بمفتاح من \LR{3} حروف.
+
+\textit{تلميح: لفكّ التشفير \textbf{نطرح} حرف المفتاح (\tl{dir = -1}).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{السكيتال: التشفير وفكّه بالتبديل}
+
+\textbf{المطلوب.} نكتب الرسالة (دون فراغات) في أسطر من \LR{$L = 4$} حروف، ثم نقرؤها عمودًا بعمود. ولفكّ التشفير، نعيد كل حرف إلى مكانه في الشبكة.
+
+\begin{center}
+\begin{tikzpicture}[x=6mm,y=6mm]
+  \foreach \row/\a/\b/\cc/\d in {0/E/X/A/M,1/E/N/D/E,2/M/A/I/N,3/A/H/U/I,4/T/H/E/U}{
+    \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-\row) {\LR{\a}};
+    \foreach \ch/\j in {\b/1,\cc/2,\d/3}
+      \node[draw=prune!50, fill=lavande, minimum size=5.6mm, font=\ttfamily\bfseries] at (\j,-\row) {\LR{\ch}};}
+  \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-5) {\LR{R}};
+  \foreach \ch/\j in {E/1,S/2}
+    \node[draw=prune!50, fill=lavande, minimum size=5.6mm, font=\ttfamily\bfseries] at (\j,-5) {\LR{\ch}};
+  \draw[-{Stealth}, very thick, rose] (-0.9,0.4) -- (-0.9,-5.4) node[midway, left, font=\scriptsize\bfseries, lawn=rose] {اقرأ العمود \LR{1}};
+\end{tikzpicture}
+\end{center}
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Encrypt: write in rows of L letters, read by columns. */
+void encrypt(const char *plain, int L, char *out)
+{
+    int n = strlen(plain), rows = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                out[k++] = plain[row * L + col];
+    out[k] = '\0';
+}
+
+/* Decrypt: put each letter back in its place in the grid. */
+void decrypt(const char *cipher, int L, char *out)
+{
+    int n = strlen(cipher), rows = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                out[row * L + col] = cipher[k++];
+    out[n] = '\0';
+}
+
+int main(void)
+{
+    const char *plain = "EXAMENDEMAINAHUITHEURES";
+    char c[64], d[64];
+    int L = 4;
+    encrypt(plain, L, c);
+    decrypt(c, L, d);
+    printf("Plain     : %s\n", plain);
+    printf("Cipher    : %s\n", c);
+    printf("Decrypted : %s\n", d);
+    return 0;
+}
+\end{ccode}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Plain     : EXAMENDEMAINAHUITHEURES
+Cipher    : EEMATRXNAHHEADIUESMENIU
+Decrypted : EXAMENDEMAINAHUITHEURES
+\end{sortie}
+
+\begin{hall}
+العمود \LR{1} (باللون الوردي) يُقرأ \tl{EEMATR}: وهو فعلًا بداية النص المشفّر.
+\cartes{prune/\faRandom/{\kalima{التبديل}}/{الحروف نفسها، بترتيب آخر}, rose/\faKey/{السرّ}/{\LR{$L$}، قُطر العصا}, corail/\faUnlock/{نقطة الضعف}/{\LR{23} حرفًا: قيم \LR{$L$} قليلة جدًّا}}
+\end{hall}
+
+\begin{devoir}
+اجمع الفكرتين: شفّر أولًا بقيصر (\LR{$k = 3$})، ثم بالسكيتال (\LR{$L = 4$}). هل صار الناتج أصعب كسرًا؟ اشرح في جملتين.
+
+\textit{تلميح: هذا مبدأ طرق التشفير الحديثة (\LR{DES}، \LR{AES}): تعويض + تبديل، عدّة مرات.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faUnlock/{قيصر}/{\LR{26} مفتاحًا: يُكسر بالقوة العمياء فورًا}, rose/\faKey/{فيجنير}/{المفتاح كلمة؛ الحرف نفسه يتغيّر مشفَّره}, soleil/\faRandom/{السكيتال}/{نغيّر الترتيب، لا الحروف}}
+\end{khulasa}

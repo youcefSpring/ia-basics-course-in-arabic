@@ -1,0 +1,700 @@
+%================================================
+% الفصل 4 : طبقة الشبكة
+%================================================
+
+% \tl : code en ligne (anglais) ; \texttt seul dans \LR donne un U+200F absent de la police mono
+\providecommand{\tl}[1]{\textenglish{\texttt{#1}}}
+
+\relpenalty=10000 \binoppenalty=10000
+\unwan{4}{طبقة الشبكة}{عناوين \textenglish{IP}، الشبكات الفرعية، \textenglish{IPv4} و\textenglish{IPv6}، التجزئة، التبديل والتوجيه}
+
+\begin{prerequis}
+\begin{mots}
+\mot{الحزمة}{قطعة من البيانات تحمل عنوان الانطلاق وعنوان الوصول}{رسالة داخل ظرف}
+\mot{الموجّه}{الجهاز الذي يختار طريق الحزمة بين شبكتين}{مودم اتصالات الجزائر}
+\mot{النظام الثنائي}{الكتابة بالرقمين \textenglish{0} و\textenglish{1} فقط}{\textenglish{$192 = 11000000$}}
+\mot{البايت}{\textenglish{8} بتات؛ قيمته من \textenglish{0} إلى \textenglish{255}}{\textenglish{\tl{10101000} $= 168$}}
+\mot{\textenglish{AND} المنطقي}{يعطي \textenglish{1} فقط إذا كان البتّان \textenglish{1}}{\textenglish{$1 \,\&\, 1 = 1$}، \textenglish{$1 \,\&\, 0 = 0$}}
+\mot{القفزة (\textenglish{hop})}{المرور من موجّه إلى الموجّه الذي يليه}{حاسوب $\leftarrow$ مودم $\leftarrow$ مزوّد الخدمة: قفزتان}
+\end{mots}
+\end{prerequis}
+
+\begin{taarif}[طبقة الشبكة]
+\kalima{طبقة الشبكة} (الطبقة \textenglish{3}) تقود الحزمة من شبكة إلى أخرى، حتى الطرف الآخر من العالم.
+\end{taarif}
+
+\cartes{prune/\faAddressCard/{العنونة}/{عنوان \textenglish{IP} فريد لكل جهاز}, rose/\faRoute/{التوجيه}/{عند كل موجّه، أفضل طريق}, gris/\faNetworkWired/{تذكير: طبقة الربط}/{تبقى داخل شبكة محلية واحدة}}
+
+\carteetoile{طبقة الشبكة}{prune/{العنونة}/{عنوان \textenglish{IP} + القناع}, rose/{\textenglish{IPv4} و\textenglish{IPv6}}/{شكل الحزمة}, soleil/{التجزئة}/{تقطيع حزمة كبيرة}, menthe/{التبديل}/{حزم مستقلة أو دارة افتراضية}, corail/{التوجيه}/{إيجاد أفضل طريق}}
+
+%================================================
+\qism{عنونة \textenglish{IP}}
+%================================================
+
+\far{عنوان \textenglish{IPv4}}
+\kalima{عنوان \textenglish{IPv4}} عدد من \textbf{\textenglish{32} بتًّا}. لنقرأه بسهولة نقسمه إلى \textenglish{4} بايتات تُكتب بالنظام العشري، وتفصل بينها نقاط: هذه هي \kalima{الكتابة المنقّطة}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \v/\b/\c [count=\i from 0] in {192/11000000/prune, 168/10101000/rose, 10/00001010/soleil, 77/01001101/menthe}{
+    \node[draw=\c, fill=\c!12, thick, rounded corners=3pt, minimum width=30mm, minimum height=9mm, font=\large\bfseries, lawn=\c] (d\i) at (\i*36,10) {\textenglish{\v}};
+    \node[draw=\c, fill=white, thick, rounded corners=3pt, minimum width=30mm, minimum height=8mm, font=\ttfamily\small] (b\i) at (\i*36,0) {\textenglish{\b}};
+    \draw[\c, thick, -{Stealth}] (d\i) -- (b\i);
+  }
+  \foreach \i in {0,1,2} \node[font=\Large\bfseries] at (\i*36+18,10) {.};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, gris] (-15,-6) -- (123,-6) node[midway, below=6pt, font=\small, lawn=encre]{\textenglish{32} بتًّا، أي \textenglish{4} بايتات};
+\end{tikzpicture}
+\end{center}
+
+للعنوان دائمًا جزءان، مثل «\textbf{شارع ديدوش مراد}، رقم \textbf{\textenglish{77}}»:
+\cartes{prune/\faRoad/{جزء الشبكة}/{«الشارع»: مشترك في الشبكة}, rose/\faHome/{جزء الجهاز}/{«الرقم»: فريد في الشارع}, soleil/\faEnvelope/{الموجّه}/{يقرأ الشارع، ثم الرقم}}
+
+\far{أصناف العناوين}
+في بداية الإنترنت، كانت الحدود بين جزء الشبكة وجزء الجهاز تتعلّق بـ\textbf{البايت الأول}. نتكلّم عن \kalima{الأصناف} \textenglish{A} و\textenglish{B} و\textenglish{C} و\textenglish{D} و\textenglish{E}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|C{2.5cm}|C{2.6cm}|C{2.0cm}|L{5.4cm}|}
+\hline
+\ras{الصنف} & \ras{البايت الأول} & \ras{بداية الثنائي} & \ras{القناع} & \ras{الاستعمال} \\ \hline
+\textbf{\textenglish{A}} & \textenglish{1} إلى \textenglish{126} & \textenglish{\tl{0}\dots} & \textenglish{/8} & شبكات ضخمة (\textenglish{16} مليون جهاز) \\ \hline
+\textbf{\textenglish{B}} & \textenglish{128} إلى \textenglish{191} & \textenglish{\tl{10}\dots} & \textenglish{/16} & شبكات متوسّطة (\textenglish{65\,534} جهازًا) \\ \hline
+\textbf{\textenglish{C}} & \textenglish{192} إلى \textenglish{223} & \textenglish{\tl{110}\dots} & \textenglish{/24} & شبكات صغيرة (\textenglish{254} جهازًا) \\ \hline
+\textbf{\textenglish{D}} & \textenglish{224} إلى \textenglish{239} & \textenglish{\tl{1110}\dots} & --- & البث المتعدّد (\textenglish{multicast}) \\ \hline
+\textbf{\textenglish{E}} & \textenglish{240} إلى \textenglish{255} & \textenglish{\tl{1111}\dots} & --- & محجوز (للتجارب) \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{14\baselineskip}
+\far{عناوين خاصة}
+\cartes{menthe/\faUndo/{الحلقة المحلية}/{\tl{127.0.0.1}: جهازك أنت}, prune/\faLock/{العناوين الخاصة}/{\tl{10/8}، \tl{172.16/12}، \tl{192.168/16}: لا تمرّ عبر الإنترنت}, soleil/\faFlag/{الشبكة}/{كل بتات الجهاز \textenglish{0}}, corail/\faBullhorn/{البث}/{كل بتات الجهاز \textenglish{1}}}
+
+\begin{nasiha}[الصنف بلغة \textenglish{C}]
+مجرّد سلسلة من \tl{if} على البايت الأول: \tl{if (o < 128) return 'A'; if (o < 192) return 'B';}\dots\ البرنامج الكامل موجود في \tl{c\_examples\_en/ip\_class.c}.
+\end{nasiha}
+
+\far{قناع الشبكة الفرعية وكتابة \textenglish{CIDR}}
+كانت الأصناف تُضيّع الكثير من العناوين. اليوم نكتب الحدود مباشرة بواسطة \kalima{قناع}.
+
+\begin{taarif}[القناع و\textenglish{CIDR}]
+\kalima{القناع} عدد من \textenglish{32} بتًّا: آحاد (\textbf{\textenglish{1}}) لجزء الشبكة، ثم أصفار (\textbf{\textenglish{0}}) لجزء الجهاز.
+
+في كتابة \kalima{\textenglish{CIDR}} نكتب فقط عدد الآحاد: \tl{/26} = \textenglish{26} بتًّا قيمتها \textenglish{1} = \tl{255.255.255.192}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=4.2mm,y=1mm]
+  \foreach \i in {0,...,31}{
+    \pgfmathtruncatemacro\b{\i<26 ? 1 : 0}
+    \ifnum\b=1 \node[draw=prune, fill=prune!20, minimum width=4mm, minimum height=6mm, inner sep=0pt, font=\scriptsize\ttfamily\bfseries, lawn=encre] at (\i+0.03*\i/8,0) {\textenglish{1}};
+    \else \node[draw=rose, fill=rose!12, minimum width=4mm, minimum height=6mm, inner sep=0pt, font=\scriptsize\ttfamily\bfseries, lawn=encre] at (\i+0.03*\i/8,0) {\textenglish{0}};\fi}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, prune, thick] (-0.4,-5) -- (25.4,-5) node[midway, below=5pt, font=\small\bfseries, lawn=prune] {\textenglish{26} بتًّا قيمتها \textenglish{1}: جزء الشبكة};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, rose, thick] (25.6,-5) -- (31.4,-5) node[midway, below=5pt, font=\small\bfseries, lawn=rose, align=center] {\textenglish{6} بتات \textenglish{0}:\\الأجهزة};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[الحسابات الثلاثة التي يجب معرفتها]
+الشبكة $=$ العنوان \textbf{\textenglish{AND}} القناع \qquad البث $=$ الشبكة \textbf{\textenglish{OR}} (\textbf{\textenglish{NOT}} القناع)
+
+عدد الأجهزة $=$ \textenglish{$2^{32 - n} - 2$} \quad (نحذف عنوان الشبكة وعنوان البث)
+\end{formule}
+
+\begin{mithal}[حاسوب ياسمين: \textenglish{192.168.10.77/26}]
+البايت الأخير وحده يتغيّر، لأن البايتات الثلاثة الأولى في القناع قيمتها \textenglish{255}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|C{3.4cm}|C{2.2cm}|}
+\hline
+\ras{} & \ras{البايت الأخير (ثنائي)} & \ras{عشري} \\ \hline
+العنوان & \tl{01\textcolor{corail}{001101}} & \textenglish{77} \\ \hline
+القناع \textenglish{/26} & \tl{11\textcolor{corail}{000000}} & \textenglish{192} \\ \hline
+الشبكة (\textenglish{AND}) & \tl{01\textcolor{corail}{000000}} & \textbf{\textenglish{64}} \\ \hline
+البث & \tl{01\textcolor{corail}{111111}} & \textbf{\textenglish{127}} \\ \hline
+\end{tabular}
+\end{center}
+
+الشبكة \tl{192.168.10.64}، والبث \tl{192.168.10.127}، و\textenglish{$2^6 - 2 = 62$} جهازًا ممكنًا.
+\end{mithal}
+
+\begin{nasiha}[لغة \textenglish{C} تتكلّم بالثنائي: عمليات البتات]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.6cm}|L{4.6cm}|L{6.4cm}|}
+\hline
+\ras{في \textenglish{C}} & \ras{الاسم} & \ras{مثال على \textenglish{4} بتات} \\ \hline
+\tl{a \& b} & \textenglish{AND} بتًّا ببت & \tl{1100 \& 1010 = 1000} \\ \hline
+\tl{a | b} & \textenglish{OR} بتًّا ببت & \tl{1100 | 1010 = 1110} \\ \hline
+\tl{\textasciitilde a} & \textenglish{NOT} (القلب) & \tl{\textasciitilde 1100 = 0011} \\ \hline
+\tl{a << n} & إزاحة إلى اليسار بـ\textenglish{$n$} & \tl{0011 << 2 = 1100} \\ \hline
+\tl{a >> n} & إزاحة إلى اليمين بـ\textenglish{$n$} & \tl{1100 >> 2 = 0011} \\ \hline
+\end{tabular}
+\end{center}
+\end{nasiha}
+
+البرنامج التالي يقوم بالحسابات الثلاثة للقناع. يضع العنوان في عدد صحيح واحد من \textenglish{32} بتًّا (\tl{uint32\_t}).
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* Turn "a.b.c.d" into one 32-bit number. */
+uint32_t ip_to_number(int a, int b, int c, int d)
+{
+    return ((uint32_t)a << 24) | (b << 16) | (c << 8) | d;
+}
+
+/* Print a 32-bit number as a.b.c.d */
+void show(const char *name, uint32_t x)
+{
+    printf("%-10s: %u.%u.%u.%u\n", name,
+           (x >> 24) & 255, (x >> 16) & 255, (x >> 8) & 255, x & 255);
+}
+
+int main(void)
+{
+    int a, b, c, d, prefix;
+    sscanf("192.168.10.77/26", "%d.%d.%d.%d/%d", &a, &b, &c, &d, &prefix);
+
+    uint32_t ip        = ip_to_number(a, b, c, d);
+    uint32_t mask      = 0xFFFFFFFF << (32 - prefix);  /* 26 bits set to 1 */
+    uint32_t network   = ip & mask;                    /* bitwise AND      */
+    uint32_t broadcast = network | ~mask;              /* OR with the inverse */
+
+    show("Address", ip);
+    show("Mask", mask);
+    show("Network", network);
+    show("Broadcast", broadcast);
+    printf("Hosts     : %u\n", (1u << (32 - prefix)) - 2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Address   : 192.168.10.77
+Mask      : 255.255.255.192
+Network   : 192.168.10.64
+Broadcast : 192.168.10.127
+Hosts     : 62
+\end{sortie}
+
+\far{تقسيم شبكة إلى شبكات فرعية}
+للمدرسة الشبكة \tl{192.168.10.0/24} (\textenglish{254} جهازًا). وتريد \textbf{\textenglish{4} شبكات منفصلة}، حتى لا يُزعج مشكلٌ في مصلحةٍ المصالحَ الأخرى.
+
+\begin{taarif}[الشبكة الفرعية]
+\kalima{الشبكة الفرعية} جزء من شبكة. نحصل عليها بـ\textbf{استعارة} بتات من جزء الجهاز.
+
+باستعارة \textenglish{$k$} بتات، نحصل على \textenglish{$2^k$} شبكة فرعية.
+\end{taarif}
+
+\etapes{prune/{الحاجة}/{\textenglish{4} شبكات منفصلة}, rose/{بتات مستعارة}/{\textenglish{$k = 2$} لأن \textenglish{$2^2 = 4$}}, soleil/{القناع الجديد}/{\textenglish{/24} يصبح \textenglish{/26}}, menthe/{الحجم}/{\textenglish{$2^6 = 64$} عنوانًا، \textenglish{62} جهازًا}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  feuille/.style={draw=#1, fill=#1!10, thick, rounded corners=4pt, text width=31mm, align=center, font=\small, inner sep=3pt}]
+  \node[draw=prune, fill=prune, lawn=white, rounded corners=5pt, font=\bfseries, inner sep=5pt] (r) at (66,24) {\textenglish{192.168.10.0/24} \quad {\mdseries\small \textenglish{254} جهازًا}};
+  \foreach \c/\s/\a/\x [count=\i] in {prune/الإعلام الآلي/.0 - .63/0, rose/البيولوجيا/.64 - .127/44, soleil/الإدارة/.128 - .191/88, menthe/{\textenglish{Wi-Fi} الطلبة}/.192 - .255/132}{
+    \draw[\c, very thick] (r.south) -- ++(0,-4) -| (\x,6);
+    \node[feuille=\c] at (\x,0) {\textbf{\tcol{\c}{\s}}\\\textenglish{\tl{/26}: \tl{\a}}};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+
+/* Write x as a.b.c.d into the text t */
+void to_text(char *t, uint32_t x)
+{
+    sprintf(t, "%u.%u.%u.%u", (x >> 24) & 255, (x >> 16) & 255, (x >> 8) & 255, x & 255);
+}
+
+int main(void)
+{
+    const char *depts[] = {"Computing", "Biology", "Administration", "Wi-Fi"};
+    uint32_t base = (192u << 24) | (168 << 16) | (10 << 8);   /* 192.168.10.0/24 */
+    int new_prefix = 26;                          /* /24 + 2 bits -> 4 subnets */
+    uint32_t size = 1u << (32 - new_prefix);                  /* 64 addresses */
+
+    char t[20];
+    printf("Department      Network            Hosts        Broadcast\n");
+    for (int i = 0; i < 4; i++) {
+        uint32_t network = base + i * size;
+        to_text(t, network);
+        sprintf(t + strlen(t), "/%d", new_prefix);           /* add "/26" */
+        printf("%-15s %-18s .%-3u to .%-3u .%u\n", depts[i], t,
+               (network + 1) & 255, (network + size - 2) & 255, (network + size - 1) & 255);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Department      Network            Hosts        Broadcast
+Computing       192.168.10.0/26    .1   to .62  .63
+Biology         192.168.10.64/26   .65  to .126 .127
+Administration  192.168.10.128/26  .129 to .190 .191
+Wi-Fi           192.168.10.192/26  .193 to .254 .255
+\end{sortie}
+
+\begin{nasiha}[رؤية عنوانك تحت \textenglish{Linux}]
+الأمر \tl{ip} يُظهر عناوينك وبوّابتك (الموجّه الافتراضي):
+\begin{shell}
+ip -4 addr show      # my IPv4 addresses
+ip route             # my routing table
+\end{shell}
+\begin{sortie}
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 ...
+    inet 127.0.0.1/8 scope host lo
+2: wlo1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...
+    inet 192.168.1.10/24 brd 192.168.1.255 scope global dynamic wlo1
+default via 192.168.1.1 dev wlo1 proto dhcp metric 600
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10
+\end{sortie}
+نقرأ: حاسوبي هو \tl{192.168.1.10/24}، وكل حزمة نحو شبكة أخرى تذهب إلى \tl{192.168.1.1} (المودم).
+\end{nasiha}
+
+%================================================
+\qism{بروتوكول \textenglish{IP}: \textenglish{IPv4} و\textenglish{IPv6}}
+%================================================
+
+\far{حزمة \textenglish{IPv4}}
+كل حزمة \textenglish{IP} تبدأ بـ\kalima{ترويسة} (\textenglish{header}) طولها \textenglish{20} بايتًا على الأقل. إنها «الظرف»: الموجّهات تقرأ هذا الجزء فقط.
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=8.5mm, font=\footnotesize,
+  ch/.style={draw=prune, fill=#1, thick, minimum height=8.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,8,16,24,32} \node[font=\scriptsize, lawn=gris] at (\b,0.75) {\textenglish{\b}};
+  \node[ch=lavande, minimum width=4*4.4mm] at (2,0) {الإصدار};
+  \node[ch=lavande, minimum width=4*4.4mm] at (6,0) {\textenglish{IHL}};
+  \node[ch=blush, minimum width=8*4.4mm] at (12,0) {نوع الخدمة};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,0) {الطول الكلي};
+  \node[ch=soleil!15, minimum width=16*4.4mm] at (8,-1) {المعرّف};
+  \node[ch=soleil!15, minimum width=3*4.4mm] at (17.5,-1) {\textenglish{Flags}};
+  \node[ch=soleil!15, minimum width=13*4.4mm] at (25.5,-1) {الإزاحة (\textenglish{offset})};
+  \node[ch=corail!15, minimum width=8*4.4mm] at (4,-2) {\textenglish{TTL}};
+  \node[ch=blush, minimum width=8*4.4mm] at (12,-2) {البروتوكول};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-2) {المجموع الاختباري};
+  \node[ch=lavande, minimum width=32*4.4mm, font=\small\bfseries] at (16,-3) {عنوان \textenglish{IP} المصدر};
+  \node[ch=lavande, minimum width=32*4.4mm, font=\small\bfseries] at (16,-4) {عنوان \textenglish{IP} الوجهة};
+  \node[ch=white, minimum width=32*4.4mm, lawn=gris] at (16,-5) {البيانات (قطعة \textenglish{TCP} أو \textenglish{UDP})\dots};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.8cm}|L{10.8cm}|}
+\hline
+\ras{الحقل} & \ras{الدور} \\ \hline
+\textbf{الإصدار} & \textenglish{4} في \textenglish{IPv4} \\ \hline
+\textbf{الطول الكلي} & حجم الحزمة مع الترويسة (\textenglish{65\,535} بايتًا على الأكثر) \\ \hline
+\textbf{المعرّف، \textenglish{Flags}، الإزاحة} & تُستعمل في \textbf{التجزئة} (القسم الموالي) \\ \hline
+\textbf{\textenglish{TTL}} (\textenglish{Time To Live}) & كل موجّه يطرح \textenglish{1}؛ عند \textenglish{0} تُحذف الحزمة (لتجنّب الحلقات اللانهائية) \\ \hline
+\textbf{البروتوكول} & لمن نُسلّم البيانات: \textenglish{6} = \textenglish{TCP}، \textenglish{17} = \textenglish{UDP}، \textenglish{1} = \textenglish{ICMP} (\tl{ping}) \\ \hline
+\textbf{المجموع الاختباري} & يكشف خطأً في الترويسة \\ \hline
+\textbf{العناوين} & المصدر والوجهة، \textenglish{32} بتًّا لكلّ منهما \\ \hline
+\end{tabular}
+\end{center}
+
+\far{لماذا \textenglish{IPv6}؟}
+\cartes{corail/\faExclamationTriangle/{\textenglish{IPv4}: \textenglish{32} بتًّا}/{\textenglish{4.3} مليار عنوان، نفدت منذ \textenglish{2011}}, menthe/\faGlobe/{\textenglish{IPv6}: \textenglish{128} بتًّا}/{\textenglish{$2^{128} \approx 3.4 \times 10^{38}$} عنوانًا}, prune/\faHashtag/{كتابة \textenglish{IPv6}}/{\textenglish{8} مجموعات ست عشرية تفصلها «\textenglish{:}»}}
+
+\begin{taarif}[\textenglish{IPv6}]
+\kalima{\textenglish{IPv6}} يعطي عناوين تكفي لكل حبّة رمل على الأرض.
+\end{taarif}
+
+\begin{formule}[اختصار عنوان \textenglish{IPv6}]
+\begin{enumerate}[itemsep=1pt, leftmargin=*]
+  \item نحذف الأصفار \textbf{في بداية} كل مجموعة: \tl{0db8} $\leftarrow$ \tl{db8}.
+  \item نعوّض \textbf{سلسلة واحدة فقط} من المجموعات المعدومة بـ«\tl{::}».
+\end{enumerate}
+\textenglish{\tl{2001:0db8:0000:0000:0000:ff00:0042:8329} $\;\rightarrow\;$ \tl{2001:db8::ff00:42:8329}}
+\end{formule}
+
+\begin{mithal}[عناوين \textenglish{IPv6} حقيقية]
+\tl{::1} هو الحلقة المحلية في \textenglish{IPv6} (مثل \tl{127.0.0.1}). لموقع \textenglish{Google} الجزائر عنوان \textenglish{IPv6}:
+\begin{shell}
+host -t AAAA www.google.dz
+\end{shell}
+\begin{sortie}
+www.google.dz has IPv6 address 2a00:1450:4006:822::2003
+\end{sortie}
+\end{mithal}
+
+ترويسة \textenglish{IPv6} \textbf{أبسط}: حقولها أقلّ، وطولها ثابت \textenglish{40} بايتًا، والموجّهات لا تُجزّئ الحزم.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.8cm}|L{5.2cm}|L{5.6cm}|}
+\hline
+\ras{النقطة} & \ras{\textenglish{IPv4}} & \ras{\textenglish{IPv6}} \\ \hline
+\textbf{طول العنوان} & \textenglish{32} بتًّا & \textenglish{128} بتًّا \\ \hline
+\textbf{الكتابة} & عشري منقّط: \tl{192.168.1.10} & ست عشري: \tl{2001:db8::1} \\ \hline
+\textbf{الترويسة} & من \textenglish{20} إلى \textenglish{60} بايتًا، \textenglish{12} حقلًا & \textenglish{40} بايتًا ثابتة، \textenglish{8} حقول \\ \hline
+\textbf{المجموع الاختباري} & نعم & لا (\textenglish{TCP}/\textenglish{UDP} و\textenglish{Ethernet} يقومون به) \\ \hline
+\textbf{التجزئة} & يقوم بها الموجّهات & يقوم بها المرسل فقط \\ \hline
+\textbf{\textenglish{TTL}} & \textenglish{TTL} & \textenglish{Hop Limit} (الدور نفسه) \\ \hline
+\textbf{الإعداد} & يدوي أو \textenglish{DHCP} & تلقائي (\textenglish{SLAAC}) أو \textenglish{DHCPv6} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{تجزئة الحزم}
+%================================================
+
+لكل شبكة حجم أقصى للإطار: هو \kalima{\textenglish{MTU}} (\textenglish{Maximum Transmission Unit}). في \textenglish{Ethernet} هو \textbf{\textenglish{1500} بايت}.
+
+\begin{taarif}[التجزئة]
+إذا كانت الحزمة أكبر من \textenglish{MTU} الشبكة الموالية، فإن الموجّه \textbf{يقطّعها} إلى \kalima{أجزاء}. والوجهة النهائية وحدها تُعيد تركيبها (\textenglish{reassembly}).
+\end{taarif}
+
+لكل جزء ترويسته الخاصة، مع ثلاثة حقول:
+\cartes{prune/\faTag/{المعرّف}/{الرقم نفسه لكل الأجزاء}, soleil/\faForward/{\textenglish{MF}}/{\textenglish{1}: تتبعه أجزاء؛ \textenglish{0}: الأخير}, rose/\faMapMarker*/{الإزاحة}/{مكانه، بوحدات من \textenglish{8} بايتات}}
+
+\begin{mithal}[حزمة من \textenglish{4000} بايت على \textenglish{Ethernet}]
+الترويسة: \textenglish{20} بايتًا، إذن \textenglish{3980} بايتًا من البيانات. في كل جزء: \textenglish{$1500 - 20 = 1480$} بايتًا من البيانات (و\textenglish{1480} مضاعف لـ\textenglish{8}).
+
+\begin{center}
+\begin{tikzpicture}[x=0.036mm,y=1mm]
+  \node[font=\small\bfseries] at (1990,14) {الحزمة الأصلية: \textenglish{3980} بايتًا من البيانات};
+  \draw[prune, fill=prune!15, thick] (0,6) rectangle (3980,10);
+  \foreach \a/\b/\c/\o/\m [count=\i] in {0/1480/prune/0/1, 1480/2960/rose/185/1, 2960/3980/soleil/370/0}{
+    \draw[\c, fill=\c!20, thick] (\a+10,-4) rectangle (\b-10,0);
+    \node[font=\scriptsize\bfseries, lawn=\c] at ({(\a+\b)/2},-2) {الجزء \textenglish{\i}};
+    \node[font=\scriptsize, align=center] at ({(\a+\b)/2},-9) {\textenglish{\the\numexpr\b-\a\relax} بايت\\\textenglish{offset = \o, MF = \m}};
+    \draw[\c, -{Stealth}, thick] ({(\a+\b)/2},6) -- ({(\a+\b)/2},0.5);
+  }
+\end{tikzpicture}
+\end{center}
+
+إزاحة الجزء \textenglish{2}: \textenglish{$1480 / 8 = 185$}. إزاحة الجزء \textenglish{3}: \textenglish{$2960 / 8 = 370$}.
+\end{mithal}
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int total = 4000;             /* size of the IP packet (header included) */
+    int header = 20;              /* IPv4 header without options             */
+    int mtu = 1500;               /* largest packet Ethernet accepts         */
+
+    int data = total - header;                 /* 3980 bytes to send   */
+    int per_fragment = (mtu - header) / 8 * 8; /* multiple of 8 : 1480 */
+    int offset = 0;                            /* in bytes             */
+
+    printf("Frag     Data  Offset(x8)  MF\n");
+    for (int n = 1; data > 0; n++) {
+        int part = data > per_fragment ? per_fragment : data;
+        data -= part;
+        printf("%4d  %7d  %10d  %2d\n", n, part, offset / 8, data > 0);
+        offset += part;
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Frag     Data  Offset(x8)  MF
+   1     1480           0   1
+   2     1480         185   1
+   3     1020         370   0
+\end{sortie}
+
+\begin{intabih}[القسمة الصحيحة في \textenglish{C}]
+\tl{(mtu - header) / 8 * 8}: في \textenglish{C}، العملية \tl{/} بين عددين من نوع \tl{int} تحذف الجزء العشري. نحصل على أكبر مضاعف لـ\textenglish{8} يدخل في \textenglish{MTU}.
+\end{intabih}
+
+%================================================
+\qism{تبديل الحزم}
+%================================================
+
+\begin{taarif}[تبديل الحزم]
+تُقطّع الرسالة إلى حزم، و\textbf{تتقاسم} كل الحزم الخط. كل موجّه يعمل «خزّن ثم أرسل» (\textenglish{store and forward}):
+\end{taarif}
+\etapes{prune/{يستقبل}/{تصل الحزمة إلى الموجّه}, soleil/{يخزّن}/{لحظة في الذاكرة}, menthe/{يرسل}/{نحو المخرج المختار}}
+
+توجد طريقتان:
+
+\cartechemins{تبديل الحزم}{prune/{الحزم المستقلة}/{كل حزمة تختار طريقها وحدها (\textenglish{IP})}, rose/{الدارة الافتراضية}/{يُثبَّت طريق في البداية ثم تتبعه كل الحزم (\textenglish{MPLS})}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=8mm, font=\scriptsize\bfseries},
+  pc/.style={draw=encre, fill=white, thick, rounded corners=2pt, minimum width=12mm, minimum height=6mm, font=\scriptsize\bfseries}]
+  \begin{scope}
+    \node[font=\small\bfseries, lawn=prune] at (32,22) {الحزم المستقلة};
+    \node[pc] (a) at (0,0) {\textenglish{PC 1}}; \node[pc] (b) at (64,0) {\textenglish{PC 2}};
+    \node[rt] (r1) at (16,0) {\textenglish{R1}}; \node[rt] (r2) at (32,12) {\textenglish{R2}}; \node[rt] (r3) at (32,-12) {\textenglish{R3}}; \node[rt] (r4) at (48,0) {\textenglish{R4}};
+    \draw[thick, gris] (a)--(r1) (r1)--(r2) (r1)--(r3) (r2)--(r4) (r3)--(r4) (r4)--(b);
+    \draw[prune, very thick, -{Stealth}] (r1) to[bend right=12] node[above right, font=\scriptsize, lawn=encre]{\textenglish{1}} (r2);
+    \draw[soleil, very thick, -{Stealth}] (r1) to[bend left=12] node[below right, font=\scriptsize, lawn=encre]{\textenglish{2}} (r3);
+    \draw[prune, very thick, -{Stealth}] (r2) to[bend right=12] (r4);
+    \draw[soleil, very thick, -{Stealth}] (r3) to[bend left=12] (r4);
+  \end{scope}
+  \begin{scope}[xshift=-84mm]
+    \node[font=\small\bfseries, lawn=rose] at (32,22) {الدارة الافتراضية};
+    \node[pc] (a) at (0,0) {\textenglish{PC 1}}; \node[pc] (b) at (64,0) {\textenglish{PC 2}};
+    \node[rt] (r1) at (16,0) {\textenglish{R1}}; \node[rt] (r2) at (32,12) {\textenglish{R2}}; \node[rt] (r3) at (32,-12) {\textenglish{R3}}; \node[rt] (r4) at (48,0) {\textenglish{R4}};
+    \draw[thick, gris] (a)--(r1) (r1)--(r2) (r1)--(r3) (r2)--(r4) (r3)--(r4) (r4)--(b);
+    \draw[rose, line width=2.5pt, -{Stealth}, opacity=0.7] (r1) -- (r2);
+    \draw[rose, line width=2.5pt, -{Stealth}, opacity=0.7] (r2) -- (r4);
+    \node[font=\scriptsize, lawn=rose] at (32,-20) {الحزم \textenglish{1} و\textenglish{2} و\textenglish{3}\dots: الطريق نفسه};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}
+\hline
+\ras{النقطة} & \ras{الحزم المستقلة} & \ras{الدارة الافتراضية} \\ \hline
+\textbf{قبل الإرسال} & لا شيء: نرسل فورًا & نُنشئ الطريق \\ \hline
+\textbf{كل حزمة تحمل} & عنوان الوجهة الكامل & رقمًا صغيرًا للدارة \\ \hline
+\textbf{ترتيب الوصول} & غير مضمون & مضمون \\ \hline
+\textbf{إذا تعطّل موجّه} & تأخذ الحزم طريقًا آخر & تنقطع الدارة \\ \hline
+\textbf{مثال} & \textenglish{IP}، الإنترنت & \textenglish{MPLS}، \textenglish{X.25} القديم \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[وتبديل الدارات؟]
+الهاتف الثابت قديمًا كان \textbf{يحجز} سلكًا بين الشخصين طوال المكالمة (الفصل الثالث). تبديل الحزم يتقاسم الخطوط: هو أرخص وأكثر مرونة.
+\end{nasiha}
+
+%================================================
+\qism{التوجيه}
+%================================================
+
+\begin{taarif}[التوجيه وجدول التوجيه]
+\kalima{التوجيه} هو اختيار طريق الحزمة. لكل موجّه \kalima{جدول توجيه}: لكل شبكة وجهة، يعطي \textbf{القفزة التالية} (الموجّه المجاور) وواجهة الخروج.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{3.8cm}|C{3.4cm}|C{2.4cm}|C{2.0cm}|}
+\hline
+\ras{الشبكة الوجهة} & \ras{القفزة التالية} & \ras{الواجهة} & \ras{الكلفة} \\ \hline
+\textenglish{192.168.10.0/26} & مباشرة & \textenglish{eth0} & \textenglish{0} \\ \hline
+\textenglish{192.168.10.64/26} & مباشرة & \textenglish{eth1} & \textenglish{0} \\ \hline
+\textenglish{10.20.0.0/16} & \textenglish{192.168.10.126} & \textenglish{eth1} & \textenglish{2} \\ \hline
+\textenglish{0.0.0.0/0} (افتراضي) & \textenglish{41.200.1.1} & \textenglish{eth2} & \textenglish{1} \\ \hline
+\end{tabular}
+\end{center}
+
+المسار \tl{0.0.0.0/0} هو \kalima{المسار الافتراضي}: «لكل ما تبقّى، اذهب نحو الإنترنت».
+
+\cartearbre{عائلات التوجيه}{prune/{الساكن}/{المدير يكتب المسارات يدويًّا}, rose/{الديناميكي}/{الموجّهات تتبادل مساراتها}, soleil/{المركزي}/{مركز واحد يحسب كل شيء}, menthe/{الموزَّع}/{كل موجّه يحسب نصيبه}, corail/{الهرمي}/{الشبكة مقسّمة إلى مناطق}}
+
+\far{التقنيات المركزية والموزّعة}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{النقطة} & \ras{المركزي} & \ras{الموزّع} \\ \hline
+\textbf{من يحسب؟} & مركز تحكّم واحد & كل موجّه \\ \hline
+\textbf{الميزة} & رؤية كاملة، مسارات مثلى & لا توجد نقطة عطل وحيدة \\ \hline
+\textbf{العيب} & إذا سقط المركز توقّف كل شيء & رسائل متبادلة أكثر \\ \hline
+\textbf{مثال} & \textenglish{SDN} (شبكات تقودها البرمجيات) & \textenglish{RIP}، \textenglish{OSPF}، \textenglish{BGP} في الإنترنت \\ \hline
+\end{tabular}
+\end{center}
+
+\far{التوجيه الساكن والتوجيه الديناميكي}
+\cartes{prune/\faUserCog/{التوجيه الساكن}/{المدير يكتب كل مسار}, menthe/\faCheck/{ميزة}/{بسيط وآمن لشبكة صغيرة}, corail/\faExclamationTriangle/{حدّ}/{ينقطع رابط: لا شيء يتغيّر وحده}}
+\begin{shell}
+sudo ip route add 10.20.0.0/16 via 192.168.10.126   # add a static route
+\end{shell}
+
+في \kalima{التوجيه الديناميكي}، تُحدّث الموجّهات جداولها وحدها بـ\textbf{بروتوكول توجيه}. عائلتان كبيرتان:
+
+\far{متجه المسافة: \textenglish{RIP}}
+كل موجّه يرسل \textbf{جدوله} إلى \textbf{جيرانه} كل \textenglish{30} ثانية. الكلفة هي عدد القفزات (\textenglish{15} على الأكثر).
+
+\begin{mithal}[ثلاثة موجّهات على خط]
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=9mm, font=\small\bfseries},
+  nt/.style={draw=#1, fill=#1!10, thick, rounded corners=3pt, font=\scriptsize\bfseries, inner sep=3pt}]
+  \node[nt=soleil] (n1) at (0,0) {الشبكة \textenglish{N1}};
+  \node[rt] (r1) at (30,0) {\textenglish{R1}};
+  \node[rt] (r2) at (65,0) {\textenglish{R2}};
+  \node[rt] (r3) at (100,0) {\textenglish{R3}};
+  \node[nt=menthe] (n3) at (130,0) {الشبكة \textenglish{N3}};
+  \draw[thick] (n1)--(r1)--(r2)--(r3)--(n3);
+  \draw[rose, -{Stealth}, thick, dashed] (r2.north east) to[bend left=30] node[above, font=\scriptsize, lawn=encre]{«أعرف \textenglish{N3} على بعد قفزة واحدة»} (r1.north west);
+\end{tikzpicture}
+\end{center}
+
+يستقبل \textenglish{R1} جدول \textenglish{R2}: «\textenglish{N3} على بعد قفزة واحدة». يضيف \textenglish{R1} واحدًا (القفزة نحو \textenglish{R2}) ويسجّل:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{2.6cm}|C{3.6cm}|C{3.6cm}|}
+\hline
+\ras{الوجهة} & \ras{\textenglish{R1} قبل} & \ras{\textenglish{R1} بعد} \\ \hline
+\textenglish{N1} & مباشرة، \textenglish{0} & مباشرة، \textenglish{0} \\ \hline
+\textenglish{N3} & مجهولة & عبر \textenglish{R2}، \textbf{قفزتان} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{حالة الروابط: \textenglish{OSPF} وخوارزمية \textenglish{Dijkstra}}
+\etapes{prune/{يعلن}/{حالة روابطه: جيران وكلفة}, rose/{ينشر}/{إلى \textbf{كل} الموجّهات}, soleil/{يرسم}/{لكلّ واحد الخريطة الكاملة}, menthe/{يحسب}/{أفضل الطرق: \kalima{\textenglish{Dijkstra}}}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=9mm, font=\bfseries},
+  cout/.style={fill=white, inner sep=1.5pt, font=\small\bfseries, lawn=encre}]
+  \node[rt, fill=prune, lawn=white] (A) at (0,0) {\textenglish{A}};
+  \node[rt] (B) at (30,18) {\textenglish{B}};
+  \node[rt] (C) at (30,-18) {\textenglish{C}};
+  \node[rt] (D) at (65,18) {\textenglish{D}};
+  \node[rt] (E) at (95,0) {\textenglish{E}};
+  \draw[gris, thick] (A) -- node[cout]{\textenglish{5}} (C);
+  \draw[gris, thick] (B) -- node[cout]{\textenglish{4}} (D);
+  \draw[gris, thick] (C) -- node[cout]{\textenglish{6}} (E);
+  \draw[menthe, line width=2.2pt] (A) -- node[cout]{\textenglish{2}} (B);
+  \draw[menthe, line width=2.2pt] (B) -- node[cout]{\textenglish{1}} (C);
+  \draw[menthe, line width=2.2pt] (C) -- node[cout]{\textenglish{1}} (D);
+  \draw[menthe, line width=2.2pt] (D) -- node[cout]{\textenglish{2}} (E);
+  \node[font=\scriptsize, lawn=menthe] at (62,-26) {بالأخضر: شجرة أقصر الطرق انطلاقًا من \textenglish{A}};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[\textenglish{Dijkstra} في جملة واحدة]
+في كل دورة، \textbf{نثبّت} أقرب موجّه غير مثبَّت، ثم نحاول \textbf{تحسين} مسافة جيرانه.
+\end{formule}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|C{2.0cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|}
+\hline
+\ras{الدورة} & \ras{نثبّت} & \ras{\textenglish{B}} & \ras{\textenglish{C}} & \ras{\textenglish{D}} & \ras{\textenglish{E}} \\ \hline
+\textenglish{0} & \textenglish{A (0)} & \textenglish{2 (A)} & \textenglish{5 (A)} & \textenglish{$\infty$} & \textenglish{$\infty$} \\ \hline
+\textenglish{1} & \textenglish{B (2)} & \textbf{\textenglish{2}} & \textenglish{3 (B)} & \textenglish{6 (B)} & \textenglish{$\infty$} \\ \hline
+\textenglish{2} & \textenglish{C (3)} & & \textbf{\textenglish{3}} & \textenglish{4 (C)} & \textenglish{9 (C)} \\ \hline
+\textenglish{3} & \textenglish{D (4)} & & & \textbf{\textenglish{4}} & \textenglish{6 (D)} \\ \hline
+\textenglish{4} & \textenglish{E (6)} & & & & \textbf{\textenglish{6}} \\ \hline
+\end{tabular}
+\end{center}
+
+بين قوسين: الموجّه السابق. مثلًا، الطريق نحو \textenglish{E} هو \textenglish{A $\rightarrow$ B $\rightarrow$ C $\rightarrow$ D $\rightarrow$ E} بكلفة \textenglish{6} (وليس \textenglish{A $\rightarrow$ C $\rightarrow$ E} بكلفة \textenglish{11}).
+
+\begin{ccode}
+#include <stdio.h>
+
+#define N 5
+#define INF 999
+
+int main(void)
+{
+    const char name[N] = {'A', 'B', 'C', 'D', 'E'};
+    /* cost[i][j] : cost of the link between two routers (0 = no link) */
+    int cost[N][N] = {
+        /*        A  B  C  D  E */
+        /* A */ { 0, 2, 5, 0, 0 },
+        /* B */ { 2, 0, 1, 4, 0 },
+        /* C */ { 5, 1, 0, 1, 6 },
+        /* D */ { 0, 4, 1, 0, 2 },
+        /* E */ { 0, 0, 6, 2, 0 },
+    };
+    int dist[N], prev[N], done[N] = {0};
+
+    for (int i = 0; i < N; i++) { dist[i] = INF; prev[i] = -1; }
+    dist[0] = 0;                                   /* start : A */
+
+    for (int round = 0; round < N; round++) {
+        int u = -1;                                /* the closest not done */
+        for (int i = 0; i < N; i++)
+            if (!done[i] && (u == -1 || dist[i] < dist[u])) u = i;
+        done[u] = 1;
+        for (int v = 0; v < N; v++)                /* improve the neighbours */
+            if (cost[u][v] && dist[u] + cost[u][v] < dist[v]) {
+                dist[v] = dist[u] + cost[u][v];
+                prev[v] = u;
+            }
+    }
+
+    for (int i = 1; i < N; i++) {
+        printf("A -> %c : cost %d, path ", name[i], dist[i]);
+        int stack[N], k = 0;
+        for (int v = i; v != -1; v = prev[v]) stack[k++] = v;
+        while (k > 0) printf("%c ", name[stack[--k]]);
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+A -> B : cost 2, path A B
+A -> C : cost 3, path A B C
+A -> D : cost 4, path A B C D
+A -> E : cost 6, path A B C D E
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{النقطة} & \ras{متجه المسافة (\textenglish{RIP})} & \ras{حالة الروابط (\textenglish{OSPF})} \\ \hline
+\textbf{ما نرسله} & جدوله كاملًا & حالة روابطه \\ \hline
+\textbf{لمن؟} & للجيران فقط & لكل الموجّهات \\ \hline
+\textbf{رؤية الشبكة} & جزئية («قيل لي إنّ\dots») & كاملة (الخريطة كلها) \\ \hline
+\textbf{الحساب} & \textenglish{Bellman-Ford} & \textenglish{Dijkstra} \\ \hline
+\textbf{الحجم} & شبكات صغيرة (\textenglish{15} قفزة كحد أقصى) & شبكات كبيرة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{التوجيه الهرمي والتوجيه الخارجي}
+\begin{taarif}[النظام المستقل (\textenglish{AS})]
+\kalima{النظام المستقل} مجموعة شبكات تديرها هيئة واحدة: اتصالات الجزائر، موبيليس، \textenglish{CERIST}\dots
+\end{taarif}
+\cartechemins{التوجيه في الإنترنت}{prune/{داخل نظام مستقل}/{\textbf{داخلي} (\textenglish{IGP}): \textenglish{RIP}، \textenglish{OSPF}؛ يقسّم \textenglish{OSPF} إلى مناطق، المنطقة \textenglish{0} في المركز}, soleil/{بين الأنظمة}/{\textbf{خارجي} (\textenglish{EGP}): \kalima{\textenglish{BGP}}، يتبع الاتفاقات التجارية}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  rt/.style={circle, draw=#1, fill=#1!15, thick, minimum size=6mm, font=\tiny\bfseries},
+  as/.style={draw=#1, fill=#1!6, thick, rounded corners=8pt, minimum width=54mm, minimum height=30mm}]
+  \node[as=prune] (as1) at (0,0) {}; \node[font=\small\bfseries, lawn=prune, anchor=north] at (as1.north) {\textenglish{AS 1}: مشغّل وطني};
+  \node[as=rose] (as2) at (90,0) {}; \node[font=\small\bfseries, lawn=rose, anchor=north] at (as2.north) {\textenglish{AS 2}: شبكة جامعية};
+  \node[rt=prune] (a1) at (-14,-6) {\textenglish{R}}; \node[rt=prune] (a2) at (0,-2) {\textenglish{R}}; \node[rt=prune] (a3) at (14,-6) {\textenglish{R}};
+  \node[rt=rose] (b1) at (76,-6) {\textenglish{R}}; \node[rt=rose] (b2) at (90,-2) {\textenglish{R}}; \node[rt=rose] (b3) at (104,-6) {\textenglish{R}};
+  \draw[prune, thick] (a1)--(a2)--(a3)--(a1); \draw[rose, thick] (b1)--(b2)--(b3)--(b1);
+  \node[font=\scriptsize, lawn=prune] at (0,-12) {\textenglish{OSPF} (داخلي)};
+  \node[font=\scriptsize, lawn=rose] at (90,-12) {\textenglish{OSPF} (داخلي)};
+  \draw[soleil, line width=2.4pt] (a3) -- node[above, font=\small\bfseries, lawn=soleil]{\textenglish{BGP} (خارجي)} (b1);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[لماذا الهرمية؟]
+ساعي بريد الجزائر العاصمة لا يعرف شوارع تمنراست: تمرّ الرسالة بمركز الفرز. هكذا تبقى الجداول صغيرة والحسابات سريعة.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item عنوان \textenglish{IPv4} = \textenglish{32} بتًّا = جزء الشبكة + جزء الجهاز. القناع (أو \textenglish{/n}) يحدّد الحدود.
+  \item الشبكة = العنوان \textenglish{AND} القناع؛ البث = الشبكة \textenglish{OR} (\textenglish{NOT} القناع)؛ الأجهزة = \textenglish{$2^{32-n} - 2$}.
+  \item استعارة \textenglish{$k$} بتات تعطي \textenglish{$2^k$} شبكة فرعية. \textenglish{IPv6}: \textenglish{128} بتًّا، بالست عشري، وترويسة بسيطة من \textenglish{40} بايتًا.
+  \item الحزمة الأكبر من \textenglish{MTU} تُجزّأ؛ والإزاحة تُحسب بوحدات من \textenglish{8} بايتات.
+  \item الحزم المستقلة: كل حزمة تختار طريقها. الدارة الافتراضية: طريق ثابت منذ البداية.
+  \item توجيه ساكن (يدوي) أو ديناميكي: \textenglish{RIP} (متجه المسافة)، \textenglish{OSPF} (\textenglish{Dijkstra})، \textenglish{BGP} (بين الأنظمة المستقلة).
+\end{itemize}
+\end{khulasa}
+
+\Needspace*{24\baselineskip}
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item ما صنف \tl{172.20.5.9}؟ وما صنف \tl{200.1.1.1}؟
+\item بالنسبة إلى \tl{10.1.1.200/27}، أعطِ عنوان الشبكة، وعنوان البث، وعدد الأجهزة.
+\item تريد تقسيم \tl{192.168.5.0/24} إلى \textenglish{8} شبكات فرعية. ما القناع الجديد؟
+\item اختصر عنوان \textenglish{IPv6}: \tl{fe80:0000:0000:0000:0a1b:0000:0000:0001}.
+\item حزمة من \textenglish{3000} بايت (الترويسة \textenglish{20}) تعبر شبكة \textenglish{MTU} فيها \textenglish{1000}. أعطِ الأجزاء.
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item \textenglish{172} بين \textenglish{128} و\textenglish{191}: الصنف \textbf{\textenglish{B}}. \textenglish{200} بين \textenglish{192} و\textenglish{223}: الصنف \textbf{\textenglish{C}}.
+\item \textenglish{/27}: \textenglish{5} بتات للجهاز، كتل من \textenglish{32}. \textenglish{$200 = 6 \times 32 + 8$}، إذن الشبكة \tl{10.1.1.192}، والبث \tl{10.1.1.223}، و\textenglish{$2^5 - 2 = 30$} جهازًا.
+\item \textenglish{$2^3 = 8$}: نستعير \textenglish{3} بتات، إذن \textbf{\textenglish{/27}} (\tl{255.255.255.224}).
+\item \tl{fe80::a1b:0:0:1} (رمز «\textenglish{::}» واحد فقط، على أطول سلسلة من الأصفار).
+\item البيانات: \textenglish{2980} بايتًا؛ في كل جزء \textenglish{$(1000 - 20) / 8 \times 8 = 976$}. الأجزاء: \textenglish{976} (\textenglish{offset 0, MF 1})، \textenglish{976} (\textenglish{offset 122, MF 1})، \textenglish{976} (\textenglish{offset 244, MF 1})، \textenglish{52} (\textenglish{offset 366, MF 0}).
+\end{enumerate}
+\end{hall}

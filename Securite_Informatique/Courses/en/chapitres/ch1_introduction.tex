@@ -1,0 +1,440 @@
+%================================================
+% Chapter 1: Introduction to security
+%================================================
+\definecolor{brand-clamav}{HTML}{D7262C}
+\definecolor{brand-wireshark}{HTML}{1679A7}
+\definecolor{brand-openvpn}{HTML}{EA7E20}
+\definecolor{brand-wireguard}{HTML}{88171A}
+\definecolor{brand-keepassxc}{HTML}{5A9E2F}
+
+\unwan{1}{Introduction to security}{Concepts, goals, threats, attacks and defences}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Data}{information kept by a computer}{your grades on PROGRES, your photos}
+\mot{Information system}{machines, software and data working together}{the university network}
+\mot{Network}{devices linked together to exchange data}{the Wi-Fi of the cité U, the Internet}
+\mot{Server}{a computer on day and night that provides a service}{the PROGRES server}
+\mot{Account}{your identity on a service: a name and a password}{your \sw{facebook}{Facebook} account}
+\mot{IP address}{the “phone number” of a device on a network}{\texttt{192.168.1.10}}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[How to read a map?]
+In this course, some ideas are drawn as \textbf{maps}.
+
+\textbf{In the centre} (or \textbf{at the top}): the main idea. The numbers \textbf{1, 2, 3}: the reading order.
+
+On an \textbf{arrow}: a choice. At the end of the arrow: the result.
+
+Colours: \textcolor{menthe}{\textbf{green}} = good, protected; \textcolor{corail}{\textbf{red}} = danger, attack.
+\end{nasiha}
+
+%================================================
+\qism{Definitions: security and dependability}
+%================================================
+
+Your PC, your phone and the university servers keep valuable data.
+
+Two kinds of problems can hit them: an \textbf{attack} (someone does it on purpose) or a \textbf{failure} (an accident).
+
+\begin{taarif}[Computer security]
+\kalima{Computer security} protects data and systems against \textbf{deliberate} and \textbf{malicious} actions.
+
+Example: a hacker who steals your \sw{whatsapp}{WhatsApp} account.
+\end{taarif}
+
+\begin{taarif}[Dependability]
+\kalima{Dependability} ensures that a system \textbf{works correctly}, even with \textbf{accidental} failures or errors.
+
+Example: the hard disk of your laptop dies the day before your final-year project (PFE) defence.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Criterion} & \ras{Security} & \ras{Dependability} \\ \hline
+\textbf{Against what?} & deliberate attacks & accidental failures and errors \\ \hline
+\textbf{Who is the cause?} & a malicious person & hardware, nature, a human mistake \\ \hline
+\textbf{Example} & a hacker steals your password & a power cut erases your work \\ \hline
+\textbf{Solutions} & password, encryption, firewall & backup, UPS, duplicate hardware \\ \hline
+\end{tabular}
+\end{center}
+
+Dependability has several qualities. Here are the three most important:
+
+\cartearbre{Dependability}{prune/{Reliability}/{work for a long time without failing}, soleil/{Availability}/{be ready when we need it}, rose/{Maintainability}/{be easy and quick to repair}}
+
+\begin{mithal}[Yacine's PFE]
+Yacine keeps his thesis on a single USB key. The key breaks: this is a \textbf{dependability} problem.
+
+A week later, he plugs the new key into a PC at the cybercafé and it catches a virus: this is a \textbf{security} problem.
+
+The solution for both: \textbf{backups} in several places, and an antivirus.
+\end{mithal}
+
+%================================================
+\qism{Main security concepts}
+%================================================
+
+To talk about security, we use six precise words.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{6.4cm}|L{5.3cm}|}
+\hline
+\ras{Concept} & \ras{Definition} & \ras{Example: the cité U Wi-Fi} \\ \hline
+\textbf{Asset} & what has value and must be protected & your PROGRES account \\ \hline
+\textbf{Vulnerability} & a weakness of the system & the Wi-Fi is open, with no password \\ \hline
+\textbf{Threat} & what can exploit the weakness & a neighbour who listens to the network \\ \hline
+\textbf{Attack} & the threat takes action & he reads what you send \\ \hline
+\textbf{Countermeasure} & what we do to protect ourselves & use HTTPS or a VPN \\ \hline
+\textbf{Risk} & the chance it happens × the damage & high: public network, important account \\ \hline
+\end{tabular}
+\end{center}
+
+These concepts are linked. A threat looks for a vulnerability to reach an asset. The countermeasure closes the weakness:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=corail, text width=26mm] (m) at (0,0) {Threat};
+  \node[khatwa=soleil, text width=26mm] (v) at (55,0) {Vulnerability};
+  \node[khatwa=prune, text width=26mm] (a) at (110,0) {Asset};
+  \draw[sahm, very thick, corail] (m) -- node[above, font=\scriptsize\bfseries]{exploits} (v);
+  \draw[sahm, very thick, corail] (v) -- node[above, font=\scriptsize\bfseries]{to reach} (a);
+  \node[khatwa=menthe, text width=30mm] (c) at (55,-22) {Countermeasure};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (c) -- node[right, font=\scriptsize\bfseries, text=menthe]{closes the hole} (v);
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[Risk]
+\[ \text{Risk} = \text{Threat} \times \text{Vulnerability} \times \text{Impact} \]
+\end{formule}
+
+If one factor is almost zero, the risk becomes almost zero.
+
+Example: your PC is \textbf{never} connected to the Internet. The threat from the Internet is almost zero, so the risk is too.
+
+\begin{intabih}
+Zero risk does not exist. Security tries to make the risk \textbf{acceptable}, at a reasonable cost.
+\end{intabih}
+
+%================================================
+\qism{Goals of computer security}
+%================================================
+
+What exactly do we want to protect? We answer with five goals. The first three form the famous \textbf{CIA} triangle.
+
+\carteetoile{Security goals}{prune/{Confidentiality}/{only the right people can read}, soleil/{Integrity}/{nobody changes things in secret}, menthe/{Availability}/{the service works when we need it}, rose/{Authentication}/{prove who you are}, corail/{Non-repudiation}/{you cannot deny your action}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{4.6cm}|L{4cm}|L{2.8cm}|}
+\hline
+\ras{Goal} & \ras{The question} & \ras{Example: BaridiMob} & \ras{Tool} \\ \hline
+\textbf{Confidentiality} & who can read? & your balance stays secret & encryption \\ \hline
+\textbf{Integrity} & has the message changed? & 1,000 DA does not become 100,000 DA & hashing \\ \hline
+\textbf{Availability} & does the service answer? & the app works on the night of Eid & duplicate servers \\ \hline
+\textbf{Authentication} & who are you? & the code received by SMS & password, 2FA \\ \hline
+\textbf{Non-repudiation} & can you deny it? & the transfer is signed & electronic signature \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Checking the integrity of a file}
+We compute a \kalima{fingerprint} (hash) of the file (more on this in chapter 2). If the file changes, even by a single character, the fingerprint changes completely.
+
+Here is a real test: we compute the fingerprint of \texttt{rapport.txt}, then change “v1” into “v2”.
+
+\begin{shell}
+echo "Rapport PFE v1" > rapport.txt ; sha256sum rapport.txt
+echo "Rapport PFE v2" > rapport.txt ; sha256sum rapport.txt
+\end{shell}
+\begin{sortie}
+22dae6a20c4a27bb60f8bdc0426514a9ab4631ef098822bd5a307e80c498762c  rapport.txt
+c00b2cabff70736e87b893a7d88e57e7073a914e70731c6b6848522ec7e4c476  rapport.txt
+\end{sortie}
+
+Only one character changed, but the two fingerprints have nothing in common. This is how we detect a change.
+
+%================================================
+\qism{Computer threats}
+%================================================
+
+\far{What is an attack?}
+\begin{taarif}[Attack]
+An \kalima{attack} is a deliberate action that exploits a vulnerability to harm a security goal: read in secret, modify, block or impersonate.
+\end{taarif}
+
+The person who attacks is called the \kalima{attacker} (we also say “hacker”).
+
+\far{Malicious software}
+\kalima{Malicious software} (\emph{malware}) is a program written to cause harm. Here are its four classic families:
+
+\cartearbre{Malware}{corail/{Virus}/{sticks to a file; needs you to start it}, rose/{Worm}/{copies itself over the network}, soleil/{Trojan horse}/{hides inside a program that looks useful}, prune/{Spyware}/{watches silently and sends your data}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.3cm}|L{2.6cm}|L{2.6cm}|L{3cm}|L{3cm}|}
+\hline
+\ras{Criterion} & \ras{Virus} & \ras{Worm} & \ras{Trojan horse} & \ras{Spyware} \\ \hline
+\textbf{Needs a host file?} & yes & no & no & no \\ \hline
+\textbf{Copies itself?} & yes, if the file is run & yes, over the network & no & no \\ \hline
+\textbf{Its goal} & infect, damage & spread fast & open a door & steal silently \\ \hline
+\textbf{Example} & an infected \texttt{.exe} on a USB key & a worm jumping from PC to PC & a pirated “free” game & an app that reads your SMS \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Ransomware} takes your files hostage:
+
+\etapes{corail/{It gets in}/{attachment, USB key}, soleil/{It encrypts}/{all your files at once}, rose/{It demands}/{money for the key}, menthe/{Your defence}/{a backup outside the PC}}
+
+\far{Where attacks come from}
+An attack can come from \textbf{outside} (the Internet) or from \textbf{inside} (a person who already has access).
+
+\carteetoile{Who attacks?}{soleil/{Curious people}/{they test tools found on the Internet}, corail/{Cybercriminals}/{they want money}, rose/{Hacktivists}/{they defend a cause}, prune/{States}/{spying, sabotage}, menthe/{Insiders}/{an angry or careless employee}}
+
+\far{Who can be targeted?}
+\textbf{Everyone.} The attacker often looks for the \textbf{easiest} target, not the most famous.
+
+\cartes{prune/\faUser/{You}/{Facebook account, CIB card, photos}, soleil/\faBuilding/{Companies}/{customer files, money}, rose/\faUniversity/{Universities}/{grades, personal data}, corail/\faHospital/{Hospitals}/{must stay available}, menthe/\faServer/{Public services}/{registrations, civil records}}
+
+\far{The steps of an attack}
+A planned attack often follows five steps. Knowing them helps to \textbf{stop it early}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \i/\x/\t/\col in {1/0/Reconnoitre\\(collect info)/prune, 2/31/Scan\\(look for holes)/soleil, 3/62/Get in\\(exploit a hole)/rose, 4/93/Stay\\(keep access)/corail, 5/124/Erase\\the traces/encre}{
+    \node[khatwa=\col, text width=24mm, minimum height=14mm, font=\bfseries\scriptsize] (e\i) at (\x,0) {\t};
+    \node[circle, fill=\col, text=white, font=\bfseries\scriptsize, inner sep=1.3pt] at (\x-13,7.5) {\i};}
+  \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[sahm, very thick] (e\a) -- (e\b);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Step} & \ras{The attacker\dots} & \ras{The defence} \\ \hline
+\textbf{1. Reconnoitre} & looks for public info (names, e-mails) & publish less personal info \\ \hline
+\textbf{2. Scan} & looks for open services and holes & firewall, close useless services \\ \hline
+\textbf{3. Get in} & exploits a hole or a weak password & updates, strong passwords \\ \hline
+\textbf{4. Stay} & installs a backdoor & antivirus, intrusion detection \\ \hline
+\textbf{5. Erase} & deletes the logs & keep the logs on another server \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Taxonomies of attacks}
+A \kalima{taxonomy} is a way to \textbf{classify}. We can classify attacks in several ways.
+
+\textbf{1. Passive or active?}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Criterion} & \ras{Passive attack} & \ras{Active attack} \\ \hline
+\textbf{The attacker\dots} & listens, watches & changes, blocks, invents \\ \hline
+\textbf{The data} & do not change & change \\ \hline
+\textbf{Easy to see?} & no, very discreet & yes, often \\ \hline
+\textbf{Example} & reading messages on an open Wi-Fi & blocking the registration website \\ \hline
+\textbf{Defence} & encrypt & detect, react \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{2. By effect on the message.} Ali sends a message to Sara. The attacker can act in four ways:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, p/.style={circle, draw=prune, fill=lavande, minimum size=7mm, inner sep=0pt, font=\scriptsize\bfseries}, pir/.style={circle, draw=corail, fill=corail!12, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, text=corail}]
+  \foreach \c/\t/\o in {0/Interruption/Availability, 40/Interception/Confidentiality, 80/Modification/Integrity, 120/Fabrication/Authenticity}{
+    \node[font=\scriptsize\bfseries, text=encre] at (\c+12,13) {\t};
+    \node[p] (a\c) at (\c,0) {Ali}; \node[p] (s\c) at (\c+24,0) {Sara};
+    \node[font=\tiny, text=gris] at (\c+12,-12) {hits: \o};}
+  % interruption
+  \draw[prune, thick, -{Stealth}] (a0) -- (9,0); \draw[corail, line width=1.5pt] (10,-2.5) -- (14,2.5) (10,2.5) -- (14,-2.5);
+  % interception
+  \draw[prune, thick, -{Stealth}] (a40) -- (s40); \node[pir] (x40) at (52,-7) {X}; \draw[corail, thick, -{Stealth}] (52,0) -- (x40);
+  % modification
+  \node[pir] (x80) at (92,-7) {X}; \draw[prune, thick, -{Stealth}] (a80) -- (x80); \draw[corail, thick, -{Stealth}] (x80) -- (s80);
+  % fabrication
+  \node[pir] (x120) at (132,-7) {X}; \draw[corail, thick, -{Stealth}] (x120) -- (s120); \draw[gris, dashed] (a120) -- (s120);
+\end{tikzpicture}
+\end{center}
+
+X is the attacker. Each attack hits a different security goal.
+
+\textbf{3. By target.} This is the most used classification. We detail it now.
+
+\far{The different types of attacks}
+\cartearbre{Types of attacks}{prune/{Network}/{listen, impersonate, block}, soleil/{System}/{holes, administrator rights}, corail/{Passwords}/{guess or steal}, rose/{Website}/{inject code}, menthe/{Applications}/{bugs, modified apps}}
+
+The names of attacks to know, one line each:
+
+\cartes{prune/\faEye/{Sniffing}/{reading the packets that pass by}, prune/\faUserSecret/{Spoofing}/{pretending to be another machine}, prune/\faRandom/{Man in the middle}/{getting between two people}, prune/\faBomb/{Denial of service}/{flooding a server to block it}, soleil/\faUserTie/{Privilege escalation}/{becoming administrator}, corail/\faKey/{Brute force}/{trying every combination}, corail/\faBook/{Dictionary}/{trying common words}, rose/\faSyringe/{SQL injection}/{slipping a command into a form}, rose/\faCode/{XSS}/{slipping a script into a page}, menthe/\faMemory/{Buffer overflow}/{writing further than planned in memory}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.8cm}|L{5.6cm}|L{6.3cm}|}
+\hline
+\ras{Type} & \ras{Attacks} & \ras{Defence} \\ \hline
+\textbf{Network} & sniffing, spoofing, man in the middle, DoS & HTTPS, VPN, firewall, IDS \\ \hline
+\textbf{System} & unpatched hole, escalation, backdoor & updates, account without admin rights \\ \hline
+\textbf{Passwords} & brute force, dictionary, phishing & long and unique passwords, 2FA \\ \hline
+\textbf{Website} & SQL injection, XSS, defacing & check inputs, prepared statements \\ \hline
+\textbf{Applications} & buffer overflow, modified APK & reviewed code, official store \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[The “You have won” SMS]
+Amina receives: “You have won 50,000 DA. Confirm your BaridiMob account here: \texttt{bit.ly/\dots}”. This is \kalima{phishing}.
+\end{mithal}
+
+\etapes{soleil/{The fake SMS}/{a “too good” prize}, rose/{The link}/{a fake page, like the real one}, corail/{The trap}/{she types username and password}, menthe/{The right reaction}/{don't click; open the official app}}
+
+\textbf{A strong password.} The free tool \texttt{cracklib-check} says if a password is too easy. Here is a real test on this machine:
+
+\begin{shell}
+printf 'azerty123\nyasmine2004\nK7#pvL!q29_Zm\n' | cracklib-check
+\end{shell}
+\begin{sortie}
+azerty123: it is based on a dictionary word
+yasmine2004: OK
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{intabih}[A tool is not perfect]
+The tool accepts \texttt{yasmine2004}, but a first name + a year is easy to guess.
+\end{intabih}
+
+\cartechemins{Your password}{corail/{first name + year}/{guessed in a few tries}, soleil/{the same everywhere}/{one theft = all your accounts}, menthe/{long phrase or random}/{strong; kept in \swl{keepassxc}{KeePassXC}}}
+
+\far{Ways to launch an attack}
+Where does the attack get in? Often through the \textbf{human}, not the machine.
+
+\carteetoile{The entry doors}{corail/{Social engineering}/{tricking a person: fake SMS, fake call}, rose/{Attachment}/{a trapped file in an e-mail}, soleil/{USB key}/{the key goes from PC to PC at the cybercafé}, prune/{Public Wi-Fi}/{an open network or a fake access point}, menthe/{Unofficial apps}/{an APK downloaded outside the store}}
+
+\begin{nasiha}
+\kalima{Social engineering} is the art of manipulating people. No serious body (bank, university, Algérie Poste) asks for your password by SMS or by phone.
+\end{nasiha}
+
+%================================================
+\qism{Defence methods}
+%================================================
+
+No defence is enough on its own. We stack several layers: this is \kalima{defence in depth}, like the walls of an old casbah.
+
+\cartechemins{A threat}{corail/{Malware}/{\textbf{antivirus}: it recognises and blocks it}, soleil/{An unwanted connection}/{\textbf{firewall}: it filters the traffic}, prune/{Sniffing on the Wi-Fi}/{\textbf{VPN}: an encrypted tunnel}, rose/{An intrusion in progress}/{\textbf{IDS / IPS}: it detects and alerts}}
+
+\far{The antivirus}
+An \kalima{antivirus} looks for malware on the disk and in memory, with two methods:
+
+\carteetoile{Antivirus}{prune/{Signatures}/{compare each file with a list of known malware}, corail/{Behaviour}/{spot a suspicious program: it encrypts 100 files at once}}
+
+On \sw{linux}{Linux}, the best-known free antivirus is \swl{clamav}{ClamAV}. To scan the folder of your USB key:
+\begin{shell}
+clamscan -r /media/yacine/CLE_USB    # -r: also scan the subfolders
+\end{shell}
+
+\begin{intabih}
+Signatures must be \textbf{up to date}. A six-month-old antivirus does not know the new malware.
+\end{intabih}
+
+\far{The firewall}
+A \kalima{firewall} sits between your network and the Internet. It lets each connection through or blocks it, according to \textbf{rules}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=soleil, text width=24mm] (net) at (0,0) {Internet};
+  \node[draw=corail, fill=corail!12, thick, minimum width=9mm, minimum height=24mm, font=\scriptsize\bfseries, text=corail, align=center] (fw) at (52,0) {F\\I\\R\\E\\W\\A\\L\\L};
+  \node[khatwa=prune, text width=28mm] (lan) at (104,0) {Your PC / local network};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (13,6) -- node[above, font=\scriptsize\bfseries, text=menthe]{website asked for: OK} (47,6);
+  \draw[menthe, line width=1.6pt, -{Stealth}] (57,6) -- (89,6);
+  \draw[corail, line width=1.6pt, -{Stealth}] (13,-6) -- node[below, pos=0.3, font=\scriptsize\bfseries, text=corail]{unknown connection: blocked} (46,-6);
+  \draw[corail, line width=1.6pt] (44,-8.5) -- (48,-3.5) (44,-3.5) -- (48,-8.5);
+\end{tikzpicture}
+\end{center}
+
+On \sw{linux}{Linux} Mint and Ubuntu, the simple firewall is called \texttt{ufw}. These commands need administrator rights:
+\begin{shell}
+sudo ufw enable            # turn the firewall on
+sudo ufw default deny incoming   # refuse incoming connections by default
+sudo ufw status verbose    # see the active rules
+\end{shell}
+
+\far{Virtual private networks (VPN)}
+A \kalima{VPN} creates an \textbf{encrypted tunnel} between your device and a trusted server. On the cité U Wi-Fi, nobody can read what goes through the tunnel.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=24mm] (pc) at (0,0) {Your device};
+  \node[khatwa=menthe, text width=24mm] (srv) at (120,0) {VPN server};
+  \fill[menthe!15, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \draw[menthe, line width=1.2pt, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \node[font=\scriptsize\bfseries, text=menthe] at (60,0) {encrypted tunnel: \texttt{x7\#Kq9!\dots}};
+  \node[circle, draw=corail, fill=corail!12, font=\scriptsize\bfseries, text=corail, minimum size=7mm, inner sep=0pt] (esp) at (60,-15) {X};
+  \draw[corail, thick, dashed, -{Stealth}] (esp) -- (60,-6);
+  \node[font=\scriptsize, text=corail, anchor=west] at (65,-15) {the spy only sees gibberish};
+\end{tikzpicture}
+\end{center}
+
+Two widely used free VPNs: \lgw{openvpn}{1.9cm} and \lgw{wireguard}{2cm}.
+
+\far{Intrusion detection (IDS and IPS)}
+An \kalima{IDS} (intrusion detection system) watches and raises the \textbf{alarm}.
+
+An \kalima{IPS} (intrusion prevention system) also \textbf{blocks} the attack.
+
+\etapes{prune/{Watch}/{traffic, logs}, soleil/{Spot}/{abnormal activity}, corail/{Alert}/{IDS: the alarm rings}, menthe/{Block}/{IPS only}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{Criterion} & \ras{IDS (detection)} & \ras{IPS (prevention)} \\ \hline
+\textbf{What does it do?} & watches and alerts & watches, alerts and blocks \\ \hline
+\textbf{Comparison} & a security camera & a guard at the door \\ \hline
+\textbf{Risk} & the attack goes on if nobody reacts & a mistake can block an honest user \\ \hline
+\textbf{Free tools} & Snort, Suricata & Snort, Suricata (IPS mode) \\ \hline
+\end{tabular}
+\end{center}
+
+The free analyser \swl{wireshark}{Wireshark} also helps administrators understand what goes through a network. We use it only on \textbf{our own} network, or with permission.
+
+\far{Good habits}
+Tools are useless without good habits:
+
+\cartes{prune/\faSync/{Update}/{closes the known holes}, menthe/\faSave/{Back up}/{3-2-1 rule: 3 copies, 2 media, 1 outside the house}, soleil/\faMobile*/{Two-factor authentication}/{the phone code is also needed}, rose/\faUserShield/{Limited rights}/{a normal account, not administrator}, corail/\faExclamationTriangle/{Be suspicious}/{strange link, too-good offer: don't click}}
+
+The chapter in one map:
+
+\carteetoile{Chapter 1}{prune/{Concepts}/{asset, vulnerability, threat, risk}, soleil/{Goals}/{CIA, authentication, non-repudiation}, corail/{Threats}/{malware, social engineering}, rose/{Attacks}/{network, system, web, passwords}, menthe/{Defences}/{antivirus, firewall, VPN, IDS}, gris/{Habits}/{updates, backups, 2FA}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Security = against deliberate attacks; dependability = against failures.
+  \item A threat exploits a vulnerability to reach an asset; the countermeasure reduces the risk.
+  \item Goals: confidentiality, integrity, availability, authentication, non-repudiation.
+  \item Malware: virus (needs a host), worm (spreads alone), Trojan horse (disguised), spyware (steals silently).
+  \item An attack: reconnoitre, scan, get in, stay, erase the traces.
+  \item Defence in depth: antivirus, firewall, VPN, IDS/IPS, updates, backups, 2FA.
+\end{itemize}
+\end{khulasa}
+
+\far{Test yourself}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item The registration server is blocked by thousands of fake requests. Which goal is hit?
+  \item What is the difference between a virus and a worm?
+  \item A Wi-Fi network without a password: is it a threat or a vulnerability?
+  \item Can an IDS stop an attack on its own?
+  \item Why do you need a different password for each account?
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item \textbf{Availability}: this is a denial of service (DoS).
+  \item The virus needs a host file and a user action; the worm copies itself over the network.
+  \item A \textbf{vulnerability} (a weakness). The threat is the person who can exploit it.
+  \item No: an IDS detects and alerts. The IPS is the one that blocks.
+  \item If a website gets its password database stolen, the attacker will try the same password everywhere (reuse).
+\end{enumerate}
+\end{hall}

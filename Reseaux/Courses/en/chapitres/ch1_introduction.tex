@@ -1,0 +1,407 @@
+%================================================
+% Chapter 1: Introduction to networks
+%================================================
+
+\unwan{1}{Introduction to networks}{Uses, characteristics, topologies, OSI and TCP/IP models, devices}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Network}{devices linked together to exchange data}{the Wi-Fi of the cité U, the Internet}
+\mot{Bit}{the smallest piece of information: 0 or 1}{\texttt{1} = current, \texttt{0} = no current}
+\mot{Byte}{a group of 8 bits}{the letter A = \texttt{01000001}}
+\mot{Protocol}{the rules two machines follow to talk to each other}{HTTP for the web}
+\mot{Address}{a number that names a machine on the network}{\texttt{192.168.1.10}}
+\mot{Server / client}{the client asks, the server answers}{your browser / the PROGRES site}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[How to read a map?]
+In this course, some ideas are drawn as \textbf{maps}.
+
+\textbf{In the centre} (or \textbf{at the top}): the main idea. The numbers \textbf{1, 2, 3}: the reading order.
+
+On an \textbf{arrow}: a choice. At the end of the arrow: the result.
+\end{nasiha}
+
+%================================================
+\qism{Uses of networks}
+%================================================
+
+\textbf{Linked} computers share files, a printer and the Internet.
+
+\begin{taarif}[Computer network]
+A \kalima{computer network}: devices linked to \textbf{exchange data}. Each device is a \kalima{node} (or \kalima{host}).
+\end{taarif}
+
+\cartes{prune/\faLaptop/{Nodes}/{PCs, phones, printers, servers}, rose/\faNetworkWired/{Media}/{cables, fibre, radio waves}, menthe/\faHandshake/{Protocols}/{the rules to talk}}
+
+\carteetoile{Uses of networks}{prune/{Communicate}/{e-mail and messaging and video calls}, rose/{Share}/{files and printer and Internet connection}, menthe/{Remote access}/{PROGRES and Moodle and BaridiMob}, soleil/{Compute together}/{servers and cloud and shared computing}, corail/{Have fun and learn}/{videos and online courses}}
+
+\far{A day in the life of Amina, a student}
+\etapes{prune/{Morning}/{her marks on PROGRES, cité U Wi-Fi}, menthe/{Noon}/{a bill with BaridiMob, over 4G}, soleil/{Evening}/{her lab report by e-mail}}
+
+Three different networks, one idea: \textbf{machines that exchange data}.
+
+%================================================
+\qism{Physical characteristics of a network}
+%================================================
+
+To compare two networks, we look at four quantities.
+
+\cartes{prune/\faBolt/{Bit rate}/{bits sent per second (bit/s). Fibre: 100 Mbit/s}, rose/\faClock/{Latency}/{trip time. 47 ms to abroad}, menthe/\faRulerHorizontal/{Range}/{distance covered. Wi-Fi: 30 m}, corail/\faExclamationTriangle/{Error rate}/{share of wrong bits. Radio > fibre}}
+
+\begin{formule}[Bit rate and sending time]
+\[ \text{Sending time} = \frac{\text{File size (bits)}}{\text{Bit rate (bit/s)}} \]
+\end{formule}
+
+Example: a 5 MB PDF report = 40 Mbit. With a bit rate of 10 Mbit/s, it takes $40 / 10 = 4$ seconds.
+
+\begin{intabih}[MB and Mbit]
+1 \textbf{byte} = 8 \textbf{bits}. Files are measured in bytes (MB), bit rates in bits (Mbit/s). Do not forget to multiply by 8!
+\end{intabih}
+
+We measure latency with the \texttt{ping} command. It sends a small packet and waits for the answer:
+
+\begin{shell}
+ping -c 3 8.8.8.8          # 3 packets to a public server
+\end{shell}
+\begin{sortie}
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=113 time=47.7 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=113 time=47.0 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=113 time=47.2 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+\end{sortie}
+
+Each line gives the \textbf{round-trip} time: about 47 ms.
+
+To the machine itself (\texttt{ping 127.0.0.1}): about 0.02 ms, with no cable at all.
+
+\far{Network sizes}
+We classify networks by the \textbf{distance} they cover:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \r/\c in {30/soleil, 21/rose, 13/prune, 6/menthe}{
+    \fill[\c!14] (0,0) circle (\r);
+    \draw[\c, thick] (0,0) circle (\r);}
+  \node[font=\bfseries\scriptsize, text=menthe] at (0,0) {PAN};
+  \node[font=\bfseries\small, text=prune] at (0,9.5) {LAN};
+  \node[font=\bfseries\small, text=rose] at (0,17) {MAN};
+  \node[font=\bfseries\small, text=soleil] at (0,25.5) {WAN};
+  \node[anchor=west, font=\small, align=left] at (40,0) {\textbf{\textcolor{menthe}{PAN}}: around one person (1 to 10 m)\\[1mm]
+     \textbf{\textcolor{prune}{LAN}}: a room, a building (the lab)\\[1mm]
+     \textbf{\textcolor{rose}{MAN}}: a city (the campus)\\[1mm]
+     \textbf{\textcolor{soleil}{WAN}}: the country, the world};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{1.6cm}|L{3.4cm}|L{3.3cm}|L{6cm}|}
+\hline
+\ras{Type} & \ras{Range} & \ras{Typical bit rate} & \ras{Example in Algeria} \\ \hline
+\textbf{PAN} & a few metres & 1 to 3 Mbit/s & Bluetooth earphones linked to the phone \\ \hline
+\textbf{LAN} & a room, a building & 100 Mbit/s to 10 Gbit/s & the network of the ENSB computer lab \\ \hline
+\textbf{MAN} & a city & 100 Mbit/s to 10 Gbit/s & the fibre linking the sites of a university \\ \hline
+\textbf{WAN} & a country, the world & very variable & the Internet, the Djezzy 4G network \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Network topologies}
+%================================================
+
+\begin{taarif}[Topology]
+The \kalima{topology} of a network is the \textbf{shape} of its links: how the nodes are connected to each other.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, n/.style={circle, fill=prune, minimum size=4.2mm, inner sep=0pt}, h/.style={rounded corners=1mm, fill=rose, minimum width=7mm, minimum height=4.5mm}]
+  % Bus
+  \begin{scope}[shift={(0,0)}]
+    \draw[encre, line width=1.6pt] (0,0) -- (40,0);
+    \foreach \x in {4,16,28,40}{\draw[gris, thick] (\x-2,0) -- (\x-2,7); \node[n] at (\x-2,7) {};}
+    \foreach \x in {10,22,34}{\draw[gris, thick] (\x,0) -- (\x,-7); \node[n] at (\x,-7) {};}
+    \node[font=\bfseries\small] at (20,-15) {Bus};
+  \end{scope}
+  % Star
+  \begin{scope}[shift={(68,0)}]
+    \node[h] (c) at (0,0) {};
+    \foreach \a in {0,60,...,300}{\draw[gris, thick] (c) -- (\a:11); \node[n] at (\a:11) {};}
+    \node[font=\bfseries\small] at (0,-15) {Star};
+  \end{scope}
+  % Ring
+  \begin{scope}[shift={(120,0)}]
+    \draw[gris, thick] (0,0) circle (10);
+    \foreach \a in {90,150,...,450}{\node[n] at (\a:10) {};}
+    \node[font=\bfseries\small] at (0,-15) {Ring};
+  \end{scope}
+  % Mesh
+  \begin{scope}[shift={(30,-38)}]
+    \foreach \i/\a in {1/90,2/162,3/234,4/306,5/18}{\coordinate (m\i) at (\a:11);}
+    \foreach \i in {1,...,5}{\foreach \j in {1,...,5}{\ifnum\i<\j\draw[gris, thick] (m\i) -- (m\j);\fi}}
+    \foreach \i in {1,...,5}{\node[n] at (m\i) {};}
+    \node[font=\bfseries\small] at (0,-17) {Mesh};
+  \end{scope}
+  % Tree
+  \begin{scope}[shift={(100,-30)}]
+    \node[h] (r) at (0,0) {};
+    \node[h] (a) at (-14,-11) {}; \node[h] (b) at (14,-11) {};
+    \draw[gris, thick] (r) -- (a) (r) -- (b);
+    \foreach \p in {a,b}{\foreach \d in {-6,0,6}{\draw[gris, thick] (\p) -- ++(\d,-9); \node[n] at ($(\p)+(\d,-9)$) {};}}
+    \node[font=\bfseries\small] at (0,-25) {Tree (hierarchical)};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}\tikz\node[circle, fill=prune, minimum size=3mm, inner sep=0pt]{}; = a computer\qquad \tikz\node[rounded corners=1mm, fill=rose, minimum width=5mm, minimum height=3mm]{}; = a central device (switch)\par}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2cm}|L{4.4cm}|L{3.9cm}|L{4.2cm}|}
+\hline
+\ras{Topology} & \ras{Principle} & \ras{Advantage} & \ras{Drawback} \\ \hline
+\textbf{Bus} & one single cable shared by all & simple, little cable & cable cut = the whole network goes down \\ \hline
+\textbf{Star} & everything goes through a central point & a PC failure does not disturb the others & centre down = nothing works \\ \hline
+\textbf{Ring} & each node passes the message to the next & no collisions & one node down breaks the ring \\ \hline
+\textbf{Mesh} & many links between the nodes & several paths: very reliable & many cables, expensive \\ \hline
+\textbf{Tree} & stars linked in levels & easy to extend & the root is a weak point \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[The ENSB lab]
+The 30 PCs of the lab are linked to a \textbf{switch}: it is a \textbf{star}.
+
+The switches of each floor are linked to a main switch: the whole forms a \textbf{tree}.
+
+The Internet itself is a \textbf{mesh}: if a link goes down, the data take another path.
+\end{mithal}
+
+\begin{formule}[Number of links in a full mesh network]
+\[ \text{Links} = \frac{n\,(n-1)}{2} \qquad \text{example: } n = 5 \Rightarrow \frac{5 \times 4}{2} = 10 \text{ links} \]
+\end{formule}
+
+%================================================
+\qism{Reference models: OSI and TCP/IP}
+%================================================
+
+Sending a message over a network is a complicated job. We \textbf{split it into layers}: each layer does one single job and serves the layer above.
+
+\begin{taarif}[Layered model]
+A \kalima{reference model} splits communication into \kalima{layers}. Each layer has its role and its \textbf{protocols}. It talks with the \textbf{same layer} on the other machine.
+\end{taarif}
+
+\far{Like a letter at the post office}
+\etapes{corail/{You write}/{the letter = the application}, menthe/{You add the address}/{the envelope = the network}, prune/{The postman drives}/{the truck = the physical}}
+
+Everyone does \textbf{their own} job: the postman does not read your letter. That is the idea of layers.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=7.5mm, font=\small\bfseries}]
+  \node[font=\bfseries, text=prune] at (0,62) {OSI model (7 layers)};
+  \node[font=\bfseries, text=rose] at (62,62) {TCP/IP (5 layers)};
+  \foreach \i/\n/\c in {7/Application/corail, 6/Presentation/corail, 5/Session/corail, 4/Transport/soleil, 3/Network/menthe, 2/Data link/rose, 1/Physical/prune}{
+    \node[c=\c] (o\i) at (0,\i*8) {\i.\ \n};}
+  \node[draw=corail, fill=corail!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=23.5mm, font=\small\bfseries] at (62,48) {5.\ Application};
+  \node[c=soleil] at (62,32) {4.\ Transport};
+  \node[c=menthe] at (62,24) {3.\ Network};
+  \node[c=rose] at (62,16) {2.\ Link};
+  \node[c=prune] at (62,8) {1.\ Physical};
+  \foreach \y in {32,24,16,8}{\draw[gris, dashed] (18,\y) -- (44,\y);}
+  \draw[gris, dashed] (18,48) -- (44,48);
+  \node[anchor=west, font=\scriptsize, text=gris, align=left] at (82,48) {HTTP, DNS, SMTP,\\FTP, DHCP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,32) {TCP, UDP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,24) {IP, ICMP};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,16) {Ethernet, Wi-Fi};
+  \node[anchor=west, font=\scriptsize, text=gris] at (82,8) {cable, fibre, radio};
+\end{tikzpicture}
+\end{center}
+
+\textbf{OSI} (1984): 7 layers, a \textbf{theoretical} model.
+
+\textbf{TCP/IP}: the model the Internet really uses. This course studies its \textbf{5 layers} (``the Internet model'').
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.6cm}|L{5cm}|L{3cm}|L{3.8cm}|}
+\hline
+\ras{Layer} & \ras{Its job} & \ras{Data unit} & \ras{Address used} \\ \hline
+\textbf{5. Application} & offer a service to the user & message & name (\texttt{progres.mesrs.dz}) \\ \hline
+\textbf{4. Transport} & link two programs & segment & port number (80) \\ \hline
+\textbf{3. Network} & find the path between two machines & packet & IP address \\ \hline
+\textbf{2. Link} & go from one node to the next node & frame & MAC address \\ \hline
+\textbf{1. Physical} & send the bits over the medium & bit & --- \\ \hline
+\end{tabular}
+\end{center}
+
+\cartearbre{Internet model (5 layers)}{corail/{Application}/{the service: web and e-mail}, soleil/{Transport}/{from one program to another}, menthe/{Network}/{from one machine to another}, rose/{Link}/{from one neighbour to the next}, prune/{Physical}/{the bits on the wire}}
+
+\far{Encapsulation}
+Going down, each layer adds \textbf{its header}: this is \kalima{encapsulation}.
+
+On arrival, each layer removes its own: this is \kalima{decapsulation}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!15, thick, minimum height=7mm, font=\scriptsize\bfseries, inner sep=1pt}]
+  \node[b=corail, minimum width=36mm] at (90,32) {Data (message)};
+  \node[b=soleil, minimum width=18mm] at (63,24) {TCP header};
+  \node[b=corail, minimum width=36mm] at (90,24) {Data};
+  \node[b=menthe, minimum width=18mm] at (45,16) {IP header};
+  \node[b=soleil, minimum width=18mm] at (63,16) {TCP};
+  \node[b=corail, minimum width=36mm] at (90,16) {Data};
+  \node[b=rose, minimum width=18mm] at (27,8) {MAC header};
+  \node[b=menthe, minimum width=18mm] at (45,8) {IP};
+  \node[b=soleil, minimum width=18mm] at (63,8) {TCP};
+  \node[b=corail, minimum width=36mm] at (90,8) {Data};
+  \node[b=rose, minimum width=14mm] at (115,8) {CRC};
+  \foreach \y/\t in {32/{message}, 24/{segment}, 16/{packet}, 8/{frame}}{\node[anchor=west, font=\small\itshape, text=gris] at (124,\y) {\t};}
+  \draw[sahm, prune, line width=1.4pt] (14,34) -- node[left, font=\scriptsize\bfseries, text=prune, align=center]{going\\down} (14,6);
+\end{tikzpicture}
+\end{center}
+
+In C, encapsulation looks like \textbf{nested structures}: frame $\supset$ packet $\supset$ segment $\supset$ data.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Each layer adds its header in front of the data of the layer above. */
+struct segment { int src_port, dst_port; char data[32]; };       /* layer 4 */
+struct packet  { char src_ip[16], dst_ip[16]; struct segment seg; }; /* layer 3 */
+struct frame   { char dst_mac[18]; struct packet pkt; int crc; }; /* layer 2 */
+
+int main(void)
+{
+    struct frame f;
+    strcpy(f.pkt.seg.data, "GET /notes");         /* message of the application */
+    f.pkt.seg.src_port = 50000;                   /* transport: the ports */
+    f.pkt.seg.dst_port = 80;
+    strcpy(f.pkt.src_ip, "192.168.1.10");         /* network: the IP addresses */
+    strcpy(f.pkt.dst_ip, "193.194.83.10");
+    strcpy(f.dst_mac, "08:00:27:3a:5b:7c");       /* link: the MAC address */
+    f.crc = 1234;                                 /* + the check code */
+
+    printf("Application : %s\n", f.pkt.seg.data);
+    printf("Transport   : [%d -> %d] %s\n", f.pkt.seg.src_port,
+           f.pkt.seg.dst_port, f.pkt.seg.data);
+    printf("Network     : [%s -> %s] [segment]\n", f.pkt.src_ip, f.pkt.dst_ip);
+    printf("Link        : [%s] [packet] [CRC %d]\n", f.dst_mac, f.crc);
+    printf("Size of a frame in memory: %zu bytes\n", sizeof f);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Application : GET /notes
+Transport   : [50000 -> 80] GET /notes
+Network     : [192.168.1.10 -> 193.194.83.10] [segment]
+Link        : [08:00:27:3a:5b:7c] [packet] [CRC 1234]
+Size of a frame in memory: 96 bytes
+\end{sortie}
+
+\begin{nasiha}[Reading the program]
+\texttt{f.pkt.seg.data} reads ``the data of the segment of the packet of the frame''. Each dot \textbf{goes down one layer}: this is exactly encapsulation.
+\end{nasiha}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{5.6cm}|L{5.9cm}|}
+\hline
+\ras{Criterion} & \ras{OSI} & \ras{TCP/IP} \\ \hline
+\textbf{Number of layers} & 7 & 4 (or 5 when physical and link are separated) \\ \hline
+\textbf{Origin} & ISO, a model first designed on paper & ARPANET, the protocols existed before the model \\ \hline
+\textbf{Real use} & mainly used to \textbf{explain} & it is \textbf{the Internet's} model \\ \hline
+\textbf{Session, presentation} & two separate layers & included in the application layer \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Types of gateways and devices}
+%================================================
+
+Each \textbf{device} works up to a certain \textbf{layer}. The higher the layer, the ``smarter'' the device.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=30mm, minimum height=8mm, font=\small\bfseries}, e/.style={fill=#1, text=white, rounded corners=2mm, font=\small\bfseries, inner sep=2mm, minimum width=34mm}]
+  \node[c=corail] at (0,40) {5–7 Application};
+  \node[c=soleil] at (0,30) {4 Transport};
+  \node[c=menthe] at (0,20) {3 Network};
+  \node[c=rose] at (0,10) {2 Link};
+  \node[c=prune] at (0,0) {1 Physical};
+  \node[e=corail] (pg) at (60,40) {Gateway};
+  \node[e=menthe] (ro) at (60,20) {Router};
+  \node[e=rose] (sw) at (60,10) {Bridge, switch};
+  \node[e=prune] (hb) at (60,0) {Repeater, hub};
+  \foreach \y in {40,20,10,0}{\draw[sahm, gris] (43,\y) -- (16,\y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.4cm}|L{1.4cm}|L{6.2cm}|L{4.6cm}|}
+\hline
+\ras{Device} & \ras{Layer} & \ras{What it does} & \ras{Example} \\ \hline
+\textbf{Repeater} & 1 & regenerates the weakened signal to go further & Wi-Fi repeater in a corridor of the cité U \\ \hline
+\textbf{Hub} & 1 & copies each received bit onto \textbf{all} its ports & old networks, almost gone \\ \hline
+\textbf{Bridge} & 2 & links two LAN segments, filters by MAC address & linking two rooms \\ \hline
+\textbf{Switch} & 2 & sends the frame \textbf{only} to the right port (MAC address) & the lab switch \\ \hline
+\textbf{Router} & 3 & links different networks, chooses the path (IP address) & the Algérie Télécom fibre box \\ \hline
+\textbf{Gateway} & 4 to 7 & translates between two different protocols or technologies & e-mail gateway, VoIP / phone gateway \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{I want to link\dots}{prune/{two cables that are too long}/{a \textbf{repeater} (layer 1)}, rose/{PCs in the same room}/{a \textbf{switch} (layer 2)}, menthe/{my network to the Internet}/{a \textbf{router} (layer 3)}, corail/{two different protocols}/{a \textbf{gateway} (upper layers)}}
+
+\far{Hub or switch?}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, pc/.style={circle, fill=#1, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, lawn=white}]
+  \foreach \xs/\nom/\c in {0/Hub/corail, 82/Switch/menthe}{
+    \begin{scope}[shift={(\xs,0)}]
+      \node[rounded corners=1.5mm, fill=\c, minimum width=14mm, minimum height=7mm, font=\small\bfseries, lawn=white] (h) at (0,0) {\nom};
+      \node[pc=prune] (a) at (-24,0) {A};
+      \node[pc=gris] (b) at (0,11) {B};
+      \node[pc=gris] (c) at (24,0) {C};
+      \node[pc=gris] (d) at (0,-11) {D};
+      \draw[sahm, prune, line width=1.3pt] (a) -- (h);
+    \end{scope}}
+  \draw[sahm, corail, line width=1.3pt] (0,3.5) -- (0,8);
+  \draw[sahm, corail, line width=1.3pt] (7,0) -- (21,0);
+  \draw[sahm, corail, line width=1.3pt] (0,-3.5) -- (0,-8);
+  \draw[sahm, menthe, line width=1.3pt] (89,0) -- (103,0);
+  \node[font=\scriptsize, text width=48mm, align=center] at (0,-19) {A writes to C: \textbf{everybody} receives the frame};
+  \node[font=\scriptsize, text width=48mm, align=center] at (82,-19) {A writes to C: \textbf{only C} receives it (MAC address): faster, safer};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+``Default gateway'' = the exit \textbf{router} (the box), not a translator.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A network links nodes through media to exchange data.
+  \item Quantities: bit rate (bit/s), latency (ms), range, error rate. PAN < LAN < MAN < WAN.
+  \item Topologies: bus, star, ring, mesh, tree. Full mesh: $n(n-1)/2$ links.
+  \item OSI = 7 layers (theoretical); Internet model = 5 layers: application, transport, network, link, physical.
+  \item Encapsulation: message $\to$ segment $\to$ packet $\to$ frame $\to$ bits.
+  \item Repeater and hub (layer 1), bridge and switch (2), router (3), gateway (upper layers).
+\end{itemize}
+\end{khulasa}
+
+\far{Test yourself}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item How long does it take to send a 10 MB file with a bit rate of 20 Mbit/s?
+  \item Which topology stops completely if its main cable is cut?
+  \item How many links are needed to fully mesh 6 machines?
+  \item What is the data unit of the network layer called? And that of the link layer?
+  \item A device reads the IP address to choose a path. What is it?
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item 10 MB = 80 Mbit, so $80 / 20 = 4$ seconds.
+  \item The \textbf{bus}: all the nodes share the same cable.
+  \item $6 \times 5 / 2 = 15$ links.
+  \item A \textbf{packet} for the network layer, a \textbf{frame} for the link layer.
+  \item A \textbf{router} (layer 3).
+\end{enumerate}
+\end{hall}

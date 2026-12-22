@@ -1,0 +1,344 @@
+%================================================
+% Lab 2: Network programming (sockets) in C
+%================================================
+\unwan{2}{Network programming in C: sockets}{Byte order, UDP client/server, TCP client/server}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: write in C two small programs that talk to each other through the network: first with UDP (an ``echo''), then with TCP (``the server time'').
+  \item \textbf{Prerequisites}: chapter V (ports, UDP, TCP, handshake); C basics (\texttt{struct}, pointers, \texttt{printf}).
+  \item \textbf{Duration}: 3 h. \textbf{Equipment}: a Linux PC with \texttt{gcc}. Everything happens on \texttt{127.0.0.1}: no second PC and no administrator rights needed.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab at a glance:}
+\tpetapes{prune/{Byte order}/{\texttt{htons}, \texttt{ntohs}}, rose/{UDP echo}/{\texttt{sendto}, \texttt{recvfrom}}, menthe/{TCP time}/{\texttt{connect}, \texttt{accept}}, corail/{Server missing}/{UDP versus TCP}}
+
+Prepare the lab folder. For each program: \texttt{gcc -Wall -Wextra -o name name.c}.
+\begin{shell}
+mkdir ~/lab2 && cd ~/lab2
+\end{shell}
+
+A \kalima{socket} is a program's door to the network. The server and the client do not call the same functions:
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, f/.style={draw=#1, fill=#1!12, rounded corners=2pt, minimum width=24mm, minimum height=6mm, font=\ttfamily\small}]
+  \node[font=\bfseries\color{prune}] at (0,8) {TCP server};
+  \node[font=\bfseries\color{rose}] at (80,8) {TCP client};
+  \node[f=prune] (s1) at (0,0) {socket()};
+  \node[f=prune] (s2) at (0,-9) {bind()};
+  \node[f=prune] (s3) at (0,-18) {listen()};
+  \node[f=prune] (s4) at (0,-27) {accept()};
+  \node[f=prune] (s5) at (0,-36) {recv() / send()};
+  \node[f=prune] (s6) at (0,-45) {close()};
+  \node[f=rose] (c1) at (80,0) {socket()};
+  \node[f=rose] (c4) at (80,-27) {connect()};
+  \node[f=rose] (c5) at (80,-36) {send() / recv()};
+  \node[f=rose] (c6) at (80,-45) {close()};
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,c1/c4,c4/c5,c5/c6} \draw[-{Stealth}, gris] (\a) -- (\b);
+  \draw[-{Stealth}, soleil, thick] (c4) -- node[above, font=\scriptsize, text=soleil]{handshake (SYN, SYN-ACK, ACK)} (s4);
+  \draw[{Stealth}-{Stealth}, menthe, thick] (s5) -- node[above, font=\scriptsize, text=menthe]{data} (c5);
+\end{tikzpicture}
+\end{center}
+With \textbf{UDP}: no \texttt{listen}, no \texttt{accept}, no \texttt{connect}; only \texttt{sendto} and \texttt{recvfrom}.
+
+%------------------------------------------------
+\Etape{1}{Byte order: htons and ntohs}
+
+\textbf{To do.} The port number \texttt{8080} fits in 2 bytes. Look at how it is stored in the PC's memory, then after \texttt{htons} (\emph{host to network short}).
+\begin{ccode}
+/* byte_order.c: see the byte order of a number in memory */
+#include <stdio.h>
+#include <arpa/inet.h>   /* htons, htonl */
+
+void show(const char *name, const void *addr, int size) {
+    const unsigned char *b = addr;         /* read memory byte by byte */
+    printf("%-14s :", name);
+    for (int i = 0; i < size; i++) printf(" %02X", b[i]);
+    printf("\n");
+}
+
+int main(void) {
+    unsigned short port = 8080;            /* 8080 = 0x1F90 */
+    unsigned short net_port = htons(port);
+    printf("port = %u (0x%04X)\n", port, port);
+    show("in PC memory", &port, 2);
+    show("after htons", &net_port, 2);
+    printf("ntohs(...) = %u\n", ntohs(net_port));
+    return 0;
+}
+\end{ccode}
+\Needspace*{6\baselineskip}\textbf{Result:}
+\begin{sortie}
+port = 8080 (0x1F90)
+in PC memory   : 90 1F
+after htons    : 1F 90
+ntohs(...) = 8080
+\end{sortie}
+
+\begin{hall}
+$8080 = \texttt{0x1F90}$: two bytes, stored in two different orders.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, o/.style={draw=#1, fill=#1!14, minimum width=12mm, minimum height=7mm, font=\ttfamily\bfseries, text=#1}]
+  \node[anchor=east, font=\small\bfseries, text=prune] at (-2,0) {PC (\emph{little-endian})};
+  \node[o=gris] at (6,0) {90}; \node[o=gris] at (18,0) {1F};
+  \node[anchor=east, font=\small\bfseries, text=rose] at (-2,-11) {Network (\emph{big-endian})};
+  \node[o=rose] at (6,-11) {1F}; \node[o=rose] at (18,-11) {90};
+  \draw[sahm, soleil, line width=1.3pt] (26,0) to[bend left=35] node[right, font=\small\ttfamily, text=soleil] {htons} (26,-11);
+  \node[font=\scriptsize, text=gris] at (12,6) {byte 0 \quad byte 1};
+\end{tikzpicture}\end{center}
+\textbf{Rule}: \texttt{htons} (2 bytes) or \texttt{htonl} (4 bytes) before sending; \texttt{ntohs} or \texttt{ntohl} when receiving. Otherwise the server would listen on port \texttt{0x901F} = 36895!
+\end{hall}
+
+\begin{devoir}
+Add to the program the address \texttt{192.168.1.10} stored in an \texttt{unsigned int} (\texttt{0xC0A8010A}). Show its 4 bytes before and after \texttt{htonl}.
+
+\textit{Hint: \texttt{show("ip", \&ip, 4)}; you must see the order flip: \texttt{0A 01 A8 C0} then \texttt{C0 A8 01 0A}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{A UDP ``echo'' server}
+
+\textbf{To do.} The server reserves port 9000 on \texttt{127.0.0.1}, receives two messages and sends each one back unchanged.
+\begin{ccode}
+/* udp_server.c: UDP "echo" server on 127.0.0.1:9000 */
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>   /* socket, sockaddr_in, htons, inet_ntoa */
+
+int main(void) {
+    int s = socket(AF_INET, SOCK_DGRAM, 0);          /* 1. a UDP socket */
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(9000);                       /* port in network order */
+    me.sin_addr.s_addr = inet_addr("127.0.0.1");
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) {   /* 2. reserve the port */
+        perror("bind"); return 1;
+    }
+    printf("UDP server ready on 127.0.0.1:9000\n");
+    fflush(stdout);
+    for (int n = 0; n < 2; n++) {                    /* handle 2 messages, then stop */
+        char buf[100];
+        struct sockaddr_in client;
+        socklen_t len = sizeof client;
+        int r = recvfrom(s, buf, sizeof buf - 1, 0, (struct sockaddr *)&client, &len);
+        buf[r] = '\0';
+        printf("From %s:%d -> \"%s\"\n", inet_ntoa(client.sin_addr), ntohs(client.sin_port), buf);
+        fflush(stdout);
+        sendto(s, buf, r, 0, (struct sockaddr *)&client, len);  /* 3. send it back (echo) */
+    }
+    close(s);
+    return 0;
+}
+\end{ccode}
+\textbf{Then.} The client sends a message (taken from the command line) and prints the reply.
+\begin{ccode}
+/* udp_client.c: sends a message to the echo server and prints the reply */
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(int argc, char *argv[]) {
+    const char *msg = (argc > 1) ? argv[1] : "Salam";
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(9000);
+    server.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    sendto(s, msg, strlen(msg), 0, (struct sockaddr *)&server, sizeof server);
+    char buf[100];
+    int r = recvfrom(s, buf, sizeof buf - 1, 0, NULL, NULL);   /* wait for the echo */
+    buf[r] = '\0';
+    printf("Sent: %s | Reply: %s\n", msg, buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+Start the server in a first terminal, then the client twice in a second terminal:
+\begin{shell}
+./udp_server                        # terminal 1
+./udp_client Salam                  # terminal 2
+./udp_client "ENSB networks lab"
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result} (terminal 2, then terminal 1):
+\begin{sortie}
+Sent: Salam | Reply: Salam
+Sent: ENSB networks lab | Reply: ENSB networks lab
+UDP server ready on 127.0.0.1:9000
+From 127.0.0.1:34928 -> "Salam"
+From 127.0.0.1:40720 -> "ENSB networks lab"
+\end{sortie}
+
+\begin{hall}
+\tpcartes{prune/\faPlug/{\texttt{SOCK\_DGRAM}}/{\texttt{AF\_INET} = IPv4, datagrams = UDP}, rose/\faLock/{\texttt{bind}}/{reserves \texttt{127.0.0.1:9000} for the server}, soleil/\faRandom/{Ephemeral port}/{the client gets a random port: 34928, 40720}, menthe/\faReply/{\texttt{recvfrom}, \texttt{sendto}}/{\texttt{client} tells \textbf{whom} to answer}, corail/\faUnlink/{No connection}/{server off: the client waits forever}}
+\end{hall}
+
+\textbf{Check.} While the server is waiting, list the open UDP ports with \texttt{ss -uln}:
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+UNCONN 0      0          127.0.0.1:9000       0.0.0.0:*
+\end{sortie}
+
+\begin{devoir}
+Run the client \textbf{without} starting the server. What happens? Add a 2-second timeout to the client with \texttt{setsockopt(s, SOL\_SOCKET, SO\_RCVTIMEO, \dots)} and print ``No reply'' if \texttt{recvfrom} returns $-1$.
+
+\textit{Hint: \texttt{struct timeval t = \{2, 0\};} then \texttt{setsockopt(\dots, \&t, sizeof t)}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{A TCP ``server time'' server}
+
+\textbf{To do.} The TCP server listens on port 9001. For each client: it reads its name, answers ``Salam \emph{name}, it is \dots'', then closes the connection. It serves 2 clients, then stops.
+\begin{ccode}
+/* tcp_server.c: "server time" TCP server on 127.0.0.1:9001 */
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(void) {
+    int s = socket(AF_INET, SOCK_STREAM, 0);         /* 1. a TCP socket */
+    int yes = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(9001);
+    me.sin_addr.s_addr = inet_addr("127.0.0.1");
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { perror("bind"); return 1; }
+    listen(s, 5);                                    /* 2. up to 5 waiting clients */
+    printf("TCP server listening on 127.0.0.1:9001\n");
+    fflush(stdout);
+    for (int n = 0; n < 2; n++) {                    /* 2 clients, then stop */
+        struct sockaddr_in client;
+        socklen_t len = sizeof client;
+        int c = accept(s, (struct sockaddr *)&client, &len);   /* 3. a client arrives */
+        char name[50];
+        int r = recv(c, name, sizeof name - 1, 0);   /* 4. read its name */
+        name[r] = '\0';
+        char hour[120];
+        time_t t = time(NULL);
+        strftime(hour, sizeof hour, "%H:%M:%S", localtime(&t));
+        char msg[200];
+        snprintf(msg, sizeof msg, "Salam %s, it is %s on the server", name, hour);
+        send(c, msg, strlen(msg), 0);                /* 5. reply */
+        printf("Client %s:%d (%s) served\n", inet_ntoa(client.sin_addr), ntohs(client.sin_port), name);
+        fflush(stdout);
+        close(c);                                    /* 6. close THIS connection */
+    }
+    close(s);
+    return 0;
+}
+\end{ccode}
+\textbf{The client} connects, sends its name and prints the reply:
+\begin{ccode}
+/* tcp_client.c: connects to the server, sends its name, prints the reply */
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(int argc, char *argv[]) {
+    const char *name = (argc > 1) ? argv[1] : "Amine";
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(9001);
+    server.sin_addr.s_addr = inet_addr("127.0.0.1");
+    if (connect(s, (struct sockaddr *)&server, sizeof server) < 0) {   /* handshake */
+        perror("connect"); return 1;
+    }
+    send(s, name, strlen(name), 0);
+    char buf[200];
+    int r = recv(s, buf, sizeof buf - 1, 0);
+    buf[r] = '\0';
+    printf("%s\n", buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+\begin{shell}
+./tcp_server               # terminal 1
+./tcp_client Amine         # terminal 2
+./tcp_client Yasmine
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result} (terminal 2, then terminal 1):
+\begin{sortie}
+Salam Amine, it is 19:46:46 on the server
+Salam Yasmine, it is 19:46:46 on the server
+TCP server listening on 127.0.0.1:9001
+Client 127.0.0.1:40560 (Amine) served
+Client 127.0.0.1:40574 (Yasmine) served
+\end{sortie}
+
+\begin{hall}
+What crosses the network for one client:
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, m/.style={-{Stealth}, thick, #1}, l/.style={font=\scriptsize\bfseries, fill=brume, inner sep=1pt, lawn=#1}]
+  \node[font=\small\bfseries, text=rose] at (\csx*-40,6) {Client};
+  \node[font=\small\bfseries, text=prune] at (\csx*40,6) {Server};
+  \draw[rose, thick] (\csx*-40,3) -- (\csx*-40,-47); \draw[prune, thick] (\csx*40,3) -- (\csx*40,-47);
+  \draw[m=soleil] (\csx*-40,0) -- node[l=soleil, pos=0.35] {SYN} (\csx*40,-5);
+  \draw[m=soleil] (\csx*40,-7) -- node[l=soleil, pos=0.35] {SYN-ACK} (\csx*-40,-12);
+  \draw[m=soleil] (\csx*-40,-14) -- node[l=soleil, pos=0.35] {ACK} (\csx*40,-19);
+  \draw[m=menthe] (\csx*-40,-24) -- node[l=menthe, pos=0.35] {\texttt{send}: Amine} (\csx*40,-29);
+  \draw[m=menthe] (\csx*40,-31) -- node[l=menthe, pos=0.35] {\texttt{send}: Salam Amine\dots} (\csx*-40,-36);
+  \draw[m=gris] (\csx*40,-40) -- node[l=gris, pos=0.35] {\texttt{close}} (\csx*-40,-45);
+  \node[font=\scriptsize, text=soleil, anchor=\cdeb] at (\csx*-42,-7) {\texttt{connect}};
+  \node[font=\scriptsize, text=prune, anchor=\cfin] at (\csx*42,-12) {\texttt{accept}};
+\end{tikzpicture}\end{center}
+\tpcartes{prune/\faStream/{\texttt{SOCK\_STREAM}}/{reliable, ordered byte stream: TCP}, rose/\faClone/{\texttt{accept}}/{blocks, then returns a \textbf{new} socket \texttt{c} for this client}, soleil/\faRedo/{\texttt{SO\_REUSEADDR}}/{restart the server right away}}
+\end{hall}
+
+\textbf{Check.} While the server is waiting, \texttt{ss -tln} shows the listening socket:
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:9001       0.0.0.0:*
+\end{sortie}
+The \texttt{5} in the \texttt{Send-Q} column is the queue size given to \texttt{listen}.
+
+\begin{devoir}
+Change the server so that it serves clients \textbf{without stopping} (\texttt{while (1)}) and counts the clients served (``You are client no.~3''). Stop it with \texttt{Ctrl + C}.
+
+\textit{Hint: a counter \texttt{int n} declared before the loop, added to the message with \texttt{snprintf}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{When the server is missing: UDP versus TCP}
+
+\textbf{To do.} Stop the TCP server, then run the client again:
+\begin{shell}
+./tcp_client Amine
+echo "exit code: $?"
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result:}
+\begin{sortie}
+connect: Connection refused
+exit code: 1
+\end{sortie}
+
+\begin{hall}
+\cartechemins{Server\\missing}{soleil/{TCP}/{the machine answers \texttt{RST}: \texttt{connect} fails \textbf{at once}}, corail/{UDP}/{no connection: the client waits for a reply that never comes}}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4cm}|L{5.2cm}|L{5.2cm}|}
+\hline
+\ras{} & \ras{UDP (step 2)} & \ras{TCP (step 3)} \\ \hline
+Socket type & \texttt{SOCK\_DGRAM} & \texttt{SOCK\_STREAM} \\ \hline
+Connection & none & \texttt{connect} / \texttt{accept} \\ \hline
+Send, receive & \texttt{sendto}, \texttt{recvfrom} & \texttt{send}, \texttt{recv} \\ \hline
+Server missing & the client waits forever & immediate error \\ \hline
+Typical use & DNS, video, games & Web, e-mail, file transfer \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+Turn the TCP pair into a mini ``chat'': the client reads lines from the keyboard (\texttt{fgets}) and sends them; the server prints each line received and answers ``received''. Stop when the client types \texttt{bye}.
+
+\textit{Hint: a \texttt{recv} loop on the server side; \texttt{recv} returns 0 when the client closes the connection.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faExchange*/{Network order}/{\texttt{htons}, \texttt{htonl}; back with \texttt{ntohs}, \texttt{ntohl}}, rose/\faPaperPlane/{UDP}/{\texttt{socket}, \texttt{bind}, \texttt{sendto}, \texttt{recvfrom}: connectionless}, menthe/\faHandshake/{TCP}/{server: \texttt{listen}, \texttt{accept}; client: \texttt{connect}; then \texttt{send}, \texttt{recv}}}
+\end{khulasa}

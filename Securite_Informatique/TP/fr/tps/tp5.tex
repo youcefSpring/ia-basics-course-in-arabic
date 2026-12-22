@@ -1,0 +1,182 @@
+%================================================
+% TP 5 : Certificats et PKI avec OpenSSL
+%================================================
+\unwan{5}{Certificats et autorité de certification}{Créer une petite PKI pour le club, signer et vérifier un certificat}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : comprendre comment HTTPS sait qu'une clé publique appartient bien à un site, en créant soi-même une \kalima{autorité de certification} (AC) pour le club de l'école.
+  \item \textbf{Prérequis} : chapitre II (PKI, certificats) ; TP 4 (clés RSA, signature).
+  \item \textbf{Durée} : 2 h. \textbf{Matériel} : \texttt{openssl}. Tout reste sur ton PC : le nom \texttt{club.ensb.local} n'existe pas sur Internet.
+\end{itemize}
+\end{ahdaf}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=10mm, text width=30mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=corail] (ac) at (0,0) {AC du Club\\(ac.key + ac.crt)};
+  \node[b=prune] (csr) at (55,12) {Demande (CSR)\\serveur.csr};
+  \node[b=menthe] (crt) at (55,-12) {Certificat\\serveur.crt};
+  \node[b=soleil] (nav) at (110,0) {Navigateur\\(fait confiance à l'AC)};
+  \draw[-{Stealth}, thick, gris] (csr) -- node[above, font=\tiny, sloped] {étape 2} (ac);
+  \draw[-{Stealth}, thick, gris] (ac) -- node[below, font=\tiny, sloped] {étape 3 : signe} (crt);
+  \draw[-{Stealth}, thick, gris] (crt) -- node[below, font=\tiny, sloped] {étape 4 : vérifie} (nav);
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+mkdir ~/tp5 && cd ~/tp5
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Créer l'autorité de certification du club}
+
+\textbf{À faire.} Une seule commande crée la clé privée de l'AC et son certificat \textbf{auto-signé}, valable 10 ans (3650 jours) :
+\begin{shell}
+openssl req -x509 -newkey rsa:2048 -noenc -keyout ac.key -out ac.crt -days 3650 \
+  -subj "/C=DZ/O=Club Securite ENSB/CN=AC du Club ENSB"
+openssl x509 -in ac.crt -noout -subject -issuer -dates
+openssl x509 -in ac.crt -noout -ext basicConstraints
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+subject=C = DZ, O = Club Securite ENSB, CN = AC du Club ENSB
+issuer=C = DZ, O = Club Securite ENSB, CN = AC du Club ENSB
+notBefore=Dec 22 17:57:39 2026 GMT
+notAfter=Dec 19 17:57:39 2036 GMT
+X509v3 Basic Constraints: critical
+    CA:TRUE
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faCertificate/{\kalima{AC racine}}/{\texttt{subject} = \texttt{issuer} : elle se signe elle-même}, menthe/\faStamp/{\texttt{CA:TRUE}}/{elle peut signer d'autres certificats}, soleil/\faKey/{\texttt{-noenc}}/{sans mot de passe : TP seulement (une vraie AC la chiffre)}}
+\texttt{C} = pays, \texttt{O} = organisation, \texttt{CN} = nom commun.
+\end{hall}
+
+\begin{devoir}
+Ouvre Firefox, va dans \emph{Paramètres $\rightarrow$ Vie privée et sécurité $\rightarrow$ Afficher les certificats $\rightarrow$ Autorités}. Trouve deux AC racines connues et note leur date d'expiration. Pourquoi une AC racine dure-t-elle si longtemps ?
+
+\textit{Indice : chaque navigateur et chaque téléphone doit déjà la connaître.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Le serveur du club fait une demande de certificat (CSR)}
+
+\textbf{À faire.} Le serveur crée sa propre clé et une \kalima{demande de signature} (\emph{CSR}). La clé privée du serveur ne quitte jamais le serveur : seule la demande est envoyée à l'AC.
+\begin{shell}
+openssl req -newkey rsa:2048 -noenc -keyout serveur.key -out serveur.csr \
+  -subj "/C=DZ/O=Club Securite ENSB/CN=club.ensb.local"
+openssl req -in serveur.csr -noout -subject -verify
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Certificate request self-signature verify OK
+subject=C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{Le serveur}/{crée sa clé privée et la CSR}, rose/{La CSR}/{clé publique + nom, signée par le serveur}, menthe/{\texttt{verify OK}}/{le demandeur a bien la clé privée}}
+L'AC ne voit jamais \texttt{serveur.key}.
+\end{hall}
+
+\begin{devoir}
+Affiche tout le contenu de la CSR avec \texttt{openssl req -in serveur.csr -noout -text}. Retrouve la taille de la clé publique et l'algorithme de signature.
+
+\textit{Indice : cherche les lignes \texttt{Public-Key} et \texttt{Signature Algorithm}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{L'AC signe le certificat du serveur}
+
+\textbf{À faire.} On écrit les « extensions » dans un petit fichier, puis l'AC signe la demande pour 1 an :
+\begin{shell}
+cat > serveur.ext <<FIN
+subjectAltName=DNS:club.ensb.local
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+FIN
+openssl x509 -req -in serveur.csr -CA ac.crt -CAkey ac.key -CAcreateserial \
+  -out serveur.crt -days 365 -extfile serveur.ext
+openssl x509 -in serveur.crt -noout -subject -issuer -dates
+openssl x509 -in serveur.crt -noout -ext subjectAltName,basicConstraints,extendedKeyUsage
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+subject=C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+issuer=C = DZ, O = Club Securite ENSB, CN = AC du Club ENSB
+notBefore=Dec 22 17:57:39 2026 GMT
+notAfter=Dec 22 17:57:39 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:club.ensb.local
+X509v3 Basic Constraints:
+    CA:FALSE
+X509v3 Extended Key Usage:
+    TLS Web Server Authentication
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4.2cm}|L{10.4cm}|}
+\hline
+\ras{Champ} & \ras{Signification} \\ \hline
+\texttt{issuer} & c'est l'AC du club qui a signé (et non plus le serveur lui-même) \\ \hline
+\texttt{notAfter} & valable 1 an seulement : on renouvelle souvent \\ \hline
+\texttt{subjectAltName} & le nom de domaine que le navigateur compare à l'adresse tapée \\ \hline
+\texttt{CA:FALSE} & ce certificat ne peut pas signer d'autres certificats \\ \hline
+\texttt{serverAuth} & il sert à un serveur web (HTTPS) \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+Crée de la même façon un certificat pour \texttt{biblio.ensb.local}, valable 90 jours. Vérifie ses dates. Que contient maintenant le fichier \texttt{ac.srl} ?
+
+\textit{Indice : \texttt{-CAcreateserial} crée ce fichier ; il garde le dernier numéro de série utilisé.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Vérifier le certificat comme un navigateur}
+
+\textbf{À faire.} Vérifie la chaîne de confiance, puis teste deux cas d'erreur : une AC inconnue et un certificat expiré.
+\begin{shell}
+# 1. la bonne AC
+openssl verify -CAfile ac.crt serveur.crt
+openssl req -x509 -newkey rsa:2048 -noenc -keyout autre.key -out autre.crt \
+  -days 30 -subj "/C=DZ/O=Inconnu/CN=Fausse AC"
+# 2. une autre AC
+openssl verify -CAfile autre.crt serveur.crt
+# 3. en 2028
+openssl verify -attime $(date -d 2028-01-15 +%s) -CAfile ac.crt serveur.crt
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+serveur.crt: OK
+\end{sortie}
+\begin{sortie}
+C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error serveur.crt: verification failed
+\end{sortie}
+\begin{sortie}
+C = DZ, O = Club Securite ENSB, CN = club.ensb.local
+error 10 at 0 depth lookup: certificate has expired
+error serveur.crt: verification failed
+\end{sortie}
+
+\begin{hall}
+\cartes{menthe/\faLock/{1. La bonne AC}/{\texttt{OK} : le navigateur affiche le cadenas}, corail/\faExclamationTriangle/{2. Une autre AC}/{erreur 20 : « connexion non sécurisée » ; ne continue pas}, soleil/\faCalendar/{3. Le 15 janvier 2028}/{expiré le 22 décembre 2027 : erreur 10}}
+Réponse au TP 4 : la clé publique est \textbf{signée par une AC de confiance} ; un pirate ne peut pas la remplacer sans que la vérification échoue.
+\end{hall}
+
+% le dernier devoir reste avec « À retenir »
+\Needspace*{17\baselineskip}
+\begin{devoir}
+Vérifie que la clé du certificat et la clé privée du serveur vont ensemble : calcule le SHA-256 de la clé publique de chacun. Sur le PC de l'enseignant, les deux commandes donnent la même ligne \texttt{SHA256(stdin)= 7093d339\dots db5b}.
+
+\textit{Indice : \texttt{openssl x509 -in serveur.crt -noout -pubkey | openssl sha256} puis \texttt{openssl pkey -in serveur.key -pubout | openssl sha256}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faCertificate/{AC racine}/{auto-signée, avec \texttt{CA:TRUE}}, prune/\faFileSignature/{CSR}/{la clé publique part ; la clé privée reste au serveur}, menthe/\faCheckCircle/{\texttt{openssl verify}}/{OK si une AC de confiance a signé et la date est valide}}
+\end{khulasa}

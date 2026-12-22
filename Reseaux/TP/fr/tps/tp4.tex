@@ -1,0 +1,240 @@
+%================================================
+% TP 4 : Analyseur de protocole
+%================================================
+\unwan{4}{Analyseur de protocole}{tcpdump et Wireshark, décoder une trame Ethernet / IPv4 / UDP en C}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : comprendre ce que fait un \kalima{analyseur de protocole} (Wireshark, tcpdump), puis \textbf{devenir} cet analyseur : écrire en C un programme qui découpe une trame octet par octet.
+  \item \textbf{Prérequis} : chapitre III (trame Ethernet, adresse MAC), chapitre IV (en-tête IPv4), chapitre V (en-tête UDP, ports) ; TP 2 (ordre des octets).
+  \item \textbf{Durée} : 3 h. \textbf{Matériel} : un PC Linux avec \texttt{gcc} ; Wireshark si possible (salle TP ou machine virtuelle).
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le parcours du TP :}
+\tpetapes{prune/{Capturer}/{\texttt{tcpdump}, Wireshark}, rose/{Décoder en C}/{octet par octet}, menthe/{Comparer}/{avec la vue Wireshark}}
+
+\begin{intabih}[Règle du TP]
+Capturer le trafic, c'est lire les messages qui passent. On ne capture que \textbf{son propre} trafic, sur \textbf{sa} machine. Écouter le réseau des autres (cité U, cybercafé, salle TP) sans autorisation est interdit (en Algérie : loi 09-04 sur la cybercriminalité).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{Ce que fait un analyseur de protocole}
+
+Un analyseur travaille en trois temps :
+\tpetapes{prune/{Écouter}/{la carte réseau en écoute}, rose/{Copier}/{chaque trame qui passe}, menthe/{Décoder}/{couche par couche}}
+\Needspace*{10\baselineskip}Les deux outils les plus connus sont libres :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{5.6cm}|L{5.8cm}|}
+\hline
+\ras{} & \ras{tcpdump} & \ras{Wireshark} \\ \hline
+Interface & terminal (texte) & fenêtres, graphique \\ \hline
+Affichage & une ligne par paquet & 3 zones : liste, détail par couche, octets en hexadécimal \\ \hline
+Filtrer & \texttt{tcpdump -i wlo1 udp port 53} & filtre d'affichage \texttt{dns} ou \texttt{udp.port == 53} \\ \hline
+Enregistrer & \texttt{-w capture.pcap} & Fichier > Enregistrer (\texttt{.pcapng}) \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{À faire} (la sortie dépend de ta machine). La capture en direct demande les droits administrateur, car elle lit \textbf{tout} le trafic de la carte :
+\begin{shell}
+sudo tcpdump -i wlo1 -n -c 5 udp port 53     # 5 paquets DNS puis on s'arrête
+# dans un autre terminal, pour provoquer du trafic DNS :
+getent hosts www.ensb.dz
+\end{shell}
+\Needspace*{12\baselineskip}Tu verras une ligne par paquet, de cette forme :
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, rounded corners=1mm, minimum height=7mm, font=\scriptsize\bfseries, text=#1, inner sep=1.5pt}]
+  \node[c=gris, minimum width=16mm] at (8,0) {heure};
+  \node[c=prune, minimum width=10mm] at (23,0) {IP};
+  \node[c=rose, minimum width=30mm] at (46,0) {source.port};
+  \node[font=\bfseries] at (64,0) {>};
+  \node[c=soleil, minimum width=34mm] at (84,0) {destination.port};
+  \node[c=menthe, minimum width=34mm] at (124,0) {résumé (\texttt{A? www.ensb.dz.})};
+\end{tikzpicture}\end{center}
+Sans \texttt{sudo}, la commande refuse vraiment :
+\begin{sortie}
+tcpdump: wlo1: You don't have permission to capture on that device
+(socket: Operation not permitted)
+\end{sortie}
+
+\begin{hall}
+Wireshark montre la même chose, mais \textbf{décodée} : il sait qu'à l'octet 12 se trouve l'EtherType, à l'octet 23 le protocole IP\dots{} Ce travail, nous allons le faire en C sur une trame enregistrée : ni \texttt{sudo} ni vraie capture.
+\end{hall}
+
+\begin{devoir}
+Dans Wireshark (salle TP ou machine virtuelle), capture 30 secondes de ton trafic pendant que tu ouvres un site. Applique les filtres \texttt{dns}, puis \texttt{tcp.port == 443}, puis \texttt{arp}. Note pour chacun le nombre de paquets et un exemple de ligne.
+
+\textit{Indice : le nombre affiché en bas à droite (« Displayed ») change avec le filtre.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Devenir l'analyseur : décoder la trame en C}
+
+\textbf{La trame.} 60 octets écrits à la main : Ethernet transporte IPv4, qui transporte UDP vers le port 53 (DNS).
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!14, minimum height=9mm, font=\scriptsize\bfseries, text=#1, align=center, inner sep=1pt}]
+  \node[b=prune, minimum width=34mm] at (17,0) {Ethernet\\14 octets};
+  \node[b=rose, minimum width=40mm] at (54,0) {IPv4\\20 octets};
+  \node[b=soleil, minimum width=24mm] at (86,0) {UDP\\8 octets};
+  \node[b=menthe, minimum width=36mm] at (116,0) {Données\\18 octets};
+  \foreach \x/\t in {0/0,34/14,74/34,98/42,134/60} \node[font=\scriptsize, text=gris] at (\x,-7) {\t};
+\end{tikzpicture}
+\end{center}
+\Needspace*{14\baselineskip}Les champs à lire, avec leur position (\textbf{décalage} depuis le début de chaque en-tête) :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.2cm}|L{3.4cm}|L{2.4cm}|L{6.6cm}|}
+\hline
+\ras{En-tête} & \ras{Champ} & \ras{Décalage} & \ras{Comment le lire} \\ \hline
+Ethernet & MAC destination, source & 0 et 6 & 6 octets chacune \\ \hline
+Ethernet & EtherType & 12 & 2 octets ; \texttt{0x0800} = IPv4 \\ \hline
+IPv4 & version, longueur d'en-tête & 0 & un octet coupé en deux : \texttt{0x45} → 4 et $5 \times 4 = 20$ octets \\ \hline
+IPv4 & TTL, protocole & 8 et 9 & 1 octet chacun ; protocole 17 = UDP, 6 = TCP \\ \hline
+IPv4 & adresses source, destination & 12 et 16 & 4 octets chacune \\ \hline
+UDP & ports source, destination & 0 et 2 & 2 octets, en ordre réseau \\ \hline
+UDP & longueur & 4 & en-tête (8) + données \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{À faire.} Écris l'analyseur. La fonction \texttt{lire16} lit 2 octets en \textbf{ordre réseau} (poids fort d'abord), comme \texttt{ntohs} au TP 2.
+\begin{ccode}
+/* analyseur.c : décoder une trame Ethernet + IPv4 + UDP, champ par champ */
+#include <stdio.h>
+#include <stdint.h>
+
+/* Une trame UDP vers le port 53 (DNS), écrite à la main en hexadécimal */
+uint8_t trame[] = {
+    /* Ethernet : MAC destination, MAC source, EtherType */
+    0x00,0x1a,0x2b,0x3c,0x4d,0x5e,  0x08,0x00,0x27,0x3a,0x5b,0x7c,  0x08,0x00,
+    /* IPv4 : 20 octets */
+    0x45,0x00,0x00,0x2e, 0x1c,0x46,0x40,0x00, 0x40,0x11,0x9b,0x1d,
+    0xc0,0xa8,0x01,0x0a,  0xc0,0xa8,0x01,0x01,
+    /* UDP : port source, port destination, longueur, somme de contrôle */
+    0xd4,0x31, 0x00,0x35, 0x00,0x1a, 0x00,0x00,
+    /* données (18 octets) */
+    'E','N','S','B',' ','T','P',' ','r','e','s','e','a','u','x',' ','4','!'
+};
+
+/* lire 2 octets « gros-boutiste » (ordre réseau) */
+int lire16(const uint8_t *p) { return (p[0] << 8) | p[1]; }
+
+void mac(const char *nom, const uint8_t *p) {
+    printf("  %-16s %02x:%02x:%02x:%02x:%02x:%02x\n", nom, p[0], p[1], p[2], p[3], p[4], p[5]);
+}
+void ip(const char *nom, const uint8_t *p) {
+    printf("  %-16s %d.%d.%d.%d\n", nom, p[0], p[1], p[2], p[3]);
+}
+
+int main(void) {
+    printf("Trame de %zu octets\n", sizeof trame);
+    for (size_t i = 0; i < sizeof trame; i++)        /* vue « hexadécimale » */
+        printf("%02x%s", trame[i], (i % 16 == 15) ? "\n" : " ");
+    printf("\n");
+    const uint8_t *eth = trame;
+    printf("[Ethernet]\n");
+    mac("MAC destination", eth);
+    mac("MAC source", eth + 6);
+    printf("  %-16s 0x%04x (%s)\n", "EtherType", lire16(eth + 12),
+           lire16(eth + 12) == 0x0800 ? "IPv4" : "autre");
+
+    const uint8_t *ipv4 = trame + 14;
+    int ihl = (ipv4[0] & 0x0F) * 4;                  /* longueur de l'en-tête en octets */
+    printf("[IPv4]\n");
+    printf("  %-16s %d\n", "Version", ipv4[0] >> 4);
+    printf("  %-16s %d octets\n", "En-tete", ihl);
+    printf("  %-16s %d octets\n", "Longueur totale", lire16(ipv4 + 2));
+    printf("  %-16s %d\n", "TTL", ipv4[8]);
+    printf("  %-16s %d (%s)\n", "Protocole", ipv4[9],
+           ipv4[9] == 17 ? "UDP" : ipv4[9] == 6 ? "TCP" : "autre");
+    printf("  %-16s 0x%04x\n", "Checksum", lire16(ipv4 + 10));
+    ip("IP source", ipv4 + 12);
+    ip("IP destination", ipv4 + 16);
+
+    const uint8_t *udp = ipv4 + ihl;
+    printf("[UDP]\n");
+    printf("  %-16s %d\n", "Port source", lire16(udp));
+    printf("  %-16s %d%s\n", "Port destination", lire16(udp + 2),
+           lire16(udp + 2) == 53 ? " (DNS)" : "");
+    printf("  %-16s %d octets\n", "Longueur", lire16(udp + 4));
+    printf("[Donnees] \"%.*s\"\n", lire16(udp + 4) - 8, (const char *)(udp + 8));
+    return 0;
+}
+\end{ccode}
+\Needspace*{25\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+Trame de 60 octets
+00 1a 2b 3c 4d 5e 08 00 27 3a 5b 7c 08 00 45 00
+00 2e 1c 46 40 00 40 11 9b 1d c0 a8 01 0a c0 a8
+01 01 d4 31 00 35 00 1a 00 00 45 4e 53 42 20 54
+50 20 72 65 73 65 61 75 78 20 34 21 
+[Ethernet]
+  MAC destination  00:1a:2b:3c:4d:5e
+  MAC source       08:00:27:3a:5b:7c
+  EtherType        0x0800 (IPv4)
+[IPv4]
+  Version          4
+  En-tete          20 octets
+  Longueur totale  46 octets
+  TTL              64
+  Protocole        17 (UDP)
+  Checksum         0x9b1d
+  IP source        192.168.1.10
+  IP destination   192.168.1.1
+[UDP]
+  Port source      54321
+  Port destination 53 (DNS)
+  Longueur         26 octets
+[Donnees] "ENSB TP reseaux 4!"
+\end{sortie}
+
+\begin{hall}
+Un octet coupé en deux : \texttt{0x45} donne la version et la longueur d'en-tête.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, n/.style={draw=#1, fill=#1!14, minimum width=22mm, minimum height=7mm, font=\ttfamily\bfseries, text=#1}]
+  \node[n=prune] (a) at (0,0) {0100}; \node[n=rose] (b) at (22,0) {0101};
+  \node[font=\scriptsize, text=gris] at (11,6) {\texttt{ipv4[0] = 0x45}};
+  \node[font=\scriptsize, text=prune, align=center] at (0,-9) {\texttt{>> 4}\\version = 4};
+  \node[font=\scriptsize, text=rose, align=center] at (22,-9) {\texttt{\& 0x0F}\\$5 \times 4 = 20$ octets};
+\end{tikzpicture}\end{center}
+\tpcartes{gris/\faTh/{Vue hexadécimale}/{les 4 premières lignes, comme le bas de Wireshark}, soleil/\faArrowsAltH/{\texttt{ihl}, pas 20}/{un en-tête IPv4 peut avoir des options}, menthe/\faBalanceScale/{Longueurs}/{$14 + 46 = 60$ ; $20 + 26 = 46$ ; $8 + 18 = 26$}, prune/\faLayerGroup/{Encapsulation}/{EtherType dit « IPv4 », Protocole dit « UDP »}}
+\end{hall}
+
+\begin{devoir}
+Ajoute l'affichage des champs IPv4 « Identification » (décalage 4, 2 octets) et « Drapeaux » (décalage 6). Le drapeau \emph{Don't Fragment} est le bit \texttt{0x40} de l'octet 6 : est-il levé dans cette trame ?
+
+\textit{Indice : \texttt{(ipv4[6] \& 0x40) != 0} ; ici l'octet 6 vaut \texttt{0x40}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Comparer avec la vue de Wireshark}
+
+\textbf{À faire.} Ouvre une capture avec une requête DNS (devoir de l'étape 1), clique sur un paquet, déplie les couches et retrouve chaque ligne de ton programme.
+
+\begin{hall}
+Correspondance entre les deux affichages (pour notre trame) :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\small\begin{tabular}{|L{3.6cm}|L{4.2cm}|L{6.6cm}|}
+\hline
+\ras{Notre programme} & \ras{Valeur} & \ras{Ligne Wireshark} \\ \hline
+\texttt{[Ethernet]} & -- & \texttt{Ethernet II, Src: \dots, Dst: \dots} \\ \hline
+EtherType & \texttt{0x0800} & \texttt{Type: IPv4 (0x0800)} \\ \hline
+\texttt{[IPv4]} & -- & \texttt{Internet Protocol Version 4} \\ \hline
+TTL & 64 & \texttt{Time to Live: 64} \\ \hline
+Protocole & 17 & \texttt{Protocol: UDP (17)} \\ \hline
+Checksum & \texttt{0x9b1d} & \texttt{Header Checksum: 0x9b1d} \\ \hline
+\texttt{[UDP]} & -- & \texttt{User Datagram Protocol} \\ \hline
+Données & 18 octets & \texttt{Data} \\ \hline
+\end{tabular}
+\end{center}
+En plus, Wireshark \textbf{vérifie} les sommes de contrôle et \textbf{décode} les données selon le port (53 → DNS) : nos 18 octets ne sont pas du vrai DNS, il les dirait « malformés ».
+\end{hall}
+
+\begin{devoir}
+Calcule à la main la somme de contrôle de l'en-tête IPv4 : additionne les 10 mots de 16 bits (en mettant le champ checksum à 0), replie la retenue, puis inverse les bits. Tu dois trouver \texttt{0x9b1d}. Programme ensuite ce calcul dans une fonction \texttt{verifier\_checksum}.
+
+\textit{Indice : \texttt{0x4500} + \texttt{0x002e} + \texttt{0x1c46} + \texttt{0x4000} + \texttt{0x4011} + \texttt{0xc0a8} + \texttt{0x010a} + \texttt{0xc0a8} + \texttt{0x0101} ; si la somme dépasse \texttt{0xFFFF}, ajoute la retenue au résultat.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faLayerGroup/{Couche par couche}/{Ethernet, IP, TCP ou UDP, puis l'application}, rose/\faRulerHorizontal/{Décalages}/{chaque champ à sa place ; nombres en \textbf{ordre réseau}}, corail/\faUserShield/{Capturer}/{\texttt{sudo}, et seulement \textbf{son propre} trafic}}
+\end{khulasa}

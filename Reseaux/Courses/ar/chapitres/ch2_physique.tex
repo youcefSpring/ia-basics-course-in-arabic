@@ -1,0 +1,657 @@
+%================================================
+% الفصل 2 : الطبقة الفيزيائية
+%================================================
+
+\relpenalty=10000 \binoppenalty=10000 % arabe : une formule en ligne ne se coupe pas
+\unwan{2}{الطبقة الفيزيائية}{الإشارات، الوسائط، التحويلات التماثلية والرقمية، التعدد}
+
+\begin{prerequis}
+\begin{mots}
+\mot{الإشارة}{مقدار يتغير مع الزمن ويحمل معلومة}{الجهد الكهربائي على كابل}
+\mot{تماثلي}{يأخذ \textbf{كل} القيم}{صوتك، درجة الحرارة}
+\mot{رقمي}{لا يأخذ إلا \textbf{بعض} القيم (غالبًا \LR{0} و\LR{1})}{ملف، رسالة \LR{SMS}}
+\mot{الهرتز (\LR{Hz})}{عدد التكرارات في الثانية}{\LR{50 Hz} لتيار سونلغاز}
+\mot{الجيب (\LR{sin})}{أبسط منحنى على شكل موجة}{صوت الشوكة الرنانة}
+\mot{اللوغاريتم}{\LR{$\log_2 8 = 3$} لأن \LR{$2^3 = 8$}}{\LR{$\log_{10} 1000 = 3$}}
+\end{mots}
+\end{prerequis}
+
+\textbf{الطبقة الفيزيائية} هي أدنى طبقة. عملها في أربع خطوات:
+
+\etapes{prune/{بتات}/{أصفار الحاسوب وآحاده}, rose/{إشارة}/{كهربائية أو ضوئية أو راديوية}, menthe/{وسيط}/{كابل أو ألياف أو هواء}, soleil/{بتات}/{تُسترجع عند الوصول}}
+
+\cartearbre{الطبقة الفيزيائية}{prune/{الإشارات}/{التردد والضجيج والمعدل الأقصى}, rose/{الوسائط}/{الكوابل والألياف والموجات}, menthe/{التحويلات}/{تماثلي ورقمي}, soleil/{التقاسم}/{التعدد والمركِّز}}
+
+%================================================
+\Needspace*{26\baselineskip}
+\qism{مصطلحات الشبكات}
+%================================================
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{7cm}|L{4.3cm}|}
+\hline
+\ras{المصطلح} & \ras{تعريف بسيط} & \ras{الوحدة / مثال} \\ \hline
+\textbf{عرض النطاق} & مجال الترددات الذي يمرّره الوسيط & \LR{Hz}؛ خط الهاتف: من \LR{300} إلى \LR{3400 Hz} \\ \hline
+\textbf{معدل البتات} & عدد البتات المرسلة في الثانية & \LR{bit/s}؛ الألياف: \LR{100 Mbit/s} \\ \hline
+\textbf{سرعة التعديل} & عدد تغيرات الإشارة في الثانية & البود (\LR{Bd}) \\ \hline
+\textbf{التكافؤ} \LR{$V$} & عدد المستويات المختلفة للإشارة & مستويان: بت واحد لكل مستوى \\ \hline
+\textbf{التوهين} & الإشارة تضعف مع المسافة & الديسيبل (\LR{dB}) \\ \hline
+\textbf{الضجيج} & إشارة طفيلية تضاف إلى الإشارة المفيدة & العاصفة، المحرك، الكوابل الأخرى \\ \hline
+\textbf{أحادي / مزدوج} & اتجاه واحد / اتجاه في كل مرة (\LR{half}) / الاتجاهان معًا (\LR{full}) & راديو \LR{FM} / جهاز اللاسلكي / الهاتف \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[معدل البتات وسرعة التعديل]
+\LR{$D = R \times \log_2 V$} \qquad (بت/ثا) = (بود) × (عدد البتات في كل تغيّر)
+\end{formule}
+
+مثال: مودم يقوم بـ\LR{$R = 2400$} تغيّر في الثانية بـ\LR{$V = 16$} مستوى.
+
+كل مستوى يحمل \LR{$\log_2 16 = 4$} بتات، إذن \LR{$D = 2400 \times 4 = 9600$} بت في الثانية.
+
+%================================================
+\qism{الإشارات، التفكيك والضجيج}
+%================================================
+
+\far{الإشارة الدورية}
+الإشارة \kalima{الدورية} تتكرر. أبسطها هي \textbf{الجيبية}. لها ثلاث خصائص:
+
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=1cm]
+  \draw[gris, -{Stealth}] (0,0) -- (4.4,0) node[right, font=\small, lawn=encre] {الزمن \LR{$t$}};
+  \draw[gris, -{Stealth}] (0,-1.4) -- (0,1.5) node[above, font=\small, lawn=encre] {\LR{$s(t)$}};
+  \draw[prune, line width=1.4pt, domain=0:4, samples=120, smooth] plot (\x,{sin(\x*180)});
+  \draw[rose, line width=1.1pt, dashed, domain=0:4, samples=120, smooth] plot (\x,{sin(\x*180+90)});
+  \draw[soleil, densely dotted] (0,1) -- (0.5,1);
+  \draw[{Stealth}-{Stealth}, soleil, thick] (-0.12,0) -- node[left, font=\scriptsize\bfseries, lawn=soleil] {السعة \LR{$A$}} (-0.12,1);
+  \draw[{Stealth}-{Stealth}, corail, thick] (0.5,-1.25) -- node[below, font=\scriptsize\bfseries, lawn=corail] {الدور \LR{$T$}} (2.5,-1.25);
+  \node[font=\scriptsize\bfseries, lawn=rose, anchor=west] at (4.3,1.15) {الإشارة نفسها مزاحة:};
+  \node[font=\scriptsize\bfseries, lawn=rose, anchor=west] at (4.3,0.8) {\textbf{طور} آخر};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.9cm}|L{7.1cm}|L{4.7cm}|}
+\hline
+\ras{الخاصية} & \ras{معناها\dots} & \ras{الصيغة} \\ \hline
+\textbf{السعة} \LR{$A$} & أقصى ارتفاع للموجة & بالفولط (\LR{V}) \\ \hline
+\textbf{التردد} \LR{$f$} & عدد الأدوار في الثانية & \textenglish{$f = 1/T$} (\LR{Hz}) \\ \hline
+\textbf{الطور} \LR{$\varphi$} & أين تكون الموجة عند البداية (إزاحتها) & بالدرجات: \LR{0°}، \LR{90°}، \LR{180°} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[الجيب]
+\LR{$s(t) = A \, \sin(2\pi f t + \varphi)$}
+\end{formule}
+
+\far{التفكيك (فكرة فورييه)}
+فكرة فورييه: \textbf{كل إشارة دورية هي مجموع موجات جيبية} (\LR{$f$} و\LR{$2f$} و\LR{$3f$}\dots).
+
+هذه الموجات هي \kalima{التوافقيات}، وتردداتها تشكّل \kalima{الطيف}.
+
+\begin{center}
+\begin{tikzpicture}[x=1.4cm,y=1cm]
+  \draw[gris, -{Stealth}] (0,0) -- (4.3,0);
+  \draw[gris] (0,-1.3) -- (0,1.3);
+  \draw[gris!60, thick] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1);
+  \draw[menthe, thick, domain=0:4, samples=150, smooth] plot (\x,{4/pi*sin(\x*180)});
+  \draw[prune, line width=1.3pt, domain=0:4, samples=200, smooth] plot (\x,{4/pi*(sin(\x*180)+sin(3*\x*180)/3+sin(5*\x*180)/5)});
+  \node[anchor=west, font=\scriptsize, align=right] at (4.4,0.6) {\tcol{menthe}{\textbf{جيب واحد}}: موجة مستديرة};
+  \node[anchor=west, font=\scriptsize, align=right] at (4.4,0) {\tcol{prune}{\textbf{\LR{3} جيوب}} (\LR{$f$}، \LR{$3f$}، \LR{$5f$}): مربّعة تقريبًا};
+  \node[anchor=west, font=\scriptsize, align=right] at (4.4,-0.6) {\tcol{gris}{\textbf{الرمادي}}: الإشارة المربعة للبتات};
+\end{tikzpicture}
+\end{center}
+
+\far{ماذا يعني هذا لبتاتنا؟}
+\etapes{prune/{بتات مربعة}/{تحتوي ترددات عالية}, soleil/{عرض نطاق صغير}/{الوسيط يقطع هذه الترددات}, corail/{بتات مستديرة}/{مشوّهة عند الوصول}}
+
+\begin{intabih}
+كلما أردنا \textbf{معدلًا} أكبر، احتجنا \textbf{عرض نطاق} أكبر.
+\end{intabih}
+
+\far{التوهين والضجيج}
+في الطريق، \textbf{تضعف} الإشارة (التوهين) ويضاف إليها \textbf{ضجيج}. نقارن قدرتيهما \LR{$S$} و\LR{$N$} بالديسيبل:
+
+\begin{formule}[نسبة الإشارة إلى الضجيج]
+\LR{$\left(\tfrac{S}{N}\right)_{\text{dB}} = 10 \log_{10} \tfrac{S}{N}$} \qquad مثال: \LR{$\tfrac{S}{N} = 1000 \Rightarrow 30 \text{ dB}$}
+\end{formule}
+
+\begin{center}
+\begin{tikzpicture}[x=1.3cm,y=0.8cm]
+  \draw[prune, line width=1.2pt] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1);
+  \node[font=\scriptsize\bfseries, lawn=prune] at (2,1.6) {المُرسَل};
+  \draw[sahm, very thick] (4.3,0) -- (5.1,0);
+  \begin{scope}[shift={(5.4,0)}]
+    \draw[corail, line width=1pt, domain=0:4, samples=160] plot (\x,{0.55*tanh(6*sin(\x*180))+0.12*sin(\x*2300)+0.08*sin(\x*3700)});
+    \node[font=\scriptsize\bfseries, lawn=corail] at (2,1.6) {المُستقبَل: أضعف وفيه ضجيج};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}الإشارة تسير مع الزمن من اليسار إلى اليمين.\par}
+
+\far{المعدل الأقصى لقناة}
+صيغتان تعطيان حدّ المعدل:
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.4cm}|L{4.6cm}|L{7.7cm}|}
+\hline
+\ras{الصيغة} & \ras{الحالة} & \ras{العبارة} \\ \hline
+\textbf{نايكويست} & قناة \textbf{بلا ضجيج}، \LR{$V$} مستوى & \LR{$D_{\max} = 2B \log_2 V$} \\ \hline
+\textbf{شانون} & قناة \textbf{فيها ضجيج} & \LR{$C = B \log_2 \left(1 + \frac{S}{N}\right)$}: لا يمكن أن نفعل أفضل \\ \hline
+\end{tabular}
+\end{center}
+
+لنحسب هذين الحدّين بلغة \LR{C} لخط هاتفي (\LR{$B = 3000$} \LR{Hz}):
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+/* Maximum bit rate of a channel: Nyquist (no noise) and Shannon (with noise). */
+int main(void)
+{
+    double B = 3000.0;                          /* bandwidth: 3000 Hz */
+
+    for (int V = 2; V <= 8; V *= 2)             /* V = number of levels */
+        printf("Nyquist, %d levels: %6.0f bit/s\n", V, 2 * B * log2(V));
+
+    for (int db = 10; db <= 30; db += 10) {
+        double sn = pow(10, db / 10.0);         /* dB -> S/N ratio */
+        printf("Shannon, S/N = %2d dB (%4.0f): %6.0f bit/s\n", db, sn, B * log2(1 + sn));
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Nyquist, 2 levels:   6000 bit/s
+Nyquist, 4 levels:  12000 bit/s
+Nyquist, 8 levels:  18000 bit/s
+Shannon, S/N = 10 dB (  10):  10378 bit/s
+Shannon, S/N = 20 dB ( 100):  19975 bit/s
+Shannon, S/N = 30 dB (1000):  29902 bit/s
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=12.5cm, height=5.2cm, bar width=8mm, ymin=0, ymax=34000,
+  symbolic x coords={N2,N4,N8,S10,S20,S30}, xtick=data,
+  xticklabels={{نايكويست\\\LR{2} مستويات},{نايكويست\\\LR{4} مستويات},{نايكويست\\\LR{8} مستويات},{شانون\\\LR{10 dB}},{شانون\\\LR{20 dB}},{شانون\\\LR{30 dB}}},
+  xticklabel style={align=center, font=\scriptsize}, yticklabel style={font=\scriptsize},
+  ylabel={\LR{bit/s}}, ylabel style={font=\scriptsize}, scaled y ticks=false,
+  nodes near coords, nodes near coords style={font=\scriptsize}, axis lines*=left, ymajorgrids, grid style={gris!25}]
+\addplot[fill=prune!70, draw=prune] coordinates {(N2,6000) (N4,12000) (N8,18000)};
+\addplot[fill=rose!70, draw=rose] coordinates {(S10,10378) (S20,19975) (S30,29902)};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} النتائج نفسها في رسم بياني (المعدل الأقصى بـ\LR{bit/s})}
+\end{center}
+
+\begin{nasiha}[ما يجب تذكّره]
+عند \LR{30 dB}، يتوقف الخط الهاتفي عند حوالي \textbf{\LR{30 kbit/s}} (المودمات القديمة: \textenglish{33.6} \LR{kbit/s}). أما \LR{ADSL} فيستعمل أكثر من \LR{1 MHz} على زوج النحاس نفسه.
+\end{nasiha}
+
+%================================================
+\qism{وسائط النقل}
+%================================================
+
+\kalima{الوسيط} هو الطريق الفيزيائي للإشارة. وهو إما \textbf{موجَّه} (كابل) أو \textbf{غير موجَّه} (الموجات في الهواء).
+
+\cartearbre{وسائط النقل}{prune/{موجّهة: النحاس}/{الزوج المجدول والكابل المحوري}, rose/{موجّهة: الضوء}/{الألياف البصرية}, soleil/{غير موجّهة}/{الراديو و\LR{Wi-Fi} والموجات الدقيقة والأقمار الصناعية}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  % الزوج المجدول
+  \begin{scope}
+    \draw[prune, line width=1.5pt, domain=0:40, samples=80] plot (\x,{1.6*sin(\x*36)});
+    \draw[soleil, line width=1.5pt, domain=0:40, samples=80] plot (\x,{-1.6*sin(\x*36)});
+    \node[font=\small\bfseries] at (20,-7) {الزوج المجدول};
+  \end{scope}
+  % المحوري
+  \begin{scope}[shift={(55,0)}]
+    \fill[gris!40, rounded corners=2mm] (0,-4) rectangle (40,4);
+    \fill[gris!15] (0,-3) rectangle (40,3);
+    \fill[white] (0,-2.2) rectangle (40,2.2);
+    \fill[soleil] (0,-0.7) rectangle (40,0.7);
+    \node[font=\small\bfseries] at (20,-7) {الكابل المحوري};
+  \end{scope}
+  % الألياف
+  \begin{scope}[shift={(110,0)}]
+    \fill[rose!15, rounded corners=2mm] (0,-4) rectangle (40,4);
+    \fill[rose!35] (0,-1.8) rectangle (40,1.8);
+    \draw[corail, line width=1pt] (0,0) -- (5,1.8) -- (13,-1.8) -- (21,1.8) -- (29,-1.8) -- (37,1.8) -- (40,0.45);
+    \node[font=\small\bfseries] at (20,-7) {الألياف البصرية};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.6cm}|L{3.3cm}|L{2.5cm}|L{2.4cm}|L{3.6cm}|}
+\hline
+\ras{الوسيط} & \ras{الإشارة} & \ras{المعدل} & \ras{المسافة} & \ras{مثال} \\ \hline
+\textbf{الزوج المجدول} & كهربائية، \LR{4} أزواج من أسلاك النحاس & من \LR{100 Mbit/s} إلى \LR{10 Gbit/s} & \LR{100} متر & كابل \LR{RJ45} في المخبر \\ \hline
+\textbf{المحوري} & كهربائية، سلك مركزي محمي & حتى \LR{1 Gbit/s} & \LR{500} متر & هوائي التلفاز \\ \hline
+\textbf{الألياف البصرية} & ضوء في خيط من الزجاج & أكثر من \LR{100 Gbit/s} & من \LR{1} إلى \LR{100} كم & ألياف اتصالات الجزائر، الكابل البحري \\ \hline
+\textbf{الراديو، \LR{Wi-Fi}} & موجة راديو في كل الاتجاهات & من \LR{50 Mbit/s} إلى \LR{1 Gbit/s} & من \LR{30} إلى \LR{100} متر & \LR{Wi-Fi} الإقامة الجامعية \\ \hline
+\textbf{الموجات الدقيقة} & موجة موجّهة بين هوائيين & \LR{100 Mbit/s} & \LR{50} كم (رؤية مباشرة) & الحزم بين أعمدة موبيليس \\ \hline
+\textbf{القمر الصناعي} & موجة نحو قمر صناعي & من \LR{10} إلى \LR{100 Mbit/s} & البلد كله & ألكومسات-\LR{1} (قمر جزائري) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=11cm, height=5.4cm, bar width=3.2mm, ymode=normal, xmode=log, log basis x=10,
+  xmin=50, xmax=300000, symbolic y coords={Sat,Mic,Wifi,Coax,Paire,Fibre}, ytick={Sat,Mic,Wifi,Coax,Paire,Fibre}, yticklabels={القمر الصناعي,الموجات الدقيقة,\LR{Wi-Fi},الكابل المحوري,الزوج المجدول,الألياف البصرية},
+  yticklabel style={font=\scriptsize}, xticklabel style={font=\scriptsize}, xlabel={\LR{Mbit/s} (سلّم لوغاريتمي)}, xlabel style={font=\scriptsize},
+  nodes near coords, point meta=explicit symbolic, nodes near coords style={font=\scriptsize, anchor=west},
+  axis lines*=left, xmajorgrids, grid style={gris!25}]
+\addplot[fill=rose!70, draw=rose] coordinates {(100000,Fibre) [\LR{100 Gbit/s}] (10000,Paire) [\LR{10 Gbit/s}] (1000,Coax) [\LR{1 Gbit/s}] (1000,Wifi) [\LR{1 Gbit/s}] (100,Mic) [\LR{100 Mbit/s}] (100,Sat) [\LR{100 Mbit/s}]};
+\end{axis}
+\end{tikzpicture}
+
+{\small\color{gris} المعدل الأقصى لكل وسيط (قيم الجدول، سلّم لوغاريتمي)}
+\end{center}
+
+\begin{mithal}[لماذا «مجدول»؟]
+السلكان ملفوفان معًا: الضجيج يصيبهما بالطريقة نفسها، فيبقى \textbf{الفرق} بينهما نظيفًا.
+\end{mithal}
+
+\far{القمر الصناعي وزمن الاستجابة}
+\etapes{soleil/{الصعود}/{\LR{36\,000} كم حتى القمر}, soleil/{النزول}/{\LR{36\,000} كم حتى الأرض}, corail/{الزمن}/{\textenglish{$72\,000 / 300\,000 = 0.24$} ثانية}}
+
+بطيء جدًّا للألعاب عبر الإنترنت، لكنه مفيد جدًّا للجنوب الكبير.
+
+%================================================
+\qism{النقل الرقمي: من التماثلي إلى الرقمي}
+%================================================
+
+صوتك \textbf{تماثلي}. لإرساله عبر \LR{4G} نحتاج بتات. تسمى الطريقة \kalima{التعديل النبضي المرمّز} (\LR{PCM})، في ثلاث مراحل:
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[khatwa=prune, text width=27mm] (a) at (0,0) {\nocoupe إشارة تماثلية};
+  \node[khatwa=rose, text width=27mm] (b) at (40,0) {\nocoupe \LR{1}. أخذ العيّنات};
+  \node[khatwa=menthe, text width=27mm] (c) at (80,0) {\nocoupe \LR{2}. التكميم};
+  \node[khatwa=soleil, text width=27mm] (d) at (120,0) {\nocoupe \LR{3}. الترميز};
+  \foreach \u/\v in {a/b,b/c,c/d}{\draw[sahm, very thick] (\u) -- (\v);}
+  \node[font=\scriptsize, lawn=gris, text width=34mm, align=center] at (40,-10) {\nocoupe القياس على فترات منتظمة};
+  \node[font=\scriptsize, lawn=gris, text width=34mm, align=center] at (80,-10) {\nocoupe التقريب إلى أقرب مستوى};
+  \node[font=\scriptsize, lawn=gris, text width=34mm, align=center] at (120,-10) {\nocoupe كتابة المستوى بالثنائي};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=0.42cm]
+  \foreach \q in {0,...,7}{
+    \draw[gris!30] (0,\q) -- (8,\q);
+    \node[font=\tiny, lawn=gris, anchor=east] at (0,\q) {\LR{\q}};}
+  \draw[gris, -{Stealth}] (0,0) -- (8.3,0) node[right, font=\scriptsize, lawn=encre] {\LR{$n$}};
+  \draw[prune!50, line width=1.2pt, domain=0:8, samples=120, smooth] plot (\x,{3.5+3.5*sin(\x*45)});
+  \foreach \n/\q in {0/4,1/6,2/7,3/6,4/4,5/1,6/0,7/1}{
+    \draw[rose, thick] (\n,0) -- (\n,{3.5+3.5*sin(\n*45)});
+    \fill[rose] (\n,{3.5+3.5*sin(\n*45)}) circle (2.2pt);
+    \fill[corail] (\n,\q) +(-3pt,-3pt) rectangle +(3pt,3pt);}
+  \node[anchor=west, font=\scriptsize, align=right] at (8.4,6) {\tcol{prune}{\textbf{المنحنى}}: الإشارة\\\tcol{rose}{\textbf{النقطة}}: العيّنة\\\tcol{corail}{\textbf{المربع}}: المستوى المقرَّب};
+\end{tikzpicture}
+\end{center}
+
+البرنامج التالي يطبّق هذه المراحل الثلاث على موجة جيبية ترددها \LR{1 Hz}، تُقاس \LR{8} مرات في الثانية، بـ\LR{3} بتات (\LR{8} مستويات):
+
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+/* Digitise a signal: sample, quantise on 3 bits, encode. */
+int main(void)
+{
+    const double PI = 3.14159265358979;
+    double f = 1.0;        /* signal frequency: 1 Hz */
+    double fs = 8.0;       /* sampling frequency: 8 Hz (>= 2 f) */
+    int levels = 8;        /* 3 bits -> 2^3 = 8 levels */
+
+    printf(" n   t(s)    value  level  code\n");
+    for (int n = 0; n < 8; n++) {
+        double t = n / fs;                       /* time of the measure */
+        double v = sin(2 * PI * f * t);          /* value between -1 and +1 */
+        int q = (int)lround((v + 1) / 2 * (levels - 1)); /* level 0..7 */
+        printf("%2d  %5.3f  %6.3f    %d     %d%d%d\n", n, t, v, q,
+               (q >> 2) & 1, (q >> 1) & 1, q & 1);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+ n   t(s)    value  level  code
+ 0  0.000   0.000    4     100
+ 1  0.125   0.707    6     110
+ 2  0.250   1.000    7     111
+ 3  0.375   0.707    6     110
+ 4  0.500   0.000    4     100
+ 5  0.625  -0.707    1     001
+ 6  0.750  -1.000    0     000
+ 7  0.875  -0.707    1     001
+\end{sortie}
+
+النتيجة: \textenglish{\texttt{100 110 111 110 100 001 000 001}}.
+
+التقريب يُحدث خطأً صغيرًا هو \kalima{ضجيج التكميم}. بتات أكثر = مستويات أقرب = خطأ أقل.
+
+%================================================
+\qism{أخذ العيّنات: مبرهنة نايكويست-شانون}
+%================================================
+
+بأي سرعة يجب أن نقيس؟ إذا قسنا ببطء شديد، فاتتنا تغيّرات الإشارة.
+
+\begin{formule}[مبرهنة أخذ العيّنات]
+\LR{$f_e \geq 2 \, f_{\max}$}
+\end{formule}
+
+نقيس \textbf{بسرعة لا تقل عن ضعف} أعلى تردد.
+
+وإلا كانت الإشارة المعاد بناؤها خاطئة: هذا هو \kalima{التداخل الطيفي} (\LR{aliasing}).
+
+\begin{center}
+\begin{tikzpicture}[x=1.1cm,y=0.75cm]
+  \draw[gris, -{Stealth}] (0,0) -- (6.4,0);
+  \draw[prune, line width=1.2pt, domain=0:6, samples=200, smooth] plot (\x,{sin(\x*300)});
+  \foreach \n in {0,1.2,2.4,3.6,4.8,6}{\fill[corail] (\n,{sin(\n*300)}) circle (2.5pt);}
+  \draw[corail, dashed, thick, domain=0:6, samples=100, smooth] plot (\x,{sin(-\x*60)});
+  \node[anchor=west, font=\scriptsize, align=right] at (6.5,0.5) {\tcol{prune}{\textbf{الإشارة الحقيقية}} (سريعة)\\\tcol{corail}{\textbf{النقاط}}: قياسات قليلة جدًّا\\\tcol{corail}{\textbf{المتقطّع}}: الإشارة الخاطئة المعاد بناؤها};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{2.6cm}|L{2.7cm}|L{2.3cm}|L{2.7cm}|}
+\hline
+\ras{الاستعمال} & \ras{\LR{$f_{\max}$}} & \ras{\LR{$f_e$} المستعمل} & \ras{البتات} & \ras{المعدل} \\ \hline
+\textbf{الهاتف (الصوت)} & \LR{4 kHz} & \LR{8 kHz} & \LR{8} & \LR{64 kbit/s} \\ \hline
+\textbf{صوت بجودة القرص المضغوط} & \LR{20 kHz} & \textenglish{44.1 kHz} & \LR{16} (×\LR{2} قناتان) & \textenglish{1.4 Mbit/s} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{formule}[معدل الصوت المرقمن]
+\LR{$D = f_e \times$} (بتات كل عيّنة) = \LR{$8000 \times 8 = 64\,000$} بت في الثانية
+\end{formule}
+
+%================================================
+\qism{النقل الرقمي: من الرقمي إلى الرقمي}
+%================================================
+
+على الكابل، لا نرسل «\LR{0}» و«\LR{1}»: نرسل \textbf{جهودًا كهربائية}. \kalima{الترميز الخطّي} يحدّد أي جهد يمثّل أي بت.
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=0.55cm]
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0,5/0,6/1,7/0}{
+    \node[font=\small\bfseries, lawn=prune] at (\i+0.5,1.9) {\LR{\b}};
+    \draw[gris!35] (\i,-10.4) -- (\i,1.4);}
+  \draw[gris!35] (8,-10.4) -- (8,1.4);
+  \foreach \y/\n in {0/NRZ,-3/NRZI,-6/Manchester,-9/{Manch. diff.}}{
+    \node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y+0.5) {\LR{\n}};
+    \draw[gris!50, densely dotted] (0,\y) -- (8,\y);}
+  \draw[prune, line width=1.4pt] (0,1) -- (1,1) -- (1,0) -- (2,0) -- (2,1) -- (3,1) -- (4,1) -- (4,0) -- (5,0) -- (6,0) -- (6,1) -- (7,1) -- (7,0) -- (8,0);
+  \begin{scope}[yshift=-3*0.55cm]
+  \draw[rose, line width=1.4pt] (0,1) -- (1,1) -- (2,1) -- (2,0) -- (3,0) -- (3,1) -- (4,1) -- (5,1) -- (6,1) -- (6,0) -- (7,0) -- (8,0);
+  \end{scope}
+  \begin{scope}[yshift=-6*0.55cm]
+  \draw[menthe, line width=1.4pt] (0,0) -- (0.5,0) -- (0.5,1) -- (1,1) -- (1.5,1) -- (1.5,0) -- (2,0) -- (2.5,0) -- (2.5,1) -- (3,1) -- (3,0) -- (3.5,0) -- (3.5,1) -- (4,1) -- (4.5,1) -- (4.5,0) -- (5,0) -- (5,1) -- (5.5,1) -- (5.5,0) -- (6,0) -- (6.5,0) -- (6.5,1) -- (7,1) -- (7.5,1) -- (7.5,0) -- (8,0);
+  \end{scope}
+  \begin{scope}[yshift=-9*0.55cm]
+  \draw[soleil, line width=1.4pt] (0,1) -- (0.5,1) -- (0.5,0) -- (1,0) -- (1,1) -- (1.5,1) -- (1.5,0) -- (2,0) -- (2.5,0) -- (2.5,1) -- (3,1) -- (3.5,1) -- (3.5,0) -- (4,0) -- (4,1) -- (4.5,1) -- (4.5,0) -- (5,0) -- (5,1) -- (5.5,1) -- (5.5,0) -- (6,0) -- (6.5,0) -- (6.5,1) -- (7,1) -- (7,0) -- (7.5,0) -- (7.5,1) -- (8,1);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}الزمن يسير من اليسار إلى اليمين: البت الأول على اليسار.\par}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.9cm}|L{6.4cm}|L{5.4cm}|}
+\hline
+\ras{الترميز} & \ras{القاعدة} & \ras{ملاحظة} \\ \hline
+\textbf{\LR{NRZ}} & \LR{1} = جهد عالٍ، \LR{0} = جهد منخفض & بسيط؛ سلسلة طويلة من \LR{0} = لا مرجع زمني \\ \hline
+\textbf{\LR{NRZI}} & \LR{1} = \textbf{نغيّر} المستوى، \LR{0} = نحافظ على المستوى & سلاسل \LR{1} تبقى مقروءة \\ \hline
+\textbf{مانشستر} & انتقال في \textbf{وسط} كل بت: \LR{0} = عالٍ ثم منخفض، \LR{1} = منخفض ثم عالٍ & \LR{Ethernet} \LR{10 Mbit/s}؛ الساعة داخل الإشارة \\ \hline
+\textbf{مانشستر التفاضلي} & دائمًا انتقال في الوسط؛ \LR{0} = انتقال أيضًا في \textbf{البداية}، \LR{1} = لا انتقال في البداية & يصمد إذا عكسنا السلكين \\ \hline
+\textbf{\textenglish{4B/5B}} & كل مجموعة من \LR{4} بتات تصبح \LR{5} بتات مختارة لتحوي ما يكفي من \LR{1} & \LR{Fast Ethernet}؛ يكلّف \LR{25} \% بتات إضافية \\ \hline
+\end{tabular}
+\end{center}
+
+البرنامج التالي يطبّق هذه القواعد على البتات \textenglish{\texttt{10110010}} (\LR{+} = عالٍ، \LR{-} = منخفض). قارن مخرجاته بالرسم:
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Line coding: how to send bits on a wire.
+   + = high voltage, - = low voltage. */
+int main(void)
+{
+    const char *bits = "10110010";
+    int level = 0;                        /* NRZI: start level = low */
+
+    printf("Bits       : ");
+    for (int i = 0; bits[i]; i++) printf(" %c ", bits[i]);
+
+    printf("\nNRZ        : ");            /* 1 -> high, 0 -> low */
+    for (int i = 0; bits[i]; i++) printf(" %c ", bits[i] == '1' ? '+' : '-');
+
+    printf("\nNRZI       : ");            /* 1 -> the level changes */
+    for (int i = 0; bits[i]; i++) {
+        if (bits[i] == '1') level = !level;
+        printf(" %c ", level ? '+' : '-');
+    }
+
+    printf("\nManchester : ");            /* 0 -> high then low, 1 -> low then high */
+    for (int i = 0; bits[i]; i++) printf("%s ", bits[i] == '1' ? "-+" : "+-");
+    printf("\n");
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Bits       :  1  0  1  1  0  0  1  0 
+NRZ        :  +  -  +  +  -  -  +  - 
+NRZI       :  +  +  -  +  +  +  -  - 
+Manchester : -+ +- -+ -+ +- +- -+ +- 
+\end{sortie}
+
+\far{لماذا مانشستر؟}
+يجب أن يعرف المستقبِل \textbf{أين يبدأ كل بت}.
+
+\cartes{corail/\faTimesCircle/{\LR{NRZ}}/{ألف صفر = خط مستوٍ: يضيع العدّ}, menthe/\faCheckCircle/{مانشستر}/{انتقال في كل بت = ساعة}, soleil/\faBalanceScale/{الثمن}/{ضعف عدد التغيّرات}}
+
+%================================================
+\qism{النقل التماثلي: من الرقمي إلى التماثلي}
+%================================================
+
+الراديو وخط الهاتف لا يمرّران إلا \textbf{نطاقًا} من الترددات. لذلك نرسل موجة جيبية هي \kalima{الحاملة}، ونغيّرها حسب البتات: هذا هو \kalima{التعديل}.
+
+\etapes{prune/{بتات}/{تخرج من الحاسوب}, rose/{مودم}/{يغيّر الحاملة: السعة أو التردد أو الطور}, menthe/{الخط}/{الموجة تسافر}, soleil/{مودم}/{يسترجع البتات}}
+
+\kalima{المودم} = \LR{\textbf{mo}dulateur-\textbf{dem}odulateur}.
+
+\begin{center}
+\begin{tikzpicture}[x=1.25cm,y=0.42cm]
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0}{
+    \node[font=\small\bfseries, lawn=prune] at (\i+0.5,1.9) {\LR{\b}};
+    \draw[gris!35] (\i,-12.6) -- (\i,1.4);}
+  \draw[gris!35] (5,-12.6) -- (5,1.4);
+  \foreach \y/\n in {0/ASK,-4.5/FSK,-9/PSK}{\node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y) {\LR{\n}};}
+  \foreach \i/\b in {0/1,1/0,2/1,3/1,4/0}{
+    \pgfmathsetmacro\amp{\b==1 ? 1.2 : 0.35}
+    \draw[prune, thick, domain=\i:\i+1, samples=60, smooth] plot (\x,{\amp*sin(\x*720)});
+    \pgfmathsetmacro\fr{\b==1 ? 1080 : 360}
+    \draw[rose, thick, domain=\i:\i+1, samples=80, smooth] plot (\x,{-4.5+1.2*sin(\x*\fr)});
+    \pgfmathsetmacro\ph{\b==1 ? 0 : 180}
+    \draw[menthe, thick, domain=\i:\i+1, samples=60, smooth] plot (\x,{-9+1.2*sin(\x*720+\ph)});}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.3cm}|L{6cm}|}
+\hline
+\ras{التعديل} & \ras{نغيّر\dots} & \ras{مثال على الاستعمال} \\ \hline
+\textbf{\LR{ASK}} (السعة) & ارتفاع الموجة & الألياف البصرية (ضوء مشتعل / ضعيف) \\ \hline
+\textbf{\LR{FSK}} (التردد) & سرعة الموجة & المودمات القديمة، \LR{Bluetooth} \\ \hline
+\textbf{\LR{PSK}} (الطور) & إزاحة الموجة (\LR{0°} أو \LR{180°}) & \LR{Wi-Fi}، البطاقات اللاتلامسية \\ \hline
+\textbf{\LR{QAM}} (السعة + الطور) & الارتفاع \textbf{و}الإزاحة في الوقت نفسه & \LR{ADSL}، \LR{Wi-Fi}، \LR{4G}: بتات كثيرة في كل تغيّر \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}[\LR{QAM}]
+\kalima{\LR{QAM}} تجمع عدة سعات وعدة أطوار. بـ\LR{16} تركيبة (\textenglish{16-QAM})، كل تغيّر في الإشارة يحمل \LR{$\log_2 16 = 4$} بتات. نرسم التركيبات كنقاط: هذه هي \textbf{الكوكبة}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=0.75cm,y=0.75cm]
+  \draw[gris, -{Stealth}] (-2.4,0) -- (2.6,0) node[right, font=\scriptsize, lawn=encre] {في الطور};
+  \draw[gris, -{Stealth}] (0,-2.4) -- (0,2.6) node[above, font=\scriptsize, lawn=encre] {في التربيع};
+  \foreach \x in {-1.5,-0.5,0.5,1.5}{\foreach \y in {-1.5,-0.5,0.5,1.5}{\fill[prune] (\x,\y) circle (3.2pt);}}
+  \node[font=\scriptsize\bfseries, lawn=prune] at (0,-3.1) {\textenglish{16-QAM}: \LR{16} نقطة = \LR{4} بتات};
+  \begin{scope}[xshift=6.5cm]
+  \draw[gris, -{Stealth}] (-2.4,0) -- (2.6,0);
+  \draw[gris, -{Stealth}] (0,-2.4) -- (0,2.6);
+  \fill[menthe] (1.5,0) circle (3.2pt) node[above, font=\scriptsize, lawn=encre] {\LR{1}};
+  \fill[menthe] (-1.5,0) circle (3.2pt) node[above, font=\scriptsize, lawn=encre] {\LR{0}};
+  \node[font=\scriptsize\bfseries, lawn=menthe] at (0,-3.1) {\LR{PSK}: نقطتان = بت واحد};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{النقل التماثلي: من التماثلي إلى التماثلي}
+%================================================
+
+الصوت (\textbf{تماثلي أصلًا}) يُرسل عبر الراديو «راكبًا» حاملة ذات تردد عالٍ.
+
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=0.5cm]
+  \foreach \y/\n in {0/{الرسالة},-4/\LR{AM},-8/\LR{FM}}{\node[anchor=east, font=\scriptsize\bfseries] at (-0.1,\y) {\n};}
+  \draw[corail, line width=1.3pt, domain=0:6, samples=100, smooth] plot (\x,{1.2*sin(\x*60)});
+  \draw[prune, thick, domain=0:6, samples=500] plot (\x,{-4+(1+0.6*sin(\x*60))*1.1*sin(\x*1440)});
+  \draw[corail!40, dashed, domain=0:6, samples=100, smooth] plot (\x,{-4+(1+0.6*sin(\x*60))*1.1});
+  \draw[rose, thick, domain=0:6, samples=600] plot (\x,{-8+1.2*sin(\x*1440 - 300*cos(\x*60))});
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{6cm}|L{5.7cm}|}
+\hline
+\ras{التعديل} & \ras{الرسالة تغيّر\dots} & \ras{مثال} \\ \hline
+\textbf{\LR{AM}} (السعة) & ارتفاع الحاملة & راديو الموجات الطويلة؛ حساس للضجيج \\ \hline
+\textbf{\LR{FM}} (التردد) & تردد الحاملة & إذاعات \LR{FM} للإذاعة الجزائرية (من \LR{88} إلى \LR{108 MHz}) \\ \hline
+\textbf{\LR{PM}} (الطور) & طور الحاملة & قريب من \LR{FM}؛ يستعمل في بعض أنظمة الراديو \\ \hline
+\end{tabular}
+\end{center}
+
+\carteetoile{التحويل}{prune/{من التماثلي إلى الرقمي}/{\LR{PCM}: أخذ العيّنات ثم التكميم ثم الترميز}, rose/{من الرقمي إلى الرقمي}/{الترميز الخطّي: \LR{NRZ} ومانشستر}, menthe/{من الرقمي إلى التماثلي}/{التعديل: \LR{ASK} و\LR{FSK} و\LR{PSK} و\LR{QAM}}, soleil/{من التماثلي إلى التماثلي}/{\LR{AM} و\LR{FM} و\LR{PM}}}
+
+%================================================
+\qism{المُعدِّد والمُركِّز}
+%================================================
+
+الألياف مكلفة: نمرّر عليها \textbf{عدة اتصالات}. هذا هو \kalima{التعدد} (\LR{multiplexage}).
+
+\kalima{المُعدِّد} (\LR{MUX}) يخلط القنوات عند الانطلاق، و\kalima{مزيل التعدد} (\LR{DEMUX}) يفصلها عند الوصول.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \foreach \y/\c/\n in {10/prune/A, 0/rose/B, -10/menthe/C}{
+    \node[circle, fill=\c, lawn=white, font=\small\bfseries, minimum size=7mm] (s\n) at (0,\y) {\LR{\n}};
+    \node[circle, fill=\c, lawn=white, font=\small\bfseries, minimum size=7mm] (d\n) at (130,\y) {\LR{\n}};
+    \draw[gris, thick] (s\n) -- (18,\y);
+    \draw[gris, thick] (112,\y) -- (d\n);}
+  \draw[prune, thick, fill=lavande] (18,15) -- (30,6) -- (30,-6) -- (18,-15) -- cycle;
+  \draw[prune, thick, fill=lavande] (112,15) -- (100,6) -- (100,-6) -- (112,-15) -- cycle;
+  \node[font=\scriptsize\bfseries, lawn=prune] at (23,0) {\LR{MUX}};
+  \node[font=\scriptsize\bfseries, lawn=prune, rotate=90] at (107,0) {\LR{DEMUX}};
+  \draw[encre, line width=3pt] (30,0) -- (100,0);
+  \foreach \x/\c/\n in {37/prune/A, 45/rose/B, 53/menthe/C, 61/prune/A, 69/rose/B, 77/menthe/C, 85/prune/A}{
+    \node[fill=\c, lawn=white, font=\scriptsize\bfseries, minimum width=7mm, minimum height=5mm, inner sep=0pt] at (\x+4,5.5) {\LR{\n}};}
+  \node[font=\scriptsize, lawn=gris] at (65,-5) {وسيط واحد (\LR{TDM}: لكلٍّ دوره)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{التقنية} & \ras{كل قناة تحصل على\dots} & \ras{مثال} \\ \hline
+\textbf{\LR{FDM}} (التردد) & \textbf{نطاق ترددات} خاص بها، طوال الوقت & إذاعات \LR{FM}، \LR{ADSL} (الصوت والإنترنت) \\ \hline
+\textbf{\LR{TDM}} (الزمن) & النطاق \textbf{كله}، لكن خلال فترة قصيرة، كلٌّ بدوره & الشبكة الهاتفية الرقمية (\LR{E1} = \LR{32} قناة) \\ \hline
+\textbf{\LR{WDM}} (طول الموجة) & \textbf{لونها} الخاص من الضوء في الليف & الألياف بعيدة المدى والبحرية \\ \hline
+\end{tabular}
+\end{center}
+
+\far{في البيت: \LR{ADSL} يستعمل \LR{FDM}}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[gris, -{Stealth}] (0,0) -- (132,0) node[below left, font=\scriptsize, lawn=gris] {التردد};
+  \fill[menthe!25] (0,0) rectangle (18,14); \draw[menthe, thick] (0,0) rectangle (18,14);
+  \node[font=\scriptsize\bfseries, lawn=menthe, align=center] at (9,7) {\faPhone\\الهاتف};
+  \fill[prune!20] (34,0) rectangle (128,14); \draw[prune, thick] (34,0) rectangle (128,14);
+  \node[font=\scriptsize\bfseries, lawn=prune] at (81,7) {\faGlobe\ الإنترنت (\LR{ADSL})};
+  \node[font=\scriptsize, lawn=gris, below] at (0,0) {\LR{0}};
+  \node[font=\scriptsize, lawn=gris, below] at (18,0) {\LR{4 kHz}};
+  \node[font=\scriptsize, lawn=gris, below] at (34,0) {\LR{25 kHz}};
+  \node[font=\scriptsize, lawn=corail, align=center] at (26,20) {\faFilter\ المرشّح\\يفصل};
+\end{tikzpicture}
+\end{center}
+
+زوج نحاس واحد لاتصالات الجزائر، ونطاقان من الترددات.
+
+\begin{taarif}[المُركِّز]
+\kalima{المُركِّز} يجمع خطوطًا بطيئة على خط سريع، \textbf{دون} مكان ثابت: لا ينقل إلا القنوات التي تتكلم (تعدد \textbf{إحصائي}).
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المعيار} & \ras{المُعدِّد (\LR{TDM})} & \ras{المُركِّز} \\ \hline
+\textbf{مكان كل قناة} & ثابت، حتى لو سكتت القناة & فقط إذا تكلّمت القناة \\ \hline
+\textbf{معدل المخرج} & مجموع معدلات المداخل & أصغر من المجموع \\ \hline
+\textbf{الذاكرة} & غير ضرورية & ضرورية (طابور انتظار) \\ \hline
+\textbf{الخطر} & مكان ضائع & انتظار إذا تكلّم الجميع في الوقت نفسه \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{khulasa}
+\begin{itemize}
+  \item للجيب سعة وتردد (\textenglish{$f = 1/T$}) وطور. كل إشارة دورية مجموع موجات جيبية (فورييه).
+  \item المعدل الأقصى: نايكويست \LR{$2B\log_2 V$} (بلا ضجيج)، شانون \LR{$B\log_2(1 + S/N)$} (مع ضجيج). \LR{$D = R \log_2 V$}.
+  \item وسائط موجّهة (الزوج المجدول، المحوري، الألياف) وغير موجّهة (الراديو، الموجات الدقيقة، القمر الصناعي).
+  \item من التماثلي إلى الرقمي: \LR{PCM} = أخذ العيّنات (\LR{$f_e \geq 2f_{\max}$}) ثم التكميم ثم الترميز.
+  \item من الرقمي إلى الرقمي: \LR{NRZ}، \LR{NRZI}، مانشستر، مانشستر التفاضلي، \textenglish{4B/5B}.
+  \item من الرقمي إلى التماثلي: \LR{ASK}، \LR{FSK}، \LR{PSK}، \LR{QAM}. من التماثلي إلى التماثلي: \LR{AM}، \LR{FM}، \LR{PM}.
+  \item التعدد: \LR{FDM}، \LR{TDM}، \LR{WDM}. المُركِّز يتقاسم حسب النشاط الفعلي.
+\end{itemize}
+\end{khulasa}
+
+\enlargethispage{3\baselineskip}
+\far{اختبر نفسك}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=0pt]
+  \item دور إشارة يساوي \LR{2 ms}. ما ترددها؟
+  \item خط له \LR{$B = 4000$} \LR{Hz} و\LR{$S/N = 15$}. ما سعته حسب شانون؟
+  \item صوت أقصى تردد فيه \LR{5 kHz}. ما أدنى تردد لأخذ عيّناته؟
+  \item رمّز البتات \textenglish{\texttt{0011}} بمانشستر (\LR{0} = عالٍ ثم منخفض).
+  \item إشارة بـ\LR{1200} بود و\LR{8} مستويات. ما معدلها؟
+  \item أي تقنية تعدد تستعمل ألوان الضوء؟
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=0pt]
+  \item \textenglish{$f = 1/T = 1 / 0.002 = 500$} \LR{Hz}.
+  \item \LR{$C = 4000 \times \log_2 16 = 4000 \times 4 = 16\,000$} بت في الثانية.
+  \item \LR{$f_e \geq 2 \times 5 = 10$} \LR{kHz}.
+  \item \textenglish{\texttt{+- +- -+ -+}} (عالٍ-منخفض، عالٍ-منخفض، منخفض-عالٍ، منخفض-عالٍ).
+  \item \LR{$D = 1200 \times \log_2 8 = 1200 \times 3 = 3600$} بت في الثانية.
+  \item \textbf{\LR{WDM}} (التعدد بطول الموجة)، في الألياف البصرية.
+\end{enumerate}
+\end{hall}

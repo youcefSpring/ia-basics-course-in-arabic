@@ -1,0 +1,685 @@
+%================================================
+% الفصل 2 : مدخل إلى التشفير
+%================================================
+\definecolor{brand-openssl}{HTML}{721412}
+\definecolor{brand-gnupg}{HTML}{0093DD}
+\definecolor{brand-keepassxc}{HTML}{5A9E2F}
+\definecolor{brand-veracrypt}{HTML}{2E8B9A}
+
+\unwan{2}{مدخل إلى التشفير}{التشفير الكلاسيكي والحديث، التجزئة، التوقيع، الشهادات و\LR{PKI}}
+
+\begin{prerequis}
+\begin{mots}
+\mot{النص الواضح}{الرسالة التي يستطيع الجميع قراءتها}{«موعدنا على الساعة \LR{10}»}
+\mot{التشفير}{تحويل الرسالة لجعلها غير مقروءة}{\LR{RDV} تصبح \LR{UGY}}
+\mot{فك التشفير}{استرجاع الرسالة الواضحة \textbf{بواسطة} المفتاح}{بوب يقرأ رسالة أليس}
+\mot{المفتاح}{السرّ الذي يضبط التشفير}{الإزاحة \LR{3}، الكلمة \LR{PFE}}
+\mot{باقي القسمة (\LR{mod})}{باقي القسمة الصحيحة}{\LR{$29 \bmod 26 = 3$}}
+\mot{البِت}{\LR{0} أو \LR{1}؛ مفتاح من \LR{128} بت = \LR{128} رقمًا ثنائيًّا}{\LR{$2^{128}$} مفتاحًا ممكنًا}
+\end{mots}
+\end{prerequis}
+
+%================================================
+\qism{المصطلحات والتعاريف}
+%================================================
+
+\begin{taarif}[علم التعمية]
+\kalima{علم التعمية} (\LR{cryptologie}) هو علم السرّ. له فرعان:
+
+\kalima{التشفير} (حماية الرسالة) و\kalima{تحليل الشفرات} (كسر هذه الحماية \textbf{دون} معرفة المفتاح).
+\end{taarif}
+
+\cartearbre{علم التعمية: علم السرّ}{prune/{التشفير}/{الإخفاء: التشفير وفكّه بالمفتاح}, corail/{تحليل الشفرات}/{كسر السرّ \textbf{دون} المفتاح}}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{6.6cm}|L{4.7cm}|}
+\hline
+\ras{الكلمة} & \ras{التعريف} & \ras{مثال} \\ \hline
+\textbf{النص الواضح} & الرسالة الأصلية، مقروءة & \LR{\texttt{SALAM AMINE}} \\ \hline
+\textbf{النص المشفّر} & الرسالة المشفّرة (غير مقروءة) & \LR{\texttt{VDODP DPLQH}} \\ \hline
+\textbf{المفتاح} & السرّ الذي يضبط الخوارزمية & الإزاحة \LR{$k = 3$} \\ \hline
+\textbf{التشفير} & واضح $\leftarrow$ مشفّر، بالمفتاح & أليس ترسل \\ \hline
+\textbf{فك التشفير} & مشفّر $\leftarrow$ واضح، \textbf{بالمفتاح} & بوب يقرأ \\ \hline
+\textbf{كسر الشفرة} & استرجاع الواضح \textbf{دون} المفتاح & مهاجم يكسر الشفرة \\ \hline
+\end{tabular}
+\end{center}
+
+المخطط التالي هو أساس كل الفصل. أليس تكتب إلى بوب. وإيف، المهاجمة، تتجسس على الشبكة.
+
+\begin{center}
+\begin{tikzpicture}[x=-0.88mm,y=1mm]
+  \node[khatwa=prune, text width=20mm] (a) at (0,0) {أليس\\{\scriptsize\normalfont\LR{SALAM}}};
+  \node[khatwa=rose, text width=25mm] (c) at (38,0) {التشفير};
+  \node[draw=encre, fill=encre, lawn=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=22mm, align=center] (m) at (76,0) {\LR{VDODP}};
+  \node[khatwa=rose, text width=25mm] (d) at (114,0) {فك التشفير};
+  \node[khatwa=menthe, text width=20mm] (b) at (150,0) {بوب\\{\scriptsize\normalfont\LR{SALAM}}};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\scriptsize\bfseries, lawn=soleil] (k1) at (38,13) {\LR{\faKey}\ المفتاح};
+  \node[font=\scriptsize\bfseries, lawn=soleil] (k2) at (114,13) {\LR{\faKey}\ المفتاح};
+  \draw[soleil, -{Stealth}, thick] (k1) -- (c); \draw[soleil, -{Stealth}, thick] (k2) -- (d);
+  \node[khatwa=corail, text width=32mm] (e) at (76,-20) {إيف، المهاجمة\\{\scriptsize\normalfont ترى «\LR{VDODP}»}};
+  \draw[corail, dashed, thick, -{Stealth}] (m) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[مبدأ كيركهوفس (\LR{1883})]
+الخوارزمية يمكن أن تكون \textbf{عمومية}. \textbf{المفتاح} وحده يجب أن يبقى سرًّا.
+
+لهذا تُنشر الخوارزميات الحديثة (\LR{AES}، \LR{RSA}): آلاف الباحثين يختبرونها.
+\end{nasiha}
+
+\begin{mithal}[الواتساب الخاص بك]
+\sw{whatsapp}{WhatsApp} يستعمل \textbf{التشفير من طرف إلى طرف}: صديقك وحده يملك المفتاح لقراءة رسالتك.
+
+حتى \sw{whatsapp}{WhatsApp} لا يستطيع قراءتها على خوادمه.
+\end{mithal}
+
+%================================================
+\qism{تاريخ التشفير}
+%================================================
+
+عمر التشفير أكثر من \LR{3\,000} سنة. خدم أولًا الجيوش والملوك. واليوم، يحمي كل رسالة وكل عملية دفع.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \draw[gris, line width=2pt] (0,0) -- (144,0);
+  \foreach \x/\an/\t/\col/\p in {0/1900 ق.م/هيروغليفية\\معدَّلة (مصر)/prune/1, 18/500 ق.م/السكيتالي\\(إسبرطة)/rose/-1, 36/50 ق.م/شفرة\\قيصر/menthe/1, 54/850/الكندي:\\التكرارات/soleil/-1, 72/1586/شفرة\\فيجنير/corail/1, 90/1945/كسر إنيغما\\(تورينغ)/prune/-1, 108/1977/\LR{DES} و\\\LR{RSA}/rose/1, 126/2001/\LR{AES}/menthe/-1, 144/2015/الجزائر:\\قانون \textenglish{15-04}/soleil/1}{
+    \fill[\col] (\x,0) circle (2.4);
+    \node[font=\scriptsize\bfseries, lawn=\col] at (\x,4.5*\p) {\an};
+    \node[font=\scriptsize, lawn=encre, align=center, text width=20mm] at (\x,13*\p) {\t};}
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[عالم من حضارتنا: الكندي]
+في القرن التاسع، ببغداد، اخترع الكندي \kalima{تحليل التكرارات}: أول طريقة في تحليل الشفرات.
+\end{mithal}
+
+\etapes{prune/{العدّ}/{كم مرة يظهر كل حرف}, rose/{التحديد}/{الحرف الأكثر تكرارًا}, corail/{التخمين}/{يخفي غالبًا الألف في العربية، و\LR{E} في الفرنسية}}
+
+%================================================
+\qism{التشفير الكلاسيكي}
+%================================================
+
+الطرق الكلاسيكية تعمل على \textbf{الحروف}. توجد منها عائلتان.
+
+\cartechemins{طريقة كلاسيكية}{prune/{الاستبدال}/{\textbf{نعوّض} كل حرف بحرف آخر (قيصر، فيجنير)}, rose/{الإبدال}/{\textbf{ننقل} الحروف، دون تغييرها (السكيتالي)}}
+
+\far{الاستبدال: شفرة قيصر}
+يوليوس قيصر يزيح كل حرف بـ\LR{$k$} مواضع في الأبجدية. مع \LR{$k = 3$}: \LR{A} يصبح \LR{D}، و\LR{B} يصبح \LR{E}\dots\ و\LR{X} يعود إلى البداية (\LR{X $\rightarrow$ A}).
+
+\begin{center}
+\begin{LTR}
+{\footnotesize\ttfamily\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{|l|*{26}{c|}}
+\hline
+\rmfamily\bfseries\textarabic{الواضح} & A&B&C&D&E&F&G&H&I&J&K&L&M&N&O&P&Q&R&S&T&U&V&W&X&Y&Z \\ \hline
+\rmfamily\bfseries\textarabic{المشفّر} & \color{prune}D&\color{prune}E&\color{prune}F&\color{prune}G&\color{prune}H&\color{prune}I&\color{prune}J&\color{prune}K&\color{prune}L&\color{prune}M&\color{prune}N&\color{prune}O&\color{prune}P&\color{prune}Q&\color{prune}R&\color{prune}S&\color{prune}T&\color{prune}U&\color{prune}V&\color{prune}W&\color{prune}X&\color{prune}Y&\color{prune}Z&\color{prune}A&\color{prune}B&\color{prune}C \\ \hline
+\end{tabular}}
+\end{LTR}
+\end{center}
+
+\begin{formule}[قيصر]
+التشفير: \LR{$C = (P + k) \bmod 26$} \qquad فك التشفير: \LR{$P = (C - k) \bmod 26$}
+\end{formule}
+
+مع \LR{$A = 0, B = 1, \dots, Z = 25$}. مثال للحرف \LR{S}، مع \LR{$k = 3$}:
+
+\etapes{prune/{من حرف إلى عدد}/{\LR{$S = 18$}}, rose/{نضيف المفتاح}/{\LR{$18 + 3 = 21$}}, soleil/{بترديد \LR{26}}/{\LR{$21 \bmod 26 = 21$}}, menthe/{من عدد إلى حرف}/{\LR{$21 = V$}}}
+
+وهكذا تصبح الكلمة \mbox{\LR{\texttt{SALAM AMINE}}} الكلمة \mbox{\LR{\texttt{VDODP DPLQH}}}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Caesar cipher: each letter moves k places forward in the alphabet. */
+void caesar(char *text, int k)
+{
+    for (int i = 0; text[i] != '\0'; i++) {
+        char c = text[i];
+        if (isupper((unsigned char)c))
+            text[i] = 'A' + (c - 'A' + k + 26) % 26;
+    }
+}
+
+int main(void)
+{
+    char message[] = "SALAM AMINE";
+    printf("Plain    : %s\n", message);
+    caesar(message, 3);                 /* encrypt: +3 */
+    printf("Cipher   : %s\n", message);
+    caesar(message, -3);                /* decrypt: -3 */
+    printf("Decrypted: %s\n", message);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain    : SALAM AMINE
+Cipher   : VDODP DPLQH
+Decrypted: SALAM AMINE
+\end{sortie}
+
+\begin{intabih}[قيصر ضعيف جدًّا]
+لا يوجد إلا \textbf{\LR{25} مفتاحًا} ممكنًا: الحاسوب يجرّبها كلها في جزء من الثانية (\kalima{هجوم القوة العمياء}).
+
+وتحليل التكرارات للكندي يكسره أيضًا، لأن كل حرف يُعوَّض دائمًا بنفس الحرف.
+\end{intabih}
+
+\far{الاستبدال: شفرة فيجنير}
+بليز دو فيجنير (\LR{1586}) يستعمل \textbf{كلمة مفتاحية} بدل إزاحة واحدة.
+
+\etapes{prune/{نكرّر المفتاح}/{تحت الرسالة}, rose/{حرف المفتاح = إزاحة}/{\LR{$A = 0$}، \LR{$B = 1$}...}, menthe/{نزيح}/{كل حرف، مثل قيصر}}
+
+مثال: الرسالة \LR{\texttt{EXAMEN DEMAIN}}، المفتاح \LR{\texttt{PFE}} (\LR{$P = 15$}، \LR{$F = 5$}، \LR{$E = 4$}). نتجاهل الفراغ.
+
+\begin{center}
+\begin{LTR}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|*{12}{c|}}
+\hline
+\textbf{\textarabic{الواضح}} & \texttt{E}&\texttt{X}&\texttt{A}&\texttt{M}&\texttt{E}&\texttt{N}&\texttt{D}&\texttt{E}&\texttt{M}&\texttt{A}&\texttt{I}&\texttt{N} \\ \hline
+\textbf{\textarabic{المفتاح}} & \texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E} \\ \hline
+\textbf{\textarabic{الإزاحة}} & 15&5&4&15&5&4&15&5&4&15&5&4 \\ \hline
+\textbf{\textarabic{المشفّر}} & \textcolor{prune}{\texttt{T}}&\textcolor{prune}{\texttt{C}}&\textcolor{prune}{\texttt{E}}&\textcolor{prune}{\texttt{B}}&\textcolor{prune}{\texttt{J}}&\textcolor{prune}{\texttt{R}}&\textcolor{prune}{\texttt{S}}&\textcolor{prune}{\texttt{J}}&\textcolor{prune}{\texttt{Q}}&\textcolor{prune}{\texttt{P}}&\textcolor{prune}{\texttt{N}}&\textcolor{prune}{\texttt{R}} \\ \hline
+\end{tabular}}
+\end{LTR}
+\end{center}
+
+لاحظ: الحرفان \LR{\texttt{E}} في البداية يصبحان \LR{\texttt{T}} ثم \LR{\texttt{J}}. نفس الحرف لم يعد يُشفَّر دائمًا بنفس الطريقة: تحليل التكرارات البسيط لم يعد يعمل.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Vigenere cipher: the shift changes at each letter (it follows the key). */
+void vigenere(char *text, const char *key, int dir)
+{
+    int n = strlen(key), j = 0;
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] < 'A' || text[i] > 'Z') continue;
+        int k = key[j % n] - 'A';
+        text[i] = 'A' + (text[i] - 'A' + dir * k + 26) % 26;
+        j++;
+    }
+}
+
+int main(void)
+{
+    char message[] = "EXAMEN DEMAIN";
+    const char *key = "PFE";
+    printf("Plain    : %s\n", message);
+    vigenere(message, key, +1);
+    printf("Cipher   : %s\n", message);
+    vigenere(message, key, -1);
+    printf("Decrypted: %s\n", message);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain    : EXAMEN DEMAIN
+Cipher   : TCEBJR SJQPNR
+Decrypted: EXAMEN DEMAIN
+\end{sortie}
+
+\far{الإبدال: التقنية الآشورية (السكيتالي)}
+\kalima{السكيتالي} عصا، ومفتاحها هو \textbf{قطرها}؛ هنا: عدد الأعمدة \LR{$L = 3$}.
+
+\etapes{prune/{نلفّ}/{شريطًا من الجلد حول العصا}, rose/{نكتب}/{الرسالة في أسطر}, soleil/{نفكّ الشريط}/{الحروف تختلط}, menthe/{نقرأ}/{بعصا لها نفس القطر}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \r/\x/\y/\z in {0/R/E/N,1/D/E/Z,2/V/O/U,3/S/A/C,4/I/N/Q,5/H/E/U,6/R/E/S}{
+    \node[draw=prune, fill=prune!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (0,-\r*6.5) {\LR{\x}};
+    \node[draw=rose, fill=rose!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (6.5,-\r*6.5) {\LR{\y}};
+    \node[draw=soleil, fill=soleil!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (13,-\r*6.5) {\LR{\z}};}
+  \draw[-{Stealth}, very thick, gris] (25,-19.5) -- (40,-19.5);
+  \node[font=\scriptsize\bfseries, lawn=gris, align=center] at (32.5,-14) {نقرأ\\الأعمدة};
+  \node[anchor=west, font=\ttfamily\bfseries\small] at (43,-19.5) {\LR{\textcolor{prune}{RDVSIHR}\textcolor{rose}{EEOANEE}\textcolor{soleil}{NZUCQUS}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Scytale (transposition): write the message in rows of L letters,
+   then read it column by column. The letters do not change,
+   only their order changes. */
+int main(void)
+{
+    const char *plain = "RENDEZVOUSACINQHEURES";   /* 21 letters */
+    int L = 3;                                      /* the stick diameter */
+    int n = strlen(plain), rows = (n + L - 1) / L;
+    char cipher[64];
+    int k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                cipher[k++] = plain[row * L + col];
+    cipher[k] = '\0';
+    printf("Plain  : %s\n", plain);
+    printf("Cipher : %s\n", cipher);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain  : RENDEZVOUSACINQHEURES
+Cipher : RDVSIHREEOANEENZUCQUS
+\end{sortie}
+
+\begin{center}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{المعيار} & \ras{الاستبدال} & \ras{الإبدال} \\ \hline
+\textbf{الحروف} & تتغيّر & تبقى نفسها \\ \hline
+\textbf{ترتيبها} & يبقى نفسه & يتغيّر \\ \hline
+\textbf{أمثلة} & قيصر، فيجنير & السكيتالي \\ \hline
+\textbf{نقطة الضعف} & تكرارات الحروف & يمكن تجريب كل العروض \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{التشفير الحديث}
+%================================================
+
+اليوم، لم نعد نشفّر حروفًا بل \textbf{بِتّات}. المفاتيح طويلة جدًّا: يستحيل تجريبها كلها.
+
+\far{التشفير المتناظر}
+\begin{taarif}[التشفير المتناظر]
+أليس وبوب يستعملان \textbf{نفس المفتاح} للتشفير ولفك التشفير. إنه المفتاح \kalima{السرّي}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-0.88mm,y=1mm]
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {أليس};
+  \node[khatwa=rose, text width=24mm] (c) at (38,0) {التشفير (\LR{AES})};
+  \node[draw=encre, fill=encre, lawn=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=18mm, align=center] (m) at (74,0) {\LR{8f3a\dots}};
+  \node[khatwa=rose, text width=24mm] (d) at (110,0) {فك التشفير (\LR{AES})};
+  \node[khatwa=menthe, text width=18mm] (b) at (146,0) {بوب};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\small\bfseries, lawn=soleil] (k) at (74,16) {\LR{\faKey}\ نفس المفتاح السرّي \LR{K}};
+  \draw[soleil, -{Stealth}, thick] (k) -- (c); \draw[soleil, -{Stealth}, thick] (k) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{المعيار} & \ras{\LR{DES}} & \ras{\LR{AES}} \\ \hline
+\textbf{التاريخ} & \LR{1977} (الولايات المتحدة) & \LR{2001} (الخوارزمية البلجيكية \LR{Rijndael}) \\ \hline
+\textbf{حجم الكتلة} & \LR{64} بت & \LR{128} بت \\ \hline
+\textbf{حجم المفتاح} & \LR{56} بت & \LR{128} أو \LR{192} أو \LR{256} بت \\ \hline
+\textbf{الجولات} & \LR{16} & \LR{10} أو \LR{12} أو \LR{14} \\ \hline
+\textbf{اليوم} & \textcolor{corail}{\textbf{مكسور}}: وُجد المفتاح في أقل من يوم منذ \LR{1999} & \textcolor{menthe}{\textbf{آمن}}: مستعمل في كل مكان (\LR{Wi-Fi}، \LR{HTTPS}، \sw{whatsapp}{WhatsApp}) \\ \hline
+\end{tabular}
+\end{center}
+
+مبدأ الاثنين: الفكرتان الكلاسيكيتان (الاستبدال والخلط)، لكن على \kalima{البتات}، ومكرّرتان في \kalima{جولات}.
+
+\etapes{prune/{نقسّم}/{الرسالة إلى كتل}, rose/{نستبدل}/{نغيّر بعض البتات}, soleil/{نخلط}/{مع جزء من المفتاح}, menthe/{نكرّر}/{من \LR{10} إلى \LR{16} جولة}}
+
+\Needspace*{12\baselineskip}كلما طال المفتاح، كثرت المفاتيح التي يجب تجريبها:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=12cm, height=4.6cm, bar width=4.2mm, xmin=0, xmax=300,
+  symbolic y coords={DES,AES128,AES192,AES256}, ytick={DES,AES128,AES192,AES256},
+  yticklabels={\textenglish{DES},\textenglish{AES-128},\textenglish{AES-192},\textenglish{AES-256}}, y dir=reverse,
+  xlabel={طول المفتاح (بت)}, nodes near coords, nodes near coords align={horizontal},
+  axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge y limits=0.2, xmajorgrids, grid style={gris!25}]
+\addplot[fill=corail!70, draw=corail, bar shift=0pt] coordinates {(56,DES)};
+\addplot[fill=menthe!70, draw=menthe, bar shift=0pt] coordinates {(128,AES128) (192,AES192) (256,AES256)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+# encrypt with AES-256 (the password gives the key)
+echo "rendez-vous a 10h" | openssl enc -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 > msg.enc
+cat msg.enc          # U2FsdGVkX18v... (unreadable, changes every time)
+# decrypt with the same password
+openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 -in msg.enc
+\end{shell}
+\begin{sortie}
+rendez-vous a 10h
+\end{sortie}
+
+\begin{intabih}[مشكلة المفتاح]
+كيف نعطي المفتاح السرّي لبوب \textbf{دون} أن تراه إيف؟
+
+ولدفعة من \LR{30} طالبًا يريدون كلهم التحدث سرًّا، نحتاج \LR{$\frac{30 \times 29}{2} = 435$} مفتاحًا مختلفًا!
+\end{intabih}
+
+\Needspace*{13\baselineskip}عدد المفاتيح يكبر بسرعة كبيرة مع عدد الأشخاص:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=12cm, height=5cm, bar width=6mm, ymin=0, ymax=500,
+  symbolic x coords={10,20,30}, xtick=data, xlabel={عدد الأشخاص}, ylabel={المفاتيح اللازمة},
+  nodes near coords, axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge x limits=0.3, ymajorgrids, grid style={gris!25},
+  legend style={font=\small, draw=none, at={(0.5,1.04)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=6mm}}]
+\addplot[fill=corail!70, draw=corail] coordinates {(10,45) (20,190) (30,435)};
+\addplot[fill=menthe!70, draw=menthe] coordinates {(10,20) (20,40) (30,60)};
+\legend{متناظر: \LR{$\frac{n(n-1)}{2}$}, لامتناظر: \LR{$2n$}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\far{التشفير اللامتناظر}
+\begin{taarif}[التشفير اللامتناظر (بالمفتاح العمومي)]
+لكل شخص \textbf{مفتاحان} مرتبطان: \kalima{مفتاح عمومي}، يُعطى للجميع، و\kalima{مفتاح خاص}، يبقى سرًّا.
+
+ما يشفّره المفتاح العمومي، لا يفكّه \textbf{إلا} المفتاح الخاص.
+\end{taarif}
+
+\Needspace*{9\baselineskip}هذا مثل \textbf{القفل}:
+
+\cartes{menthe/\faLockOpen/{قفل مفتوح}/{= المفتاح العمومي: بوب يوزّعه على الجميع}, prune/\faBox/{علبة مغلقة}/{= رسالة مشفّرة: الكل يستطيع الغلق}, corail/\faKey/{مفتاح القفل}/{= المفتاح الخاص: بوب وحده يفتح}}
+
+\begin{center}
+\begin{tikzpicture}[x=-0.88mm,y=1mm]
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {أليس};
+  \node[khatwa=rose, text width=26mm] (c) at (40,0) {التشفير بالمفتاح \textbf{العمومي} لبوب};
+  \node[draw=encre, fill=encre, lawn=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=14mm, align=center] (m) at (76,0) {\LR{14}};
+  \node[khatwa=rose, text width=26mm] (d) at (112,0) {فك التشفير بالمفتاح \textbf{الخاص} لبوب};
+  \node[khatwa=menthe, text width=18mm] (b) at (150,0) {بوب};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\scriptsize\bfseries, lawn=menthe] (kp) at (40,15) {\LR{\faLockOpen}\ العمومي: للجميع};
+  \node[font=\scriptsize\bfseries, lawn=corail] (ks) at (112,15) {\LR{\faKey}\ الخاص: لبوب وحده};
+  \draw[menthe, -{Stealth}, thick] (kp) -- (c); \draw[corail, -{Stealth}, thick] (ks) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{15\baselineskip}\far{خوارزمية \LR{RSA} (\LR{1977})}
+\LR{RSA} (ريفست، شامير، أدلمان) تعتمد على حقيقة بسيطة:
+
+\cartes{menthe/\faCheck/{سهل}/{الضرب: \LR{$5 \times 11 = 55$}}, corail/\faTimes/{صعب جدًّا}/{التحليل: \LR{$55 = ? \times ?$} حين يكون لـ\LR{$n$} \LR{617} رقمًا}, prune/\faKey/{السرّ}/{\LR{$p$} و\LR{$q$} يعطيان المفتاح الخاص}}
+
+\begin{mithal}[\LR{RSA} باليد، بأعداد صغيرة]
+\begin{enumerate}[leftmargin=*, align=left, itemsep=1pt]
+\item نختار عددين أوليين: \LR{$p = 5$} و\LR{$q = 11$}.
+\item \LR{$n = p \times q = 55$} و\LR{$\varphi(n) = (p-1)(q-1) = 4 \times 10 = 40$}.
+\item نختار \LR{$e = 3$} (أوّلي مع \LR{40}). \textbf{المفتاح العمومي}: \LR{$(e, n) = (3, 55)$}.
+\item نبحث عن \LR{$d$} بحيث \LR{$e \times d \bmod 40 = 1$}: \LR{$d = 27$} لأن \LR{$3 \times 27 = 81 = 2 \times 40 + 1$}. \textbf{المفتاح الخاص}: \LR{$(d, n) = (27, 55)$}.
+\item تشفير \LR{$m = 9$}: \LR{$c = 9^3 \bmod 55 = 729 \bmod 55 = 14$}.
+\item فك التشفير: \LR{$14^{27} \bmod 55 = 9$}. نسترجع الرسالة.
+\end{enumerate}
+\end{mithal}
+
+حساب \LR{$14^{27} \bmod 55$} باليد طويل. البرنامج التالي يستعمل \kalima{الرفع السريع إلى قوة}: يربّع ويأخذ باقي القسمة على \LR{$n$} في كل خطوة.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* "Toy" RSA with small numbers (never in real life!). */
+long power_mod(long base, long exp, long mod)
+{
+    long r = 1;
+    base %= mod;
+    while (exp > 0) {
+        if (exp % 2 == 1) r = (r * base) % mod;   /* bit is 1: multiply */
+        base = (base * base) % mod;               /* square */
+        exp /= 2;
+    }
+    return r;
+}
+
+int main(void)
+{
+    long p = 5, q = 11;
+    long n = p * q;              /* 55 */
+    long phi = (p - 1) * (q - 1);/* 40 */
+    long e = 3, d = 27;          /* 3 x 27 = 81 = 2 x 40 + 1 */
+    long m = 9;                  /* the message (a number < n) */
+    long c = power_mod(m, e, n);
+    long m2 = power_mod(c, d, n);
+    printf("n = %ld, phi = %ld, e = %ld, d = %ld\n", n, phi, e, d);
+    printf("Message m = %ld\n", m);
+    printf("Cipher c = m^e mod n = %ld\n", c);
+    printf("Decrypted c^d mod n = %ld\n", m2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+n = 55, phi = 40, e = 3, d = 27
+Message m = 9
+Cipher c = m^e mod n = 14
+Decrypted c^d mod n = 9
+\end{sortie}
+
+\begin{intabih}[في الحياة الحقيقية]
+إيف تعرف \LR{$n = 55$}: تجد بسرعة \LR{$5 \times 11$}، إذن المفتاح الخاص. مع المفاتيح الحقيقية، \LR{$n$} طوله \LR{2\,048} بت (حوالي \LR{617} رقمًا): لا أحد يعرف تحليله إلى جداء.
+\end{intabih}
+
+\begin{center}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{المعيار} & \ras{المتناظر} & \ras{اللامتناظر} \\ \hline
+\textbf{المفاتيح} & مفتاح واحد، مشترك & مفتاحان: عمومي وخاص \\ \hline
+\textbf{السرعة} & \textcolor{menthe}{\textbf{سريع جدًّا}} & \textcolor{corail}{\textbf{بطيء}} (حوالي \LR{1\,000} مرة) \\ \hline
+\textbf{تبادل المفتاح} & صعب: نحتاج قناة آمنة & سهل: المفتاح العمومي ليس سرًّا \\ \hline
+\textbf{عدد المفاتيح (\LR{30} شخصًا)} & \LR{435} & \LR{60} (\LR{2} لكل شخص) \\ \hline
+\textbf{أمثلة} & \LR{DES}، \LR{AES} & \LR{RSA} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[أفضل ما في الاثنين: التشفير الهجين]
+عندما تفتح موقعًا بـ\LR{\texttt{https}}: اللامتناظر يُستعمل لتبادل مفتاح \LR{AES}، ثم \LR{AES} يشفّر كل المحادثة بسرعة كبيرة.
+\end{nasiha}
+
+\cartechemins{ما تريد فعله}{prune/{معطيات كثيرة}/{\textbf{المتناظر} (\LR{AES}): سريع}, rose/{الكتابة لشخص مجهول}/{\textbf{اللامتناظر} (\LR{RSA}): لا شيء يُتبادل سرًّا}, menthe/{إثبات أنك أنت}/{\textbf{التوقيع}: مفتاحك الخاص}}
+
+%================================================
+\qism{دوال التجزئة}
+%================================================
+
+\begin{taarif}[دالة التجزئة]
+\kalima{دالة التجزئة} تحوّل نصًّا بأي حجم إلى \kalima{بصمة} (\LR{\emph{hash}}) بحجم ثابت.
+
+هي مثل \textbf{بصمة الإصبع} للملف: صغيرة، فريدة، ولا يمكن إعادة بناء الشخص انطلاقًا من بصمته.
+\end{taarif}
+
+\carteetoile{تجزئة جيدة}{prune/{حجم ثابت}/{دائمًا \LR{128} أو \LR{160} أو \LR{256} بت}, rose/{اتجاه واحد}/{يستحيل الرجوع إلى النص}, menthe/{أثر الانهيار}/{يتغيّر حرف: يتغيّر كل شيء}, soleil/{بلا تصادم}/{نصّان، بصمتان}}
+
+يمكن رؤية ذلك في طرفية \sw{mint}{Linux Mint}. يتغيّر حرف واحد فقط (\LR{\texttt{B}} يصبح \LR{\texttt{b}})، والبصمة لم تعد لها علاقة بالأولى:
+
+\begin{shell}
+echo -n "ENSB" | md5sum
+echo -n "ENSB" | sha1sum
+echo -n "ENSB" | sha256sum
+echo -n "ENSb" | sha256sum
+\end{shell}
+\begin{sortie}
+dab38da97005bb1d390571c32a228894  -
+cf06876a5f4da514fcbb644506fbae845ede3c91  -
+c4933e63f62107b99c11e94725c6e13cace508d8e674d749a086a60216374b16  -
+d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
+\end{sortie}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{3.6cm}|L{3.6cm}|L{3.9cm}|}
+\hline
+\ras{المعيار} & \ras{\LR{MD5}} & \ras{\LR{SHA-1}} & \ras{\LR{SHA-256}} \\ \hline
+\textbf{التاريخ} & \LR{1992} & \LR{1995} & \LR{2001} \\ \hline
+\textbf{البصمة} & \LR{128} بت (\LR{32} رمزًا) & \LR{160} بت (\LR{40} رمزًا) & \LR{256} بت (\LR{64} رمزًا) \\ \hline
+\textbf{التصادمات} & وُجدت في \LR{2004} & وُجدت في \LR{2017} & لا يُعرف أيّ تصادم \\ \hline
+\textbf{اليوم} & \textcolor{corail}{\textbf{مكسورة}} & \textcolor{corail}{\textbf{مكسورة}} & \textcolor{menthe}{\textbf{آمنة}} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{9\baselineskip}ما فائدتها بالنسبة لك؟
+
+\cartes{prune/\faDownload/{التحقق من تحميل}/{بصمتك بـ\cc{sha256sum} = بصمة الموقع: الملف سليم}, rose/\faUserLock/{كلمات السر}/{الموقع يحفظ البصمة، لا كلمة السر}, menthe/\faFileSignature/{التوقيع}/{نوقّع البصمة، لا الملف كله}}
+
+\begin{intabih}[التصادم]
+\kalima{التصادم} هو نصّان مختلفان لهما نفس البصمة. بالنسبة لـ\LR{MD5} و\LR{SHA-1}، الباحثون يعرفون كيف يصنعونه: يجب عدم استعمالهما للأمن. استعمل \textbf{\LR{SHA-256}}.
+\end{intabih}
+
+%================================================
+\qism{التوقيع الإلكتروني}
+%================================================
+
+\begin{taarif}[التوقيع الإلكتروني]
+الموقِّع يحسب بصمة الوثيقة، ثم يشفّرها بـ\textbf{مفتاحه الخاص}. الجميع يستطيع التحقق منها بـ\textbf{مفتاحه العمومي}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-0.88mm,y=1mm]
+  \node[font=\small\bfseries, lawn=prune, anchor=east] at (-12,9) {التوقيع (الجامعة)};
+  \node[khatwa=prune, text width=20mm] (d1) at (0,0) {الشهادة};
+  \node[khatwa=rose, text width=22mm] (h1) at (36,0) {\LR{SHA-256}};
+  \node[khatwa=soleil, text width=22mm] (e1) at (72,0) {البصمة};
+  \node[khatwa=corail, text width=30mm] (s1) at (112,0) {التشفير بالمفتاح \textbf{الخاص}};
+  \node[khatwa=menthe, text width=18mm] (g1) at (150,0) {التوقيع};
+  \draw[sahm, very thick] (d1) -- (h1); \draw[sahm, very thick] (h1) -- (e1); \draw[sahm, very thick] (e1) -- (s1); \draw[sahm, very thick] (s1) -- (g1);
+  \node[font=\small\bfseries, lawn=prune, anchor=east] at (-12,-15) {التحقق (المشغِّل)};
+  \node[khatwa=prune, text width=20mm] (d2) at (0,-24) {الشهادة المستلمة};
+  \node[khatwa=rose, text width=22mm] (h2) at (36,-24) {\LR{SHA-256}};
+  \node[khatwa=soleil, text width=22mm] (e2) at (72,-24) {البصمة \LR{A}};
+  \node[khatwa=menthe, text width=34mm] (s2) at (112,-24) {التوقيع + المفتاح \textbf{العمومي} يعطيان \LR{B}};
+  \node[draw=prune, fill=lavande, rounded corners=3pt, font=\small\bfseries, text width=18mm, align=center, minimum height=10mm] (v) at (150,-24) {\LR{A = B} ؟\\[1pt]{\scriptsize\normalfont نعم: صالح}};
+  \draw[sahm, very thick] (d2) -- (h2); \draw[sahm, very thick] (h2) -- (e2); \draw[sahm, very thick] (e2) to[bend left=20] (v); \draw[sahm, very thick] (s2) -- (v);
+  \draw[sahm, dashed] (g1) -- (s2);
+\end{tikzpicture}
+\end{center}
+
+\carteetoile{التوقيع يضمن}{prune/{الاستيثاق}/{الجامعة هي التي وقّعت فعلًا}, menthe/{السلامة}/{لا أحد غيّر الوثيقة}, corail/{عدم الإنكار}/{الموقِّع لا يستطيع القول «لست أنا»}}
+
+\Needspace*{14\baselineskip}\begin{mithal}[شهادة لا يمكن تزويرها]
+الجامعة توقّع شهادة سارة بمفتاحها الخاص. سارة تغيّر «تقدير حسن» إلى «تقدير حسن جدًّا»: التحقق يفشل.
+\end{mithal}
+
+\begin{shell}
+openssl dgst -sha256 -sign cle.pem -out diplome.sig diplome.txt          # sign
+openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
+# ... Sara changes the grade in diplome.txt, then we verify again:
+openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
+\end{shell}
+\begin{sortie}
+Verified OK
+Verification failure
+\end{sortie}
+
+\begin{nasiha}[في الجزائر]
+\textbf{القانون رقم \textenglish{15-04} المؤرخ في \LR{1} فبراير \LR{2015}} يعطي التوقيع الإلكتروني نفس قيمة التوقيع باليد.
+\end{nasiha}
+
+%================================================
+\qism{الشهادات الرقمية}
+%================================================
+
+تبقى مشكلة: كيف نعرف أن هذا المفتاح العمومي هو \textbf{فعلًا} مفتاح بوب، وليس مفتاح إيف التي تنتحل شخصيته؟
+
+\begin{taarif}[الشهادة الرقمية]
+\kalima{الشهادة} بطاقة هوية رقمية. تربط \textbf{هوية} (شخص، موقع) بـ\textbf{مفتاحها العمومي}. توقّعها سلطة موثوقة. اسم الصيغة المعيارية \textbf{\LR{X.509}}.
+\end{taarif}
+
+\begin{center}
+\begin{tabular}{|L{4.2cm}|L{10.5cm}|}
+\hline
+\ras{حقل الشهادة} & \ras{معناه\dots} \\ \hline
+\textbf{الموضوع} & لمن ينتمي المفتاح (مثلًا \LR{\texttt{CN = pfe.ensb.dz}}) \\ \hline
+\textbf{المفتاح العمومي} & المفتاح العمومي للموضوع \\ \hline
+\textbf{المُصدِر} & السلطة التي وقّعت الشهادة \\ \hline
+\textbf{الصلاحية} & تاريخ البداية وتاريخ النهاية \\ \hline
+\textbf{التوقيع} & توقيع المُصدِر على كل الباقي \\ \hline
+\end{tabular}
+\end{center}
+
+يمكن إنشاء شهادة بـ\sw{openssl}{OpenSSL}، ثم قراءتها:
+\begin{shell}
+openssl req -x509 -newkey rsa:2048 -nodes -keyout cle.pem -out cert.pem \
+        -days 365 -subj "/C=DZ/O=ENSB/CN=pfe.ensb.dz"
+openssl x509 -in cert.pem -noout -subject -issuer -dates
+\end{shell}
+\begin{sortie}
+subject=C = DZ, O = ENSB, CN = pfe.ensb.dz
+issuer=C = DZ, O = ENSB, CN = pfe.ensb.dz
+notBefore=Dec 22 16:47:27 2026 GMT
+notAfter=Dec 22 16:47:27 2027 GMT
+\end{sortie}
+
+\begin{intabih}[شهادة موقَّعة ذاتيًّا]
+هنا، \textbf{الموضوع} و\textbf{المُصدِر} نفس الشيء: الشهادة \kalima{موقَّعة ذاتيًّا}. لا أحد يضمن الهوية. المتصفح يعرض «اتصال غير آمن».
+\end{intabih}
+
+\begin{mithal}[قفل المتصفح]
+على موقع بنكك أو \LR{BaridiMob}، اضغط على \LR{\faLock} بجانب العنوان: ترى شهادة الموقع، ومُصدِرها وتواريخها.
+\end{mithal}
+
+%================================================
+\qism{سلطات التصديق و\LR{PKI}}
+%================================================
+
+\begin{taarif}[سلطة التصديق (\LR{AC})]
+\kalima{سلطة التصديق} هيئة موثوقة. تتحقق من هوية صاحب الطلب، ثم توقّع شهادته.
+
+\kalima{الـ\LR{PKI}} (البنية التحتية للمفاتيح العمومية) هي مجموع الفاعلين والقواعد والأدوات التي تنشئ الشهادات وتنشرها وتلغيها.
+\end{taarif}
+
+\Needspace*{8\baselineskip}كيف يحصل موقع على شهادته:
+
+\etapes{prune/{الطلب}/{الموقع يرسل مفتاحه العمومي واسمه}, rose/{التحقق}/{السلطة تتحقق من الهوية}, soleil/{التوقيع}/{سلطة التصديق توقّع الشهادة}, menthe/{الثقة}/{المتصفح يتحقق من السلسلة}}
+
+\cartearbre{البنية \LR{PKI}}{prune/{سلطة التصديق}/{توقّع الشهادات}, rose/{سلطة التسجيل}/{تتحقق من هوية صاحب الطلب}, menthe/{الدليل}/{ينشر الشهادات}, corail/{قائمة الإلغاء}/{الشهادات الملغاة (\LR{CRL})}}
+
+المتصفح لا يعرف كل المواقع. يثق في بعض سلطات التصديق \textbf{الجذرية}، المثبّتة مسبقًا. هذه هي \kalima{سلسلة الثقة}:
+
+\begin{center}
+\begin{tikzpicture}[x=-0.88mm,y=1mm]
+  \node[khatwa=prune, text width=30mm] (r) at (0,0) {السلطة الجذرية\\{\scriptsize\normalfont في المتصفح}};
+  \node[khatwa=rose, text width=30mm] (i) at (52,0) {السلطة الوسيطة};
+  \node[khatwa=menthe, text width=30mm] (s) at (104,0) {شهادة الموقع\\{\scriptsize\normalfont\LR{pfe.ensb.dz}}};
+  \node[draw=soleil, fill=soleil!10, rounded corners=4pt, font=\small\bfseries, text width=22mm, align=center, minimum height=10mm] (c) at (150,0) {\LR{\faLock}\ القفل};
+  \draw[sahm, very thick] (r) -- node[above, font=\scriptsize]{توقّع} (i);
+  \draw[sahm, very thick] (i) -- node[above, font=\scriptsize]{توقّع} (s);
+  \draw[sahm, very thick] (s) -- node[above, font=\scriptsize]{تثبت الصحة} (c);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|L{4.2cm}|L{10.5cm}|}
+\hline
+\ras{مثال} & \ras{الدور} \\ \hline
+\textbf{\LR{Let's Encrypt}} & سلطة مجانية: ملايين المواقع بـ\LR{\texttt{https}} \\ \hline
+\textbf{\LR{ANCE}} (الجزائر) & السلطة الوطنية للتصديق الإلكتروني (القانون \textenglish{15-04}) \\ \hline
+\textbf{\LR{AGCE}} (الجزائر) & السلطة الحكومية: شهادات الإدارات \\ \hline
+\textbf{\LR{AECE}} (الجزائر) & السلطة الاقتصادية، تابعة لـ\LR{ARPCE}: شهادات المؤسسات \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{12\baselineskip}أدوات حرّة لأمنك:
+
+\cartes{brand-openssl/{\lgw{openssl}{1.7cm}}/{\LR{OpenSSL}}/{الشهادات، التشفير، البصمات}, brand-gnupg/{\lgw{gnupg}{1.5cm}}/{\LR{GnuPG}}/{تشفير بريدك وتوقيعه}, brand-keepassxc/{\lgo{keepassxc}}/{\LR{KeePassXC}}/{خزنة لكلمات السر}, brand-veracrypt/{\lgw{veracrypt}{1.4cm}}/{\LR{VeraCrypt}}/{تشفير مفتاح \LR{USB} أو قرص}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item علم التعمية = التشفير (الحماية) + تحليل الشفرات (الكسر دون المفتاح).
+  \item الاستبدال (قيصر، فيجنير): نعوّض الحروف. الإبدال (السكيتالي): ننقلها.
+  \item المتناظر (\LR{DES}، \LR{AES}): مفتاح مشترك، سريع. اللامتناظر (\LR{RSA}): مفتاح عمومي ومفتاح خاص.
+  \item التجزئة: بصمة بحجم ثابت، في اتجاه واحد. \LR{MD5} و\LR{SHA-1} مكسورتان: استعمل \LR{SHA-256}.
+  \item التوقيع = بصمة مشفّرة بالمفتاح الخاص: الاستيثاق، السلامة، عدم الإنكار.
+  \item الشهادة = هوية + مفتاح عمومي، توقّعهما سلطة تصديق. الـ\LR{PKI} تنظّم الثقة.
+\end{itemize}
+\end{khulasa}
+
+\Needspace*{22\baselineskip}\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=0pt, topsep=2pt]
+\item شفّر الكلمة \LR{\texttt{ENSB}} بشفرة قيصر، المفتاح \LR{$k = 3$}.
+\item \LR{RSA} مع \LR{$p = 3$}، \LR{$q = 11$}، \LR{$e = 3$}. احسب \LR{$n$}، \LR{$\varphi(n)$}، \LR{$d$}، ثم شفّر \LR{$m = 4$}.
+\item سارة تريد توقيع تقرير مذكرتها. أيّ مفتاح تستعمل؟ وأستاذها المؤطّر، للتحقق؟
+\item لماذا يجب عدم استعمال \LR{MD5} للتحقق من ملف بعد الآن؟
+\end{enumerate}
+\end{tamrin}
+\enlargethispage{2\baselineskip}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=0pt, topsep=2pt]
+\item \LR{E $\rightarrow$ H}، \LR{N $\rightarrow$ Q}، \LR{S $\rightarrow$ V}، \LR{B $\rightarrow$ E}: \LR{\texttt{HQVE}}.
+\item \LR{$n = 33$}، \LR{$\varphi(n) = 2 \times 10 = 20$}، \LR{$d = 7$} لأن \LR{$3 \times 7 = 21 = 20 + 1$}. \LR{$c = 4^3 \bmod 33 = 64 \bmod 33 = 31$}. التحقق: \LR{$31^7 \bmod 33 = 4$}.
+\item سارة توقّع بـ\textbf{مفتاحها الخاص}. المؤطّر يتحقق بـ\textbf{المفتاح العمومي لسارة}.
+\item نعرف كيف نصنع \textbf{تصادمات}: ملف مقرصن يمكن أن تكون له نفس بصمة \LR{MD5} للملف الحقيقي. نستعمل \LR{SHA-256}.
+\end{enumerate}
+\end{hall}

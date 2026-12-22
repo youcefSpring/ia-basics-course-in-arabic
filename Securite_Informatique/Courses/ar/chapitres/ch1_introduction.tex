@@ -1,0 +1,432 @@
+%================================================
+% الفصل 1 : مدخل إلى الأمن
+%================================================
+\definecolor{brand-clamav}{HTML}{D7262C}
+\definecolor{brand-wireshark}{HTML}{1679A7}
+\definecolor{brand-openvpn}{HTML}{EA7E20}
+\definecolor{brand-wireguard}{HTML}{88171A}
+\definecolor{brand-keepassxc}{HTML}{5A9E2F}
+
+\unwan{1}{مدخل إلى الأمن}{المفاهيم، الأهداف، التهديدات، الهجمات وطرق الحماية}
+
+\begin{prerequis}
+\begin{mots}
+\mot{المعطيات}{معلومة يحفظها الحاسوب}{نقاطك على \LR{PROGRES}، صورك}
+\mot{النظام المعلوماتي}{آلات وبرامج ومعطيات تعمل معًا}{شبكة الجامعة}
+\mot{الشبكة}{أجهزة مربوطة لتبادل المعطيات}{\LR{Wi-Fi} الإقامة الجامعية، الإنترنت}
+\mot{الخادم}{حاسوب يعمل ليلًا ونهارًا ويقدّم خدمة}{خادم \LR{PROGRES}}
+\mot{الحساب}{هويتك على خدمة: اسم وكلمة سر}{حسابك على \sw{facebook}{Facebook}}
+\mot{عنوان \LR{IP}}{«رقم هاتف» الجهاز على الشبكة}{\textenglish{\texttt{192.168.1.10}}}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[كيف تقرأ خريطة؟]
+في هذا الدرس، نرسم بعض الأفكار على شكل \textbf{خرائط}.
+
+\textbf{في الوسط} (أو \textbf{في الأعلى}): الفكرة الرئيسية. الأرقام \textbf{\LR{1} ثم \LR{2} ثم \LR{3}}: ترتيب القراءة، نبدأ من اليمين.
+
+على \textbf{السهم}: اختيار. في نهاية السهم: النتيجة.
+
+الألوان: \textcolor{menthe}{\textbf{الأخضر}} = جيد، محمي؛ \textcolor{corail}{\textbf{الأحمر}} = خطر، هجوم.
+\end{nasiha}
+
+%================================================
+\qism{تعاريف: الأمن وسلامة التشغيل}
+%================================================
+
+حاسوبك وهاتفك وخوادم الجامعة تحفظ معطيات ثمينة.
+
+نوعان من المشاكل يمكن أن يصيباها: \textbf{هجوم} (شخص يفعل ذلك عمدًا) أو \textbf{عطل} (حادث).
+
+\begin{taarif}[أمن المعلوماتية]
+\kalima{أمن المعلوماتية} يحمي المعطيات والأنظمة من الأفعال \textbf{المتعمَّدة} و\textbf{الخبيثة}.
+
+مثال: قرصان يسرق حسابك على \sw{whatsapp}{WhatsApp}.
+\end{taarif}
+
+\begin{taarif}[سلامة التشغيل]
+\kalima{سلامة التشغيل} تضمن أن النظام \textbf{يعمل بشكل صحيح}، حتى مع الأعطال أو الأخطاء \textbf{غير المقصودة}.
+
+مثال: القرص الصلب لحاسوبك المحمول يتعطل ليلة مناقشة مذكرة التخرج.
+\end{taarif}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المعيار} & \ras{الأمن} & \ras{سلامة التشغيل} \\ \hline
+\textbf{ضد ماذا؟} & الهجمات المتعمَّدة & الأعطال والأخطاء غير المقصودة \\ \hline
+\textbf{من السبب؟} & شخص خبيث & العتاد، الطبيعة، خطأ بشري \\ \hline
+\textbf{مثال} & قرصان يسرق كلمة سرّك & انقطاع الكهرباء يمحو عملك \\ \hline
+\textbf{الحلول} & كلمة سر، تشفير، جدار ناري & نسخ احتياطي، مموّج كهربائي، عتاد مزدوج \\ \hline
+\end{tabular}
+\end{center}
+
+لسلامة التشغيل عدة صفات. هذه أهم ثلاث:
+
+\cartearbre{سلامة التشغيل}{prune/{الموثوقية}/{العمل مدة طويلة بلا عطل}, soleil/{التوفر}/{الجاهزية عند الحاجة}, rose/{قابلية الصيانة}/{الإصلاح سهل وسريع}}
+
+\begin{mithal}[مذكرة ياسين]
+ياسين يحفظ مذكرته على مفتاح \LR{USB} واحد فقط. المفتاح ينكسر: هذه مشكلة \textbf{سلامة تشغيل}.
+
+بعد أسبوع، يضع المفتاح الجديد في مقهى الإنترنت فيصيبه فيروس: هذه مشكلة \textbf{أمن}.
+
+الحل للمشكلتين: \textbf{نسخ احتياطية} في عدة أماكن، ومضاد فيروسات.
+\end{mithal}
+
+%================================================
+\qism{المفاهيم الأساسية للأمن}
+%================================================
+
+للحديث عن الأمن، نستعمل ست كلمات دقيقة.
+
+\begin{center}
+\begin{tabular}{|L{3cm}|L{6.4cm}|L{5.3cm}|}
+\hline
+\ras{المفهوم} & \ras{التعريف} & \ras{مثال: \LR{Wi-Fi} الإقامة} \\ \hline
+\textbf{الأصل} & ما له قيمة ويجب حمايته & حسابك على \LR{PROGRES} \\ \hline
+\textbf{الثغرة} & نقطة ضعف في النظام & الشبكة مفتوحة، بلا كلمة سر \\ \hline
+\textbf{التهديد} & ما يمكن أن يستغل الضعف & جار يتنصّت على الشبكة \\ \hline
+\textbf{الهجوم} & التهديد يمرّ إلى الفعل & يقرأ ما ترسله \\ \hline
+\textbf{الإجراء المضاد} & ما نفعله لنحمي أنفسنا & استعمال \LR{HTTPS} أو \LR{VPN} \\ \hline
+\textbf{الخطر} & احتمال الحدوث × حجم الضرر & مرتفع: شبكة عامة، حساب مهم \\ \hline
+\end{tabular}
+\end{center}
+
+هذه المفاهيم مترابطة. التهديد يبحث عن ثغرة ليصيب أصلًا. والإجراء المضاد يغلق الثغرة:
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[khatwa=corail, text width=26mm] (m) at (0,0) {التهديد};
+  \node[khatwa=soleil, text width=26mm] (v) at (55,0) {الثغرة};
+  \node[khatwa=prune, text width=26mm] (a) at (110,0) {الأصل};
+  \draw[sahm, very thick, corail] (m) -- node[above, font=\scriptsize\bfseries]{يستغل} (v);
+  \draw[sahm, very thick, corail] (v) -- node[above, font=\scriptsize\bfseries]{ليصيب} (a);
+  \node[khatwa=menthe, text width=30mm] (c) at (55,-22) {الإجراء المضاد};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (c) -- node[left, font=\scriptsize\bfseries, lawn=menthe]{يغلق الثغرة} (v);
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[الخطر]
+\centering\large\bfseries الخطر = التهديد × الثغرة × الأثر
+\end{formule}
+
+إذا كان عامل واحد قريبًا من الصفر، يصبح الخطر قريبًا من الصفر.
+
+مثال: حاسوبك \textbf{لا يتصل أبدًا} بالإنترنت. التهديد القادم من الإنترنت شبه منعدم، إذن الخطر أيضًا.
+
+\begin{intabih}
+الخطر الصفري غير موجود. الأمن يسعى إلى جعل الخطر \textbf{مقبولًا}، بتكلفة معقولة.
+\end{intabih}
+
+%================================================
+\qism{أهداف أمن المعلوماتية}
+%================================================
+
+ماذا نريد أن نحمي بالضبط؟ نجيب بخمسة أهداف. الثلاثة الأولى تشكّل المثلث الشهير \textbf{\LR{CIA}}.
+
+\carteetoile{أهداف الأمن}{prune/{السرية}/{الأشخاص المسموح لهم فقط يقرؤون}, soleil/{السلامة}/{لا أحد يغيّر خفية}, menthe/{التوفر}/{الخدمة تعمل عند الحاجة}, rose/{الاستيثاق}/{إثبات من أنت}, corail/{عدم الإنكار}/{لا يمكنك إنكار فعلك}}
+
+\begin{center}
+\begin{tabular}{|L{3.2cm}|L{4.6cm}|L{4cm}|L{2.8cm}|}
+\hline
+\ras{الهدف} & \ras{السؤال} & \ras{مثال: \LR{BaridiMob}} & \ras{الأداة} \\ \hline
+\textbf{السرية} & من يستطيع القراءة؟ & رصيدك يبقى سرًّا & التشفير \\ \hline
+\textbf{السلامة} & هل تغيّرت الرسالة؟ & \LR{1\,000} دج لا تصبح \LR{100\,000} دج & التجزئة \\ \hline
+\textbf{التوفر} & هل تجيب الخدمة؟ & التطبيق يعمل ليلة العيد & خوادم مزدوجة \\ \hline
+\textbf{الاستيثاق} & من أنت؟ & الرمز المستلم بـ\LR{SMS} & كلمة سر، \LR{2FA} \\ \hline
+\textbf{عدم الإنكار} & هل تستطيع الإنكار؟ & التحويل موقَّع & التوقيع الإلكتروني \\ \hline
+\end{tabular}
+\end{center}
+
+\far{التحقق من سلامة ملف}
+نحسب \kalima{بصمة} الملف (سنعود إليها في الفصل \LR{2}). إذا تغيّر الملف، ولو بحرف واحد، تتغيّر البصمة تمامًا.
+
+هذه تجربة حقيقية: نحسب بصمة \textenglish{\texttt{rapport.txt}}، ثم نغيّر «\LR{v1}» إلى «\LR{v2}».
+
+\begin{shell}
+echo "Rapport PFE v1" > rapport.txt ; sha256sum rapport.txt
+echo "Rapport PFE v2" > rapport.txt ; sha256sum rapport.txt
+\end{shell}
+\begin{sortie}
+22dae6a20c4a27bb60f8bdc0426514a9ab4631ef098822bd5a307e80c498762c  rapport.txt
+c00b2cabff70736e87b893a7d88e57e7073a914e70731c6b6848522ec7e4c476  rapport.txt
+\end{sortie}
+
+تغيّر حرف واحد فقط، لكن البصمتين لا تشتركان في شيء. هكذا نكتشف أي تعديل.
+
+%================================================
+\qism{التهديدات المعلوماتية}
+%================================================
+
+\far{ما هو الهجوم؟}
+\begin{taarif}[الهجوم]
+\kalima{الهجوم} فعل متعمَّد يستغل ثغرة ليضرّ بهدف من أهداف الأمن: القراءة خفية، التعديل، التعطيل أو انتحال الهوية.
+\end{taarif}
+
+الشخص الذي يهاجم يسمّى \kalima{المهاجم} (نقول أيضًا «القرصان»).
+
+\far{البرمجيات الخبيثة}
+\kalima{البرمجية الخبيثة} (بالإنجليزية: \LR{\emph{malware}}) برنامج مكتوب للإضرار. هذه عائلاتها الأربع الكلاسيكية:
+
+\cartearbre{البرمجيات الخبيثة}{corail/{الفيروس}/{يلتصق بملف؛ يحتاجك لينطلق}, rose/{الدودة}/{تنسخ نفسها وحدها عبر الشبكة}, soleil/{حصان طروادة}/{يختبئ في برنامج يبدو مفيدًا}, prune/{برنامج التجسس}/{يراقب في صمت ويرسل معطياتك}}
+
+\begin{center}
+\begin{tabular}{|L{3.3cm}|L{2.6cm}|L{2.6cm}|L{3cm}|L{3cm}|}
+\hline
+\ras{المعيار} & \ras{الفيروس} & \ras{الدودة} & \ras{حصان طروادة} & \ras{برنامج التجسس} \\ \hline
+\textbf{يحتاج ملفًا مضيفًا؟} & نعم & لا & لا & لا \\ \hline
+\textbf{ينسخ نفسه وحده؟} & نعم، إذا شغّلنا الملف & نعم، عبر الشبكة & لا & لا \\ \hline
+\textbf{هدفه} & العدوى، الإتلاف & الانتشار بسرعة & فتح باب & السرقة في صمت \\ \hline
+\textbf{مثال} & ملف \textenglish{\texttt{.exe}} مصاب على مفتاح \LR{USB} & دودة تقفز من حاسوب إلى حاسوب & لعبة «مجانية» مقرصنة & تطبيق يقرأ رسائلك القصيرة \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{برنامج الفدية} (\LR{\emph{ransomware}}) يأخذ ملفاتك رهينة:
+
+\etapes{corail/{يدخل}/{مرفق، مفتاح \LR{USB}}, soleil/{يشفّر}/{كل ملفاتك دفعة واحدة}, rose/{يطلب}/{مالًا مقابل المفتاح}, menthe/{حمايتك}/{نسخة احتياطية خارج الحاسوب}}
+
+\far{مصدر الهجمات}
+يمكن أن يأتي الهجوم من \textbf{الخارج} (الإنترنت) أو من \textbf{الداخل} (شخص له صلاحية الدخول مسبقًا).
+
+\carteetoile{من يهاجم؟}{soleil/{الفضوليون}/{يجرّبون أدوات وجدوها على الإنترنت}, corail/{المجرمون الإلكترونيون}/{يريدون المال}, rose/{الناشطون القراصنة}/{يدافعون عن قضية}, prune/{الدول}/{تجسس، تخريب}, menthe/{الداخليون}/{موظف غاضب أو مشتّت}}
+
+\far{من يمكن أن يُستهدف؟}
+\textbf{الجميع.} المهاجم يبحث غالبًا عن الهدف \textbf{الأسهل}، لا الأشهر.
+
+\cartes{prune/\faUser/{أنت}/{حساب \LR{Facebook}، بطاقة \LR{CIB}، صور}, soleil/\faBuilding/{المؤسسات}/{ملفات الزبائن، المال}, rose/\faUniversity/{الجامعات}/{النقاط، المعطيات الشخصية}, corail/\faHospital/{المستشفيات}/{يجب أن تبقى متوفرة}, menthe/\faServer/{المرافق العمومية}/{التسجيلات، الحالة المدنية}}
+
+\far{مراحل الهجوم}
+الهجوم المدروس يمرّ غالبًا بخمس مراحل. معرفتها تساعد على \textbf{إيقافه مبكرًا}.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \foreach \i/\x/\t/\col in {1/0/الاستطلاع\\(جمع المعلومات)/prune, 2/31/المسح\\(البحث عن الثغرات)/soleil, 3/62/الدخول\\(استغلال ثغرة)/rose, 4/93/البقاء\\(الحفاظ على الدخول)/corail, 5/124/محو\\الآثار/encre}{
+    \node[khatwa=\col, text width=24mm, minimum height=14mm, font=\bfseries\scriptsize] (e\i) at (\x,0) {\t};
+    \node[circle, fill=\col, lawn=white, font=\bfseries\scriptsize, inner sep=1.3pt] at (\x-13,7.5) {\LR{\i}};}
+  \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[sahm, very thick] (e\a) -- (e\b);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المرحلة} & \ras{المهاجم\dots} & \ras{الحماية} \\ \hline
+\textbf{\LR{1}. الاستطلاع} & يبحث عن معلومات عامة (أسماء، بريد إلكتروني) & نشر معلومات شخصية أقل \\ \hline
+\textbf{\LR{2}. المسح} & يبحث عن الخدمات المفتوحة والثغرات & جدار ناري، غلق الخدمات غير اللازمة \\ \hline
+\textbf{\LR{3}. الدخول} & يستغل ثغرة أو كلمة سر ضعيفة & التحديثات، كلمات سر قوية \\ \hline
+\textbf{\LR{4}. البقاء} & يثبّت بابًا خلفيًّا & مضاد فيروسات، كشف التسلل \\ \hline
+\textbf{\LR{5}. المحو} & يحذف السجلات (\LR{logs}) & حفظ السجلات على خادم آخر \\ \hline
+\end{tabular}
+\end{center}
+
+\far{تصنيفات الهجمات}
+\kalima{التصنيف} طريقة \textbf{للترتيب}. يمكن ترتيب الهجمات بعدة طرق.
+
+\textbf{\LR{1}. سلبي أم نشط؟}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المعيار} & \ras{الهجوم السلبي} & \ras{الهجوم النشط} \\ \hline
+\textbf{المهاجم\dots} & يتنصّت، يراقب & يعدّل، يعطّل، يختلق \\ \hline
+\textbf{المعطيات} & لا تتغيّر & تتغيّر \\ \hline
+\textbf{سهل الملاحظة؟} & لا، خفي جدًّا & نعم، غالبًا \\ \hline
+\textbf{مثال} & قراءة الرسائل على \LR{Wi-Fi} مفتوح & تعطيل موقع التسجيلات \\ \hline
+\textbf{الحماية} & التشفير & الكشف، الاستجابة \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{\LR{2}. حسب الأثر على الرسالة.} علي يرسل رسالة إلى سارة. يمكن للمهاجم أن يتصرف بأربع طرق:
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, p/.style={circle, draw=prune, fill=lavande, minimum size=8mm, inner sep=0pt, font=\scriptsize\bfseries}, pir/.style={circle, draw=corail, fill=corail!12, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, lawn=corail}]
+  \foreach \c/\t/\o in {0/الانقطاع/التوفر, 40/الاعتراض/السرية, 80/التعديل/السلامة, 120/الاختلاق/الأصالة}{
+    \node[font=\scriptsize\bfseries, lawn=encre] at (\c+12,13) {\t};
+    \node[p] (a\c) at (\c,0) {علي}; \node[p] (s\c) at (\c+24,0) {سارة};
+    \node[font=\tiny, lawn=gris] at (\c+12,-12) {يصيب: \o};}
+  % interruption
+  \draw[prune, thick, -{Stealth}] (a0) -- (9,0); \draw[corail, line width=1.5pt] (10,-2.5) -- (14,2.5) (10,2.5) -- (14,-2.5);
+  % interception
+  \draw[prune, thick, -{Stealth}] (a40) -- (s40); \node[pir] (x40) at (52,-7) {\LR{X}}; \draw[corail, thick, -{Stealth}] (52,0) -- (x40);
+  % modification
+  \node[pir] (x80) at (92,-7) {\LR{X}}; \draw[prune, thick, -{Stealth}] (a80) -- (x80); \draw[corail, thick, -{Stealth}] (x80) -- (s80);
+  % fabrication
+  \node[pir] (x120) at (132,-7) {\LR{X}}; \draw[corail, thick, -{Stealth}] (x120) -- (s120); \draw[gris, dashed] (a120) -- (s120);
+\end{tikzpicture}
+\end{center}
+
+\LR{X} هو المهاجم. كل هجوم يصيب هدفًا أمنيًّا مختلفًا.
+
+\textbf{\LR{3}. حسب الهدف.} هو التصنيف الأكثر استعمالًا. نفصّله الآن.
+
+\far{أنواع الهجمات المختلفة}
+\cartearbre{أنواع الهجمات}{prune/{الشبكة}/{التنصّت، الانتحال، التعطيل}, soleil/{النظام}/{الثغرات، صلاحيات المدير}, corail/{كلمات السر}/{التخمين أو السرقة}, rose/{موقع الويب}/{حقن الكود}, menthe/{التطبيقات}/{أخطاء برمجية، تطبيقات معدَّلة}}
+
+أسماء الهجمات التي يجب معرفتها، في سطر لكل منها:
+
+\cartes{prune/\faEye/{التنصّت}/{قراءة الحزم المارّة}, prune/\faUserSecret/{الانتحال}/{التظاهر بأنك جهاز آخر}, prune/\faRandom/{الرجل في الوسط}/{التموضع بين شخصين}, prune/\faBomb/{حجب الخدمة}/{إغراق خادم لتعطيله}, soleil/\faUserTie/{رفع الصلاحيات}/{التحوّل إلى مدير}, corail/\faKey/{القوة العمياء}/{تجربة كل التركيبات}, corail/\faBook/{القاموس}/{تجربة الكلمات الشائعة}, rose/\faSyringe/{حقن \LR{SQL}}/{دسّ أمر في استمارة}, rose/\faCode/{\LR{XSS}}/{دسّ سكريبت في صفحة}, menthe/\faMemory/{تجاوز سعة المخزن}/{الكتابة أبعد من المتوقع في الذاكرة}}
+
+\begin{center}
+\begin{tabular}{|L{2.8cm}|L{5.6cm}|L{6.3cm}|}
+\hline
+\ras{النوع} & \ras{الهجمات} & \ras{الحماية} \\ \hline
+\textbf{الشبكة} & التنصّت، الانتحال، الرجل في الوسط، \LR{DoS} & \LR{HTTPS}، \LR{VPN}، جدار ناري، \LR{IDS} \\ \hline
+\textbf{النظام} & ثغرة غير مصحَّحة، رفع الصلاحيات، باب خلفي & التحديثات، حساب بلا صلاحيات المدير \\ \hline
+\textbf{كلمات السر} & القوة العمياء، القاموس، التصيّد & كلمات سر طويلة وفريدة، \LR{2FA} \\ \hline
+\textbf{موقع الويب} & حقن \LR{SQL}، \LR{XSS}، تشويه الموقع & التحقق من المدخلات، الاستعلامات المُعدّة \\ \hline
+\textbf{التطبيقات} & تجاوز سعة المخزن، \LR{APK} معدَّل & كود مُراجَع، المتجر الرسمي \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[رسالة «لقد ربحت»]
+تستلم أمينة: «لقد ربحت \LR{50\,000} دج. أكّدي حسابك على \LR{BaridiMob} هنا: \textenglish{\texttt{bit.ly/\dots}}». هذا هو \kalima{التصيّد} (\LR{\emph{phishing}}).
+\end{mithal}
+
+\etapes{soleil/{الرسالة المزيّفة}/{ربح «أجمل من الحقيقة»}, rose/{الرابط}/{صفحة مزيّفة تشبه الحقيقية}, corail/{الفخ}/{تكتب المعرّف وكلمة السر}, menthe/{التصرّف الصحيح}/{لا نضغط؛ نفتح التطبيق الرسمي}}
+
+\textbf{كلمة سر قوية.} الأداة الحرّة \textenglish{\texttt{cracklib-check}} تقول إن كانت كلمة السر سهلة جدًّا. هذه تجربة حقيقية على هذا الحاسوب:
+
+\begin{shell}
+printf 'azerty123\nyasmine2004\nK7#pvL!q29_Zm\n' | cracklib-check
+\end{shell}
+\begin{sortie}
+azerty123: it is based on a dictionary word
+yasmine2004: OK
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{intabih}[الأداة ليست كاملة]
+الأداة تقبل \LR{\texttt{yasmine2004}}، لكن اسمًا + سنة يُخمَّن بسهولة.
+\end{intabih}
+
+\cartechemins{كلمة سرّك}{corail/{اسم + سنة}/{تُخمَّن في محاولات قليلة}, soleil/{نفسها في كل مكان}/{سرقة واحدة = كل حساباتك}, menthe/{جملة طويلة أو عشوائية}/{قوية؛ محفوظة في \swl{keepassxc}{KeePassXC}}}
+
+\far{وسائل شنّ الهجوم}
+من أين يدخل الهجوم؟ غالبًا من \textbf{الإنسان}، لا من الآلة.
+
+\carteetoile{أبواب الدخول}{corail/{الهندسة الاجتماعية}/{خداع شخص: رسالة مزيّفة، مكالمة مزيّفة}, rose/{المرفقات}/{ملف مفخّخ في بريد إلكتروني}, soleil/{مفتاح \LR{USB}}/{المفتاح ينتقل من حاسوب لآخر في مقهى الإنترنت}, prune/{\LR{Wi-Fi} العمومي}/{شبكة مفتوحة أو نقطة نفاذ مزيّفة}, menthe/{تطبيقات غير رسمية}/{\LR{APK} محمّل من خارج المتجر}}
+
+\begin{nasiha}
+\kalima{الهندسة الاجتماعية} فنّ التلاعب بالناس. لا أحد جادّ (البنك، الجامعة، بريد الجزائر) يطلب منك كلمة سرّك بـ\LR{SMS} أو بالهاتف.
+\end{nasiha}
+
+%================================================
+\qism{طرق الحماية}
+%================================================
+
+لا توجد حماية تكفي وحدها. نكدّس عدة طبقات: هذا هو \kalima{الدفاع في العمق}، مثل أسوار القصبة القديمة.
+
+\cartechemins{تهديد}{corail/{برمجية خبيثة}/{\textbf{مضاد الفيروسات}: يتعرّف عليها ويوقفها}, soleil/{اتصال غير مرغوب}/{\textbf{الجدار الناري}: يصفّي حركة المرور}, prune/{تنصّت على \LR{Wi-Fi}}/{\textbf{\LR{VPN}}: نفق مشفّر}, rose/{تسلّل جارٍ}/{\textbf{\LR{IDS / IPS}}: يكشف وينبّه}}
+
+\far{مضاد الفيروسات}
+\kalima{مضاد الفيروسات} يبحث عن البرمجيات الخبيثة في القرص وفي الذاكرة، بطريقتين:
+
+\carteetoile{مضاد الفيروسات}{prune/{البصمات}/{مقارنة كل ملف بقائمة البرمجيات الخبيثة المعروفة}, corail/{السلوك}/{كشف برنامج مريب: يشفّر \LR{100} ملف دفعة واحدة}}
+
+تحت \sw{linux}{Linux}، أشهر مضاد فيروسات حرّ هو \swl{clamav}{ClamAV}. لفحص مجلد مفتاح \LR{USB} الخاص بك:
+\begin{shell}
+clamscan -r /media/yacine/CLE_USB    # -r : also scan the sub-folders
+\end{shell}
+
+\begin{intabih}
+يجب أن تكون البصمات \textbf{محدَّثة}. مضاد فيروسات عمره ستة أشهر لا يعرف البرمجيات الخبيثة الجديدة.
+\end{intabih}
+
+\far{الجدار الناري}
+\kalima{الجدار الناري} (\LR{\emph{firewall}}) يوضع بين شبكتك والإنترنت. يسمح بكل اتصال أو يمنعه حسب \textbf{قواعد}.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[khatwa=soleil, text width=24mm] (net) at (0,0) {الإنترنت};
+  \node[draw=corail, fill=corail!12, thick, minimum width=11mm, minimum height=24mm, font=\scriptsize\bfseries, lawn=corail, align=center] (fw) at (52,0) {جدار\\ناري};
+  \node[khatwa=prune, text width=28mm] (lan) at (104,0) {حاسوبك / الشبكة المحلية};
+  \draw[menthe, line width=1.6pt, -{Stealth}] (13,6) -- node[above, font=\scriptsize\bfseries, lawn=menthe]{موقع مطلوب: مقبول} (46,6);
+  \draw[menthe, line width=1.6pt, -{Stealth}] (58,6) -- (89,6);
+  \draw[corail, line width=1.6pt, -{Stealth}] (13,-6) -- node[below, pos=0.4, font=\scriptsize\bfseries, lawn=corail]{اتصال مجهول: ممنوع} (45,-6);
+  \draw[corail, line width=1.6pt] (43,-8.5) -- (47,-3.5) (43,-3.5) -- (47,-8.5);
+\end{tikzpicture}
+\end{center}
+
+تحت \sw{linux}{Linux} \LR{Mint} و\LR{Ubuntu}، الجدار الناري البسيط اسمه \LR{\texttt{ufw}}. هذه الأوامر تحتاج صلاحيات المدير:
+\begin{shell}
+sudo ufw enable            # turn the firewall on
+sudo ufw default deny incoming   # refuse incoming connections by default
+sudo ufw status verbose    # show the active rules
+\end{shell}
+
+\far{الشبكات الافتراضية الخاصة (\LR{VPN})}
+\kalima{شبكة \LR{VPN}} تنشئ \textbf{نفقًا مشفّرًا} بين جهازك وخادم موثوق. على \LR{Wi-Fi} الإقامة، لا أحد يستطيع قراءة ما يمرّ داخل النفق.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[khatwa=prune, text width=24mm] (pc) at (0,0) {جهازك};
+  \node[khatwa=menthe, text width=24mm] (srv) at (120,0) {خادم \LR{VPN}};
+  \fill[menthe!15, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \draw[menthe, line width=1.2pt, rounded corners=4mm] (14,-5) rectangle (106,5);
+  \node[font=\scriptsize\bfseries, lawn=menthe] at (60,0) {نفق مشفّر: \LR{\texttt{x7\#Kq9!\dots}}};
+  \node[circle, draw=corail, fill=corail!12, font=\scriptsize\bfseries, lawn=corail, minimum size=7mm, inner sep=0pt] (esp) at (60,-15) {\LR{X}};
+  \draw[corail, thick, dashed, -{Stealth}] (esp) -- (60,-6);
+  \node[font=\scriptsize, lawn=corail, anchor=east] at (65,-15) {الجاسوس لا يرى إلا كلامًا غير مفهوم};
+\end{tikzpicture}
+\end{center}
+
+شبكتان \LR{VPN} حرّتان مستعملتان كثيرًا: \lgw{openvpn}{1.9cm} و\lgw{wireguard}{2cm}.
+
+\far{كشف التسلّل (\LR{IDS} و\LR{IPS})}
+\kalima{نظام كشف التسلّل} (\LR{IDS}) يراقب ويطلق \textbf{الإنذار}.
+
+\kalima{نظام منع التسلّل} (\LR{IPS}) \textbf{يوقف} الهجوم أيضًا.
+
+\etapes{prune/{المراقبة}/{حركة الشبكة، السجلات}, soleil/{الرصد}/{نشاط غير عادي}, corail/{الإنذار}/{\LR{IDS}: يرنّ الإنذار}, menthe/{الإيقاف}/{\LR{IPS} فقط}}
+
+\begin{center}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المعيار} & \ras{\LR{IDS} (الكشف)} & \ras{\LR{IPS} (المنع)} \\ \hline
+\textbf{ماذا يفعل؟} & يراقب وينبّه & يراقب، ينبّه ويوقف \\ \hline
+\textbf{تشبيه} & كاميرا مراقبة & حارس عند الباب \\ \hline
+\textbf{الخطر} & الهجوم يستمر إن لم يتدخل أحد & خطأ قد يمنع مستعملًا نزيهًا \\ \hline
+\textbf{أدوات حرّة} & \LR{Snort}، \LR{Suricata} & \LR{Snort}، \LR{Suricata} (نمط \LR{IPS}) \\ \hline
+\end{tabular}
+\end{center}
+
+المحلّل الحرّ \swl{wireshark}{Wireshark} يساعد المدراء أيضًا على فهم ما يمرّ في الشبكة. نستعمله فقط على شبكتنا \textbf{الخاصة}، أو بترخيص.
+
+\far{العادات الجيدة}
+الأدوات لا تنفع بدون العادات الجيدة:
+
+\cartes{prune/\faSync/{التحديث}/{يغلق الثغرات المعروفة}, menthe/\faSave/{النسخ الاحتياطي}/{قاعدة \textenglish{3-2-1}: \LR{3} نسخ، \LR{2} حاملان، \LR{1} خارج البيت}, soleil/\faMobile*/{الاستيثاق الثنائي}/{يلزم أيضًا رمز الهاتف}, rose/\faUserShield/{صلاحيات محدودة}/{حساب عادي، لا حساب المدير}, corail/\faExclamationTriangle/{الحذر}/{رابط غريب، عرض مغرٍ: لا نضغط}}
+
+الفصل في خريطة واحدة:
+
+\carteetoile{الفصل \LR{1}}{prune/{المفاهيم}/{الأصل، الثغرة، التهديد، الخطر}, soleil/{الأهداف}/{السرية، السلامة، التوفر، الاستيثاق، عدم الإنكار}, corail/{التهديدات}/{البرمجيات الخبيثة، الهندسة الاجتماعية}, rose/{الهجمات}/{الشبكة، النظام، الويب، كلمات السر}, menthe/{الحماية}/{مضاد الفيروسات، الجدار الناري، \LR{VPN}، \LR{IDS}}, gris/{العادات}/{التحديث، النسخ الاحتياطي، \LR{2FA}}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item الأمن = ضد الهجمات المتعمَّدة؛ سلامة التشغيل = ضد الأعطال.
+  \item التهديد يستغل ثغرة ليصيب أصلًا؛ الإجراء المضاد يقلّل الخطر.
+  \item الأهداف: السرية، السلامة، التوفر، الاستيثاق، عدم الإنكار.
+  \item البرمجيات الخبيثة: الفيروس (يحتاج مضيفًا)، الدودة (تنتشر وحدها)، حصان طروادة (متنكّر)، برنامج التجسس (يسرق في صمت).
+  \item الهجوم: الاستطلاع، المسح، الدخول، البقاء، محو الآثار.
+  \item الدفاع في العمق: مضاد فيروسات، جدار ناري، \LR{VPN}، \textenglish{IDS/IPS}، تحديثات، نسخ احتياطية، \LR{2FA}.
+\end{itemize}
+\end{khulasa}
+
+\far{اختبر نفسك}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item خادم التسجيلات معطَّل بآلاف الطلبات المزيّفة. أيّ هدف أُصيب؟
+  \item ما الفرق بين الفيروس والدودة؟
+  \item شبكة \LR{Wi-Fi} بلا كلمة سر: هل هي تهديد أم ثغرة؟
+  \item هل يستطيع \LR{IDS} إيقاف هجوم وحده؟
+  \item لماذا يجب استعمال كلمة سر مختلفة لكل حساب؟
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item \textbf{التوفر}: هذا حجب للخدمة (\LR{DoS}).
+  \item الفيروس يحتاج ملفًا مضيفًا وفعلًا من المستعمل؛ الدودة تنسخ نفسها وحدها عبر الشبكة.
+  \item \textbf{ثغرة} (نقطة ضعف). التهديد هو الشخص الذي يمكن أن يستغلها.
+  \item لا: \LR{IDS} يكشف وينبّه. \LR{IPS} هو الذي يوقف.
+  \item إذا سُرقت قاعدة كلمات السر من موقع، سيجرّب المهاجم نفس كلمة السر في كل مكان (إعادة الاستعمال).
+\end{enumerate}
+\end{hall}

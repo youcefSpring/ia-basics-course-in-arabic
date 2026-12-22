@@ -1,0 +1,480 @@
+%================================================
+% الفصل 6 : طبقة التطبيق
+%================================================
+
+\relpenalty=10000 \binoppenalty=10000
+\unwan{6}{طبقة التطبيق}{\textenglish{SMTP} و\textenglish{HTTP} و\textenglish{FTP} و\textenglish{DHCP} و\textenglish{DNS}: الخدمات التي تستعملها كل يوم}
+
+\begin{prerequis}
+\begin{mots}
+\mot{الزبون}{البرنامج الذي يطلب خدمة}{متصفّحك، \textenglish{Gmail} في هاتفك}
+\mot{الخادم}{البرنامج الذي يجيب، يعمل دائمًا}{موقع \tl{progres.mesrs.dz}}
+\mot{البروتوكول}{قواعد الحوار بين برنامجين}{التحية، الطلب، الشكر}
+\mot{الطلب}{السؤال الذي يرسله الزبون}{«أعطني الصفحة الرئيسية»}
+\mot{اسم النطاق}{اسم سهل الحفظ لجهاز}{\tl{ensb.dz}}
+\mot{مدة الإيجار (\textenglish{DHCP})}{مدة إعارة عنوان \textenglish{IP}}{عنوان مُعار لمدة \textenglish{24} ساعة}
+\end{mots}
+\end{prerequis}
+
+\kalima{طبقة التطبيق} هي الوحيدة التي تراها. كل يوم تعمل \textbf{بروتوكولاتها} لأجلك:
+
+\cartes{prune/\faGlobe/{فتح موقع \textenglish{PROGRES}}/{\textenglish{DNS} يجد العنوان، و\textenglish{HTTP} يجلب الصفحة}, soleil/\faEnvelope/{بريد إلى الأستاذ}/{\textenglish{SMTP} ينقله}, menthe/\faWifi/{\textenglish{Wi-Fi} الإقامة}/{\textenglish{DHCP} يعطي عنوان \textenglish{IP}}}
+
+\begin{taarif}[نموذج الزبون والخادم]
+تقريبًا كل هذه البروتوكولات تتبع نموذج \kalima{الزبون والخادم}: \textbf{الزبون} يرسل \textbf{طلبًا}، و\textbf{الخادم} يعيد \textbf{جوابًا}. وتستعمل \textenglish{TCP} أو \textenglish{UDP} (الفصل الخامس) ومنفذًا معروفًا.
+\end{taarif}
+
+\carteetoile{الخدمات}{soleil/{\textenglish{SMTP}}/{إرسال بريد (\textenglish{TCP 25})}, prune/{\textenglish{HTTP}}/{الويب (\textenglish{TCP 80} و\textenglish{443})}, rose/{\textenglish{FTP}}/{نقل الملفات (\textenglish{TCP 21})}, menthe/{\textenglish{DHCP}}/{الحصول على عنوان \textenglish{IP} (\textenglish{UDP 67})}, corail/{\textenglish{DNS}}/{ترجمة اسم إلى \textenglish{IP} (\textenglish{UDP 53})}}
+
+%================================================
+\qism{بروتوكول \textenglish{SMTP}}
+%================================================
+
+\begin{taarif}[\textenglish{SMTP}]
+\kalima{\textenglish{SMTP}} (\textenglish{Simple Mail Transfer Protocol}) \textbf{ينقل} الرسائل الإلكترونية من خادم إلى خادم. \textenglish{TCP}، المنفذ \textbf{\textenglish{25}} (\textenglish{587} للزبائن).
+
+لـ\textbf{قراءة} البريد: \kalima{\textenglish{POP3}} (التحميل) أو \kalima{\textenglish{IMAP}} (القراءة على الخادم).
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, bx/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, text width=24mm, align=center, font=\small, minimum height=12mm}]
+  \node[bx=prune] (a) at (0,0) {\textbf{أمين}\\{\scriptsize \textenglish{Thunderbird}}};
+  \node[bx=soleil] (s1) at (42,0) {\textbf{خادم}\\{\scriptsize \textenglish{univ-bejaia.dz}}};
+  \node[bx=soleil] (s2) at (84,0) {\textbf{خادم}\\{\scriptsize \textenglish{ensb.dz}}};
+  \node[bx=menthe] (b) at (126,0) {\textbf{الأستاذ}\\{\scriptsize متصفّح}};
+  \draw[sahm, very thick] (a) -- node[above, font=\scriptsize\bfseries, lawn=soleil]{\textenglish{SMTP}} (s1);
+  \draw[sahm, very thick] (s1) -- node[above, font=\scriptsize\bfseries, lawn=soleil]{\textenglish{SMTP}} (s2);
+  \draw[sahm, very thick] (b) -- node[above, font=\scriptsize\bfseries, lawn=menthe]{\textenglish{IMAP}} (s2);
+  \node[font=\scriptsize, lawn=gris] at (63,-11) {خادم الانطلاق يجد خادم الوصول بفضل \textenglish{DNS} (السجلّ \textenglish{MX})};
+\end{tikzpicture}
+\end{center}
+
+\textenglish{SMTP} حوار \textbf{نصّي}. الزبون يرسل أوامر؛ والخادم يجيب بـ\textbf{رمز من \textenglish{3} أرقام}. هذا مثال لحوار (\textenglish{C} = الزبون، \textenglish{S} = الخادم):
+
+\begin{sortie}
+S: 220 mail.ensb.dz ESMTP ready
+C: HELO univ-bejaia.dz
+S: 250 Hello univ-bejaia.dz
+C: MAIL FROM:<amine@univ-bejaia.dz>
+S: 250 OK
+C: RCPT TO:<teacher@ensb.dz>
+S: 250 OK
+C: DATA
+S: 354 Write the message, end with a line holding a single dot
+C: Subject: Lab report
+C:
+C: Hello Sir, here is my report.
+C: .
+S: 250 OK: message accepted
+C: QUIT
+S: 221 Bye
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{11.2cm}|}
+\hline
+\ras{الأمر} & \ras{الدور} \\ \hline
+\tl{HELO} / \tl{EHLO} & الزبون يقدّم نفسه \\ \hline
+\tl{MAIL FROM} & عنوان المرسل \\ \hline
+\tl{RCPT TO} & عنوان المرسَل إليه (أمر لكل مرسَل إليه) \\ \hline
+\tl{DATA} & المحتوى: الترويسات (\textenglish{Subject}\dots)، سطر فارغ، النص، ثم سطر فيه «\textenglish{.}» \\ \hline
+\tl{QUIT} & نهاية الحوار \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[\textenglish{SMTP} لا يشفّر شيئًا]
+\textenglish{SMTP} الأصلي يرسل كل شيء \textbf{بشكل مكشوف}، حتى كلمة المرور. اليوم نستعمله مع \textbf{\textenglish{TLS}} (\textenglish{STARTTLS}، المنفذ \textenglish{587} أو \textenglish{465}).
+\end{intabih}
+
+%================================================
+\qism{بروتوكول \textenglish{HTTP}}
+%================================================
+
+\begin{taarif}[\textenglish{HTTP}]
+\kalima{\textenglish{HTTP}} (\textenglish{HyperText Transfer Protocol}) هو بروتوكول \textbf{الويب}. المتصفّح يطلب موردًا (صفحة، صورة، ملف \textenglish{PDF})؛ والخادم يعيده. يستعمل \textenglish{HTTP} بروتوكول \textenglish{TCP}، المنفذ \textbf{\textenglish{80}}. و\kalima{\textenglish{HTTPS}} هو \textenglish{HTTP} مشفّرًا بـ\textenglish{TLS}، المنفذ \textbf{\textenglish{443}}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[draw=prune, fill=prune!8, thick, rounded corners=4pt, text width=60mm, font=\ttfamily\scriptsize, align=right, inner sep=5pt] (q) at (0,0) {%
+    {\arabicfont\small\tcol{prune}{\textbf{الطلب}}}\\[2pt]
+    \textenglish{\textcolor{prune}{GET} /index.html HTTP/1.1}\\
+    \textenglish{Host: progres.mesrs.dz}\\
+    \textenglish{User-Agent: Firefox}\\
+    {\arabicfont (سطر فارغ)}};
+  \node[draw=menthe, fill=menthe!8, thick, rounded corners=4pt, text width=60mm, font=\ttfamily\scriptsize, align=right, inner sep=5pt] (r) at (84,0) {%
+    {\arabicfont\small\tcol{menthe}{\textbf{الجواب}}}\\[2pt]
+    \textenglish{HTTP/1.1 \textcolor{menthe}{200 OK}}\\
+    \textenglish{Content-Type: text/html}\\
+    {\arabicfont (سطر فارغ)}\\
+    \textenglish{<html> ... the page ... </html>}};
+  \draw[prune, -{Stealth}, very thick] ([yshift=3mm]q.west) -- ([yshift=3mm]r.east);
+  \draw[menthe, -{Stealth}, very thick] ([yshift=-3mm]r.east) -- ([yshift=-3mm]q.west);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.0cm}|L{6.2cm}||C{1.5cm}|L{4.6cm}|}
+\hline
+\ras{الطريقة} & \ras{الدور} & \ras{الرمز} & \ras{المعنى} \\ \hline
+\tl{GET} & قراءة مورد & \textbf{\textenglish{200}} & حسنًا، هذا هو المورد \\ \hline
+\tl{POST} & إرسال بيانات (استمارة) & \textbf{\textenglish{301}} & نُقل إلى مكان آخر \\ \hline
+\tl{PUT} & إيداع أو تعويض & \textbf{\textenglish{403}} & الدخول ممنوع \\ \hline
+\tl{DELETE} & حذف & \textbf{\textenglish{404}} & غير موجود \\ \hline
+\tl{HEAD} & الترويسات فقط & \textbf{\textenglish{500}} & خطأ في الخادم \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[حفظ الرموز]
+الرقم الأول يكفي: \textbf{\textenglish{2xx}} نجاح، \textbf{\textenglish{3xx}} إعادة توجيه، \textbf{\textenglish{4xx}} خطأ من الزبون («طلبت بشكل خاطئ»)، \textbf{\textenglish{5xx}} خطأ من الخادم («الخطأ منّا»).
+\end{nasiha}
+
+\far{متصفّح صغير بلغة \textenglish{C}}
+\textenglish{HTTP} ليس إلّا نصًّا يُرسَل على مقبس \textenglish{TCP}. هذا البرنامج يعمل مثل المتصفّح:
+
+\etapes{prune/{\tl{connect}}/{نحو \textenglish{127.0.0.1}، المنفذ \textenglish{8080}}, soleil/{\tl{write}}/{إرسال الطلب \tl{GET}}, menthe/{\tl{read}}/{قراءة الجواب}, gris/{\tl{close}}/{الإغلاق}}
+
+لتجربته نشغّل أوّلًا خادم ويب محلّيًّا صغيرًا بـ\textenglish{Python}:
+
+\begin{shell}
+echo "Welcome to the ENSB club server!" > welcome.txt
+python3 -m http.server 8080 --bind 127.0.0.1 &     # local web server
+\end{shell}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* A tiny browser : sends an HTTP GET request and prints the reply. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);         /* HTTP uses TCP */
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(8080);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+    if (connect(s, (struct sockaddr *)&server, sizeof server) < 0) {
+        perror("connect"); return 1;
+    }
+
+    const char *req = "GET /welcome.txt HTTP/1.0\r\n"
+                      "Host: 127.0.0.1\r\n"
+                      "\r\n";                        /* empty line = end */
+    write(s, req, strlen(req));
+
+    char buf[1024];
+    int n;
+    while ((n = read(s, buf, sizeof buf - 1)) > 0) {
+        buf[n] = '\0';
+        printf("%s", buf);
+    }
+    close(s);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.10.12
+Date: Tue, 22 Dec 2026 18:52:41 GMT
+Content-type: text/plain
+Content-Length: 33
+Last-Modified: Tue, 22 Dec 2026 18:52:40 GMT
+
+Welcome to the ENSB club server!
+\end{sortie}
+
+\begin{intabih}[الرمز \tl{\textbackslash r\textbackslash n}]
+في \textenglish{HTTP} ينتهي كل سطر بـ\tl{\textbackslash r\textbackslash n} (رجوع العربة + سطر جديد)، و\textbf{السطر الفارغ} يعلن نهاية الترويسات. بدونه ينتظر الخادم البقيّة\dots\ إلى الأبد.
+\end{intabih}
+
+%================================================
+\qism{بروتوكول \textenglish{FTP}}
+%================================================
+
+\begin{taarif}[\textenglish{FTP}]
+\kalima{\textenglish{FTP}} (\textenglish{File Transfer Protocol}) يرسل الملفات ويحمّلها. يفتح \textbf{اتصالَي \textenglish{TCP}}: \kalima{التحكّم} و\kalima{البيانات}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=4pt, minimum width=30mm, minimum height=26mm, font=\bfseries, align=center] (c) at (0,0) {الزبون\\{\scriptsize\mdseries \textenglish{FileZilla}}};
+  \node[draw=rose, fill=rose!12, thick, rounded corners=4pt, minimum width=30mm, minimum height=26mm, font=\bfseries, align=center] (s) at (110,0) {خادم \textenglish{FTP}};
+  \draw[prune, very thick, {Stealth}-{Stealth}] ([yshift=6mm]c.west) -- node[above, font=\scriptsize\bfseries, lawn=encre, align=center]{التحكّم (المنفذ \textenglish{21}): \textenglish{USER, PASS, LIST, RETR}\dots\\{\normalfont يبقى مفتوحًا طوال الجلسة}} ([yshift=6mm]s.east);
+  \draw[soleil, line width=2.4pt, {Stealth}-{Stealth}] ([yshift=-6mm]c.west) -- node[below, font=\scriptsize\bfseries, lawn=encre, align=center]{البيانات: محتوى الملف\\{\normalfont اتصال جديد لكل ملف أو قائمة}} ([yshift=-6mm]s.east);
+\end{tikzpicture}
+\end{center}
+
+مثال لحوار على اتصال التحكّم:
+\begin{sortie}
+S: 220 Club FTP server ready
+C: USER student
+S: 331 Password?
+C: PASS ********
+S: 230 Logged in
+C: PASV
+S: 227 Entering Passive Mode (192,168,10,5,195,80)
+C: RETR networks_course.pdf
+S: 150 Opening data connection
+S: 226 Transfer complete
+C: QUIT
+S: 221 Bye
+\end{sortie}
+
+\begin{mithal}[قراءة الجواب \textenglish{227}]
+\tl{(192,168,10,5,195,80)}: العنوان هو \tl{192.168.10.5} ومنفذ البيانات يساوي \textenglish{$195 \times 256 + 80 = 50\,000$}.
+\end{mithal}
+
+\cartechemins{من يفتح اتصال البيانات؟}{prune/{الوضع النشط}/{\textbf{الخادم} يتّصل بالزبون (من المنفذ \textenglish{20})}, menthe/{الوضع الخامل (\textenglish{PASV})}/{\textbf{الزبون} يتّصل بالخادم}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}
+\hline
+\ras{النقطة} & \ras{الوضع النشط} & \ras{الوضع الخامل} \\ \hline
+\textbf{من يتّصل؟} & الخادم نحو الزبون & الزبون نحو الخادم \\ \hline
+\textbf{منفذ الخادم} & \textenglish{20} & منفذ يعطيه الجواب \textenglish{227} \\ \hline
+\textbf{خلف مودم أو جدار ناري} & غالبًا ممنوع & يعمل \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[\textenglish{FTP} غير آمن]
+مثل \textenglish{SMTP}، يرسل \textenglish{FTP} كلمة المرور \textbf{بشكل مكشوف}. نفضّل \textbf{\textenglish{SFTP}} (الملفات عبر \textenglish{SSH}، المنفذ \textenglish{22}) أو \textenglish{FTPS}.
+\end{intabih}
+
+%================================================
+\qism{بروتوكول \textenglish{DHCP}}
+%================================================
+
+\begin{taarif}[\textenglish{DHCP}]
+\kalima{\textenglish{DHCP}} (\textenglish{Dynamic Host Configuration Protocol}) يعطي الجهاز إعداداته الشبكية \textbf{تلقائيًّا}. \textenglish{UDP}: المنفذ \textbf{\textenglish{67}} (الخادم)، و\textbf{\textenglish{68}} (الزبون).
+\end{taarif}
+
+\cartes{prune/\faHashtag/{عنوان \textenglish{IP}}/{\textenglish{192.168.1.10}}, rose/\faFilter/{القناع}/{\textenglish{255.255.255.0}}, soleil/\faRoute/{البوّابة}/{الموجّه الافتراضي}, menthe/\faGlobe/{خوادم \textenglish{DNS}}/{لترجمة الأسماء}, corail/\faClock/{مدة الإيجار}/{مدة الإعارة: \textenglish{24} ساعة}}
+
+\begin{mithal}[\textenglish{Wi-Fi} الإقامة الجامعية]
+ألف طالب يتّصلون كل مساء. لا أحد يكتب عنوانًا بيده: خادم \textenglish{DHCP} في الإقامة يعير عنوانًا لكل هاتف، ثم يسترجعه عند انتهاء مدة الإيجار.
+\end{mithal}
+
+يتمّ التبادل في أربع رسائل: نتذكّر الكلمة \kalima{\textenglish{DORA}}.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, msg/.style={-{Stealth[length=2.6mm]}, very thick}]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=3pt, font=\bfseries, align=center, minimum width=32mm] at (0,6) {الهاتف\\{\scriptsize\mdseries ليس له \textenglish{IP} بعد}};
+  \node[draw=menthe, fill=menthe!12, thick, rounded corners=3pt, font=\bfseries, minimum width=32mm, minimum height=10mm] at (100,6) {خادم \textenglish{DHCP}};
+  \draw[prune, thick] (0,0) -- (0,-50); \draw[menthe, thick] (100,0) -- (100,-50);
+  \draw[msg, soleil] (0,-4) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{D}iscover}: «هل من خادم \textenglish{DHCP}؟» (بث)} (100,-12);
+  \draw[msg, menthe] (100,-16) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{O}ffer}: «أقترح عليك \textenglish{192.168.1.10}»} (0,-24);
+  \draw[msg, soleil] (0,-28) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{R}equest}: «آخذ \textenglish{192.168.1.10}»} (100,-36);
+  \draw[msg, menthe] (100,-40) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{A}ck}: «هو لك لمدة \textenglish{24} ساعة»} (0,-48);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|L{2.4cm}|L{3.4cm}|L{7.0cm}|}
+\hline
+\ras{المرحلة} & \ras{الرسالة} & \ras{من $\leftarrow$ إلى} & \ras{لماذا؟} \\ \hline
+\textbf{\textenglish{D}} & \textenglish{Discover} & الزبون $\leftarrow$ الجميع & الزبون لا يعرف الخادم: يرسل إلى \tl{255.255.255.255} \\ \hline
+\textbf{\textenglish{O}} & \textenglish{Offer} & الخادم $\leftarrow$ الزبون & الخادم يقترح عنوانًا حرًّا \\ \hline
+\textbf{\textenglish{R}} & \textenglish{Request} & الزبون $\leftarrow$ الجميع & الزبون يقبل عرضًا (ويُعلم الخوادم الأخرى) \\ \hline
+\textbf{\textenglish{A}} & \textenglish{Ack} & الخادم $\leftarrow$ الزبون & الخادم يؤكّد: العنوان، القناع، البوّابة، \textenglish{DNS}، مدة الإيجار \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[رؤية عمل \textenglish{DHCP}]
+في مخرجات \tl{ip route} (الفصل الرابع)، الكلمة \tl{proto dhcp} تعني أنّ البوّابة جاءت من \textenglish{DHCP}. لطلب عنوان جديد: \tl{sudo dhclient -r} ثم \tl{sudo dhclient} (المخرجات تتعلّق بجهازك).
+\end{nasiha}
+
+%================================================
+\qism{بروتوكول \textenglish{DNS}}
+%================================================
+
+\begin{taarif}[\textenglish{DNS}]
+\kalima{\textenglish{DNS}} (\textenglish{Domain Name System}) هو دليل الإنترنت: يترجم \textbf{اسمًا} (\tl{www.ensb.dz}) إلى \textbf{عنوان \textenglish{IP}} (\tl{41.111.187.98}). يستعمل غالبًا \textenglish{UDP}، المنفذ \textbf{\textenglish{53}}.
+\end{taarif}
+
+\far{قاعدة بيانات هرمية}
+لا يوجد خادم يعرف كل الأسماء. الأسماء تشكّل \textbf{شجرة}، تُقرأ في الاسم اللاتيني من اليمين إلى اليسار. النطاق \tl{.dz} يسيّره \textbf{\textenglish{CERIST}}.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=0.78mm,
+  nd/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, font=\small\bfseries, minimum height=7mm, inner sep=3pt}]
+  \node[nd=encre] (r) at (50,30) {الجذر «\textenglish{.}»};
+  \node[nd=prune] (dz) at (25,15) {\textenglish{dz}};
+  \node[nd=gris] (com) at (85,15) {\textenglish{com}};
+  \node[nd=rose] (ensb) at (0,0) {\textenglish{ensb.dz}};
+  \node[nd=rose] (mesrs) at (28,0) {\textenglish{mesrs.dz}};
+  \node[nd=rose] (ub) at (58,0) {\textenglish{univ-bejaia.dz}};
+  \node[nd=gris] (g) at (89,0) {\textenglish{google.com}};
+  \node[nd=menthe] (www) at (0,-15) {\textenglish{www.ensb.dz}};
+  \node[nd=menthe] (pr) at (32,-15) {\textenglish{progres.mesrs.dz}};
+  \foreach \a/\b in {r/dz, r/com, dz/ensb, dz/mesrs, dz/ub, com/g, ensb/www, mesrs/pr} \draw[thick, gris] (\a) -- (\b);
+  \node[anchor=east, font=\scriptsize, lawn=encre] at (108,30) {\textenglish{13} مجموعة من خوادم الجذر};
+  \node[anchor=east, font=\scriptsize, lawn=prune] at (108,15) {نطاقات المستوى الأول (\textenglish{TLD})};
+  \node[anchor=east, font=\scriptsize, lawn=rose] at (108,0) {نطاقات المؤسّسات};
+  \node[anchor=east, font=\scriptsize, lawn=menthe] at (108,-15) {أسماء الأجهزة};
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{7\baselineskip}
+خوادم النطاق \tl{dz} عمومية. يمكن السؤال عنها بالأمر \tl{host}:
+\begin{shell}
+host -t NS dz            # who are the name servers of .dz?
+\end{shell}
+\begin{sortie}
+dz name server ns-dz.afrinic.net.
+dz name server ns5.nic.dz.
+dz name server ns4.nic.dz.
+dz name server ns2.nic.dz.
+dz name server ns3.nic.fr.
+dz name server ns1.nic.dz.
+\end{sortie}
+
+\far{تحليل اسم}
+حاسوبك يسأل \kalima{محلِّلًا} (المودم أو خادم \textenglish{DNS} لدى مزوّد الخدمة). هناك نوعان من الطلبات:
+
+\cartechemins{من يسأل من؟}{soleil/{الحاسوب يسأل المحلّل}/{\textbf{تعاوديّ}: «ابحث وأحضر لي الجواب»}, gris/{المحلّل يسأل الخوادم}/{\textbf{تكراريّ}: «لا أعرف، اسأل هذا»}}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=0.82mm,
+  bx/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, font=\small\bfseries, text width=28mm, align=center, minimum height=9mm},
+  num/.style={circle, fill=#1, lawn=white, font=\scriptsize\bfseries, inner sep=1.2pt}]
+  \node[bx=prune] (pc) at (0,0) {حاسوبك};
+  \node[bx=soleil] (res) at (50,0) {المحلّل\\{\scriptsize\mdseries (المودم، المزوّد)}};
+  \node[bx=encre] (root) at (118,22) {الجذر «\textenglish{.}»};
+  \node[bx=prune] (tld) at (118,0) {خادم \tl{dz}};
+  \node[bx=rose] (auth) at (118,-22) {خادم \tl{ensb.dz}};
+  \draw[soleil, very thick, -{Stealth}] ([yshift=2mm]pc.west) -- node[num=soleil, above=1mm]{\textenglish{1}} ([yshift=2mm]res.east);
+  \draw[soleil, very thick, -{Stealth}] ([yshift=-2mm]res.east) -- node[num=soleil, below=1mm]{\textenglish{8}} ([yshift=-2mm]pc.west);
+  \foreach \t/\q/\r/\c in {root/2/3/encre, tld/4/5/prune, auth/6/7/rose}{
+    \draw[gris, thick, -{Stealth}] (res.west) -- node[num=\c, pos=0.62, fill=\c]{\textenglish{\q}} ([yshift=1.5mm]\t.east);
+    \draw[menthe, thick, dashed, -{Stealth}] ([yshift=-1.5mm]\t.east) to[bend right=14] node[num=menthe, pos=0.38]{\textenglish{\r}} (res.west);
+  }
+\end{tikzpicture}
+
+{\small
+\begin{tabular}{@{}L{7.6cm}L{7.4cm}@{}}
+\textbf{(\textenglish{1})} الحاسوب $\leftarrow$ المحلّل: «\tl{www.ensb.dz}؟» (\textbf{تعاوديّ}) & \textbf{(\textenglish{5})} «لا أعرف: اسأل خادم \tl{ensb.dz}» \\
+\textbf{(\textenglish{2})} المحلّل $\leftarrow$ الجذر: السؤال نفسه & \textbf{(\textenglish{6})} المحلّل $\leftarrow$ خادم \tl{ensb.dz} \\
+\textbf{(\textenglish{3})} «لا أعرف: اسأل خادم \tl{dz}» & \textbf{(\textenglish{7})} الجواب: \tl{41.111.187.98} \\
+\textbf{(\textenglish{4})} المحلّل $\leftarrow$ خادم \tl{dz} (من \textenglish{2} إلى \textenglish{7}: \textbf{تكراريّة}) & \textbf{(\textenglish{8})} المحلّل يعيد العنوان إلى الحاسوب \\
+\end{tabular}}
+\end{center}
+
+\begin{nasiha}[الذاكرة المؤقّتة]
+المحلّل يحتفظ بالأجوبة في ذاكرته (\kalima{الذاكرة المؤقّتة}، \textenglish{cache}) لمدّة هي \textenglish{TTL}. الطالب التالي الذي يسأل عن \tl{www.ensb.dz} يتلقّى الجواب فورًا.
+\end{nasiha}
+
+\far{أنواع السجلّات}
+\cartearbre{ما يحتويه \textenglish{DNS}}{prune/{\textenglish{A}}/{اسم نحو \textenglish{IPv4}}, rose/{\textenglish{AAAA}}/{اسم نحو \textenglish{IPv6}}, soleil/{\textenglish{MX}}/{خادم البريد}, menthe/{\textenglish{NS}}/{خادم الأسماء}, corail/{\textenglish{CNAME}}/{اسم مستعار}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.8cm}|L{5.4cm}|L{7.4cm}|}
+\hline
+\ras{النوع} & \ras{يحتوي} & \ras{مثال} \\ \hline
+\textbf{\textenglish{A}} & عنوان \textenglish{IPv4} & \textenglish{\tl{ensb.dz} $\rightarrow$ \tl{41.111.187.98}} \\ \hline
+\textbf{\textenglish{AAAA}} & عنوان \textenglish{IPv6} & \textenglish{\tl{www.google.dz} $\rightarrow$ \tl{2a00:1450:\dots}} \\ \hline
+\textbf{\textenglish{MX}} & خادم بريد النطاق & \textenglish{\tl{ensb.dz} $\rightarrow$ \tl{aspmx.l.google.com}} \\ \hline
+\textbf{\textenglish{NS}} & خادم أسماء للنطاق & \textenglish{\tl{dz} $\rightarrow$ \tl{ns1.nic.dz}} \\ \hline
+\textbf{\textenglish{CNAME}} & اسم آخر (مستعار) & \textenglish{\tl{www.ensb.dz} $\rightarrow$ \tl{ensb.dz}} \\ \hline
+\textbf{\textenglish{PTR}} & اسم عنوان (الاتجاه المعاكس) & \tl{98.187.111.41.in-addr.arpa} \\ \hline
+\end{tabular}
+\end{center}
+
+الأمر \tl{host} يُظهر ثلاثة أنواع دفعة واحدة لموقع المدرسة:
+\begin{shell}
+host www.ensb.dz
+\end{shell}
+\begin{sortie}
+www.ensb.dz is an alias for ensb.dz.
+ensb.dz has address 41.111.187.98
+ensb.dz mail is handled by 10 alt3.aspmx.l.google.com.
+ensb.dz mail is handled by 1 aspmx.l.google.com.
+ensb.dz mail is handled by 5 alt2.aspmx.l.google.com.
+ensb.dz mail is handled by 10 alt4.aspmx.l.google.com.
+ensb.dz mail is handled by 5 alt1.aspmx.l.google.com.
+\end{sortie}
+نقرأ ثلاثة أنواع من السجلات:
+
+\cartes{corail/\faLink/{\textenglish{CNAME}}/{\tl{www.ensb.dz} اسم مستعار}, prune/\faHashtag/{\textenglish{A}}/{العنوان هو \tl{41.111.187.98}}, soleil/\faEnvelope/{\textenglish{MX}}/{البريد عند \textenglish{Google}؛ \textenglish{1} هو المفضّل}}
+
+\far{طلب عنوان بلغة \textenglish{C}}
+في \textenglish{C}، الدالة \tl{getaddrinfo} تسأل محلّل النظام. نجرّبها بالاسم \tl{localhost}:
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <netdb.h>
+#include <arpa/inet.h>
+
+/* Ask the system (and so the DNS) for the IP address of a name. */
+int main(void)
+{
+    struct addrinfo hints = {0}, *res, *p;
+    hints.ai_family = AF_UNSPEC;           /* IPv4 or IPv6 */
+    hints.ai_socktype = SOCK_STREAM;
+
+    int err = getaddrinfo("localhost", "80", &hints, &res);
+    if (err != 0) { printf("Error : %s\n", gai_strerror(err)); return 1; }
+
+    for (p = res; p != NULL; p = p->ai_next) {
+        char text[INET6_ADDRSTRLEN];
+        void *addr;
+        if (p->ai_family == AF_INET)
+            addr = &((struct sockaddr_in *)p->ai_addr)->sin_addr;
+        else
+            addr = &((struct sockaddr_in6 *)p->ai_addr)->sin6_addr;
+        inet_ntop(p->ai_family, addr, text, sizeof text);
+        printf("localhost -> %s (%s)\n", text,
+               p->ai_family == AF_INET ? "IPv4" : "IPv6");
+    }
+    freeaddrinfo(res);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+localhost -> 127.0.0.1 (IPv4)
+\end{sortie}
+
+\begin{nasiha}[لماذا قائمة؟]
+قد يكون للاسم \textbf{عدّة} عناوين (\textenglish{IPv4} و\textenglish{IPv6}، أو عدّة خوادم). لذلك تعيد \tl{getaddrinfo} \textbf{قائمة متسلسلة} نمرّ عليها بـ\tl{p = p->ai\_next}، ثم نحرّرها بـ\tl{freeaddrinfo}.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}[itemsep=0pt, topsep=2pt]
+  \item نموذج الزبون والخادم: طلب وجواب، على منفذ معروف.
+  \item \textenglish{SMTP} يرسل الرسائل (الأوامر \textenglish{HELO}، \textenglish{MAIL FROM}، \textenglish{RCPT TO}، \textenglish{DATA}، \textenglish{QUIT})؛ و\textenglish{POP3} و\textenglish{IMAP} لقراءتها.
+  \item \textenglish{HTTP}: طلب (الطريقة \textenglish{GET}، \textenglish{POST}\dots) وجواب برمز (\textenglish{200}، \textenglish{404}، \textenglish{500}\dots)؛ \textenglish{HTTPS} = \textenglish{HTTP} + \textenglish{TLS}.
+  \item \textenglish{FTP}: اتصال تحكّم (\textenglish{21}) واتصال بيانات؛ وضع نشط أو خامل.
+  \item \textenglish{DHCP} يعير إعدادات \textenglish{IP} في أربع رسائل: \textenglish{Discover} ثم \textenglish{Offer} ثم \textenglish{Request} ثم \textenglish{Ack}.
+  \item \textenglish{DNS}: شجرة أسماء؛ تحليل تعاوديّ (الحاسوب $\leftarrow$ المحلّل) ثم تكراريّ؛ السجلّات \textenglish{A}، \textenglish{AAAA}، \textenglish{MX}، \textenglish{NS}، \textenglish{CNAME}.
+\end{itemize}
+\end{khulasa}
+
+\Needspace*{22\baselineskip}
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item يجيب الخادم بـ\tl{404}. من أخطأ: الزبون أم الخادم؟
+\item في حوار \textenglish{SMTP}، أيّ أمر يعطي المرسَل إليه؟ وكيف ينتهي نص الرسالة؟
+\item يجيب خادم \textenglish{FTP} بـ\tl{227 (10,0,0,7,4,1)}. ما منفذ البيانات؟
+\item يصل حاسوب جديد إلى شبكة \textenglish{Wi-Fi}. أعطِ بالترتيب رسائل \textenglish{DHCP} الأربع.
+\item أيّ سجلّ \textenglish{DNS} نحتاج لنعرف أين نرسل بريدًا إلى \tl{@ensb.dz}؟
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item الرموز \tl{4xx} أخطاء من \textbf{الزبون}: المورد المطلوب غير موجود.
+\item \tl{RCPT TO}. وينتهي النص بسطر لا يحتوي إلّا نقطة «\textenglish{.}».
+\item المنفذ \textenglish{$= 4 \times 256 + 1 =$} \textbf{\textenglish{1025}}، على الجهاز \tl{10.0.0.7}.
+\item \textenglish{Discover} ثم \textenglish{Offer} ثم \textenglish{Request} ثم \textenglish{Ack} (\textenglish{DORA}).
+\item السجلّ \textbf{\textenglish{MX}} للنطاق \tl{ensb.dz}.
+\end{enumerate}
+\end{hall}

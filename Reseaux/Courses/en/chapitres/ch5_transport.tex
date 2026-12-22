@@ -1,0 +1,575 @@
+%================================================
+% Chapter 5: The transport layer
+%================================================
+
+\unwan{5}{The transport layer}{Ports and sockets, UDP and TCP, quality of service, congestion control}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Process}{a program that is running}{your browser, WhatsApp}
+\mot{Segment}{the packet of the transport layer}{a piece of a web page}
+\mot{Acknowledgement}{a ``well received'' message (ACK)}{the two blue ticks}
+\mot{Reliable}{nothing is lost, nothing is doubled, everything arrives in order}{registered mail at the post office}
+\mot{Throughput}{the amount of data per second}{20 Mbit/s in 4G}
+\mot{RTT}{the time of a round trip (\emph{Round Trip Time})}{50 ms between Béjaïa and Algiers}
+\end{mots}
+\end{prerequis}
+
+The network layer brings the packet to the right \textbf{machine}. But which \textbf{program} gets it: the browser, WhatsApp or a game? That is the job of the \kalima{transport layer}.
+
+\begin{taarif}[The transport layer]
+The \kalima{transport layer} (layer 4) links one \textbf{program} to another program, from end to end. It can also make the communication \textbf{reliable} and avoid overloading the network.
+\end{taarif}
+
+\carteetoile{The transport layer}{prune/{Ports}/{the address of a program}, rose/{UDP}/{fast and simple}, soleil/{TCP}/{reliable and in order}, menthe/{Quality of service}/{throughput + delay + jitter + loss}, corail/{Congestion}/{do not flood the network}}
+
+%================================================
+\qism{The transport address}
+%================================================
+
+\begin{taarif}[Port and socket]
+A \kalima{port} is a 16-bit number (from 0 to 65\,535) that names a program on a machine.
+
+A \kalima{socket} is the pair \textbf{(IP address, port)}: it is the full address of a program in the world.
+\end{taarif}
+
+\begin{mithal}[The building and the flat]
+The IP address is the address of the \textbf{building}; the port is the number of the \textbf{flat}. The ENSB web server lives, for example, at \texttt{192.168.10.5}, flat \textbf{443}.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  app/.style={draw=#1, fill=#1!12, thick, rounded corners=3pt, minimum width=26mm, minimum height=7mm, font=\small\bfseries},
+  port/.style={circle, draw=#1, fill=white, thick, font=\scriptsize\bfseries, inner sep=1pt, minimum size=9mm}]
+  \node[draw=prune, thick, rounded corners=6pt, minimum width=50mm, minimum height=44mm] (pc) at (0,0) {};
+  \node[font=\small\bfseries, text=prune, anchor=north] at (pc.north) {Your PC: 192.168.1.10};
+  \node[app=soleil] (n) at (-8,9) {Browser};
+  \node[app=menthe] (w) at (-8,-1) {WhatsApp};
+  \node[app=rose] (j) at (-8,-11) {Online game};
+  \node[port=soleil] (p1) at (20,9) {50312};
+  \node[port=menthe] (p2) at (20,-1) {50440};
+  \node[port=rose] (p3) at (20,-11) {50999};
+  \draw[soleil, thick] (n)--(p1); \draw[menthe, thick] (w)--(p2); \draw[rose, thick] (j)--(p3);
+  \node[draw=encre, fill=encre, text=white, rounded corners=3pt, minimum height=34mm, minimum width=10mm, font=\scriptsize\bfseries, align=center] (ip) at (40,-1) {I\\P};
+  \draw[thick, gris] (p1)--(ip) (p2)--(ip) (p3)--(ip);
+  \node[draw=gris, fill=lavande, thick, rounded corners=4pt, text width=34mm, align=center, font=\small] (net) at (80,-1) {Internet\\{\scriptsize segments arrive mixed up}};
+  \draw[sahm, very thick, {Stealth}-{Stealth}] (ip) -- (net);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{2.6cm}|L{4.4cm}|L{7.6cm}|}
+\hline
+\ras{Ports} & \ras{Name} & \ras{Use} \\ \hline
+0 to 1023 & \textbf{well-known} & the standard services; you must be administrator to open them \\ \hline
+1024 to 49\,151 & \textbf{registered} & applications (MySQL 3306\dots) \\ \hline
+49\,152 to 65\,535 & \textbf{dynamic} & picked at random by the system for clients \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.6cm}|C{1.6cm}|L{4.6cm}||C{1.6cm}|C{1.6cm}|L{3.0cm}|}
+\hline
+\ras{Port} & \ras{Transp.} & \ras{Service} & \ras{Port} & \ras{Transp.} & \ras{Service} \\ \hline
+20, 21 & TCP & FTP (files) & 67, 68 & UDP & DHCP \\ \hline
+22 & TCP & SSH (remote access) & 80 & TCP & HTTP (web) \\ \hline
+25 & TCP & SMTP (sending e-mail) & 443 & TCP & HTTPS (secure web) \\ \hline
+53 & UDP & DNS (names) & 3306 & TCP & MySQL \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+A connection is recognised by \textbf{five} values:
+
+\cartes{gris/\faExchange*/{Protocol}/{TCP or UDP}, prune/\faLaptop/{Source IP}/{192.168.1.10}, soleil/\faDoorOpen/{Source port}/{50312}, rose/\faServer/{Destination IP}/{192.168.10.5}, menthe/\faDoorClosed/{Destination port}/{443}}
+
+Two tabs open on the same site do not get mixed up: their source ports are different.
+
+\begin{nasiha}[See the open ports on Linux]
+The \texttt{ss} command lists the sockets. Here, two small servers from this chapter are waiting for clients:
+\begin{shell}
+ss -tln         # t = TCP, l = listening, n = numbers
+\end{shell}
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8080       0.0.0.0:*
+LISTEN 0      5          127.0.0.1:6000       0.0.0.0:*
+\end{sortie}
+\end{nasiha}
+
+%================================================
+\qism{The UDP protocol}
+%================================================
+
+\begin{taarif}[UDP]
+\kalima{UDP} (\emph{User Datagram Protocol}) sends independent messages, \textbf{without a connection} and \textbf{without acknowledgement}. If a message is lost, UDP does not send it again.
+\end{taarif}
+
+Its header is tiny: \textbf{8 bytes}.
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=8.5mm, font=\small,
+  ch/.style={draw=rose, fill=#1, thick, minimum height=8.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,16,32} \node[font=\scriptsize, text=gris] at (\b,0.75) {\b};
+  \node[ch=blush, minimum width=16*4.4mm] at (8,0) {Source port};
+  \node[ch=blush, minimum width=16*4.4mm] at (24,0) {Destination port};
+  \node[ch=brume, minimum width=16*4.4mm] at (8,-1) {Length};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-1) {Checksum};
+  \node[ch=white, minimum width=32*4.4mm, text=gris] at (16,-2) {Data\dots};
+\end{tikzpicture}
+\end{center}
+
+\far{Where do we find UDP?}
+\cartes{prune/\faGlobe/{DNS}/{short question: if lost, ask again}, rose/\faVideo/{Video calls and games}/{a late image is useless}, menthe/\faWifi/{DHCP}/{the PC has no address yet}}
+
+\far{A UDP server in C}
+In C, we talk to the network with \kalima{sockets}. The server below sends back each message in capitals.
+
+\etapes{prune/{\texttt{socket}}/{type \texttt{SOCK\_DGRAM} (UDP)}, rose/{\texttt{bind}}/{take port 5000}, soleil/{\texttt{recvfrom}}/{receive a message}, menthe/{\texttt{sendto}}/{send the answer back}, gris/{\texttt{close}}/{close}}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* UDP "echo" server : it sends back each message it gets, in capitals. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);          /* SOCK_DGRAM = UDP */
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(5000);                       /* port 5000 */
+    me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);     /* 127.0.0.1 */
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { perror("bind"); return 1; }
+
+    char buf[100];
+    struct sockaddr_in client;
+    socklen_t len = sizeof client;
+    int n = recvfrom(s, buf, sizeof buf - 1, 0, (struct sockaddr *)&client, &len);
+    if (n < 0) { perror("recvfrom"); return 1; }
+    buf[n] = '\0';
+    printf("Server : got \"%s\" from %s:%d\n", buf,
+           inet_ntoa(client.sin_addr), ntohs(client.sin_port));
+
+    for (int i = 0; i < n; i++)
+        if (buf[i] >= 'a' && buf[i] <= 'z') buf[i] -= 32;
+    sendto(s, buf, n, 0, (struct sockaddr *)&client, len);
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+The client sends \texttt{"salam ensb"} to port 5000 of \texttt{127.0.0.1}, then waits for the reply:
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(5000);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+
+    const char *msg = "salam ensb";
+    sendto(s, msg, strlen(msg), 0, (struct sockaddr *)&server, sizeof server);
+
+    char buf[100];
+    int n = recvfrom(s, buf, sizeof buf - 1, 0, NULL, NULL);
+    if (n < 0) { perror("recvfrom"); return 1; }
+    buf[n] = '\0';
+    printf("Client : reply \"%s\"\n", buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+We start the server in the background (\texttt{\&}), then the client:
+\begin{shell}
+./udp_server &
+./udp_client
+\end{shell}
+\begin{sortie}
+Server : got "salam ensb" from 127.0.0.1:47612
+Client : reply "SALAM ENSB"
+\end{sortie}
+
+\begin{intabih}[Two important details]
+\begin{itemize}[itemsep=1pt]
+  \item The client's port \textbf{47612} is picked \textbf{at random}: it is a dynamic port.
+  \item \texttt{htons} puts the port in the network's byte order. Without it, 5000 would become 34835 on an Intel PC!
+\end{itemize}
+\end{intabih}
+
+%================================================
+\qism{The TCP protocol}
+%================================================
+
+\begin{taarif}[TCP]
+\kalima{TCP} (\emph{Transmission Control Protocol}) opens a \textbf{connection} before sending. It numbers each byte, waits for \textbf{acknowledgements} and sends again what was lost. The data arrives \textbf{completely}, \textbf{only once} and \textbf{in order}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=7.5mm, font=\footnotesize,
+  ch/.style={draw=prune, fill=#1, thick, minimum height=7.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,16,32} \node[font=\scriptsize, text=gris] at (\b,0.72) {\b};
+  \node[ch=blush, minimum width=16*4.4mm] at (8,0) {Source port};
+  \node[ch=blush, minimum width=16*4.4mm] at (24,0) {Destination port};
+  \node[ch=soleil!15, minimum width=32*4.4mm, font=\small\bfseries] at (16,-1) {Sequence number (SEQ)};
+  \node[ch=menthe!15, minimum width=32*4.4mm, font=\small\bfseries] at (16,-2) {Acknowledgement number (ACK)};
+  \node[ch=lavande, minimum width=10*4.4mm] at (5,-3) {Length, reserved};
+  \node[ch=corail!15, minimum width=6*4.4mm] at (13,-3) {Flags};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-3) {Window};
+  \node[ch=lavande, minimum width=16*4.4mm] at (8,-4) {Checksum};
+  \node[ch=lavande, minimum width=16*4.4mm] at (24,-4) {Urgent pointer};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{2.2cm}|L{12.4cm}|}
+\hline
+\ras{Flag} & \ras{Meaning} \\ \hline
+\textbf{SYN} & ``I want to open a connection'' (synchronise the numbers) \\ \hline
+\textbf{ACK} & ``the ACK field is valid'': I acknowledge \\ \hline
+\textbf{FIN} & ``I have finished sending'' \\ \hline
+\textbf{RST} & ``connection refused or broken'' (\emph{reset}) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Opening: the three-way handshake}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, msg/.style={-{Stealth[length=2.6mm]}, very thick}]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=3pt, font=\bfseries, minimum width=28mm] at (0,6) {Client};
+  \node[draw=rose, fill=rose!12, thick, rounded corners=3pt, font=\bfseries, minimum width=28mm] at (90,6) {Server};
+  \draw[prune, thick] (0,2) -- (0,-62); \draw[rose, thick] (90,2) -- (90,-62);
+  \draw[msg, soleil] (0,-4) -- node[above, sloped, font=\small]{\textbf{SYN}, seq = 1000} (90,-14);
+  \draw[msg, menthe] (90,-18) -- node[above, sloped, font=\small]{\textbf{SYN + ACK}, seq = 5000, ack = 1001} (0,-28);
+  \draw[msg, prune] (0,-32) -- node[above, sloped, font=\small]{\textbf{ACK}, ack = 5001} (90,-42);
+  \node[font=\scriptsize\bfseries, text=menthe] at (45,-47) {connection open};
+  \draw[msg, gris] (0,-50) -- node[above, sloped, font=\small]{data: 100 bytes, seq = 1001} (90,-60);
+  \node[anchor=west, font=\scriptsize, text=gris, align=left] at (93,-9) {the client\\picks 1000};
+  \node[anchor=west, font=\scriptsize, text=gris, align=left] at (93,-23) {``I am waiting\\for byte 1001''};
+  \node[anchor=west, font=\scriptsize, text=gris, align=left] at (93,-58) {reply:\\ack = 1101};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[The acknowledgement rule]
+ack $=$ received seq $+$ number of bytes received \qquad (a SYN or a FIN counts as 1)
+\end{formule}
+
+\far{Closing}
+Each side closes \textbf{its own} sending direction. That makes four messages:
+
+\etapes{prune/{FIN}/{client: ``I am done''}, rose/{ACK}/{server: ``got it''}, rose/{FIN}/{server: ``me too''}, prune/{ACK}/{client: ``got it''}}
+
+\far{The sliding window}
+Waiting for an ACK after each segment would be too slow. With the \kalima{sliding window}, we send \textbf{several segments} in advance. The \textbf{Window} field says how many bytes the receiver can still take.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \i in {1,...,12}{
+    \pgfmathsetmacro{\c}{\i<4 ? "menthe" : (\i<8 ? "soleil" : "lavande")}
+    \node[draw=gris, fill=\c!35, minimum width=10mm, minimum height=8mm, font=\small\bfseries] at (\i*11,0) {\i};
+  }
+  \draw[prune, line width=2pt, rounded corners=3pt] (48.5,-5.5) rectangle (82.5,5.5);
+  \node[font=\scriptsize\bfseries, text=prune] at (65.5,9) {window = 4 segments};
+  \draw[prune, -{Stealth}, very thick] (84,9) -- (96,9) node[right, font=\scriptsize]{slides at each ACK};
+  \node[font=\scriptsize, text=menthe] at (22,-9) {sent and acknowledged};
+  \node[font=\scriptsize, text=soleil] at (65.5,-9) {sent, ACK awaited};
+  \node[font=\scriptsize, text=gris] at (110,-9) {not allowed yet};
+\end{tikzpicture}
+\end{center}
+
+\far{A TCP client and server in C}
+For TCP, the socket has type \texttt{SOCK\_STREAM}. Here is the order of the calls: \texttt{connect} starts the handshake.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  et/.style={draw=#1, fill=#1!12, thick, rounded corners=3pt, minimum width=24mm, minimum height=7mm, font=\small\ttfamily\bfseries}]
+  \node[font=\small\bfseries, text=rose] at (0,8) {Server};
+  \node[font=\small\bfseries, text=prune] at (70,8) {Client};
+  \node[et=rose] (s1) at (0,0) {socket()};
+  \node[et=rose] (s2) at (0,-10) {bind()};
+  \node[et=rose] (s3) at (0,-20) {listen()};
+  \node[et=rose] (s4) at (0,-30) {accept()};
+  \node[et=rose] (s5) at (0,-40) {read/write};
+  \node[et=rose] (s6) at (0,-50) {close()};
+  \node[et=prune] (c1) at (70,-10) {socket()};
+  \node[et=prune] (c4) at (70,-30) {connect()};
+  \node[et=prune] (c5) at (70,-40) {write/read};
+  \node[et=prune] (c6) at (70,-50) {close()};
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,c1/c4,c4/c5,c5/c6} \draw[sahm] (\a) -- (\b);
+  \draw[soleil, very thick, {Stealth}-{Stealth}] (c4) -- node[above, font=\scriptsize\bfseries]{SYN, SYN-ACK, ACK} (s4);
+  \draw[menthe, very thick, {Stealth}-{Stealth}] (c5) -- node[above, font=\scriptsize\bfseries]{data} (s5);
+  \draw[corail, very thick, {Stealth}-{Stealth}] (c6) -- node[above, font=\scriptsize\bfseries]{FIN, ACK} (s6);
+\end{tikzpicture}
+\end{center}
+
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* TCP server : accepts ONE client, reads its question, answers. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);         /* SOCK_STREAM = TCP */
+    if (s < 0) { perror("socket"); return 1; }
+    int yes = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(6000);
+    me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { perror("bind"); return 1; }
+    listen(s, 5);                                    /* waiting queue : 5 */
+    printf("Server : waiting on port 6000...\n");
+
+    int c = accept(s, NULL, NULL);                   /* handshake done */
+    if (c < 0) { perror("accept"); return 1; }
+    char buf[100];
+    int n = read(c, buf, sizeof buf - 1);
+    if (n < 0) { perror("read"); return 1; }
+    buf[n] = '\0';
+    printf("Server : question \"%s\"\n", buf);
+
+    const char *ans = "Grade for the Networks module : 15/20";
+    write(c, ans, strlen(ans));
+    close(c);                                        /* closing (FIN) */
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(6000);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+
+    /* connect() starts the handshake SYN, SYN-ACK, ACK */
+    if (connect(s, (struct sockaddr *)&server, sizeof server) < 0) {
+        perror("connect"); return 1;
+    }
+    const char *q = "student id 2024123";
+    write(s, q, strlen(q));
+
+    char buf[100];
+    int n = read(s, buf, sizeof buf - 1);
+    if (n < 0) { perror("read"); return 1; }
+    buf[n] = '\0';
+    printf("Client : reply \"%s\"\n", buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+\begin{shell}
+./tcp_server &
+./tcp_client
+\end{shell}
+\begin{sortie}
+Server : waiting on port 6000...
+Server : question "student id 2024123"
+Client : reply "Grade for the Networks module : 15/20"
+\end{sortie}
+
+
+\cartechemins{My application needs\dots}{prune/{to receive everything in order}/{\textbf{TCP}: web + e-mail + files}, rose/{to go fast even with losses}/{\textbf{UDP}: video call + game + DNS}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{UDP} & \ras{TCP} \\ \hline
+\textbf{Connection} & no & yes (handshake) \\ \hline
+\textbf{Reliability} & none: losses possible & acknowledgements, resending \\ \hline
+\textbf{Order} & not guaranteed & guaranteed \\ \hline
+\textbf{Header} & 8 bytes & 20 bytes minimum \\ \hline
+\textbf{Flow / congestion control} & no & yes \\ \hline
+\textbf{Socket in C} & \texttt{SOCK\_DGRAM} & \texttt{SOCK\_STREAM} \\ \hline
+\textbf{Examples} & DNS, DHCP, video calls & HTTP, SMTP, FTP, SSH \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Quality of service}
+%================================================
+
+\begin{taarif}[Quality of service (QoS)]
+\kalima{Quality of service} measures whether the network suits an application. We describe it with four criteria.
+\end{taarif}
+
+\cartearbre{The four QoS criteria}{prune/{Throughput}/{data per second}, soleil/{Delay}/{time of the trip}, rose/{Jitter}/{variation of the delay}, corail/{Loss}/{packets that never arrived}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|}
+\hline
+\ras{Application} & \ras{Throughput} & \ras{Delay} & \ras{Jitter} & \ras{Loss} \\ \hline
+WhatsApp call & low & \textbf{very sensitive} & \textbf{very sensitive} & tolerated \\ \hline
+Video lecture & \textbf{high} & sensitive & sensitive & tolerated \\ \hline
+Downloading a PDF & high & not very sensitive & not very sensitive & \textbf{forbidden} \\ \hline
+E-mail & low & not very sensitive & not very sensitive & \textbf{forbidden} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Jitter during a call]
+The packets of your voice leave every 20 ms, but their trip does not always take the same time:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=8.5cm, height=3.7cm, bar width=9mm, ymin=0, ymax=105, ylabel={delay (ms)},
+  symbolic x coords={Packet 1, Packet 2, Packet 3}, xtick=data, axis lines=left, enlarge x limits=0.25,
+  nodes near coords, nodes near coords style={font=\scriptsize\bfseries}, tick label style={font=\scriptsize}, label style={font=\small}]
+  \addplot[fill=rose!60, draw=rose] coordinates {(Packet 1,30) (Packet 2,90) (Packet 3,40)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+The voice is choppy. The phone keeps a small \textbf{buffer} to smooth these gaps.
+\end{mithal}
+
+Routers use \textbf{priorities} (the ``Type of service'' field of IPv4): voice goes before files.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[draw=gris, fill=lavande, thick, rounded corners=3pt, minimum width=22mm, minimum height=20mm, font=\small\bfseries, align=center] (e) at (0,0) {Incoming\\packets};
+  \foreach \y/\c/\t in {7/corail/voice (priority), -7/prune/files}{
+    \foreach \k in {0,1,2,3} \node[draw=\c, fill=\c!20, minimum width=6mm, minimum height=6mm] at (30+\k*7,\y) {};
+    \node[anchor=west, font=\scriptsize\bfseries, text=\c] at (58,\y) {\t};
+    \draw[\c, thick, -{Stealth}] (e.east) -- (26,\y);
+    \draw[\c, thick, -{Stealth}] (82,\y) -- (96,0);
+  }
+  \node[circle, draw=encre, fill=encre, text=white, font=\scriptsize\bfseries, minimum size=10mm] (r) at (101,0) {output};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{Congestion control}
+%================================================
+
+\begin{taarif}[Congestion]
+There is \kalima{congestion} when too many packets arrive at a router: its memory overflows and it drops packets. It is a traffic jam, like the Tichy road on a summer evening.
+\end{taarif}
+
+TCP reacts with a \kalima{congestion window} (\texttt{cwnd}): the number of segments sent without waiting for an ACK. It follows three rules:
+
+\etapes{soleil/{Slow start}/{start at 1, cwnd $\times 2$ each RTT, up to the threshold}, prune/{Avoidance}/{above the threshold: cwnd $+1$ per RTT}, corail/{Loss}/{threshold $=$ cwnd $/ 2$, cwnd restarts there (Reno)}}
+
+Rules 2 and 3 form \kalima{AIMD}: \emph{Additive Increase, Multiplicative Decrease}.
+
+\Needspace*{8\baselineskip}
+The next program simulates 14 RTTs, with a starting threshold of 16 and a loss at the 9th RTT:
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int cwnd = 1;          /* congestion window (in segments) */
+    int ssthresh = 16;     /* threshold                       */
+
+    for (int rtt = 1; rtt <= 14; rtt++) {
+        const char *phase = cwnd < ssthresh ? "slow start" : "avoidance";
+        printf("RTT %2d : cwnd = %2d  (%s)\n", rtt, cwnd, phase);
+
+        if (rtt == 9) {                 /* a loss is detected */
+            ssthresh = cwnd / 2;        /* divide by 2        */
+            cwnd = ssthresh;
+            printf("        loss! ssthresh = %d\n", ssthresh);
+        } else if (cwnd < ssthresh) {
+            cwnd *= 2;                  /* exponential growth */
+            if (cwnd > ssthresh) cwnd = ssthresh;
+        } else {
+            cwnd += 1;                  /* linear growth */
+        }
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+RTT  1 : cwnd =  1  (slow start)
+RTT  2 : cwnd =  2  (slow start)
+RTT  3 : cwnd =  4  (slow start)
+RTT  4 : cwnd =  8  (slow start)
+RTT  5 : cwnd = 16  (avoidance)
+RTT  6 : cwnd = 17  (avoidance)
+RTT  7 : cwnd = 18  (avoidance)
+RTT  8 : cwnd = 19  (avoidance)
+RTT  9 : cwnd = 20  (avoidance)
+        loss! ssthresh = 10
+RTT 10 : cwnd = 10  (avoidance)
+RTT 11 : cwnd = 11  (avoidance)
+RTT 12 : cwnd = 12  (avoidance)
+RTT 13 : cwnd = 13  (avoidance)
+RTT 14 : cwnd = 14  (avoidance)
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=13cm, height=5.3cm, xlabel={RTT}, ylabel={cwnd (segments)}, xmin=0.5, xmax=14.5, ymin=0, ymax=22,
+  xtick={1,...,14}, ytick={0,4,...,20}, grid=major, grid style={gris!25}, axis lines=left,
+  tick label style={font=\scriptsize}, label style={font=\small}]
+  \addplot[prune, very thick, mark=*, mark options={fill=white}] coordinates {(1,1)(2,2)(3,4)(4,8)(5,16)(6,17)(7,18)(8,19)(9,20)(10,10)(11,11)(12,12)(13,13)(14,14)};
+  \addplot[corail, dashed, thick] coordinates {(0.5,16)(9,16)}; \addplot[corail, dashed, thick] coordinates {(9,10)(14.5,10)};
+  \node[font=\scriptsize\bfseries, text=soleil, anchor=east] at (axis cs:4.6,12) {slow start ($\times 2$)};
+  \node[font=\scriptsize\bfseries, text=prune] at (axis cs:7,21) {avoidance (+1)};
+  \node[font=\scriptsize\bfseries, text=corail] at (axis cs:10.2,21) {loss: $\div 2$};
+  \node[font=\scriptsize, text=corail, anchor=north west] at (axis cs:10.6,9.6) {new threshold = 10};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{khulasa}
+\begin{itemize}
+  \item The transport layer links two \textbf{programs}. A port (16 bits) names a program; a socket = (IP, port).
+  \item UDP: no connection, 8-byte header, fast, no guarantee (DNS, calls, games).
+  \item TCP: 3-way connection (SYN, SYN-ACK, ACK), sequence numbers, ACK, resending, sliding window.
+  \item In C: \texttt{SOCK\_DGRAM} for UDP; \texttt{SOCK\_STREAM} with \texttt{listen/accept/connect} for TCP.
+  \item QoS: throughput, delay, jitter, loss; priorities serve voice before files.
+  \item Congestion: slow start (×2), avoidance (+1), loss (÷2): this is AIMD.
+\end{itemize}
+\end{khulasa}
+
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item What is the role of the port? Give the port of HTTPS and the port of DNS.
+\item Why does DNS use UDP and not TCP for a simple question?
+\item The client sends SYN with seq = 300. The server answers seq = 800. Give the ack of the SYN-ACK and the ack of the last ACK.
+\item The client sends 200 bytes with seq = 301. Which ack does the server send back?
+\item cwnd = 24 and a loss happens. What do the threshold and cwnd become (Reno)?
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item The port names the \textbf{program} on the machine. HTTPS: 443; DNS: 53.
+\item The question and the answer fit in one message each: a TCP connection (3 more messages) would be slower. If the answer is lost, we ask again.
+\item SYN-ACK: ack = 301 (the SYN counts as 1). Last ACK: ack = 801.
+\item ack = 301 + 200 = \textbf{501}.
+\item Threshold = 24 / 2 = 12; cwnd = 12, then +1 per RTT.
+\end{enumerate}
+\end{hall}

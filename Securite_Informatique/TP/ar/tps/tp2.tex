@@ -1,0 +1,157 @@
+%================================================
+% العمل التطبيقي 2 : الدفاع عن الحاسوب والشبكة
+%================================================
+\unwan{2}{الدفاع عن حاسوبك وشبكتك}{المنافذ المفتوحة، الجدار الناري \LR{ufw}، قراءة السجلّات}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: معرفة الخدمات التي «تستمع» إلى الشبكة في حاسوبك، وغلقها بجدار ناري، وقراءة آثار الهجمات في السجلّات.
+  \item \textbf{المتطلبات}: الفصل الأول (التهديد، الثغرة، الجدار الناري، نظام كشف التسلل)؛ العمل التطبيقي \LR{1}.
+  \item \textbf{المدة}: ساعتان. \textbf{العتاد}: حاسوبك بنظام لينكس. الخطوتان \LR{3} و\LR{4} تطلبان كلمة مرور المدير (\tl{sudo}): نفّذهما على \textbf{جهازك أنت} أو على حاسوب النادي، ولا تنفّذهما أبدًا على جهاز ليس لك.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{العمل التطبيقي في \LR{4} خطوات:}
+\etapes{prune/{شاهد}/{المنافذ المفتوحة (\tl{ss})}, rose/{اختبر}/{خادم \LR{Python} صغيرًا}, corail/{احجب}/{بالجدار الناري \tl{ufw}}, menthe/{راقب}/{السجلّات}}
+
+\begin{intabih}[قاعدة العمل التطبيقي]
+نحن نراقب ونحمي \textbf{جهازنا نحن}. فحص جهاز شخص آخر أو اختباره دون إذن مكتوب ممنوع (في الجزائر: القانون \textenglish{09-04} المتعلق بالجرائم المعلوماتية).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{رؤية المنافذ المفتوحة في حاسوبك}
+
+\kalima{المنفذ} (\LR{port}) هو «باب» مرقّم يستقبل منه برنامجٌ الاتصالات (\LR{80} = الويب، \LR{22} = \LR{SSH}، \LR{3306} = \LR{MySQL}\dots). كل باب مفتوح هو \kalima{سطح هجوم}.
+
+\textbf{المطلوب.} اعرض منافذ \LR{TCP} التي هي في حالة استماع:
+\begin{shell}
+ss -tln        # t = TCP, l = listening, n = numbers (no names)
+\end{shell}
+\textbf{النتيجة المتحصل عليها} (مقتطف، على حاسوب الأستاذ؛ قائمتك ستكون مختلفة):
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      151        127.0.0.1:3306       0.0.0.0:*
+LISTEN 0      10           0.0.0.0:7070       0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*
+LISTEN 0      128        127.0.0.1:631        0.0.0.0:*
+LISTEN 0      511                *:80               *:*
+\end{sortie}
+
+\begin{center}
+\begin{tabular}{|L{3.3cm}|L{5.6cm}|L{5.8cm}|}
+\hline
+\ras{العنوان المحلي} & \ras{من يستطيع الاتصال؟} & \ras{الخطر} \\ \hline
+\tl{127.0.0.1} & هذا الحاسوب فقط & ضعيف \\ \hline
+\tl{0.0.0.0} أو \tl{*} & كل الشبكة (\LR{Wi-Fi} الإقامة الجامعية\dots) & يجب مراقبته \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\cartes{menthe/\faLock/{\tl{127.0.0.1:3306}}/{\LR{MySQL} محلي: شبكة \LR{Wi-Fi} لا تراه}, corail/\faDoorOpen/{\tl{0.0.0.0:7070}، \tl{*:80}}/{مفتوحة لكل الشبكة: أوقِفها أو احجبها (الخطوة \LR{3})}, soleil/\faExclamationTriangle/{القاعدة}/{خدمة غير ضرورية = ثغرة إضافية}}
+\end{hall}
+
+\begin{devoir}
+نفّذ \tl{ss -tln} على حاسوبك. لكل سطر اكتب المنفذ، والعنوان، والخدمة المحتملة (ابحث عن رقم المنفذ في الإنترنت). أيّها مفتوح على كل الشبكة؟
+
+\textit{تلميح: \tl{sudo ss -tlnp} يعرض أيضًا اسم البرنامج (العمود \tl{Process}).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{فتح خدمة صغيرة بنفسك، ثم غلقها}
+
+\textbf{المطلوب.} بايثون يحتوي على خادم ويب صغير. شغّله أولًا لـ\textbf{هذا الحاسوب فقط}، لاحظ، ثم أوقفه بـ\tl{Ctrl + C}:
+\begin{shell}
+python3 -m http.server 8000 --bind 127.0.0.1   # terminal 1: the server
+ss -tln | grep 8000                            # terminal 2: we look
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+LISTEN 0      5          127.0.0.1:8000       0.0.0.0:*
+\end{sortie}
+أعد التجربة بـ\tl{-{}-bind 0.0.0.0} على المنفذ \LR{8001}:
+\begin{sortie}
+LISTEN 0      5            0.0.0.0:8001       0.0.0.0:*
+\end{sortie}
+بعد \tl{Ctrl + C}، لا يعرض \tl{ss -tln | grep 800} أيّ شيء: الباب مغلق.
+
+\begin{hall}
+\cartes{menthe/\faLaptop/{\tl{127.0.0.1}: محلية}/{متصفّحك وحده يرى الملفات}, corail/\faWifi/{\tl{0.0.0.0}: مكشوفة}/{كل شبكة \LR{Wi-Fi} تقرأ المجلد المشترك}, soleil/\faFolder/{المجلد المشترك}/{وتقرير مشروع تخرجك أيضًا إن كان بداخله!}}
+\end{hall}
+
+\begin{devoir}
+في أي مجلد يشارك خادم بايثون الملفات؟ شغّله في \tl{\textasciitilde/tp1} (المنفذ \LR{8000}، \tl{127.0.0.1}) وافتح \tl{http://127.0.0.1:8000} في \LR{Firefox}. ماذا ترى؟ ماذا سيحدث في مقهى الإنترنت مع \tl{0.0.0.0}؟
+
+\textit{تلميح: إنه المجلد الحالي لحظة التشغيل.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{وضع جدار ناري بـ\LR{ufw}}
+
+\kalima{\LR{ufw}} (\LR{\emph{Uncomplicated Firewall}}) هو الجدار الناري البسيط في \LR{Ubuntu} و\LR{Linux Mint}. السياسة الجيدة: \textbf{رفض كل ما يدخل}، ثم السماح فقط بما هو مفيد.
+
+\begin{shell}
+sudo ufw status verbose          # 1. current state
+sudo ufw default deny incoming   # 2. refuse everything coming in
+sudo ufw default allow outgoing  # 3. allow what goes out (browsing)
+sudo ufw allow 22/tcp            # 4. (only if you use SSH)
+sudo ufw enable                  # 5. turn the firewall on
+sudo ufw status numbered         # 6. see the numbered rules
+sudo ufw delete 1                # 7. delete rule number 1
+\end{shell}
+
+\textbf{ما ستراه} \textit{(المخرجات تختلف حسب جهازك)}: في البداية \tl{Status: inactive}؛ وبعد \tl{enable} يظهر \tl{Status: active} مع السياستين \tl{deny (incoming), allow (outgoing)}، ثم قائمة القواعد، مثلًا سطر \tl{22/tcp ALLOW IN Anywhere}.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[draw=gris, fill=gris!8, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (net) at (0,0) {\LR{Wi-Fi}};
+  \node[draw=corail, fill=corail!10, rounded corners=3pt, minimum width=10mm, minimum height=22mm, font=\small\bfseries, align=center] (fw) at (45,0) {\LR{ufw}};
+  \node[draw=prune, fill=lavande, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (pc) at (90,0) {حاسوبك};
+  \draw[-{Stealth}, very thick, menthe] (net.west |- 0,5) -- node[above, font=\scriptsize\bfseries, lawn=menthe] {المنفذ \LR{22}: مسموح} (fw.east |- 0,5);
+  \draw[-{Stealth}, very thick, menthe] (fw.west |- 0,5) -- (pc.east |- 0,5);
+  \draw[-{Stealth}, very thick, corail] (net.west |- 0,-5) -- node[below, font=\scriptsize\bfseries, lawn=corail] {المنفذ \LR{8001}: مرفوض} (fw.east |- 0,-5);
+  \node[lawn=corail, font=\Large\bfseries] at (50,-5) {\LR{$\times$}};
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+\etapes{corail/{أغلق كل شيء}/{\tl{default deny incoming}}, menthe/{أعد الفتح}/{بابًا واحدًا في كل مرة (قائمة بيضاء)}, prune/{النتيجة}/{المنفذ \LR{8001} محجوب عن شبكة \LR{Wi-Fi}}}
+الجدار الناري \kalima{إجراء مضادّ}: يُنقص الخطر دون أن يزيل الثغرة. والأفضل يبقى إيقاف الخدمات غير الضرورية.
+\end{hall}
+
+\begin{devoir}
+على حاسوبك، فعّل \LR{ufw} بالسياسة السابقة. شغّل خادم بايثون على \tl{0.0.0.0:8001} واطلب من زميل (على نفس شبكة \LR{Wi-Fi}، وبموافقتك) أن يفتح \tl{http://your-IP:8001}. ماذا يحدث؟ ثم أضف \tl{sudo ufw allow 8001/tcp}، أعد المحاولة، ثم احذف القاعدة.
+
+\textit{تلميح: عنوان \LR{IP} الخاص بك يظهر بالأمر \tl{ip -4 addr}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{قراءة السجلّات: من حاول الدخول؟}
+
+\kalima{السجلّ} (\LR{\emph{log}}) يحفظ أثر الأحداث: الاتصالات، الأخطاء، الرفض. إنه أساس \kalima{كشف التسلل}.
+
+\begin{shell}
+sudo journalctl -u ssh --since today              # today's SSH logins
+sudo grep "Failed password" /var/log/auth.log | tail -5
+sudo grep "UFW BLOCK" /var/log/kern.log | tail -5 # firewall refusals (after enable)
+last -n 5                                         # the last 5 sessions
+\end{shell}
+
+\textbf{ما ستراه} \textit{(المخرجات تختلف حسب جهازك)}: أسطر مؤرَّخة.
+\cartes{corail/\faRobot/{\tl{Failed password}}/{مئات المرات في بضع دقائق: قوة عمياء}, soleil/\faBan/{\tl{UFW BLOCK}}/{اتصال رفضه الجدار الناري}, prune/\faUserCheck/{\tl{last}}/{آخر الجلسات المفتوحة}}
+
+\begin{hall}
+كثير من الإخفاقات من نفس العنوان = روبوت يجرّب كلمات المرور.
+\cartes{menthe/\faKey/{كلمات مرور قوية}/{ومفاتيح \LR{SSH}}, prune/\faBan/{\LR{fail2ban}}/{يحجب العنوان بعد \LR{5} إخفاقات}, soleil/\faEye/{اقرأ السجلّات}/{كل يوم، أو تنبيه آلي (\LR{IDS})}}
+\end{hall}
+
+% le dernier devoir reste avec « À retenir »
+\Needspace*{17\baselineskip}
+\begin{devoir}
+على حاسوب النادي (بموافقة المسؤول)، احسب عدد أسطر \tl{Failed password} في الأسبوع. أنجز جدولًا صغيرًا: التاريخ، عدد الإخفاقات، العنوان الأكثر تكرارًا. اقترح إجراءين مضادّين.
+
+\textit{تلميح: \tl{grep -c} يعدّ الأسطر؛ و\tl{awk} يستطيع استخراج العنوان.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faDoorOpen/{المنافذ}/{\tl{ss -tln}؛ \tl{127.0.0.1} محلي، \tl{0.0.0.0} كل الشبكة}, corail/\faShield*/{الجدار الناري}/{ارفض كل ما يدخل، ثم افتح واحدًا بواحد}, menthe/\faEye/{السجلّات}/{تكشف القوة العمياء: اقرأها وتصرّف}}
+\end{khulasa}

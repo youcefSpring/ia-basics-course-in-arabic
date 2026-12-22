@@ -1,0 +1,256 @@
+%================================================
+% TP 3 : Cryptographie classique en C
+%================================================
+\unwan{3}{Cryptographie classique en C}{César, attaque par force brute sur son propre message, Vigenère, scytale}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : programmer les chiffrements du chapitre II, et voir \textbf{pourquoi} César est faible.
+  \item \textbf{Prérequis} : chapitre II.3 ; le langage C (boucles, tableaux, chaînes, \texttt{\%} modulo).
+  \item \textbf{Durée} : 2 h. \textbf{Matériel} : \texttt{gcc} et un éditeur. Les programmes sont dans le dossier \texttt{TP/code}.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le TP en 4 étapes :}
+\etapes{prune/{César}/{programmer le décalage}, corail/{Force brute}/{essayer les 26 clés}, rose/{Vigenère}/{la clé est un mot}, soleil/{Scytale}/{changer l'ordre des lettres}}
+
+Pour compiler et lancer un programme :
+\begin{shell}
+gcc -Wall -Wextra -o cesar tp3_cesar.c   # compiler (aucun avertissement attendu)
+./cesar                                  # lancer
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Programmer le chiffre de César}
+
+\textbf{À faire.} Écris une fonction \texttt{cesar(texte, k)} qui avance chaque lettre majuscule de \texttt{k} places (et recule si \texttt{k} est négatif). Les espaces ne changent pas. Teste avec $k = 7$.
+
+\begin{hall}
+\etapes{prune/{Lettre $\rightarrow$ nombre}/{\texttt{A} = 0 \dots{} \texttt{Z} = 25}, rose/{Ajouter \texttt{k}}/{et 26, pour rester positif}, soleil/{Modulo 26}/{on reste entre 0 et 25}, menthe/{Nombre $\rightarrow$ lettre}/{\texttt{'A'} + le résultat}}
+\end{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Décale chaque lettre majuscule de k places (k peut être négatif). */
+void cesar(char *texte, int k)
+{
+    for (int i = 0; texte[i] != '\0'; i++)
+        if (isupper((unsigned char)texte[i]))
+            texte[i] = 'A' + (texte[i] - 'A' + k % 26 + 26) % 26;
+}
+
+int main(void)
+{
+    char msg[] = "RENDEZ VOUS AU CLUB";
+    int k = 7;
+    printf("Clair     : %s\n", msg);
+    cesar(msg, k);
+    printf("Chiffre   : %s\n", msg);
+    cesar(msg, -k);
+    printf("Dechiffre : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Clair     : RENDEZ VOUS AU CLUB
+Chiffre   : YLUKLG CVBZ HB JSBI
+Dechiffre : RENDEZ VOUS AU CLUB
+\end{sortie}
+
+\begin{devoir}
+Modifie le programme pour qu'il chiffre aussi les minuscules (\texttt{'a'} à \texttt{'z'}), puis pour qu'il lise le message et la clé au clavier (\texttt{fgets}, \texttt{scanf}).
+
+\textit{Indice : même formule avec \texttt{'a'} à la place de \texttt{'A'}, et \texttt{islower}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Casser César sur son propre message (force brute)}
+
+\textbf{À faire.} Tu as oublié la clé de ton message \texttt{YLUKLG CVBZ HB JSBI}. Il n'y a que \textbf{26 clés possibles} : essaie-les toutes et cherche la ligne lisible.
+
+\begin{intabih}
+On fait cette expérience uniquement sur \textbf{un message que l'on a chiffré soi-même}, pour comprendre la faiblesse de César.
+\end{intabih}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* On essaie les 26 décalages possibles sur NOTRE propre message chiffré. */
+int main(void)
+{
+    const char *chiffre = "YLUKLG CVBZ HB JSBI";
+    for (int k = 0; k < 26; k++) {
+        printf("k = %2d : ", k);
+        for (int i = 0; chiffre[i] != '\0'; i++) {
+            char c = chiffre[i];
+            if (isupper((unsigned char)c))
+                c = 'A' + (c - 'A' - k + 26) % 26;
+            putchar(c);
+        }
+        putchar('\n');
+    }
+    return 0;
+}
+\end{ccode}
+\textbf{Résultat obtenu} (extrait des 26 lignes) :
+\begin{sortie}
+k =  0 : YLUKLG CVBZ HB JSBI
+k =  1 : XKTJKF BUAY GA IRAH
+...
+k =  6 : SFOEFA WPVT BV DMVC
+k =  7 : RENDEZ VOUS AU CLUB
+k =  8 : QDMCDY UNTR ZT BKTA
+...
+k = 25 : ZMVLMH DWCA IC KTCJ
+\end{sortie}
+
+\begin{hall}
+Une seule ligne a du sens : \texttt{k = 7} donne \texttt{RENDEZ VOUS AU CLUB}.
+\cartes{corail/\faUnlock/{César : 26 clés}/{la \kalima{force brute} gagne en moins d'1 ms}, soleil/\faKey/{L'espace des clés}/{la sécurité dépend du nombre de clés}, menthe/\faLock/{AES-256 : $2^{256}$ clés}/{impossible de toutes les essayer}}
+\end{hall}
+
+\begin{devoir}
+Au lieu de lire les 26 lignes à l'œil, fais trouver la bonne clé par le programme : pour chaque \texttt{k}, compte les lettres \texttt{E} (la lettre la plus fréquente en français) et garde le \texttt{k} qui en donne le plus.
+
+\textit{Indice : c'est l'\textbf{analyse de fréquences}, l'idée d'Al-Kindi (IX\textsuperscript{e} siècle).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Programmer le chiffre de Vigenère}
+
+\textbf{À faire.} La clé est un mot (\texttt{CLUB}). La 1\textsuperscript{re} lettre est décalée de \texttt{C} (2), la 2\textsuperscript{e} de \texttt{L} (11), la 3\textsuperscript{e} de \texttt{U} (20), la 4\textsuperscript{e} de \texttt{B} (1), puis on recommence. On saute les espaces.
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* sens = +1 pour chiffrer, -1 pour déchiffrer. Les espaces ne bougent pas. */
+void vigenere(char *texte, const char *cle, int sens)
+{
+    int n = strlen(cle), j = 0;
+    for (int i = 0; texte[i] != '\0'; i++) {
+        if (texte[i] < 'A' || texte[i] > 'Z') continue;
+        int k = cle[j % n] - 'A';
+        texte[i] = 'A' + (texte[i] - 'A' + sens * k + 26) % 26;
+        j++;
+    }
+}
+
+int main(void)
+{
+    char msg[] = "LE SERVEUR DU CLUB";
+    const char *cle = "CLUB";
+    printf("Clair     : %s\n", msg);
+    vigenere(msg, cle, +1);
+    printf("Chiffre   : %s\n", msg);
+    vigenere(msg, cle, -1);
+    printf("Dechiffre : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Clair     : LE SERVEUR DU CLUB
+Chiffre   : NP MFTGYVT OO DNFV
+Dechiffre : LE SERVEUR DU CLUB
+\end{sortie}
+
+\begin{hall}
+Vérification à la main des 4 premières lettres :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\ras{Clair} & \ras{L (11)} & \ras{E (4)} & \ras{S (18)} & \ras{E (4)} \\ \hline
+Clé & C (2) & L (11) & U (20) & B (1) \\ \hline
+Somme mod 26 & 13 & 15 & 38 mod 26 = 12 & 5 \\ \hline
+Chiffré & \textbf{N} & \textbf{P} & \textbf{M} & \textbf{F} \\ \hline
+\end{tabular}
+\end{center}
+Les deux \texttt{E} donnent \texttt{P} puis \texttt{F} : une même lettre change de chiffré, donc l'analyse de fréquences simple ne marche plus.
+\end{hall}
+
+\begin{devoir}
+Déchiffre à la main \texttt{NP MFTG} avec la clé \texttt{CLUB}, puis vérifie avec le programme. Ensuite, chiffre ton prénom avec une clé de 3 lettres.
+
+\textit{Indice : pour déchiffrer, on \textbf{soustrait} la lettre de la clé (\texttt{sens = -1}).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{La scytale : chiffrer et déchiffrer par transposition}
+
+\textbf{À faire.} On écrit le message (sans espaces) en lignes de $L = 4$ lettres, puis on le lit colonne par colonne. Pour déchiffrer, on remet chaque lettre à sa place dans la grille.
+
+\begin{center}
+\begin{tikzpicture}[x=6mm,y=6mm]
+  \foreach \row/\a/\b/\cc/\d in {0/E/X/A/M,1/E/N/D/E,2/M/A/I/N,3/A/H/U/I,4/T/H/E/U}{
+    \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-\row) {\a};
+    \foreach \ch/\j in {\b/1,\cc/2,\d/3}
+      \node[draw=prune!50, fill=lavande, minimum size=5.6mm, font=\ttfamily\bfseries] at (\j,-\row) {\ch};}
+  \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-5) {R};
+  \foreach \ch/\j in {E/1,S/2}
+    \node[draw=prune!50, fill=lavande, minimum size=5.6mm, font=\ttfamily\bfseries] at (\j,-5) {\ch};
+  \draw[-{Stealth}, very thick, rose] (-0.9,0.4) -- (-0.9,-5.4) node[midway, left, font=\scriptsize\bfseries, text=rose] {lire la colonne 1};
+\end{tikzpicture}
+\end{center}
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Chiffrer : écrire en lignes de L lettres, lire par colonnes. */
+void chiffrer(const char *clair, int L, char *out)
+{
+    int n = strlen(clair), lignes = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int lig = 0; lig < lignes; lig++)
+            if (lig * L + col < n)
+                out[k++] = clair[lig * L + col];
+    out[k] = '\0';
+}
+
+/* Déchiffrer : remettre chaque lettre à sa place dans la grille. */
+void dechiffrer(const char *chiffre, int L, char *out)
+{
+    int n = strlen(chiffre), lignes = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int lig = 0; lig < lignes; lig++)
+            if (lig * L + col < n)
+                out[lig * L + col] = chiffre[k++];
+    out[n] = '\0';
+}
+
+int main(void)
+{
+    const char *clair = "EXAMENDEMAINAHUITHEURES";
+    char c[64], d[64];
+    int L = 4;
+    chiffrer(clair, L, c);
+    dechiffrer(c, L, d);
+    printf("Clair     : %s\n", clair);
+    printf("Chiffre   : %s\n", c);
+    printf("Dechiffre : %s\n", d);
+    return 0;
+}
+\end{ccode}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Clair     : EXAMENDEMAINAHUITHEURES
+Chiffre   : EEMATRXNAHHEADIUESMENIU
+Dechiffre : EXAMENDEMAINAHUITHEURES
+\end{sortie}
+
+\begin{hall}
+La colonne 1 (en rose) se lit \texttt{EEMATR} : c'est bien le début du chiffré.
+\cartes{prune/\faRandom/{\kalima{Transposition}}/{mêmes lettres, autre ordre}, rose/\faKey/{Le secret}/{$L$, le diamètre du bâton}, corail/\faUnlock/{Faiblesse}/{23 lettres : très peu de $L$ possibles}}
+\end{hall}
+
+\begin{devoir}
+Combine les deux idées : chiffre d'abord avec César ($k = 3$), puis avec la scytale ($L = 4$). Le résultat est-il plus difficile à casser ? Explique en deux phrases.
+
+\textit{Indice : c'est le principe des chiffrements modernes (DES, AES) : substitution + transposition, plusieurs fois.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faUnlock/{César}/{26 clés : cassé par force brute en 1 ms}, rose/\faKey/{Vigenère}/{clé = un mot ; une lettre change de chiffré}, soleil/\faRandom/{Scytale}/{on change l'ordre, pas les lettres}}
+\end{khulasa}

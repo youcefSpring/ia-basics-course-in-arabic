@@ -92,12 +92,10 @@ La cryptographie a plus de 3\,000 ans. Elle a d'abord servi aux armées et aux r
 \end{center}
 
 \begin{mithal}[Un savant de chez nous : Al-Kindi]
-Au \textsc{ix}\textsuperscript{e} siècle, à Bagdad, Al-Kindi invente l'\kalima{analyse des fréquences}.
-
-En arabe comme en français, certaines lettres reviennent plus souvent que d'autres (en français : le \textbf{E}).
-
-Dans un message chiffré par substitution, la lettre la plus fréquente cache donc souvent un E. C'est la première méthode de cryptanalyse.
+Au \textsc{ix}\textsuperscript{e} siècle, à Bagdad, Al-Kindi invente l'\kalima{analyse des fréquences} : la première méthode de cryptanalyse.
 \end{mithal}
+
+\etapes{prune/{Compter}/{combien de fois chaque lettre}, rose/{Repérer}/{la lettre la plus fréquente}, corail/{Deviner}/{elle cache souvent un E (en français)}}
 
 %================================================
 \qism{Cryptographie classique}
@@ -123,7 +121,11 @@ Jules César décale chaque lettre de $k$ places dans l'alphabet. Avec $k = 3$ :
 Chiffrer : $C = (P + k) \bmod 26$ \qquad Déchiffrer : $P = (C - k) \bmod 26$
 \end{formule}
 
-Avec $A = 0, B = 1, \dots, Z = 25$. Exemple : S $= 18$, et $(18 + 3) \bmod 26 = 21 =$ V. Le mot \texttt{SALAM AMINE} devient \texttt{VDODP DPLQH}.
+Avec $A = 0, B = 1, \dots, Z = 25$. Exemple pour la lettre S, avec $k = 3$ :
+
+\etapes{prune/{Lettre $\rightarrow$ nombre}/{S $= 18$}, rose/{Ajouter la clé}/{$18 + 3 = 21$}, soleil/{Modulo 26}/{$21 \bmod 26 = 21$}, menthe/{Nombre $\rightarrow$ lettre}/{$21 =$ V}}
+
+Ainsi, \texttt{SALAM AMINE} devient \texttt{VDODP DPLQH}.
 
 \begin{ccode}
 #include <stdio.h>
@@ -163,7 +165,9 @@ Et l'analyse des fréquences d'Al-Kindi le casse aussi, car chaque lettre est to
 \end{intabih}
 
 \far{Substitution : le chiffre de Vigenère}
-Blaise de Vigenère (1586) utilise un \textbf{mot-clé}. Chaque lettre de la clé donne un décalage différent (A $= 0$, B $= 1$\dots). La clé est répétée sous le message.
+Blaise de Vigenère (1586) utilise un \textbf{mot-clé} au lieu d'un seul décalage.
+
+\etapes{prune/{Répéter la clé}/{sous le message}, rose/{Lettre de clé = décalage}/{A $= 0$, B $= 1$\dots}, menthe/{Décaler}/{chaque lettre, comme César}}
 
 Exemple : message \texttt{EXAMEN DEMAIN}, clé \texttt{PFE} (P $= 15$, F $= 5$, E $= 4$). On ignore l'espace.
 
@@ -215,9 +219,9 @@ Dechiffre: EXAMEN DEMAIN
 \end{sortie}
 
 \far{Transposition : la technique assyrienne (la scytale)}
-On enroule une bande de cuir autour d'un bâton (la \kalima{scytale}), puis on écrit le message en lignes. Une fois déroulée, la bande montre les lettres dans le désordre.
+La \kalima{scytale} est un bâton. La clé, c'est son \textbf{diamètre} ; ici, le nombre de colonnes $L = 3$.
 
-Seul celui qui a un bâton de \textbf{même diamètre} peut relire. Ici, la clé est le nombre de colonnes : $L = 3$.
+\etapes{prune/{Enrouler}/{une bande de cuir sur le bâton}, rose/{Écrire}/{le message en lignes}, soleil/{Dérouler}/{les lettres sont mélangées}, menthe/{Relire}/{avec un bâton de même diamètre}}
 
 \begin{center}
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -309,7 +313,24 @@ Alice et Bob utilisent \textbf{la même clé} pour chiffrer et pour déchiffrer.
 \end{tabular}
 \end{center}
 
-Le principe des deux : on découpe le message en \kalima{blocs}, puis on répète plusieurs \kalima{tours}. Chaque tour \textbf{substitue} et \textbf{mélange} les bits avec un morceau de la clé. On retrouve les deux idées classiques, mais sur des bits et des milliers de fois.
+Le principe des deux : les idées classiques (substituer, mélanger), mais sur des \kalima{bits}, et répétées en \kalima{tours}.
+
+\etapes{prune/{Découper}/{le message en blocs}, rose/{Substituer}/{remplacer des bits}, soleil/{Mélanger}/{avec un morceau de la clé}, menthe/{Répéter}/{10 à 16 tours}}
+
+\Needspace*{12\baselineskip}Plus la clé est longue, plus il y a de clés à essayer :
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=12cm, height=4.6cm, bar width=4.2mm, xmin=0, xmax=300,
+  symbolic y coords={DES,AES-128,AES-192,AES-256}, ytick={DES,AES-128,AES-192,AES-256}, y dir=reverse,
+  xlabel={taille de la clé (bits)}, nodes near coords, nodes near coords align={horizontal},
+  axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge y limits=0.2, xmajorgrids, grid style={gris!25}]
+\addplot[fill=corail!70, draw=corail, bar shift=0pt] coordinates {(56,DES)};
+\addplot[fill=menthe!70, draw=menthe, bar shift=0pt] coordinates {(128,AES-128) (192,AES-192) (256,AES-256)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
 
 \begin{shell}
 # chiffrer avec AES-256 (le mot de passe donne la clé)
@@ -328,6 +349,22 @@ Comment donner la clé secrète à Bob \textbf{sans} qu'Ève la voie ?
 Et pour une promo de 30 étudiants qui veulent tous se parler en secret, il faut $\frac{30 \times 29}{2} = 435$ clés différentes !
 \end{intabih}
 
+\Needspace*{13\baselineskip}Le nombre de clés grandit très vite avec le nombre de personnes :
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=12cm, height=5cm, bar width=6mm, ymin=0, ymax=500,
+  symbolic x coords={10,20,30}, xtick=data, xlabel={nombre de personnes}, ylabel={clés nécessaires},
+  nodes near coords, axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge x limits=0.3, ymajorgrids, grid style={gris!25},
+  legend style={font=\small, draw=none, at={(0.5,1.04)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=6mm}}]
+\addplot[fill=corail!70, draw=corail] coordinates {(10,45) (20,190) (30,435)};
+\addplot[fill=menthe!70, draw=menthe] coordinates {(10,20) (20,40) (30,60)};
+\legend{symétrique : $\frac{n(n-1)}{2}$, asymétrique : $2n$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
 \far{La cryptographie asymétrique}
 \begin{taarif}[Chiffrement asymétrique (à clé publique)]
 Chaque personne a \textbf{deux clés} liées : une \kalima{clé publique}, donnée à tout le monde, et une \kalima{clé privée}, gardée secrète.
@@ -335,7 +372,9 @@ Chaque personne a \textbf{deux clés} liées : une \kalima{clé publique}, donn�
 Ce que la clé publique chiffre, \textbf{seule} la clé privée peut le déchiffrer.
 \end{taarif}
 
-C'est comme un \textbf{cadenas ouvert} : Bob distribue des cadenas (clé publique) à tous. Tout le monde peut fermer une boîte avec. Mais seul Bob a la clé du cadenas (clé privée).
+\Needspace*{9\baselineskip}C'est comme un \textbf{cadenas} :
+
+\cartes{menthe/\faLockOpen/{Cadenas ouvert}/{= clé publique : Bob en donne à tous}, prune/\faBox/{Boîte fermée}/{= message chiffré : tout le monde peut fermer}, corail/\faKey/{Clé du cadenas}/{= clé privée : seul Bob ouvre}}
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
@@ -351,8 +390,10 @@ C'est comme un \textbf{cadenas ouvert} : Bob distribue des cadenas (clé publiqu
 \end{tikzpicture}
 \end{center}
 
-\far{L'algorithme RSA (1977)}
-RSA (Rivest, Shamir, Adleman) repose sur un fait simple : multiplier deux grands nombres premiers est facile, mais retrouver ces deux nombres à partir du produit est \textbf{très} difficile.
+\Needspace*{15\baselineskip}\far{L'algorithme RSA (1977)}
+RSA (Rivest, Shamir, Adleman) repose sur un fait simple :
+
+\cartes{menthe/\faCheck/{Facile}/{multiplier : $5 \times 11 = 55$}, corail/\faTimes/{Très difficile}/{factoriser : $55 = ? \times ?$ quand $n$ a 617 chiffres}, prune/\faKey/{Le secret}/{$p$ et $q$ donnent la clé privée}}
 
 \begin{mithal}[RSA à la main, avec de petits nombres]
 \begin{enumerate}[leftmargin=*, align=left, itemsep=1pt]
@@ -468,11 +509,9 @@ d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
 \end{tabular}
 \end{center}
 
-\begin{mithal}[À quoi ça sert, pour toi ?]
-\textbf{Vérifier un téléchargement} : le site de \sw{mint}{Linux Mint} donne l'empreinte SHA-256 de l'ISO. Tu calcules la tienne avec \cc{sha256sum} : si elles sont égales, le fichier n'est ni abîmé ni piraté.
+\Needspace*{9\baselineskip}À quoi ça sert, pour toi ?
 
-\textbf{Les mots de passe} : un site sérieux ne garde pas ton mot de passe, il garde son empreinte.
-\end{mithal}
+\cartes{prune/\faDownload/{Vérifier un téléchargement}/{ton \cc{sha256sum} = celui du site : fichier intact}, rose/\faUserLock/{Mots de passe}/{le site garde l'empreinte, pas le mot de passe}, menthe/\faFileSignature/{Signer}/{on signe l'empreinte, pas tout le fichier}}
 
 \begin{intabih}[Collision]
 Une \kalima{collision}, c'est deux textes différents qui ont la même empreinte. Pour MD5 et SHA-1, les chercheurs savent en fabriquer : on ne doit plus les utiliser pour la sécurité. Utilise \textbf{SHA-256}.
@@ -581,6 +620,10 @@ Une \kalima{autorité de certification} est un organisme de confiance. Elle vér
 La \kalima{PKI} (infrastructure à clés publiques) est l'ensemble des acteurs, règles et outils qui créent, publient et annulent les certificats.
 \end{taarif}
 
+\Needspace*{8\baselineskip}Comment un site obtient son certificat :
+
+\etapes{prune/{Demande}/{le site envoie sa clé publique et son nom}, rose/{Vérification}/{l'autorité contrôle l'identité}, soleil/{Signature}/{l'AC signe le certificat}, menthe/{Confiance}/{le navigateur vérifie la chaîne}}
+
 \cartearbre{La PKI}{prune/{AC}/{signe les certificats}, rose/{Autorité d'enregistrement}/{vérifie l'identité du demandeur}, menthe/{Annuaire}/{publie les certificats}, corail/{Liste de révocation}/{les certificats annulés (CRL)}}
 
 Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \textbf{racines}, déjà installées. C'est la \kalima{chaîne de confiance} :
@@ -609,14 +652,9 @@ Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \
 \end{tabular}
 \end{center}
 
-\begin{nasiha}[Des outils libres pour ta sécurité]
-\begin{itemize}[itemsep=1pt]
-  \item \lgw{openssl}{1.7cm} : créer des certificats, chiffrer, calculer des empreintes ;
-  \item \lgw{gnupg}{1.5cm} : chiffrer et signer tes e-mails ;
-  \item \swl{keepassxc}{KeePassXC} : un coffre-fort pour tes mots de passe ;
-  \item \lgw{veracrypt}{1.4cm} : chiffrer une clé USB ou un disque.
-\end{itemize}
-\end{nasiha}
+\Needspace*{12\baselineskip}Des outils libres pour ta sécurité :
+
+\cartes{brand-openssl/{\lgw{openssl}{1.7cm}}/{OpenSSL}/{certificats, chiffrement, empreintes}, brand-gnupg/{\lgw{gnupg}{1.5cm}}/{GnuPG}/{chiffrer et signer tes e-mails}, brand-keepassxc/{\lgo{keepassxc}}/{KeePassXC}/{un coffre-fort à mots de passe}, brand-veracrypt/{\lgw{veracrypt}{1.4cm}}/{VeraCrypt}/{chiffrer une clé USB, un disque}}
 
 \begin{khulasa}
 \begin{itemize}

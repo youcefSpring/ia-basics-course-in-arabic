@@ -1,0 +1,477 @@
+%================================================
+% Chapitre 6 : La couche application
+%================================================
+
+\unwan{6}{La couche application}{SMTP, HTTP, FTP, DHCP et DNS : les services que tu utilises chaque jour}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Client}{le programme qui demande un service}{ton navigateur, Gmail sur ton téléphone}
+\mot{Serveur}{le programme qui répond, toujours allumé}{le site \texttt{progres.mesrs.dz}}
+\mot{Protocole}{les règles d'une conversation entre deux programmes}{dire bonjour, demander, remercier}
+\mot{Requête}{la question envoyée par le client}{« donne-moi la page d'accueil »}
+\mot{Nom de domaine}{un nom facile à retenir pour une machine}{\texttt{ensb.dz}}
+\mot{Bail (DHCP)}{la durée de prêt d'une adresse IP}{une adresse prêtée pour 24 heures}
+\end{mots}
+\end{prerequis}
+
+La \kalima{couche application} est la seule que tu vois. Chaque jour, ses \textbf{protocoles} travaillent pour toi :
+
+\cartes{prune/\faGlobe/{Ouvrir PROGRES}/{DNS trouve l'adresse, HTTP apporte la page}, soleil/\faEnvelope/{E-mail à l'enseignant}/{SMTP le transporte}, menthe/\faWifi/{Wi-Fi de la cité}/{DHCP donne une adresse IP}}
+
+\begin{taarif}[Le modèle client-serveur]
+Presque tous ces protocoles suivent le modèle \kalima{client-serveur} : le \textbf{client} envoie une \textbf{requête}, le \textbf{serveur} renvoie une \textbf{réponse}. Ils utilisent TCP ou UDP (chapitre V) et un port connu.
+\end{taarif}
+
+\carteetoile{Les services}{soleil/{SMTP}/{envoyer un e-mail (TCP 25)}, prune/{HTTP}/{le web (TCP 80 et 443)}, rose/{FTP}/{transférer des fichiers (TCP 21)}, menthe/{DHCP}/{recevoir une adresse IP (UDP 67)}, corail/{DNS}/{traduire un nom en IP (UDP 53)}}
+
+%================================================
+\qism{Le protocole SMTP}
+%================================================
+
+\begin{taarif}[SMTP]
+\kalima{SMTP} (\emph{Simple Mail Transfer Protocol}) \textbf{transporte} les e-mails, de serveur en serveur. TCP, port \textbf{25} (587 pour les clients).
+
+Pour \textbf{lire} le courrier : \kalima{POP3} (télécharger) ou \kalima{IMAP} (lire sur le serveur).
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, bx/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, text width=24mm, align=center, font=\small, minimum height=12mm}]
+  \node[bx=prune] (a) at (0,0) {\textbf{Amine}\\{\scriptsize Thunderbird}};
+  \node[bx=soleil] (s1) at (42,0) {\textbf{Serveur}\\{\scriptsize univ-bejaia.dz}};
+  \node[bx=soleil] (s2) at (84,0) {\textbf{Serveur}\\{\scriptsize ensb.dz}};
+  \node[bx=menthe] (b) at (126,0) {\textbf{Enseignant}\\{\scriptsize navigateur}};
+  \draw[sahm, very thick] (a) -- node[above, font=\scriptsize\bfseries, text=soleil]{SMTP} (s1);
+  \draw[sahm, very thick] (s1) -- node[above, font=\scriptsize\bfseries, text=soleil]{SMTP} (s2);
+  \draw[sahm, very thick] (b) -- node[above, font=\scriptsize\bfseries, text=menthe]{IMAP} (s2);
+  \node[font=\scriptsize, text=gris] at (63,-11) {le serveur de départ trouve le serveur d'arrivée grâce au DNS (enregistrement MX)};
+\end{tikzpicture}
+\end{center}
+
+SMTP est un dialogue \textbf{en texte}. Le client envoie des commandes ; le serveur répond par un \textbf{code à 3 chiffres}. Voici un exemple de dialogue (C = client, S = serveur) :
+
+\begin{sortie}
+S: 220 mail.ensb.dz ESMTP pret
+C: HELO univ-bejaia.dz
+S: 250 Bonjour univ-bejaia.dz
+C: MAIL FROM:<amine@univ-bejaia.dz>
+S: 250 OK
+C: RCPT TO:<enseignant@ensb.dz>
+S: 250 OK
+C: DATA
+S: 354 Ecrivez le message, finissez par une ligne avec un point
+C: Subject: Rapport de TP
+C:
+C: Bonjour Monsieur, voici mon rapport.
+C: .
+S: 250 OK : message accepte
+C: QUIT
+S: 221 Au revoir
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{11.4cm}|}
+\hline
+\ras{Commande} & \ras{Rôle} \\ \hline
+\texttt{HELO} / \texttt{EHLO} & le client se présente \\ \hline
+\texttt{MAIL FROM} & l'adresse de l'expéditeur \\ \hline
+\texttt{RCPT TO} & l'adresse du destinataire (une commande par destinataire) \\ \hline
+\texttt{DATA} & le contenu : en-têtes (Subject\dots), ligne vide, texte, puis une ligne « . » \\ \hline
+\texttt{QUIT} & fin de la conversation \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[SMTP ne chiffre rien]
+Le SMTP d'origine envoie tout \textbf{en clair}, même le mot de passe. Aujourd'hui, on l'utilise avec \textbf{TLS} (STARTTLS, port 587 ou 465).
+\end{intabih}
+
+%================================================
+\qism{Le protocole HTTP}
+%================================================
+
+\begin{taarif}[HTTP]
+\kalima{HTTP} (\emph{HyperText Transfer Protocol}) est le protocole du \textbf{web}. Le navigateur demande une ressource (une page, une image, un PDF) ; le serveur la renvoie. HTTP utilise TCP, port \textbf{80}. \kalima{HTTPS} est HTTP chiffré par TLS, port \textbf{443}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[draw=prune, fill=prune!8, thick, rounded corners=4pt, text width=60mm, font=\ttfamily\scriptsize, align=left, inner sep=5pt] (q) at (0,0) {%
+    {\rmfamily\bfseries\small\color{prune} Requête}\\[2pt]
+    \textcolor{prune}{GET} /index.html HTTP/1.1\\
+    Host: progres.mesrs.dz\\
+    User-Agent: Firefox\\
+    \textit{(ligne vide)}};
+  \node[draw=menthe, fill=menthe!8, thick, rounded corners=4pt, text width=60mm, font=\ttfamily\scriptsize, align=left, inner sep=5pt] (r) at (84,0) {%
+    {\rmfamily\bfseries\small\color{menthe} Réponse}\\[2pt]
+    HTTP/1.1 \textcolor{menthe}{200 OK}\\
+    Content-Type: text/html\\
+    \textit{(ligne vide)}\\
+    <html> ... la page ... </html>};
+  \draw[prune, -{Stealth}, very thick] ([yshift=3mm]q.east) -- ([yshift=3mm]r.west);
+  \draw[menthe, -{Stealth}, very thick] ([yshift=-3mm]r.west) -- ([yshift=-3mm]q.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.0cm}|L{6.2cm}||C{1.5cm}|L{4.6cm}|}
+\hline
+\ras{Méthode} & \ras{Rôle} & \ras{Code} & \ras{Sens} \\ \hline
+\texttt{GET} & lire une ressource & \textbf{200} & OK, voici la ressource \\ \hline
+\texttt{POST} & envoyer des données (formulaire) & \textbf{301} & déplacée ailleurs \\ \hline
+\texttt{PUT} & déposer ou remplacer & \textbf{403} & accès interdit \\ \hline
+\texttt{DELETE} & supprimer & \textbf{404} & introuvable \\ \hline
+\texttt{HEAD} & seulement les en-têtes & \textbf{500} & erreur du serveur \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Retenir les codes]
+Le premier chiffre suffit : \textbf{2}xx succès, \textbf{3}xx redirection, \textbf{4}xx erreur du client (« tu as mal demandé »), \textbf{5}xx erreur du serveur (« c'est notre faute »).
+\end{nasiha}
+
+\far{Un mini-navigateur en C}
+HTTP n'est que du texte envoyé sur une socket TCP. Ce programme fait comme un navigateur :
+
+\etapes{prune/{\texttt{connect}}/{vers 127.0.0.1, port 8080}, soleil/{\texttt{write}}/{envoyer la requête \texttt{GET}}, menthe/{\texttt{read}}/{lire la réponse}, gris/{\texttt{close}}/{fermer}}
+
+Pour le tester, on lance d'abord un petit serveur web local avec Python :
+
+\begin{shell}
+echo "Bienvenue sur le serveur du club ENSB !" > bienvenue.txt
+python3 -m http.server 8080 --bind 127.0.0.1 &     # serveur web local
+\end{shell}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* Un mini-navigateur : envoie une requete HTTP GET et affiche la reponse. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);         /* HTTP utilise TCP */
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in serveur = {0};
+    serveur.sin_family = AF_INET;
+    serveur.sin_port = htons(8080);
+    inet_pton(AF_INET, "127.0.0.1", &serveur.sin_addr);
+    if (connect(s, (struct sockaddr *)&serveur, sizeof serveur) < 0) {
+        perror("connect"); return 1;
+    }
+
+    const char *req = "GET /bienvenue.txt HTTP/1.0\r\n"
+                      "Host: 127.0.0.1\r\n"
+                      "\r\n";                        /* ligne vide = fin */
+    write(s, req, strlen(req));
+
+    char buf[1024];
+    int n;
+    while ((n = read(s, buf, sizeof buf - 1)) > 0) {
+        buf[n] = '\0';
+        printf("%s", buf);
+    }
+    close(s);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.10.12
+Date: Tue, 22 Dec 2026 18:31:24 GMT
+Content-type: text/plain
+Content-Length: 40
+Last-Modified: Tue, 22 Dec 2026 18:31:23 GMT
+
+Bienvenue sur le serveur du club ENSB !
+\end{sortie}
+
+\begin{intabih}[Le \texttt{\textbackslash r\textbackslash n}]
+En HTTP, chaque ligne finit par \texttt{\textbackslash r\textbackslash n} (retour chariot + saut de ligne), et une \textbf{ligne vide} marque la fin des en-têtes. Sans elle, le serveur attend la suite\dots\ pour toujours.
+\end{intabih}
+
+%================================================
+\qism{Le protocole FTP}
+%================================================
+
+\begin{taarif}[FTP]
+\kalima{FTP} (\emph{File Transfer Protocol}) envoie et télécharge des fichiers. Il ouvre \textbf{deux connexions TCP} : \kalima{contrôle} et \kalima{données}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=4pt, minimum width=30mm, minimum height=26mm, font=\bfseries, align=center] (c) at (0,0) {Client\\{\scriptsize\normalfont FileZilla}};
+  \node[draw=rose, fill=rose!12, thick, rounded corners=4pt, minimum width=30mm, minimum height=26mm, font=\bfseries, align=center] (s) at (110,0) {Serveur FTP};
+  \draw[prune, very thick, {Stealth}-{Stealth}] ([yshift=6mm]c.east) -- node[above, font=\scriptsize\bfseries, align=center]{contrôle (port 21) : USER, PASS, LIST, RETR\dots\\{\normalfont ouverte toute la session}} ([yshift=6mm]s.west);
+  \draw[soleil, line width=2.4pt, {Stealth}-{Stealth}] ([yshift=-6mm]c.east) -- node[below, font=\scriptsize\bfseries, align=center]{données : le contenu du fichier\\{\normalfont une nouvelle pour chaque fichier ou liste}} ([yshift=-6mm]s.west);
+\end{tikzpicture}
+\end{center}
+
+Exemple de dialogue sur la connexion de contrôle :
+\begin{sortie}
+S: 220 Serveur FTP du club pret
+C: USER etudiant
+S: 331 Mot de passe ?
+C: PASS ********
+S: 230 Connecte
+C: PASV
+S: 227 Entering Passive Mode (192,168,10,5,195,80)
+C: RETR cours_reseaux.pdf
+S: 150 Ouverture de la connexion de donnees
+S: 226 Transfert termine
+C: QUIT
+S: 221 Au revoir
+\end{sortie}
+
+\begin{mithal}[Lire la réponse 227]
+\texttt{(192,168,10,5,195,80)} : l'adresse est \texttt{192.168.10.5} et le port de données vaut $195 \times 256 + 80 = 50\,000$.
+\end{mithal}
+
+\cartechemins{Qui ouvre la connexion de données ?}{prune/{mode actif}/{le \textbf{serveur} se connecte au client (depuis le port 20)}, menthe/{mode passif (PASV)}/{le \textbf{client} se connecte au serveur}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{Mode actif} & \ras{Mode passif} \\ \hline
+\textbf{Qui se connecte ?} & le serveur vers le client & le client vers le serveur \\ \hline
+\textbf{Port du serveur} & 20 & un port donné par la réponse 227 \\ \hline
+\textbf{Derrière une box ou un pare-feu} & souvent bloqué & fonctionne \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[FTP n'est pas sûr]
+Comme SMTP, FTP envoie le mot de passe \textbf{en clair}. On préfère \textbf{SFTP} (fichiers par SSH, port 22) ou FTPS.
+\end{intabih}
+
+%================================================
+\qism{Le protocole DHCP}
+%================================================
+
+\begin{taarif}[DHCP]
+\kalima{DHCP} (\emph{Dynamic Host Configuration Protocol}) donne \textbf{automatiquement} sa configuration réseau à une machine. UDP : port \textbf{67} (serveur), \textbf{68} (client).
+\end{taarif}
+
+\cartes{prune/\faHashtag/{Adresse IP}/{192.168.1.10}, rose/\faFilter/{Masque}/{255.255.255.0}, soleil/\faRoute/{Passerelle}/{le routeur par défaut}, menthe/\faGlobe/{Serveurs DNS}/{pour traduire les noms}, corail/\faClock/{Bail}/{durée du prêt : 24 h}}
+
+\begin{mithal}[Le Wi-Fi de la cité universitaire]
+Mille étudiants se connectent chaque soir. Personne ne tape d'adresse à la main : le serveur DHCP de la cité prête une adresse à chaque téléphone, puis la reprend quand le bail se termine.
+\end{mithal}
+
+L'échange se fait en quatre messages : on retient le mot \kalima{DORA}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, msg/.style={-{Stealth[length=2.6mm]}, very thick}]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=3pt, font=\bfseries, align=center, minimum width=32mm] at (0,6) {Téléphone\\{\scriptsize\normalfont pas encore d'IP}};
+  \node[draw=menthe, fill=menthe!12, thick, rounded corners=3pt, font=\bfseries, minimum width=32mm, minimum height=10mm] at (100,6) {Serveur DHCP};
+  \draw[prune, thick] (0,0) -- (0,-50); \draw[menthe, thick] (100,0) -- (100,-50);
+  \draw[msg, soleil] (0,-4) -- node[above, sloped, font=\small]{\textbf{D}iscover : « un serveur DHCP ? » (diffusion)} (100,-12);
+  \draw[msg, menthe] (100,-16) -- node[above, sloped, font=\small]{\textbf{O}ffer : « je te propose 192.168.1.10 »} (0,-24);
+  \draw[msg, soleil] (0,-28) -- node[above, sloped, font=\small]{\textbf{R}equest : « je prends 192.168.1.10 »} (100,-36);
+  \draw[msg, menthe] (100,-40) -- node[above, sloped, font=\small]{\textbf{A}ck : « c'est à toi pour 24 h »} (0,-48);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|L{2.4cm}|L{3.4cm}|L{7.0cm}|}
+\hline
+\ras{Étape} & \ras{Message} & \ras{De $\rightarrow$ vers} & \ras{Pourquoi ?} \\ \hline
+\textbf{D} & Discover & client $\rightarrow$ tous & le client ne connaît pas le serveur : il envoie à \texttt{255.255.255.255} \\ \hline
+\textbf{O} & Offer & serveur $\rightarrow$ client & le serveur propose une adresse libre \\ \hline
+\textbf{R} & Request & client $\rightarrow$ tous & le client accepte une offre (et prévient les autres serveurs) \\ \hline
+\textbf{A} & Ack & serveur $\rightarrow$ client & le serveur confirme : adresse, masque, passerelle, DNS, bail \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Voir le travail de DHCP]
+Dans la sortie de \texttt{ip route} (chapitre IV), le mot \texttt{proto dhcp} montre que la passerelle a été donnée par DHCP. Pour demander une nouvelle adresse : \texttt{sudo dhclient -r} puis \texttt{sudo dhclient} (la sortie dépend de ta machine).
+\end{nasiha}
+
+%================================================
+\qism{Le protocole DNS}
+%================================================
+
+\begin{taarif}[DNS]
+Le \kalima{DNS} (\emph{Domain Name System}) est l'annuaire d'Internet : il traduit un \textbf{nom} (\texttt{www.ensb.dz}) en \textbf{adresse IP} (\texttt{41.111.187.98}). Il utilise surtout UDP, port \textbf{53}.
+\end{taarif}
+
+\far{Une base de données hiérarchique}
+Aucun serveur ne connaît tous les noms. Les noms forment un \textbf{arbre}, lu de droite à gauche. Le domaine \texttt{.dz} est géré par le \textbf{CERIST}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  nd/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, font=\small\bfseries, minimum height=7mm, inner sep=3pt}]
+  \node[nd=encre] (r) at (50,30) {« . » racine};
+  \node[nd=prune] (dz) at (25,15) {dz};
+  \node[nd=gris] (com) at (85,15) {com};
+  \node[nd=rose] (ensb) at (0,0) {ensb.dz};
+  \node[nd=rose] (mesrs) at (28,0) {mesrs.dz};
+  \node[nd=rose] (ub) at (58,0) {univ-bejaia.dz};
+  \node[nd=gris] (g) at (89,0) {google.com};
+  \node[nd=menthe] (www) at (0,-15) {www.ensb.dz};
+  \node[nd=menthe] (pr) at (32,-15) {progres.mesrs.dz};
+  \foreach \a/\b in {r/dz, r/com, dz/ensb, dz/mesrs, dz/ub, com/g, ensb/www, mesrs/pr} \draw[thick, gris] (\a) -- (\b);
+  \node[anchor=west, font=\scriptsize, text=encre] at (106,30) {13 groupes de serveurs racines};
+  \node[anchor=west, font=\scriptsize, text=prune] at (106,15) {domaines de premier niveau (TLD)};
+  \node[anchor=west, font=\scriptsize, text=rose] at (106,0) {domaines des organisations};
+  \node[anchor=west, font=\scriptsize, text=menthe] at (106,-15) {noms des machines};
+\end{tikzpicture}
+\end{center}
+
+Les serveurs du domaine \texttt{dz} sont publics. On peut les demander avec la commande \texttt{host} :
+\begin{shell}
+host -t NS dz            # qui sont les serveurs de noms de .dz ?
+\end{shell}
+\begin{sortie}
+dz name server ns-dz.afrinic.net.
+dz name server ns5.nic.dz.
+dz name server ns4.nic.dz.
+dz name server ns2.nic.dz.
+dz name server ns3.nic.fr.
+dz name server ns1.nic.dz.
+\end{sortie}
+
+\far{La résolution d'un nom}
+Ton PC demande à un \kalima{résolveur} (la box ou le serveur DNS du FAI). Il y a deux sortes de requêtes :
+
+\cartechemins{Qui demande à qui ?}{soleil/{le PC au résolveur}/{\textbf{récursive} : « trouve et rapporte-moi la réponse »}, gris/{le résolveur aux serveurs}/{\textbf{itérative} : « je ne sais pas, demande à celui-ci »}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  bx/.style={draw=#1, fill=#1!12, thick, rounded corners=4pt, font=\small\bfseries, text width=28mm, align=center, minimum height=9mm},
+  num/.style={circle, fill=#1, text=white, font=\scriptsize\bfseries, inner sep=1.2pt}]
+  \node[bx=prune] (pc) at (0,0) {Ton PC};
+  \node[bx=soleil] (res) at (50,0) {Résolveur\\{\scriptsize\normalfont (box, FAI)}};
+  \node[bx=encre] (root) at (118,22) {Racine « . »};
+  \node[bx=prune] (tld) at (118,0) {Serveur de \texttt{dz}};
+  \node[bx=rose] (auth) at (118,-22) {Serveur de \texttt{ensb.dz}};
+  \draw[soleil, very thick, -{Stealth}] ([yshift=2mm]pc.east) -- node[num=soleil, above=1mm]{1} ([yshift=2mm]res.west);
+  \draw[soleil, very thick, -{Stealth}] ([yshift=-2mm]res.west) -- node[num=soleil, below=1mm]{8} ([yshift=-2mm]pc.east);
+  \foreach \t/\q/\r/\c in {root/2/3/encre, tld/4/5/prune, auth/6/7/rose}{
+    \draw[gris, thick, -{Stealth}] (res.east) -- node[num=\c, pos=0.62, fill=\c]{\q} ([yshift=1.5mm]\t.west);
+    \draw[menthe, thick, dashed, -{Stealth}] ([yshift=-1.5mm]\t.west) to[bend left=14] node[num=menthe, pos=0.38]{\r} (res.east);
+  }
+\end{tikzpicture}
+
+{\small
+\begin{tabular}{@{}L{7.6cm}L{7.4cm}@{}}
+\textbf{1.} PC $\rightarrow$ résolveur : « \texttt{www.ensb.dz} ? » (\textbf{récursive}) & \textbf{5.} « je ne sais pas : demande au serveur de \texttt{ensb.dz} » \\
+\textbf{2.} résolveur $\rightarrow$ racine : la même question & \textbf{6.} résolveur $\rightarrow$ serveur de \texttt{ensb.dz} \\
+\textbf{3.} « je ne sais pas : demande au serveur de \texttt{dz} » & \textbf{7.} réponse : \texttt{41.111.187.98} \\
+\textbf{4.} résolveur $\rightarrow$ serveur de \texttt{dz} (2 à 7 : \textbf{itératives}) & \textbf{8.} le résolveur rapporte l'adresse au PC \\
+\end{tabular}}
+\end{center}
+
+\begin{nasiha}[Le cache]
+Le résolveur garde les réponses en mémoire (le \kalima{cache}) pendant une durée, le TTL. Le prochain étudiant qui demande \texttt{www.ensb.dz} reçoit la réponse tout de suite.
+\end{nasiha}
+
+\far{Les types d'enregistrements}
+\cartearbre{Ce que contient le DNS}{prune/{A}/{nom vers IPv4}, rose/{AAAA}/{nom vers IPv6}, soleil/{MX}/{serveur de courrier}, menthe/{NS}/{serveur de noms}, corail/{CNAME}/{un alias}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.8cm}|L{5.6cm}|L{7.2cm}|}
+\hline
+\ras{Type} & \ras{Contient} & \ras{Exemple} \\ \hline
+\textbf{A} & une adresse IPv4 & \texttt{ensb.dz} $\rightarrow$ \texttt{41.111.187.98} \\ \hline
+\textbf{AAAA} & une adresse IPv6 & \texttt{www.google.dz} $\rightarrow$ \texttt{2a00:1450:\dots} \\ \hline
+\textbf{MX} & le serveur de courrier du domaine & \texttt{ensb.dz} $\rightarrow$ \texttt{aspmx.l.google.com} \\ \hline
+\textbf{NS} & un serveur de noms du domaine & \texttt{dz} $\rightarrow$ \texttt{ns1.nic.dz} \\ \hline
+\textbf{CNAME} & un autre nom (alias) & \texttt{www.ensb.dz} $\rightarrow$ \texttt{ensb.dz} \\ \hline
+\textbf{PTR} & le nom d'une adresse (sens inverse) & \texttt{98.187.111.41.in-addr.arpa} \\ \hline
+\end{tabular}
+\end{center}
+
+La commande \texttt{host} montre trois types d'un coup pour le site de l'école :
+\begin{shell}
+host www.ensb.dz
+\end{shell}
+\begin{sortie}
+www.ensb.dz is an alias for ensb.dz.
+ensb.dz has address 41.111.187.98
+ensb.dz mail is handled by 10 alt3.aspmx.l.google.com.
+ensb.dz mail is handled by 1 aspmx.l.google.com.
+ensb.dz mail is handled by 5 alt2.aspmx.l.google.com.
+ensb.dz mail is handled by 10 alt4.aspmx.l.google.com.
+ensb.dz mail is handled by 5 alt1.aspmx.l.google.com.
+\end{sortie}
+On lit trois types d'enregistrements :
+
+\cartes{corail/\faLink/{CNAME}/{\texttt{www.ensb.dz} est un alias}, prune/\faHashtag/{A}/{l'adresse est \texttt{41.111.187.98}}, soleil/\faEnvelope/{MX}/{courrier chez Google ; 1 = préféré}}
+
+\far{Demander une adresse en C}
+En C, la fonction \texttt{getaddrinfo} interroge le résolveur du système. On teste avec le nom \texttt{localhost} :
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <netdb.h>
+#include <arpa/inet.h>
+
+/* Demander au systeme (et donc au DNS) l'adresse IP d'un nom. */
+int main(void)
+{
+    struct addrinfo indice = {0}, *res, *p;
+    indice.ai_family = AF_UNSPEC;          /* IPv4 ou IPv6 */
+    indice.ai_socktype = SOCK_STREAM;
+
+    int err = getaddrinfo("localhost", "80", &indice, &res);
+    if (err != 0) { printf("Erreur : %s\n", gai_strerror(err)); return 1; }
+
+    for (p = res; p != NULL; p = p->ai_next) {
+        char texte[INET6_ADDRSTRLEN];
+        void *adr;
+        if (p->ai_family == AF_INET)
+            adr = &((struct sockaddr_in *)p->ai_addr)->sin_addr;
+        else
+            adr = &((struct sockaddr_in6 *)p->ai_addr)->sin6_addr;
+        inet_ntop(p->ai_family, adr, texte, sizeof texte);
+        printf("localhost -> %s (%s)\n", texte,
+               p->ai_family == AF_INET ? "IPv4" : "IPv6");
+    }
+    freeaddrinfo(res);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+localhost -> 127.0.0.1 (IPv4)
+\end{sortie}
+
+\begin{nasiha}[Pourquoi une liste ?]
+Un nom peut avoir \textbf{plusieurs} adresses (IPv4 et IPv6, ou plusieurs serveurs). \texttt{getaddrinfo} renvoie donc une \textbf{liste chaînée} qu'on parcourt avec \texttt{p = p->ai\_next}, puis qu'on libère avec \texttt{freeaddrinfo}.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Modèle client-serveur : une requête, une réponse, sur un port connu.
+  \item SMTP envoie les e-mails (commandes HELO, MAIL FROM, RCPT TO, DATA, QUIT) ; POP3 et IMAP servent à les lire.
+  \item HTTP : requête (méthode GET, POST\dots) et réponse avec un code (200, 404, 500\dots) ; HTTPS = HTTP + TLS.
+  \item FTP : une connexion de contrôle (21) et une connexion de données ; mode actif ou passif.
+  \item DHCP prête une configuration IP en quatre messages : Discover, Offer, Request, Ack.
+  \item DNS : un arbre de noms ; résolution récursive (PC $\rightarrow$ résolveur) puis itérative ; enregistrements A, AAAA, MX, NS, CNAME.
+\end{itemize}
+\end{khulasa}
+
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item Le serveur répond \texttt{404}. Qui a fait l'erreur : le client ou le serveur ?
+\item Dans un dialogue SMTP, quelle commande donne le destinataire ? Comment finit le texte du message ?
+\item Le serveur FTP répond \texttt{227 (10,0,0,7,4,1)}. Quel est le port de données ?
+\item Un nouveau PC arrive sur le Wi-Fi. Donne dans l'ordre les quatre messages DHCP.
+\item Quel enregistrement DNS faut-il pour savoir où envoyer un e-mail à \texttt{@ensb.dz} ?
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item Les codes \texttt{4xx} sont des erreurs du \textbf{client} : la ressource demandée n'existe pas.
+\item \texttt{RCPT TO}. Le texte finit par une ligne qui contient seulement un point « . ».
+\item Port $= 4 \times 256 + 1 = $ \textbf{1025}, sur la machine \texttt{10.0.0.7}.
+\item Discover, Offer, Request, Ack (DORA).
+\item L'enregistrement \textbf{MX} du domaine \texttt{ensb.dz}.
+\end{enumerate}
+\end{hall}

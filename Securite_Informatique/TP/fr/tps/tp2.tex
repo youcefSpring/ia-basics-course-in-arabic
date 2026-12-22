@@ -1,0 +1,156 @@
+%================================================
+% TP 2 : Défense du poste et du réseau
+%================================================
+\unwan{2}{Défendre son poste et son réseau}{Ports ouverts, pare-feu ufw, lecture des journaux}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : savoir quels services de ton PC « écoutent » le réseau, les fermer avec un pare-feu, et lire les traces d'attaques dans les journaux.
+  \item \textbf{Prérequis} : chapitre I (menace, vulnérabilité, pare-feu, IDS) ; TP 1.
+  \item \textbf{Durée} : 2 h. \textbf{Matériel} : ton PC Linux. Les étapes 3 et 4 demandent le mot de passe administrateur (\texttt{sudo}) : fais-les sur \textbf{ta} machine ou sur le PC du club, jamais sur une machine qui n'est pas à toi.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le TP en 4 étapes :}
+\etapes{prune/{Voir}/{les ports ouverts (\texttt{ss})}, rose/{Tester}/{un petit serveur Python}, corail/{Bloquer}/{avec le pare-feu \texttt{ufw}}, menthe/{Surveiller}/{les journaux}}
+
+\begin{intabih}[Règle du TP]
+On observe et on protège \textbf{sa propre machine}. Scanner ou tester la machine de quelqu'un d'autre sans autorisation écrite est interdit (en Algérie : loi 09-04 sur la cybercriminalité).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{Voir les ports ouverts de son PC}
+
+Un \kalima{port} est une « porte » numérotée par laquelle un programme reçoit des connexions (80 = web, 22 = SSH, 3306 = MySQL\dots). Chaque porte ouverte est une \kalima{surface d'attaque}.
+
+\textbf{À faire.} Liste les ports TCP en écoute :
+\begin{shell}
+ss -tln        # t = TCP, l = en écoute (listen), n = numéros (pas de noms)
+\end{shell}
+\textbf{Résultat obtenu} (extrait, sur le PC de l'enseignant ; ta liste sera différente) :
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      151        127.0.0.1:3306       0.0.0.0:*
+LISTEN 0      10           0.0.0.0:7070       0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*
+LISTEN 0      128        127.0.0.1:631        0.0.0.0:*
+LISTEN 0      511                *:80               *:*
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.3cm}|L{5.6cm}|L{5.8cm}|}
+\hline
+\ras{Adresse locale} & \ras{Qui peut se connecter ?} & \ras{Risque} \\ \hline
+\texttt{127.0.0.1} & seulement ce PC & faible \\ \hline
+\texttt{0.0.0.0} ou \texttt{*} & tout le réseau (Wi-Fi de la cité U\dots) & à surveiller \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\cartes{menthe/\faLock/{\texttt{127.0.0.1:3306}}/{MySQL local : le Wi-Fi ne le voit pas}, corail/\faDoorOpen/{\texttt{0.0.0.0:7070}, \texttt{*:80}}/{ouverts à tout le réseau : arrêter ou bloquer (étape 3)}, soleil/\faExclamationTriangle/{Règle}/{un service inutile = une vulnérabilité en plus}}
+\end{hall}
+
+\begin{devoir}
+Lance \texttt{ss -tln} sur ton PC. Pour chaque ligne, écris le port, l'adresse, et le service probable (cherche le numéro du port sur Internet). Lesquels sont ouverts à tout le réseau ?
+
+\textit{Indice : \texttt{sudo ss -tlnp} affiche aussi le nom du programme (colonne \texttt{Process}).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Ouvrir soi-même un petit service, puis le fermer}
+
+\textbf{À faire.} Python contient un mini serveur web. Lance-le d'abord pour \textbf{ce PC seulement}, observe, puis arrête-le avec \texttt{Ctrl + C} :
+\begin{shell}
+python3 -m http.server 8000 --bind 127.0.0.1   # terminal 1 : le serveur
+ss -tln | grep 8000                            # terminal 2 : on regarde
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+LISTEN 0      5          127.0.0.1:8000       0.0.0.0:*
+\end{sortie}
+Recommence avec \texttt{-{}-bind 0.0.0.0} sur le port 8001 :
+\begin{sortie}
+LISTEN 0      5            0.0.0.0:8001       0.0.0.0:*
+\end{sortie}
+Après \texttt{Ctrl + C}, \texttt{ss -tln | grep 800} n'affiche plus rien : la porte est fermée.
+
+\begin{hall}
+\cartes{menthe/\faLaptop/{\texttt{127.0.0.1} : local}/{seul ton navigateur voit les fichiers}, corail/\faWifi/{\texttt{0.0.0.0} : exposé}/{tout le Wi-Fi lit le dossier partagé}, soleil/\faFolder/{Le dossier partagé}/{ton rapport de PFE aussi, s'il est dedans !}}
+\end{hall}
+
+\begin{devoir}
+Dans quel dossier le serveur de Python partage-t-il les fichiers ? Lance-le dans \texttt{\textasciitilde/tp1} (port 8000, \texttt{127.0.0.1}) et ouvre \texttt{http://127.0.0.1:8000} dans Firefox. Que vois-tu ? Que se passerait-il au cybercafé avec \texttt{0.0.0.0} ?
+
+\textit{Indice : c'est le dossier courant au moment du lancement.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Mettre un pare-feu avec ufw}
+
+\kalima{ufw} (\emph{Uncomplicated Firewall}) est le pare-feu simple d'Ubuntu et de Linux Mint. La bonne politique : \textbf{tout refuser en entrée}, puis autoriser seulement ce qui est utile.
+
+\begin{shell}
+sudo ufw status verbose          # 1. état actuel
+sudo ufw default deny incoming   # 2. refuser tout ce qui entre
+sudo ufw default allow outgoing  # 3. autoriser ce qui sort (navigation)
+sudo ufw allow 22/tcp            # 4. (seulement si tu utilises SSH)
+sudo ufw enable                  # 5. activer le pare-feu
+sudo ufw status numbered         # 6. voir les règles numérotées
+sudo ufw delete 1                # 7. supprimer la règle numéro 1
+\end{shell}
+
+\textbf{Ce que tu vas voir} \textit{(la sortie dépend de ta machine)} : au début, \texttt{Status: inactive} ; après \texttt{enable}, \texttt{Status: active} avec les politiques \texttt{deny (incoming), allow (outgoing)}, puis la liste des règles, par exemple une ligne \texttt{22/tcp ALLOW IN Anywhere}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[draw=gris, fill=gris!8, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (net) at (0,0) {Wi-Fi};
+  \node[draw=corail, fill=corail!10, rounded corners=3pt, minimum width=10mm, minimum height=22mm, font=\small\bfseries, align=center] (fw) at (45,0) {ufw};
+  \node[draw=prune, fill=lavande, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (pc) at (90,0) {Ton PC};
+  \draw[-{Stealth}, very thick, menthe] (net.east |- 0,5) -- node[above, font=\scriptsize] {port 22 : autorisé} (fw.west |- 0,5);
+  \draw[-{Stealth}, very thick, menthe] (fw.east |- 0,5) -- (pc.west |- 0,5);
+  \draw[-{Stealth}, very thick, corail] (net.east |- 0,-5) -- node[below, font=\scriptsize] {port 8001 : refusé} (fw.west |- 0,-5);
+  \node[text=corail, font=\Large\bfseries] at (50,-5) {$\times$};
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+\etapes{corail/{Tout fermer}/{\texttt{default deny incoming}}, menthe/{Rouvrir}/{une porte à la fois (liste blanche)}, prune/{Résultat}/{le port 8001 est bloqué depuis le Wi-Fi}}
+Le pare-feu est une \kalima{contre-mesure} : il réduit le risque, sans supprimer la vulnérabilité. Le mieux reste d'arrêter les services inutiles.
+\end{hall}
+
+\begin{devoir}
+Sur ton PC, active ufw avec la politique ci-dessus. Lance le serveur Python sur \texttt{0.0.0.0:8001} et demande à un camarade (même Wi-Fi, avec ton accord) d'ouvrir \texttt{http://ton-IP:8001}. Que se passe-t-il ? Ajoute ensuite \texttt{sudo ufw allow 8001/tcp}, réessaie, puis supprime la règle.
+
+\textit{Indice : ton adresse IP s'affiche avec \texttt{ip -4 addr}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Lire les journaux : qui a essayé d'entrer ?}
+
+Un \kalima{journal} (\emph{log}) garde la trace des événements : connexions, erreurs, refus. C'est la base de la \kalima{détection d'intrusion}.
+
+\begin{shell}
+sudo journalctl -u ssh --since today              # connexions SSH du jour
+sudo grep "Failed password" /var/log/auth.log | tail -5
+sudo grep "UFW BLOCK" /var/log/kern.log | tail -5 # refus du pare-feu (après enable)
+last -n 5                                         # les 5 dernières sessions
+\end{shell}
+
+\textbf{Ce que tu vas voir} \textit{(la sortie dépend de ta machine)} : des lignes datées.
+\cartes{corail/\faRobot/{\texttt{Failed password}}/{des centaines de fois en quelques minutes : force brute}, soleil/\faBan/{\texttt{UFW BLOCK}}/{une connexion refusée par le pare-feu}, prune/\faUserCheck/{\texttt{last}}/{les dernières sessions ouvertes}}
+
+\begin{hall}
+Beaucoup d'échecs depuis la même adresse = un robot qui essaie des mots de passe.
+\cartes{menthe/\faKey/{Mots de passe forts}/{et clés SSH}, prune/\faBan/{fail2ban}/{bloque l'adresse après 5 échecs}, soleil/\faEye/{Lire les journaux}/{chaque jour, ou alerte automatique (IDS)}}
+\end{hall}
+
+\begin{devoir}
+Sur le PC du club (avec l'accord du responsable), compte le nombre de \texttt{Failed password} de la semaine. Fais un petit tableau : date, nombre d'échecs, adresse la plus fréquente. Propose deux contre-mesures.
+
+\textit{Indice : \texttt{grep -c} compte les lignes ; \texttt{awk} peut extraire l'adresse.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faDoorOpen/{Ports}/{\texttt{ss -tln} ; \texttt{127.0.0.1} local, \texttt{0.0.0.0} tout le réseau}, corail/\faShield*/{Pare-feu}/{tout refuser en entrée, puis rouvrir une par une}, menthe/\faEye/{Journaux}/{ils montrent la force brute : les lire et réagir}}
+\end{khulasa}

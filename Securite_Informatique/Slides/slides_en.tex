@@ -1,0 +1,1720 @@
+% Fichier généré par gen.py : modifier content_ch*.py puis relancer ./build.sh
+\documentclass[aspectratio=169,11pt]{beamer}
+\newcommand{\slang}{en}
+\input{slides_style}
+\begin{document}
+\couverture{Computer Security}{Slides}{Computer Security}{Threats, attacks, defences and cryptography}
+\begin{frame}[t]{\Tsommaire}
+\begin{kid}
+\par\noindent\hyperlink{chap1}{\pastille{lavande}{\color{prune}\bfseries\LTRv{1}}\ \ Introduction to security}\par\smallskip
+\par\noindent\hyperlink{chap2}{\pastille{lavande}{\color{prune}\bfseries\LTRv{2}}\ \ Introduction to cryptography}\par\smallskip
+\end{kid}
+\end{frame}
+\begin{frame}[t]{How to read a map?}
+\begin{kid}\normalsize
+\kl{The slides use 3 kinds of maps. Each click adds one part.}
+\end{kid}
+\vspace{3mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (-2,22) rectangle (134,-25.2);
+\begin{scope}[visible on=<1->]
+\draw[prune!25, fill=white, rounded corners=2.5mm] (-2,-18) rectangle (42,21.5);
+\node[font=\small\bfseries, text=prune] at (20,18) {\RTLt{Star}};
+\node[circle, fill=prune, minimum size=7mm] (o) at (20,8) {};
+\node[draw=rose, fill=rose!10, line width=0.8pt, rounded corners=1.2mm, minimum width=10mm, minimum height=4.5mm] (s0) at (7,13.600000000000001) {};
+\draw[rose, line width=1pt] (o) -- (s0);
+\node[draw=menthe, fill=menthe!10, line width=0.8pt, rounded corners=1.2mm, minimum width=10mm, minimum height=4.5mm] (s1) at (33,13.600000000000001) {};
+\draw[menthe, line width=1pt] (o) -- (s1);
+\node[draw=soleil, fill=soleil!10, line width=0.8pt, rounded corners=1.2mm, minimum width=10mm, minimum height=4.5mm] (s2) at (33,5.6) {};
+\draw[soleil, line width=1pt] (o) -- (s2);
+\node[draw=corail, fill=corail!10, line width=0.8pt, rounded corners=1.2mm, minimum width=10mm, minimum height=4.5mm] (s3) at (7,5.6) {};
+\draw[corail, line width=1pt] (o) -- (s3);
+\node[align=center, text=encre, text width=42mm] at (20,-8.5) {{\scriptsize\RTLt{In the centre: the idea.}}\\{\scriptsize\RTLt{The branches: its parts.}}};
+\end{scope}
+\begin{scope}[visible on=<2->]
+\draw[prune!25, fill=white, rounded corners=2.5mm] (44,-18) rectangle (88,21.5);
+\node[font=\small\bfseries, text=prune] at (66,18) {\RTLt{Tree}};
+\node[fill=prune, rounded corners=1.2mm, minimum width=16mm, minimum height=5mm] (o) at (66,12.5) {};
+\node[draw=rose, fill=rose!10, line width=0.8pt, rounded corners=1.2mm, minimum width=9mm, minimum height=4.5mm] (s0) at (54,3.5) {};
+\draw[rose, line width=1pt] (o.south) -- ++(0,-2) -| (s0.north);
+\node[draw=menthe, fill=menthe!10, line width=0.8pt, rounded corners=1.2mm, minimum width=9mm, minimum height=4.5mm] (s1) at (66,3.5) {};
+\draw[menthe, line width=1pt] (o.south) -- ++(0,-2) -| (s1.north);
+\node[draw=soleil, fill=soleil!10, line width=0.8pt, rounded corners=1.2mm, minimum width=9mm, minimum height=4.5mm] (s2) at (78,3.5) {};
+\draw[soleil, line width=1pt] (o.south) -- ++(0,-2) -| (s2.north);
+\node[align=center, text=encre, text width=42mm] at (66,-8.5) {{\scriptsize\RTLt{At the top: the idea.}}\\{\scriptsize\RTLt{Below: the kinds.}}};
+\end{scope}
+\begin{scope}[visible on=<3->]
+\draw[prune!25, fill=white, rounded corners=2.5mm] (90,-18) rectangle (134,21.5);
+\node[font=\small\bfseries, text=prune] at (112,18) {\RTLt{Paths}};
+\node[fill=prune, rounded corners=1.2mm, minimum width=8mm, minimum height=6mm] (o) at (98,8) {};
+\node[draw=menthe, fill=menthe!10, line width=0.8pt, rounded corners=1.2mm, minimum width=12mm, minimum height=4.5mm] (s0) at (124,13.6) {};
+\draw[menthe, line width=1pt] (o) -- node[fill=white, draw=menthe, rounded corners=0.8mm, minimum width=6mm, minimum height=2.5mm, inner sep=0pt] {} (s0);
+\node[draw=corail, fill=corail!10, line width=0.8pt, rounded corners=1.2mm, minimum width=12mm, minimum height=4.5mm] (s1) at (124,5.9) {};
+\draw[corail, line width=1pt] (o) -- node[fill=white, draw=corail, rounded corners=0.8mm, minimum width=6mm, minimum height=2.5mm, inner sep=0pt] {} (s1);
+\node[align=center, text=encre, text width=42mm] at (112,-8.5) {{\scriptsize\RTLt{On the left: the start.}}\\{\scriptsize\RTLt{On the arrow: the choice.}}\\{\scriptsize\RTLt{At the end: the result.}}};
+\end{scope}
+\begin{scope}[visible on=<4->]
+\fill[menthe, rounded corners=1mm] (0,-24.6) rectangle (5,-21.4);
+\node[font=\footnotesize, anchor=west] at (7,-23) {\RTLt{green = allowed, good}};
+\fill[corail, rounded corners=1mm] (46,-24.6) rectangle (51,-21.4);
+\node[font=\footnotesize, anchor=west] at (53,-23) {\RTLt{red = forbidden, careful}};
+\node[circle, fill=white, draw=gris!60, font=\tiny\bfseries, inner sep=0.8pt] at (94,-23) {\LTRt{1}};
+\node[font=\footnotesize, anchor=west] at (99,-23) {\RTLt{1, 2, 3 = the reading order}};
+\end{scope}
+\end{tikzpicture}}}\end{center}
+\end{frame}
+
+\section{Introduction to security}
+\def\couvcible{chap1}
+\couverture{\Tmodule}{\Tchapitre\ \LTRv{1}}{Introduction to security}{Concepts, goals, threats, attacks and defences}
+\begin{frame}[t]{Before you start: words to know (1/2)}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.250\textwidth}|>{\raggedright\arraybackslash}m{0.690\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Data} & information kept by a computer (your marks, your photos) \\ \hline
+\rowcolor{lavande}\textbf{Network} & devices linked to exchange: the Wi-Fi of the cité U, Internet \\ \hline
+\textbf{Server} & a computer on day and night that gives a service (PROGRES) \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before you start: words to know (2/2)}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.250\textwidth}|>{\raggedright\arraybackslash}m{0.690\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Account} & your identity on a service: a name and a password \\ \hline
+\rowcolor{lavande}\textbf{IP address} & the "phone number" of a device on a network \\ \hline
+\textbf{Computer system} & machines + software + data working together \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Security and dependability}
+\begin{kid}\small
+\kl{\kalima{The idea}: two kinds of problems: attack (on purpose) and failure (accident).}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Malicious} & wants to do harm, on purpose \\ \hline
+\rowcolor{lavande}\textbf{Accidental} & happens without anyone wanting it \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Security or dependability?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Security} & \cellcolor{prune}\textcolor{white}{\bfseries Dependability} \\ \hline
+\textbf{Against what?} & deliberate attacks & failures, errors \\ \hline
+\rowcolor{lavande}\textbf{Example} & a hacker steals your \sw{whatsapp}{WhatsApp} account & the disk of the PFE laptop dies \\ \hline
+\textbf{Solutions} & password, encryption, firewall & backup, UPS, spare hardware \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Dependability}
+\begin{kid}\small
+\kl{\kalima{The idea}: a dependable system works long, stays ready and is quick to repair.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Failure} & the system stops without wanting to \\ \hline
+\rowcolor{lavande}\textbf{Repair} & make the system work again \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Dependability}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{Dependability}}};
+\node[carte=prune, text width=30.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-38.0,-14.5) {{\RTLt{Reliability}}};
+\draw[prune, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=28.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-38.0,-23) {{\RTLt{work a long time}}\\{\RTLt{without failure}}};
+\draw[prune, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=soleil, text width=30.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=soleil, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (0.0,-14.5) {{\RTLt{Availability}}};
+\draw[soleil, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=soleil!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=28.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (0.0,-23) {{\RTLt{be ready when}}\\{\RTLt{you need it}}};
+\draw[soleil, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\node[carte=rose, text width=30.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=rose, alt=<4>{cartenow=rose}{}, visible on=<4->] (b2) at (38.0,-14.5) {{\RTLt{Maintainability}}};
+\draw[rose, line width=1.3pt, visible on=<4->] (c.south) -- ++(0,-3) -| (b2.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[draw=rose!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=28.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<4->] (d2) at (38.0,-23) {{\RTLt{be easy and quick}}\\{\RTLt{to repair}}};
+\draw[rose, line width=1pt, visible on=<4->] (b2.south) -- (d2.north);
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Yacine's PFE}
+\begin{kid}\small
+\kl{His only USB key breaks: this is a \kalima{dependability} problem.}
+\kl{The new key catches a virus at the cybercafé: this is a \kalima{security} problem.}
+\kl{The solution for both: \kalima{backups} and an antivirus.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The concepts of security}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: a threat exploits a weakness to hit an asset.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Asset} & what has value and must be protected \\ \hline
+\rowcolor{lavande}\textbf{Exploit} & use a weakness to get in or do harm \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Six key words (Wi-Fi of the cité U)}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{The}}\\{\RTLt{concepts}}};
+\node[carte=prune, text width=33mm, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-42,17) {{\footnotesize\bfseries\color{prune}\RTLt{Asset}}\\[1mm]{\scriptsize \RTLt{your PROGRES account}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=soleil, text width=33mm, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (42,17) {{\footnotesize\bfseries\color{soleil}\RTLt{Vulnerability}}\\[1mm]{\scriptsize \RTLt{open Wi-Fi, with no}}\\{\scriptsize \RTLt{password}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=corail, text width=33mm, alt=<4>{cartenow=corail}{}, visible on=<4->] (b2) at (42,0) {{\footnotesize\bfseries\color{corail}\RTLt{Threat}}\\[1mm]{\scriptsize \RTLt{a neighbour who}}\\{\scriptsize \RTLt{listens to the network}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=corail, text width=33mm, alt=<5>{cartenow=corail}{}, visible on=<5->] (b3) at (42,-17) {{\footnotesize\bfseries\color{corail}\RTLt{Attack}}\\[1mm]{\scriptsize \RTLt{he reads what}}\\{\scriptsize \RTLt{you send}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<5->] (c) -- (b3);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[carte=menthe, text width=33mm, alt=<6>{cartenow=menthe}{}, visible on=<6->] (b4) at (-42,-17) {{\footnotesize\bfseries\color{menthe}\RTLt{Countermeasure}}\\[1mm]{\scriptsize \RTLt{HTTPS or a VPN}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<6->] (c) -- (b4);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\node[carte=rose, text width=33mm, alt=<7>{cartenow=rose}{}, visible on=<7->] (b5) at (-42,0) {{\footnotesize\bfseries\color{rose}\RTLt{Risk}}\\[1mm]{\scriptsize \RTLt{high: public network,}}\\{\scriptsize \RTLt{important account}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<7->] (c) -- (b5);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<7->] at (b5.north west) {\LTRt{6}};
+\end{tikzpicture}}}}\end{center}
+\vspace{-1mm}\onslide<8->{\centering\tikz\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, text width=0.8\textwidth, align=center, font=\footnotesize]{\RTLt{\textbf{\color{soleil!80!black}Remember :} the countermeasure closes the weakness and lowers the risk.}};\par}
+\end{frame}
+
+\begin{frame}[t]{The risk}
+\begin{kid}\normalsize
+\kl{\kalima{Risk} = Threat × Vulnerability × Impact.}
+\kl{One factor close to 0: the risk becomes almost zero.}
+\kl{Zero risk does not exist: we make it \kalima{acceptable}.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=corail, text width=26mm] (n0) at (15.0,0) {\RTLt{Threat}};
+\node[khatwa=soleil, text width=26mm] (n1) at (51.0,0) {\RTLt{exploits a vulnerability}};
+\node[khatwa=prune, text width=26mm] (n2) at (87.0,0) {\RTLt{hits an asset}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The goals of security}
+\begin{kid}\small
+\kl{\kalima{The idea}: 5 things to protect: secret, accuracy, access, identity, proof.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Encrypt} & make a message unreadable without the key \\ \hline
+\rowcolor{lavande}\textbf{2FA} & a second proof: the code received by SMS \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The goals (example: BaridiMob)}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,6) {{\RTLt{Goals}}};
+\node[carte=prune, text width=33mm, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-42,14.5) {{\footnotesize\bfseries\color{prune}\RTLt{Confidentiality}}\\[1mm]{\scriptsize \RTLt{your balance stays secret}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=soleil, text width=33mm, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (42,14.5) {{\footnotesize\bfseries\color{soleil}\RTLt{Integrity}}\\[1mm]{\scriptsize \RTLt{1,000 DA does not become}}\\{\scriptsize \RTLt{100,000 DA}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=menthe, text width=33mm, alt=<4>{cartenow=menthe}{}, visible on=<4->] (b2) at (42,-9.5) {{\footnotesize\bfseries\color{menthe}\RTLt{Availability}}\\[1mm]{\scriptsize \RTLt{the app works}}\\{\scriptsize \RTLt{on the night of Eid}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=rose, text width=33mm, alt=<5>{cartenow=rose}{}, visible on=<5->] (b3) at (0,-18) {{\footnotesize\bfseries\color{rose}\RTLt{Authentication}}\\[1mm]{\scriptsize \RTLt{the code received by SMS}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<5->] (c) -- (b3);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[carte=corail, text width=33mm, alt=<6>{cartenow=corail}{}, visible on=<6->] (b4) at (-42,-9.5) {{\footnotesize\bfseries\color{corail}\RTLt{Non-repudiation}}\\[1mm]{\scriptsize \RTLt{the transfer is signed:}}\\{\scriptsize \RTLt{no one can deny it}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<6->] (c) -- (b4);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\end{tikzpicture}}}}\end{center}
+\vspace{-1mm}\onslide<7->{\centering\tikz\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, text width=0.8\textwidth, align=center, font=\footnotesize]{\RTLt{\textbf{\color{soleil!80!black}Remember :} Confidentiality + Integrity + Availability = the CIA triad.}};\par}
+\end{frame}
+
+\begin{frame}[t]{Check the integrity of a file}
+\begin{kid}\normalsize
+\kl{One letter changes: the fingerprint changes completely.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-31.6);\fill[lavande, rounded corners=4pt] (4,0) rectangle (86.2,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (84.7,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries echo}~{\color{menthe!80!black}\textquotedbl{}Rapport~PFE~v1\textquotedbl{}}~\textgreater{}~rapport.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut sha256sum~rapport.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut {\color{prune}\bfseries echo}~{\color{menthe!80!black}\textquotedbl{}Rapport~PFE~v2\textquotedbl{}}~\textgreater{}~rapport.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut sha256sum~rapport.txt}};\begin{scope}\clip[rounded corners=4pt] (90.2,0) rectangle (144.0,-30.6);
+\fill[termfond] (90.2,0) rectangle (144.0,-30.6);
+\fill[termbarre] (90.2,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (90.2,0) rectangle (144.0,-30.6);
+\fill[corail!75] (93.2,-2.75) circle (1.1);
+\fill[soleil] (96.8,-2.75) circle (1.1);
+\fill[menthe!80] (100.4,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (121.1,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (93.2,-9.8) {\LTRv{\strut 22dae6a20c4a...498762c}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (93.2,-13.700000000000001) {\LTRv{\strut c00b2cabff70...4c476}};
+\fill[menthe!70] (93.2,-18.200000000000003) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{What is an attack?}
+\begin{kid}\normalsize
+\kl{An \kalima{attack} is a deliberate action that exploits a vulnerability.}
+\kl{It wants to read in secret, change, block or pretend to be someone.}
+\kl{The person who attacks is called the \kalima{attacker} (or "hacker").}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Malicious software}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: there are 4 big families of malware.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Malware} & a program written to do harm \\ \hline
+\rowcolor{lavande}\textbf{Host} & the clean file a virus sticks to \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Malicious software}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{Malware}}};
+\node[carte=corail, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=corail, alt=<2>{cartenow=corail}{}, visible on=<2->] (b0) at (-54.0,-14.5) {{\RTLt{Virus}}};
+\draw[corail, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=corail!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-54.0,-23) {{\RTLt{sticks to a file;}}\\{\RTLt{someone must run it}}};
+\draw[corail, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=rose, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=rose, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (-18.0,-14.5) {{\RTLt{Worm}}};
+\draw[rose, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=rose!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (-18.0,-23) {{\RTLt{copies itself}}\\{\RTLt{over the network}}};
+\draw[rose, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\node[carte=soleil, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=soleil, alt=<4>{cartenow=soleil}{}, visible on=<4->] (b2) at (18.0,-14.5) {{\RTLt{Trojan horse}}};
+\draw[soleil, line width=1.3pt, visible on=<4->] (c.south) -- ++(0,-3) -| (b2.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[draw=soleil!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<4->] (d2) at (18.0,-23) {{\RTLt{hides inside a}}\\{\RTLt{"useful" program}}};
+\draw[soleil, line width=1pt, visible on=<4->] (b2.south) -- (d2.north);
+\node[carte=prune, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<5>{cartenow=prune}{}, visible on=<5->] (b3) at (54.0,-14.5) {{\RTLt{Spyware}}};
+\draw[prune, line width=1.3pt, visible on=<5->] (c.south) -- ++(0,-3) -| (b3.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<5->] (d3) at (54.0,-23) {{\RTLt{watches in silence,}}\\{\RTLt{sends your data}}};
+\draw[prune, line width=1pt, visible on=<5->] (b3.south) -- (d3.north);
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Virus, worm or Trojan horse?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.190\textwidth}|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.230\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Virus} & \cellcolor{prune}\textcolor{white}{\bfseries Worm} & \cellcolor{prune}\textcolor{white}{\bfseries Trojan horse} \\ \hline
+\textbf{Needs a host?} & yes & no & no \\ \hline
+\rowcolor{lavande}\textbf{Copies itself?} & if someone runs it & yes, over the network & no \\ \hline
+\textbf{Example} & an infected .exe on a key & jumps from PC to PC & a pirated "free" game \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Ransomware}
+\begin{kid}\normalsize
+\kl{\kalima{Ransomware} encrypts all your files.}
+\kl{Then it asks for money to give them back.}
+\kl{The best defence: a recent \kalima{backup}, outside the PC.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Who attacks?}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: an attack comes from outside or from inside.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Hacktivist} & a hacker who defends a cause \\ \hline
+\rowcolor{lavande}\textbf{Insider} & a person who already has access to the system \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Who attacks?}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,6) {{\RTLt{The}}\\{\RTLt{attackers}}};
+\node[carte=soleil, text width=33mm, alt=<2>{cartenow=soleil}{}, visible on=<2->] (b0) at (-42,14.5) {{\footnotesize\bfseries\color{soleil}\RTLt{The curious}}\\[1mm]{\scriptsize \RTLt{test tools}}\\{\scriptsize \RTLt{found on the Internet}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=corail, text width=33mm, alt=<3>{cartenow=corail}{}, visible on=<3->] (b1) at (42,14.5) {{\footnotesize\bfseries\color{corail}\RTLt{Cybercriminals}}\\[1mm]{\scriptsize \RTLt{want money}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=rose, text width=33mm, alt=<4>{cartenow=rose}{}, visible on=<4->] (b2) at (42,-9.5) {{\footnotesize\bfseries\color{rose}\RTLt{Hacktivists}}\\[1mm]{\scriptsize \RTLt{defend a cause}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=prune, text width=33mm, alt=<5>{cartenow=prune}{}, visible on=<5->] (b3) at (0,-18) {{\footnotesize\bfseries\color{prune}\RTLt{States}}\\[1mm]{\scriptsize \RTLt{spying, sabotage}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<5->] (c) -- (b3);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[carte=menthe, text width=33mm, alt=<6>{cartenow=menthe}{}, visible on=<6->] (b4) at (-42,-9.5) {{\footnotesize\bfseries\color{menthe}\RTLt{Insiders}}\\[1mm]{\scriptsize \RTLt{an angry or}}\\{\scriptsize \RTLt{careless employee}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<6->] (c) -- (b4);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Who can be targeted?}
+\begin{kid}\normalsize
+\kl{\kalima{Everyone}: the attacker looks for the easiest target.}
+\kl{You: your \sw{facebook}{Facebook} account, your CIB card, your photos.}
+\kl{Companies, universities, hospitals: data, money, services.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The steps of an attack}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: a planned attack follows 5 steps: we can stop it early.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Scan} & look for open doors and weaknesses \\ \hline
+\rowcolor{lavande}\textbf{Backdoor} & a hidden entrance to come back later \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The 5 steps of an attack}
+\begin{kid}\normalsize
+\kl{The \kalima{earlier} we stop the attack, the less damage.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{Recon}};
+\node[khatwa=soleil, text width=18.8mm] (n1) at (40.2,0) {\RTLt{Scan}};
+\node[khatwa=rose, text width=18.8mm] (n2) at (69.0,0) {\RTLt{Get in}};
+\node[khatwa=corail, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{Stay}};
+\node[khatwa=prune, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{Erase traces}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Each step has its defence}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Step} & \cellcolor{prune}\textcolor{white}{\bfseries The attacker...} & \cellcolor{prune}\textcolor{white}{\bfseries The defence} \\ \hline
+\textbf{Scan} & looks for open services & firewall, close what is useless \\ \hline
+\rowcolor{lavande}\textbf{Get in} & exploits a flaw, a weak password & updates, strong passwords \\ \hline
+\textbf{Stay} & installs a backdoor & antivirus, intrusion detection \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Classifying attacks}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: we classify an attack by what it does to the message.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Taxonomy} & a way of classifying \\ \hline
+\rowcolor{lavande}\textbf{Passive / active} & it listens / it changes or blocks \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Passive or active attack?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Passive} & \cellcolor{prune}\textcolor{white}{\bfseries Active} \\ \hline
+\textbf{The attacker...} & listens, watches & changes, blocks, invents \\ \hline
+\rowcolor{lavande}\textbf{Easy to see?} & no, very quiet & yes, often \\ \hline
+\textbf{Defence} & encrypt & detect, react \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Ali sends a message to Sara}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum height=12mm, text width=23mm, align=center, drop shadow={opacity=0.25}] (c) at (-50,0) {{\RTLt{Ali's}}\\{\RTLt{message}}};
+\node[carte=corail, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<2>{cartenow=corail}{}, visible on=<2->] (b0) at (40,21.6) {{\RTLt{the message does not arrive:}}\\{\RTLt{availability hit}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<2->] (c.east) -- node[pos=0.68, fill=white, draw=corail, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=corail, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Interruption}}} (b0.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=soleil, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (40,7.2) {{\RTLt{a spy reads it:}}\\{\RTLt{confidentiality hit}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<3->] (c.east) -- node[pos=0.68, fill=white, draw=soleil, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=soleil, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Interception}}} (b1.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=rose, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<4>{cartenow=rose}{}, visible on=<4->] (b2) at (40,-7.2) {{\RTLt{it is changed on the way:}}\\{\RTLt{integrity hit}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<4->] (c.east) -- node[pos=0.68, fill=white, draw=rose, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=rose, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Modification}}} (b2.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=prune, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<5>{cartenow=prune}{}, visible on=<5->] (b3) at (40,-21.6) {{\RTLt{a fake message "from Ali":}}\\{\RTLt{authenticity hit}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<5->] (c.east) -- node[pos=0.68, fill=white, draw=prune, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=prune, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Fabrication}}} (b3.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Before the map: The types of attacks}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: we mostly classify attacks by their target.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Denial of service} & flood a server to block it (DoS) \\ \hline
+\rowcolor{lavande}\textbf{SQL injection} & slip a command into a form \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The types of attacks}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{Types of attacks}}};
+\node[carte=prune, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-57.6,-14.5) {{\RTLt{Network}}};
+\draw[prune, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-57.6,-23) {{\RTLt{listen, spoof,}}\\{\RTLt{block}}};
+\draw[prune, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=soleil, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=soleil, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (-28.8,-14.5) {{\RTLt{System}}};
+\draw[soleil, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=soleil!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (-28.8,-23) {{\RTLt{flaws, administrator}}\\{\RTLt{rights}}};
+\draw[soleil, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\node[carte=corail, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=corail, alt=<4>{cartenow=corail}{}, visible on=<4->] (b2) at (0.0,-14.5) {{\RTLt{Passwords}}};
+\draw[corail, line width=1.3pt, visible on=<4->] (c.south) -- ++(0,-3) -| (b2.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[draw=corail!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<4->] (d2) at (0.0,-23) {{\RTLt{guess or steal}}};
+\draw[corail, line width=1pt, visible on=<4->] (b2.south) -- (d2.north);
+\node[carte=rose, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=rose, alt=<5>{cartenow=rose}{}, visible on=<5->] (b3) at (28.8,-14.5) {{\RTLt{Website}}};
+\draw[rose, line width=1.3pt, visible on=<5->] (c.south) -- ++(0,-3) -| (b3.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[draw=rose!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<5->] (d3) at (28.8,-23) {{\RTLt{inject code}}};
+\draw[rose, line width=1pt, visible on=<5->] (b3.south) -- (d3.north);
+\node[carte=menthe, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=menthe, alt=<6>{cartenow=menthe}{}, visible on=<6->] (b4) at (57.6,-14.5) {{\RTLt{Applications}}};
+\draw[menthe, line width=1.3pt, visible on=<6->] (c.south) -- ++(0,-3) -| (b4.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\node[draw=menthe!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<6->] (d4) at (57.6,-23) {{\RTLt{bugs, modified}}\\{\RTLt{apps}}};
+\draw[menthe, line width=1pt, visible on=<6->] (b4.south) -- (d4.north);
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Attacks and defences}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Example} & \cellcolor{prune}\textcolor{white}{\bfseries Defence} \\ \hline
+\textbf{Network} & listening on an open Wi-Fi & HTTPS, VPN \\ \hline
+\rowcolor{lavande}\textbf{Passwords} & trying common words (dictionary) & long, unique, 2FA \\ \hline
+\textbf{Website} & SQL injection in a form & check the inputs \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The "You have won" SMS}
+\begin{kid}\normalsize
+\kl{"You have won 50,000 DA. Confirm your BaridiMob account here!"}
+\kl{The link opens a \kalima{fake page}: this is \kalima{phishing}.}
+\kl{Do not click: always open the official app yourself.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{A strong password}
+\begin{kid}\small
+\kl{yasmine2004 passes the test, but a friend can guess it. Use \sw{keepassxc}{KeePassXC}.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-46.8);\fill[lavande, rounded corners=4pt] (4,0) rectangle (46.3,-45.8);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (44.8,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.1) {\LTRv{1}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.1) {\LTRv{\strut for~p~in~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-13.7) {\LTRv{2}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-13.7) {\LTRv{\strut ~~azerty123~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-18.3) {\LTRv{3}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-18.3) {\LTRv{\strut ~~yasmine2004~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-22.9) {\LTRv{4}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-22.9) {\LTRv{\strut ~~{\color{menthe!80!black}\textquotesingle{}K7\#pvL!q29\_Zm\textquotesingle{}}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-27.5) {\LTRv{5}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-27.5) {\LTRv{\strut do}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-32.099999999999994) {\LTRv{6}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-32.099999999999994) {\LTRv{\strut ~~{\color{prune}\bfseries echo}~{\color{menthe!80!black}\textquotedbl{}\$p\textquotedbl{}}~|}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-36.699999999999996) {\LTRv{7}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-36.699999999999996) {\LTRv{\strut ~~cracklib-{}check}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-41.3) {\LTRv{8}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-41.3) {\LTRv{\strut done}};\begin{scope}\clip[rounded corners=4pt] (50.3,0) rectangle (144.0,-45.8);
+\fill[termfond] (50.3,0) rectangle (144.0,-45.8);
+\fill[termbarre] (50.3,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (50.3,0) rectangle (144.0,-45.8);
+\fill[corail!75] (53.3,-2.75) circle (1.1);
+\fill[soleil] (56.9,-2.75) circle (1.1);
+\fill[menthe!80] (60.5,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (101.15,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (53.3,-9.8) {\LTRv{\strut azerty123:~it~is~based~on~a~dictionary~word}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (53.3,-13.700000000000001) {\LTRv{\strut yasmine2004:~OK}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (53.3,-17.6) {\LTRv{\strut K7\#pvL!q29\_Zm:~OK}};
+\fill[menthe!70] (53.3,-22.1) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The ways in}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: the attack often comes through the human, not the machine.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Social engineering} & trick a person into opening the door \\ \hline
+\rowcolor{lavande}\textbf{APK} & an \sw{android}{Android} app install file \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The means of launching an attack}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,6) {{\RTLt{The ways}}\\{\RTLt{in}}};
+\node[carte=corail, text width=33mm, alt=<2>{cartenow=corail}{}, visible on=<2->] (b0) at (-42,14.5) {{\footnotesize\bfseries\color{corail}\RTLt{Social engineering}}\\[1mm]{\scriptsize \RTLt{fake SMS, fake call}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=rose, text width=33mm, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (42,14.5) {{\footnotesize\bfseries\color{rose}\RTLt{Attachment}}\\[1mm]{\scriptsize \RTLt{a trapped file}}\\{\scriptsize \RTLt{in an e-mail}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=soleil, text width=33mm, alt=<4>{cartenow=soleil}{}, visible on=<4->] (b2) at (42,-9.5) {{\footnotesize\bfseries\color{soleil}\RTLt{USB key}}\\[1mm]{\scriptsize \RTLt{goes from PC to PC}}\\{\scriptsize \RTLt{at the cybercafé}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=prune, text width=33mm, alt=<5>{cartenow=prune}{}, visible on=<5->] (b3) at (0,-18) {{\footnotesize\bfseries\color{prune}\RTLt{Public Wi-Fi}}\\[1mm]{\scriptsize \RTLt{open network or}}\\{\scriptsize \RTLt{fake access point}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<5->] (c) -- (b3);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[carte=menthe, text width=33mm, alt=<6>{cartenow=menthe}{}, visible on=<6->] (b4) at (-42,-9.5) {{\footnotesize\bfseries\color{menthe}\RTLt{Unofficial apps}}\\[1mm]{\scriptsize \RTLt{an APK from outside}}\\{\scriptsize \RTLt{the store}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<6->] (c) -- (b4);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\end{tikzpicture}}}}\end{center}
+\vspace{-1mm}\onslide<7->{\centering\tikz\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, text width=0.8\textwidth, align=center, font=\footnotesize]{\RTLt{\textbf{\color{soleil!80!black}Remember :} no serious person asks for your password by SMS.}};\par}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Defence methods}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: each threat has its defence; none is enough alone.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Defence in depth} & several layers of protection, one behind the other \\ \hline
+\rowcolor{lavande}\textbf{Traffic} & the data moving on the network \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Each threat has its defence}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum height=12mm, text width=23mm, align=center, drop shadow={opacity=0.25}] (c) at (-50,0) {{\RTLt{A threat}}};
+\node[carte=corail, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<2>{cartenow=corail}{}, visible on=<2->] (b0) at (40,21.6) {{\RTLt{\kalima{antivirus}: it}}\\{\RTLt{recognises and blocks it}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<2->] (c.east) -- node[pos=0.68, fill=white, draw=corail, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=corail, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Malware}}} (b0.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=soleil, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<3>{cartenow=soleil}{}, visible on=<3->] (b1) at (40,7.2) {{\RTLt{\kalima{firewall}: it filters}}\\{\RTLt{the traffic}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<3->] (c.east) -- node[pos=0.68, fill=white, draw=soleil, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=soleil, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Unknown connection}}} (b1.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=prune, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<4>{cartenow=prune}{}, visible on=<4->] (b2) at (40,-7.2) {{\RTLt{\kalima{VPN}: an encrypted}}\\{\RTLt{tunnel}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<4->] (c.east) -- node[pos=0.68, fill=white, draw=prune, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=prune, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Wi-Fi eavesdropping}}} (b2.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=rose, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<5>{cartenow=rose}{}, visible on=<5->] (b3) at (40,-21.6) {{\RTLt{\kalima{IDS / IPS}: it}}\\{\RTLt{detects and alerts}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<5->] (c.east) -- node[pos=0.68, fill=white, draw=rose, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=rose, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Intrusion}}} (b3.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{The antivirus}
+\begin{kid}\normalsize
+\kl{It compares each file with the \kalima{signatures} of known malware.}
+\kl{It also watches the suspicious \kalima{behaviour} of a program.}
+\kl{On \sw{linux}{Linux}: \lgo{clamav}~\sw{clamav}{ClamAV}, with \py{clamscan~-{}r~folder}.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{The firewall}
+\begin{kid}\normalsize
+\kl{It sits between your network and the Internet and follows \kalima{rules}.}
+\kl{On \sw{mint}{Linux Mint}: \py{sudo~ufw~enable} turns the firewall on.}
+\kl{\py{sudo~ufw~status~verbose} shows the active rules.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{The VPN}
+\begin{kid}\normalsize
+\kl{An \kalima{encrypted tunnel} between your device and a trusted server.}
+\kl{On the cité U Wi-Fi, the spy sees only gibberish.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (0,0) {};
+\node at (0,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{openvpn}};
+\node[font=\scriptsize\bfseries] at (0,-7) {\LTRv{OpenVPN}};
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (26,0) {};
+\node at (26,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{wireguard}};
+\node[font=\scriptsize\bfseries] at (26,-7) {\LTRv{WireGuard}};
+\end{tikzpicture}\end{center}
+\end{frame}
+
+\begin{frame}[t]{IDS or IPS?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries IDS (detection)} & \cellcolor{prune}\textcolor{white}{\bfseries IPS (prevention)} \\ \hline
+\textbf{What does it do?} & watches and alerts & watches, alerts and blocks \\ \hline
+\rowcolor{lavande}\textbf{Comparison} & a security camera & a guard at the door \\ \hline
+\textbf{Free tools} & Snort, Suricata & Snort, Suricata (IPS mode) \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Good habits}
+\begin{kid}\normalsize
+\kl{\kalima{Update}: an update closes the known flaws.}
+\kl{\kalima{Back up} (3-2-1) and turn on \kalima{two-factor authentication}.}
+\kl{\kalima{Be careful}: strange link, offer too good, unexpected attachment.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Test yourself}
+\begin{kid}\normalsize
+\kl{The registration site is blocked by thousands of fake requests.}
+\kl{Which security goal is hit?}
+\end{kid}
+\vspace{4mm}\pause
+\reponse{\kalima{Availability}: this is a denial of service (DoS).}
+\end{frame}
+
+\begin{frame}[t]{Test yourself}
+\begin{kid}\normalsize
+\kl{A Wi-Fi without a password: threat or vulnerability?}
+\kl{And can an IDS block an attack on its own?}
+\end{kid}
+\vspace{4mm}\pause
+\reponse{A \kalima{vulnerability}. No: the IDS alerts, the \kalima{IPS} blocks.}
+\end{frame}
+
+\section{Introduction to cryptography}
+\def\couvcible{chap2}
+\couverture{\Tmodule}{\Tchapitre\ \LTRv{2}}{Introduction to cryptography}{Classical and modern ciphers, hashing, signatures, certificates and PKI}
+\begin{frame}[t]{Before you start: words to know (1/2)}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Plain text} & the message everyone can read \\ \hline
+\rowcolor{lavande}\textbf{Encrypt} & make the message unreadable \\ \hline
+\textbf{Decrypt} & get the message back \kalima{with} the key \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before you start: words to know (2/2)}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Key} & the secret that sets the encryption \\ \hline
+\rowcolor{lavande}\textbf{Modulo} & the remainder of the division: \py{29~mod~26~=~3} \\ \hline
+\textbf{Bit} & a 0 or a 1; 128 bits give 2 to the power 128 keys \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Cryptology}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: the science of secrets has two sides: protect and attack.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Cryptography} & protect a message (encrypt, decrypt) \\ \hline
+\rowcolor{lavande}\textbf{Cryptanalysis} & break the protection \kalima{without} the key \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Cryptology}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{Cryptology}}};
+\node[carte=prune, text width=30.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-19.0,-14.5) {{\RTLt{Cryptography}}};
+\draw[prune, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=28.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-19.0,-23) {{\RTLt{hide: encrypt and decrypt with the key}}};
+\draw[prune, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=corail, text width=30.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=corail, alt=<3>{cartenow=corail}{}, visible on=<3->] (b1) at (19.0,-14.5) {{\RTLt{Cryptanalysis}}};
+\draw[corail, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=corail!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=28.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (19.0,-23) {{\RTLt{break the secret \kalima{without} the key}}};
+\draw[corail, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\end{tikzpicture}}}}\end{center}
+\vspace{-1mm}\onslide<4->{\centering\tikz\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, text width=0.8\textwidth, align=center, font=\footnotesize]{\RTLt{\textbf{\color{soleil!80!black}Remember :} cryptology = the science of secrets.}};\par}
+\end{frame}
+
+\begin{frame}[t]{Decrypt or crack?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Decrypt} & \cellcolor{prune}\textcolor{white}{\bfseries Crack} \\ \hline
+\textbf{Who?} & Bob, the receiver & Eve, the attacker \\ \hline
+\rowcolor{lavande}\textbf{The key?} & \kalima{with} the key & \kalima{without} the key \\ \hline
+\textbf{The ciphertext} & the encrypted, unreadable message & what Eve tries to break \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Alice, Bob and Eve}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: Alice encrypts, Bob decrypts, Eve sees only gibberish.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Ciphertext} & the encrypted message: \py{VDODP} \\ \hline
+\rowcolor{lavande}\textbf{Eve} & the attacker who spies on the network \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Alice, Bob and Eve}
+\begin{kid}\normalsize
+\kl{Alice and Bob have the same \kalima{key}. Eve only sees \py{VDODP}.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{Alice: SALAM}};
+\node[khatwa=rose, text width=18.8mm] (n1) at (40.2,0) {\RTLt{Encrypt + key}};
+\node[khatwa=corail, text width=18.8mm] (n2) at (69.0,0) {\RTLt{VDODP}};
+\node[khatwa=rose, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{Decrypt + key}};
+\node[khatwa=menthe, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{Bob: SALAM}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Kerckhoffs's principle (1883)}
+\begin{kid}\normalsize
+\kl{The algorithm can be \kalima{public}. Only the \kalima{key} stays secret.}
+\kl{AES and RSA are published: thousands of researchers test them.}
+\kl{\sw{whatsapp}{WhatsApp} encrypts end to end: only your friend has the key.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{3,000 years of cryptography}
+\begin{kid}\normalsize
+\kl{First for armies and kings; today for every message.}
+\kl{Then: AES (2001) and, in Algeria, \kalima{law 15-04} (2015).}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{500 BC: scytale}};
+\node[khatwa=rose, text width=18.8mm] (n1) at (40.2,0) {\RTLt{50 BC: Caesar}};
+\node[khatwa=menthe, text width=18.8mm] (n2) at (69.0,0) {\RTLt{850: Al-Kindi}};
+\node[khatwa=soleil, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{1586: Vigenère}};
+\node[khatwa=prune, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{1977: DES and RSA}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Al-Kindi, a scholar from our heritage}
+\begin{kid}\normalsize
+\kl{In the 9th century, in Baghdad, he invents \kalima{frequency analysis}.}
+\kl{In English, the most frequent letter is \kalima{E}.}
+\kl{The most frequent letter of the ciphertext often hides an E.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Two classical families}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: a classical method replaces the letters or mixes them.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Substitution} & we \kalima{replace} each letter with another \\ \hline
+\rowcolor{lavande}\textbf{Transposition} & we \kalima{move} the letters, without changing them \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Two classical families}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum height=12mm, text width=23mm, align=center, drop shadow={opacity=0.25}] (c) at (-50,0) {{\RTLt{A classical method}}};
+\node[carte=prune, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (40,12) {{\RTLt{we replace: Caesar, Vigenère}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c.east) -- node[pos=0.68, fill=white, draw=prune, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=prune, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Substitution}}} (b0.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=rose, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (40,-12) {{\RTLt{we move: the scytale}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<3->] (c.east) -- node[pos=0.68, fill=white, draw=rose, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=rose, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Transposition}}} (b1.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{The Caesar cipher}
+\begin{kid}\normalsize
+\kl{Each letter moves \py{k} places: with \py{k~=~3}, A becomes D.}
+\kl{Formula: \py{C~=~(P~+~k)~mod~26}, with A = 0, ..., Z = 25.}
+\kl{\py{SALAM~AMINE} becomes \py{VDODP~DPLQH}.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Caesar step by step}
+
+\only<1>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\fill[rose!25, rounded corners=2pt] (5.5,-10.599999999999998) rectangle (82.8,-5.799999999999999);
+\node[text=rose, font=\large] at (1.2000000000000002,-8.2) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{SALAM}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{1}{7}{The plain message is in memory.}}
+\only<2>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\fill[rose!25, rounded corners=2pt] (5.5,-21.4) rectangle (82.8,-16.6);
+\node[text=rose, font=\large] at (1.2000000000000002,-19.0) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VALAM}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[rose!22, draw=rose, very thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{0}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{2}{7}{S = 18; 18 + 3 = 21: V.}}
+\only<3>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\fill[rose!25, rounded corners=2pt] (5.5,-21.4) rectangle (82.8,-16.6);
+\node[text=rose, font=\large] at (1.2000000000000002,-19.0) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VDLAM}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[rose!22, draw=rose, very thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{1}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{3}{7}{A = 0; 0 + 3 = 3: D.}}
+\only<4>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\fill[rose!25, rounded corners=2pt] (5.5,-21.4) rectangle (82.8,-16.6);
+\node[text=rose, font=\large] at (1.2000000000000002,-19.0) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VDOAM}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[rose!22, draw=rose, very thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{2}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{4}{7}{L = 11; 11 + 3 = 14: O.}}
+\only<5>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\fill[rose!25, rounded corners=2pt] (5.5,-21.4) rectangle (82.8,-16.6);
+\node[text=rose, font=\large] at (1.2000000000000002,-19.0) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VDODM}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[rose!22, draw=rose, very thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{3}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{5}{7}{A becomes D again: always the same letter!}}
+\only<6>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\fill[rose!25, rounded corners=2pt] (5.5,-21.4) rectangle (82.8,-16.6);
+\node[text=rose, font=\large] at (1.2000000000000002,-19.0) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[rose!22, draw=prune, very thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VDODP}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[rose!22, draw=rose, very thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{4}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\fill[menthe!70] (91,-34.4) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{6}{7}{M = 12; 12 + 3 = 15: P.}}
+\only<7>{%
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\useasboundingbox (0,1) rectangle (144,-48);
+\fill[lavande, rounded corners=4pt] (4,0) rectangle (84,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (82.5,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries char}~m[]~=~{\color{menthe!80!black}\textquotedbl{}SALAM\textquotedbl{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~m[i]~!=~{\color{soleil!70!black}0};~i++)}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~~~m[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(m[i]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~{\color{soleil!70!black}3})~\%~{\color{soleil!70!black}26};}};
+\fill[rose!25, rounded corners=2pt] (5.5,-26.8) rectangle (82.8,-22.000000000000004);
+\node[text=rose, font=\large] at (1.2000000000000002,-24.400000000000002) {\faArrowRight};
+\node[anchor=base east, font=\tiny\ttfamily, text=rose] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut {\color{rose!85!black}printf}({\color{menthe!80!black}\textquotedbl{}\%s\textbackslash{}n\textquotedbl{}},~m);}};
+\fill[peche, rounded corners=4pt] (88,0) rectangle (144,-21);
+\node[anchor=north west, text=soleil!70!black, font=\scriptsize\bfseries] at (89,-0.8) {\RTLt{\Tmemoire}};
+\fill[white, draw=prune, thick, rounded corners=3pt] (91,-8) rectangle ++(14.25,-7.5);
+\node[font=\ttfamily\small] at (98.125,-11.9) {\LTRv{VDODP}};
+\node[fill=prune!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (98.125,-8) {\LTRv{m}};
+\fill[white, draw=rose, thick, rounded corners=3pt] (108.25,-8) rectangle ++(11,-7.5);
+\node[font=\ttfamily\small] at (113.75,-11.9) {\LTRv{4}};
+\node[fill=rose!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\ttfamily\scriptsize\bfseries] at (113.75,-8) {\LTRv{i}};
+\begin{scope}\clip[rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[termfond] (88,-24) rectangle (144,-47);
+\fill[termbarre] (88,-24) rectangle (144,-29.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (88,-24) rectangle (144,-47);
+\fill[corail!75] (91.0,-26.75) circle (1.1);
+\fill[soleil] (94.6,-26.75) circle (1.1);
+\fill[menthe!80] (98.2,-26.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (120.0,-26.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (91,-33.8) {\LTRv{\strut VDODP}};
+\fill[menthe!70] (91,-38.3) rectangle ++(1.7,3.2);
+\end{tikzpicture}}}
+\stepnote{7}{7}{The ciphertext is printed.}}
+\end{frame}
+
+\begin{frame}[t]{Caesar is very weak}
+\begin{kid}\normalsize
+\kl{Only \kalima{25 keys}: a PC tries them all (brute force).}
+\kl{A letter always gives the same one: Al-Kindi breaks it too.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{The Vigenère cipher}
+\begin{kid}\normalsize
+\kl{The shift changes at each letter: the two E give T then J.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Row} & \cellcolor{prune}\textcolor{white}{\bfseries The letters} \\ \hline
+\textbf{Plain} & \py{E~X~A~M~E~N} \\ \hline
+\rowcolor{lavande}\textbf{Key PFE repeated} & \py{P~F~E~P~F~E} (shifts 15, 5, 4) \\ \hline
+\textbf{Cipher} & \py{T~C~E~B~J~R} \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Vigenère in C}
+\begin{kid}\normalsize
+\kl{The program encrypts then decrypts with the key PFE.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-42.199999999999996);\fill[lavande, rounded corners=4pt] (4,0) rectangle (82.4,-41.199999999999996);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (80.9,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.1) {\LTRv{1}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.1) {\LTRv{\strut {\color{prune}\bfseries int}~n~=~strlen(key),~j~=~{\color{soleil!70!black}0};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-13.7) {\LTRv{2}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-13.7) {\LTRv{\strut {\color{prune}\bfseries for}~({\color{prune}\bfseries int}~i~=~{\color{soleil!70!black}0};~t[i]~!=~{\color{soleil!70!black}0};~i++)~\{}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-18.3) {\LTRv{3}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-18.3) {\LTRv{\strut ~~{\color{prune}\bfseries if}~(t[i]~\textless{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~||~t[i]~\textgreater{}~{\color{menthe!80!black}\textquotesingle{}Z\textquotesingle{}})~continue;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-22.9) {\LTRv{4}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-22.9) {\LTRv{\strut ~~{\color{prune}\bfseries int}~k~=~key[j~\%~n]~-{}~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-27.5) {\LTRv{5}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-27.5) {\LTRv{\strut ~~t[i]~=~{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~(t[i]-{}{\color{menthe!80!black}\textquotesingle{}A\textquotesingle{}}~+~dir*k~+~{\color{soleil!70!black}26})~\%~{\color{soleil!70!black}26};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-32.099999999999994) {\LTRv{6}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-32.099999999999994) {\LTRv{\strut ~~j++;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-36.699999999999996) {\LTRv{7}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-36.699999999999996) {\LTRv{\strut \}}};\begin{scope}\clip[rounded corners=4pt] (86.4,0) rectangle (144.0,-41.199999999999996);
+\fill[termfond] (86.4,0) rectangle (144.0,-41.199999999999996);
+\fill[termbarre] (86.4,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (86.4,0) rectangle (144.0,-41.199999999999996);
+\fill[corail!75] (89.4,-2.75) circle (1.1);
+\fill[soleil] (93.0,-2.75) circle (1.1);
+\fill[menthe!80] (96.60000000000001,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (119.2,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (89.4,-9.8) {\LTRv{\strut Plain~~~~:~EXAMEN~DEMAIN}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (89.4,-13.700000000000001) {\LTRv{\strut Cipher~~~:~TCEBJR~SJQPNR}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (89.4,-17.6) {\LTRv{\strut Decrypted:~EXAMEN~DEMAIN}};
+\fill[menthe!70] (89.4,-22.1) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The scytale}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: the letters stay the same, only their order changes.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Scytale} & a stick: we wrap a strip around it and write on it \\ \hline
+\rowcolor{lavande}\textbf{The key} & the stick's diameter = the number of columns \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The scytale: an ancient technique}
+\begin{kid}\normalsize
+\kl{We write in rows of 3 letters, then read the columns.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=26mm] (n0) at (15.0,0) {\RTLt{\py{RENDEZVOUS}}};
+\node[khatwa=rose, text width=26mm] (n1) at (51.0,0) {\RTLt{\py{REN/DEZ/...}}};
+\node[khatwa=soleil, text width=26mm] (n2) at (87.0,0) {\RTLt{Read the columns}};
+\node[khatwa=menthe, text width=26mm] (n3) at (123.0,0) {\RTLt{\py{RDVSIHR...}}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Substitution or transposition?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Substitution} & \cellcolor{prune}\textcolor{white}{\bfseries Transposition} \\ \hline
+\textbf{The letters} & change & stay the same \\ \hline
+\rowcolor{lavande}\textbf{Their order} & stays the same & changes \\ \hline
+\textbf{Examples} & Caesar, Vigenère & scytale \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Symmetric encryption}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: Alice and Bob share a single secret.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Secret key} & the same key to encrypt and decrypt \\ \hline
+\rowcolor{lavande}\textbf{Block} & a piece of the message: 64 or 128 bits \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Symmetric encryption}
+\begin{kid}\normalsize
+\kl{A \kalima{single} key K, shared by Alice and Bob.}
+\kl{We cut into \kalima{blocks}, then mix the bits over several \kalima{rounds}.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{Alice}};
+\node[khatwa=rose, text width=18.8mm] (n1) at (40.2,0) {\RTLt{AES + key K}};
+\node[khatwa=corail, text width=18.8mm] (n2) at (69.0,0) {\RTLt{8f3a...}};
+\node[khatwa=rose, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{AES + key K}};
+\node[khatwa=menthe, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{Bob}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{DES or AES?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries DES (1977)} & \cellcolor{prune}\textcolor{white}{\bfseries AES (2001)} \\ \hline
+\textbf{Key size} & 56 bits & 128, 192 or 256 bits \\ \hline
+\rowcolor{lavande}\textbf{Block size} & 64 bits & 128 bits \\ \hline
+\textbf{Today} & \kalima{broken} in less than a day (1999) & \kalima{safe}: Wi-Fi, HTTPS, \sw{whatsapp}{WhatsApp} \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{AES in the terminal}
+\begin{kid}\normalsize
+\kl{Same password to encrypt and decrypt: it is symmetric.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-37.0);\fill[lavande, rounded corners=4pt] (4,0) rectangle (95.7,-36.0);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (94.2,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries echo}~{\color{menthe!80!black}\textquotedbl{}rendez-{}vous~a~10h\textquotedbl{}}~\textgreater{}~msg.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut openssl~enc~{\color{rose!85!black}-{}aes-{}256-{}cbc}~{\color{rose!85!black}-{}pbkdf2}~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~{\color{rose!85!black}-{}pass}~pass:ensb2026~{\color{rose!85!black}-{}in}~msg.txt~{\color{rose!85!black}-{}out}~msg.enc}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut openssl~enc~{\color{rose!85!black}-{}d}~{\color{rose!85!black}-{}aes-{}256-{}cbc}~{\color{rose!85!black}-{}pbkdf2}~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-31.1) {\LTRv{5}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-31.1) {\LTRv{\strut ~~{\color{rose!85!black}-{}pass}~pass:ensb2026~{\color{rose!85!black}-{}in}~msg.enc}};\begin{scope}\clip[rounded corners=4pt] (99.7,0) rectangle (144.0,-36.0);
+\fill[termfond] (99.7,0) rectangle (144.0,-36.0);
+\fill[termbarre] (99.7,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (99.7,0) rectangle (144.0,-36.0);
+\fill[corail!75] (102.7,-2.75) circle (1.1);
+\fill[soleil] (106.3,-2.75) circle (1.1);
+\fill[menthe!80] (109.9,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (125.85,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (102.7,-9.8) {\LTRv{\strut rendez-{}vous~a~10h}};
+\fill[menthe!70] (102.7,-14.3) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{The key problem}
+\begin{kid}\normalsize
+\kl{How do we give the key to Bob \kalima{without} Eve seeing it?}
+\kl{A class of 30 students: \py{30~×~29~/~2~=~435} keys to exchange!}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Asymmetric encryption}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: what the public key locks, only the private key opens.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Public key} & given to everyone: an open padlock \\ \hline
+\rowcolor{lavande}\textbf{Private key} & kept secret: the only key of the padlock \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Asymmetric encryption}
+\begin{kid}\normalsize
+\kl{Alice locks with Bob's \kalima{public padlock}.}
+\kl{Only Bob opens, with his \kalima{private key}.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{Alice}};
+\node[khatwa=menthe, text width=18.8mm] (n1) at (40.2,0) {\RTLt{Bob's public key}};
+\node[khatwa=corail, text width=18.8mm] (n2) at (69.0,0) {\RTLt{14}};
+\node[khatwa=rose, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{Bob's private key}};
+\node[khatwa=menthe, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{Bob}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{RSA (1977): the idea}
+\begin{kid}\normalsize
+\kl{Multiplying two big prime numbers: \kalima{easy}.}
+\kl{Finding the two numbers from the product: \kalima{very hard}.}
+\kl{Real key: \py{n} of 2,048 bits, about 617 digits.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{RSA by hand (1/2): the keys}
+\begin{kid}\normalsize
+\kl{\py{p~=~5}, \py{q~=~11}: \py{n~=~55} and \py{phi~=~4~×~10~=~40}.}
+\kl{\py{e~=~3}: \kalima{public} key \py{(3,~55)}.}
+\kl{\py{d~=~27} because \py{3~×~27~=~81~=~2~×~40~+~1}: \kalima{private} key \py{(27,~55)}.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{RSA by hand (2/2): encrypt}
+\begin{kid}\normalsize
+\kl{Message \py{m~=~9}: \py{c~=~9\^{}3~mod~55~=~729~mod~55~=~14}.}
+\kl{Bob decrypts: \py{14\^{}27~mod~55~=~9}. We get the message back.}
+\kl{The computation is long: the program uses fast exponentiation.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Toy RSA in C}
+\begin{kid}\normalsize
+\kl{\py{pmod} squares and reduces modulo \py{n} at each step.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-50.0);\fill[lavande, rounded corners=4pt] (4,0) rectangle (69.1,-49.0);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (67.6,-1.2) {C};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-8.8) {\LTRv{1}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-8.8) {\LTRv{\strut {\color{prune}\bfseries long}~pmod({\color{prune}\bfseries long}~b,~{\color{prune}\bfseries long}~e,~{\color{prune}\bfseries long}~m)~\{}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-12.8) {\LTRv{2}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-12.8) {\LTRv{\strut ~~{\color{prune}\bfseries long}~r~=~{\color{soleil!70!black}1};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-16.8) {\LTRv{3}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-16.8) {\LTRv{\strut ~~b~\%=~m;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.8) {\LTRv{4}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.8) {\LTRv{\strut ~~{\color{prune}\bfseries while}~(e~\textgreater{}~{\color{soleil!70!black}0})~\{}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-24.8) {\LTRv{5}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-24.8) {\LTRv{\strut ~~~~{\color{prune}\bfseries if}~(e~\%~{\color{soleil!70!black}2}~==~{\color{soleil!70!black}1})~r~=~(r~*~b)~\%~m;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-28.8) {\LTRv{6}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-28.8) {\LTRv{\strut ~~~~b~=~(b~*~b)~\%~m;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-32.8) {\LTRv{7}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-32.8) {\LTRv{\strut ~~~~e~/=~{\color{soleil!70!black}2};}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-36.8) {\LTRv{8}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-36.8) {\LTRv{\strut ~~\}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-40.8) {\LTRv{9}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-40.8) {\LTRv{\strut ~~{\color{prune}\bfseries return}~r;}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-44.8) {\LTRv{10}};
+\node[anchor=base west, font=\scriptsize\ttfamily, text=encre, inner sep=0pt] at (11.5,-44.8) {\LTRv{\strut \}}};\begin{scope}\clip[rounded corners=4pt] (73.1,0) rectangle (144.0,-49.0);
+\fill[termfond] (73.1,0) rectangle (144.0,-49.0);
+\fill[termbarre] (73.1,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (73.1,0) rectangle (144.0,-49.0);
+\fill[corail!75] (76.1,-2.75) circle (1.1);
+\fill[soleil] (79.69999999999999,-2.75) circle (1.1);
+\fill[menthe!80] (83.3,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (112.55,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (76.1,-9.8) {\LTRv{\strut n~=~55,~phi~=~40,~e~=~3,~d~=~27}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (76.1,-13.700000000000001) {\LTRv{\strut Message~m~=~9}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (76.1,-17.6) {\LTRv{\strut Cipher~c~=~m\^{}e~mod~n~=~14}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (76.1,-21.5) {\LTRv{\strut Decrypted~c\^{}d~mod~n~=~9}};
+\fill[menthe!70] (76.1,-26.0) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{Symmetric or asymmetric?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|>{\raggedright\arraybackslash}m{0.345\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries Symmetric} & \cellcolor{prune}\textcolor{white}{\bfseries Asymmetric} \\ \hline
+\textbf{Keys} & only one, shared & public + private \\ \hline
+\rowcolor{lavande}\textbf{Speed} & \kalima{very fast} & \kalima{slow} (about 1,000 times) \\ \hline
+\textbf{Examples} & DES, AES & RSA \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Before the map: What you want to do}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: we choose the tool according to the need.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Hybrid} & asymmetric exchanges an AES key, then AES encrypts everything \\ \hline
+\rowcolor{lavande}\textbf{HTTPS} & a protected website: the browser padlock \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{What you want to do}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum height=12mm, text width=23mm, align=center, drop shadow={opacity=0.25}] (c) at (-50,0) {{\RTLt{Your need}}};
+\node[carte=prune, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (40,18) {{\RTLt{\kalima{symmetric} (AES): fast}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c.east) -- node[pos=0.68, fill=white, draw=prune, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=prune, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Lots of data}}} (b0.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=rose, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (40,0) {{\RTLt{\kalima{asymmetric} (RSA): no secret to exchange}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<3->] (c.east) -- node[pos=0.68, fill=white, draw=rose, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=rose, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Write to a stranger}}} (b1.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=menthe, text width=40mm, minimum height=7mm, font=\scriptsize, alt=<4>{cartenow=menthe}{}, visible on=<4->] (b2) at (40,-18) {{\RTLt{\kalima{signature}: your private key}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<4->] (c.east) -- node[pos=0.68, fill=white, draw=menthe, line width=0.8pt, rounded corners=1.5mm, font=\scriptsize\bfseries, text=menthe, text width=24mm, align=center, inner sep=1mm] {{\RTLt{Prove it is you}}} (b2.west);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\end{tikzpicture}}}}\end{center}
+\vspace{-1mm}\onslide<5->{\centering\tikz\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, text width=0.8\textwidth, align=center, font=\footnotesize]{\RTLt{\textbf{\color{soleil!80!black}Remember :} HTTPS combines both: RSA for the key, AES for the rest.}};\par}
+\end{frame}
+
+\begin{frame}[t]{Before the map: Hashing}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: a fingerprint for files.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Fingerprint} & the result of hashing, of fixed size \\ \hline
+\rowcolor{lavande}\textbf{Collision} & two different texts, same fingerprint \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{A good hash}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{A good hash}}};
+\node[carte=prune, text width=33mm, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-42,12) {{\footnotesize\bfseries\color{prune}\RTLt{Fixed size}}\\[1mm]{\scriptsize \RTLt{128, 160 or 256 bits}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=rose, text width=33mm, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (42,12) {{\footnotesize\bfseries\color{rose}\RTLt{One way}}\\[1mm]{\scriptsize \RTLt{impossible to go back to the text}}};
+\draw[rose, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=menthe, text width=33mm, alt=<4>{cartenow=menthe}{}, visible on=<4->] (b2) at (42,-12) {{\footnotesize\bfseries\color{menthe}\RTLt{Avalanche effect}}\\[1mm]{\scriptsize \RTLt{1 letter changes: everything changes}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[carte=soleil, text width=33mm, alt=<5>{cartenow=soleil}{}, visible on=<5->] (b3) at (-42,-12) {{\footnotesize\bfseries\color{soleil}\RTLt{No collision}}\\[1mm]{\scriptsize \RTLt{2 texts, 2 fingerprints}}};
+\draw[soleil, line width=1.5pt, line cap=round, visible on=<5->] (c) -- (b3);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{One letter changes, everything changes}
+\begin{kid}\normalsize
+\kl{Only B became b. The fingerprints have nothing in common.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-24.7);\fill[lavande, rounded corners=4pt] (4,0) rectangle (61.5,-19.8);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (60.0,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut {\color{prune}\bfseries echo}~{\color{rose!85!black}-{}n}~{\color{menthe!80!black}\textquotedbl{}ENSB\textquotedbl{}}~|~md5sum}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\small\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut {\color{prune}\bfseries echo}~{\color{rose!85!black}-{}n}~{\color{menthe!80!black}\textquotedbl{}ENSb\textquotedbl{}}~|~md5sum}};\begin{scope}\clip[rounded corners=4pt] (65.5,0) rectangle (144.0,-23.7);
+\fill[termfond] (65.5,0) rectangle (144.0,-23.7);
+\fill[termbarre] (65.5,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (65.5,0) rectangle (144.0,-23.7);
+\fill[corail!75] (68.5,-2.75) circle (1.1);
+\fill[soleil] (72.1,-2.75) circle (1.1);
+\fill[menthe!80] (75.7,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (108.75,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (68.5,-9.8) {\LTRv{\strut dab38da97005bb1d390571c32a228894~~-{}}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (68.5,-13.700000000000001) {\LTRv{\strut 141808461ef6f6c3a5402b74fce3cd84~~-{}}};
+\fill[menthe!70] (68.5,-18.200000000000003) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{MD5, SHA-1 or SHA-256?}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.190\textwidth}|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.230\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Criterion} & \cellcolor{prune}\textcolor{white}{\bfseries MD5} & \cellcolor{prune}\textcolor{white}{\bfseries SHA-1} & \cellcolor{prune}\textcolor{white}{\bfseries SHA-256} \\ \hline
+\textbf{Fingerprint} & 128 bits & 160 bits & 256 bits \\ \hline
+\rowcolor{lavande}\textbf{Collisions} & found in 2004 & found in 2017 & none known \\ \hline
+\textbf{Today} & \kalima{broken} & \kalima{broken} & \kalima{safe} \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{What is it for, for you?}
+\begin{kid}\small
+\kl{Check the \sw{mint}{Linux Mint} ISO: compare with \py{sha256sum}.}
+\kl{A serious site keeps the \kalima{fingerprint} of your password, not the password.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The electronic signature}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: everyone can check with the public key.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Sign} & encrypt the fingerprint with \kalima{your private key} \\ \hline
+\rowcolor{lavande}\textbf{Non-repudiation} & you cannot say "it was not me" \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Signing a diploma}
+\begin{kid}\small
+\kl{The university hashes the diploma, then encrypts the hash with its private key.}
+\kl{The employer checks with the university's \kalima{public key}.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=18.8mm] (n0) at (11.4,0) {\RTLt{Diploma}};
+\node[khatwa=rose, text width=18.8mm] (n1) at (40.2,0) {\RTLt{SHA-256}};
+\node[khatwa=soleil, text width=18.8mm] (n2) at (69.0,0) {\RTLt{Fingerprint}};
+\node[khatwa=corail, text width=18.8mm] (n3) at (97.80000000000001,0) {\RTLt{Private key}};
+\node[khatwa=menthe, text width=18.8mm] (n4) at (126.60000000000001,0) {\RTLt{Signature}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\draw[sahm] (n3) -- (n4);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The signature guarantees}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[circle, fill=prune, text=white, font=\small\bfseries, minimum size=21mm, text width=18mm, align=center, drop shadow={opacity=0.25}] (c) at (0,6) {{\RTLt{The signature}}};
+\node[carte=prune, text width=33mm, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-42,11) {{\footnotesize\bfseries\color{prune}\RTLt{Authentication}}\\[1mm]{\scriptsize \RTLt{it really is the university that signed}}};
+\draw[prune, line width=1.5pt, line cap=round, visible on=<2->] (c) -- (b0);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[carte=menthe, text width=33mm, alt=<3>{cartenow=menthe}{}, visible on=<3->] (b1) at (42,11) {{\footnotesize\bfseries\color{menthe}\RTLt{Integrity}}\\[1mm]{\scriptsize \RTLt{no one changed the document}}};
+\draw[menthe, line width=1.5pt, line cap=round, visible on=<3->] (c) -- (b1);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[carte=corail, text width=33mm, alt=<4>{cartenow=corail}{}, visible on=<4->] (b2) at (0,-19.5) {{\footnotesize\bfseries\color{corail}\RTLt{Non-repudiation}}\\[1mm]{\scriptsize \RTLt{the signer cannot deny it}}};
+\draw[corail, line width=1.5pt, line cap=round, visible on=<4->] (c) -- (b2);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Sign and verify}
+\begin{kid}\normalsize
+\kl{Sara changes her grade: the second check fails.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-42.199999999999996);\fill[lavande, rounded corners=4pt] (4,0) rectangle (90.0,-41.199999999999996);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (88.5,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.1) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.1) {\LTRv{\strut openssl~dgst~{\color{rose!85!black}-{}sha256}~{\color{rose!85!black}-{}sign}~key.pem~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-13.7) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-13.7) {\LTRv{\strut ~~{\color{rose!85!black}-{}out}~diploma.sig~diploma.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-18.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-18.3) {\LTRv{\strut openssl~dgst~{\color{rose!85!black}-{}sha256}~{\color{rose!85!black}-{}verify}~public.pem~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-22.9) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-22.9) {\LTRv{\strut ~~{\color{rose!85!black}-{}signature}~diploma.sig~diploma.txt}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-27.5) {\LTRv{5}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-27.5) {\LTRv{\strut {\color{gris}\itshape \#~Sara~edits~diploma.txt:}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-32.099999999999994) {\LTRv{6}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-32.099999999999994) {\LTRv{\strut openssl~dgst~{\color{rose!85!black}-{}sha256}~{\color{rose!85!black}-{}verify}~public.pem~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-36.699999999999996) {\LTRv{7}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-36.699999999999996) {\LTRv{\strut ~~{\color{rose!85!black}-{}signature}~diploma.sig~diploma.txt}};\begin{scope}\clip[rounded corners=4pt] (94.0,0) rectangle (144.0,-41.199999999999996);
+\fill[termfond] (94.0,0) rectangle (144.0,-41.199999999999996);
+\fill[termbarre] (94.0,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (94.0,0) rectangle (144.0,-41.199999999999996);
+\fill[corail!75] (97.0,-2.75) circle (1.1);
+\fill[soleil] (100.6,-2.75) circle (1.1);
+\fill[menthe!80] (104.2,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (123.0,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (97.0,-9.8) {\LTRv{\strut Verified~OK}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (97.0,-13.700000000000001) {\LTRv{\strut Verification~failure}};
+\fill[menthe!70] (97.0,-18.200000000000003) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{In Algeria}
+\begin{kid}\normalsize
+\kl{\kalima{Law 15-04} of 1 February 2015 governs the electronic signature.}
+\kl{It has the same value as a handwritten signature.}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The digital certificate}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: it links an identity to a public key.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{Certificate} & a digital identity card (X.509 format) \\ \hline
+\rowcolor{lavande}\textbf{Self-signed} & signed by oneself: no one vouches for it \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{A certificate contains}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{The certificate}}};
+\node[carte=prune, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-57.6,-14.5) {{\RTLt{Subject}}};
+\draw[prune, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-57.6,-23) {{\RTLt{who owns the key}}};
+\draw[prune, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=menthe, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=menthe, alt=<3>{cartenow=menthe}{}, visible on=<3->] (b1) at (-28.8,-14.5) {{\RTLt{Public key}}};
+\draw[menthe, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=menthe!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (-28.8,-23) {{\RTLt{the subject's key}}};
+\draw[menthe, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\node[carte=rose, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=rose, alt=<4>{cartenow=rose}{}, visible on=<4->] (b2) at (0.0,-14.5) {{\RTLt{Issuer}}};
+\draw[rose, line width=1.3pt, visible on=<4->] (c.south) -- ++(0,-3) -| (b2.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[draw=rose!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<4->] (d2) at (0.0,-23) {{\RTLt{the authority that signs}}};
+\draw[rose, line width=1pt, visible on=<4->] (b2.south) -- (d2.north);
+\node[carte=soleil, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=soleil, alt=<5>{cartenow=soleil}{}, visible on=<5->] (b3) at (28.8,-14.5) {{\RTLt{Validity}}};
+\draw[soleil, line width=1.3pt, visible on=<5->] (c.south) -- ++(0,-3) -| (b3.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[draw=soleil!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<5->] (d3) at (28.8,-23) {{\RTLt{start and end}}};
+\draw[soleil, line width=1pt, visible on=<5->] (b3.south) -- (d3.north);
+\node[carte=corail, text width=20.8mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=corail, alt=<6>{cartenow=corail}{}, visible on=<6->] (b4) at (57.6,-14.5) {{\RTLt{Signature}}};
+\draw[corail, line width=1.3pt, visible on=<6->] (c.south) -- ++(0,-3) -| (b4.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<6->] at (b4.north west) {\LTRt{5}};
+\node[draw=corail!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=18.8mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<6->] (d4) at (57.6,-23) {{\RTLt{of the issuer}}};
+\draw[corail, line width=1pt, visible on=<6->] (b4.south) -- (d4.north);
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{Read a certificate}
+\begin{kid}\normalsize
+\kl{Here, subject = issuer: the certificate is \kalima{self-signed}.}
+\end{kid}
+\vspace{1mm}
+\noindent\scalebox{1.000}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]\useasboundingbox (0,1) rectangle (144,-31.6);\fill[lavande, rounded corners=4pt] (4,0) rectangle (48.2,-30.6);
+\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\tiny\latinsf\bfseries] at (46.7,-1.2) {Terminal};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-9.5) {\LTRv{1}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-9.5) {\LTRv{\strut openssl~x509~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-14.900000000000002) {\LTRv{2}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-14.900000000000002) {\LTRv{\strut ~~{\color{rose!85!black}-{}in}~cert.pem~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-20.3) {\LTRv{3}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-20.3) {\LTRv{\strut ~~{\color{rose!85!black}-{}noout}~{\color{rose!85!black}-{}subject}~\textbackslash{}}};
+\node[anchor=base east, font=\tiny\ttfamily, text=gris!70] at (10,-25.700000000000003) {\LTRv{4}};
+\node[anchor=base west, font=\footnotesize\ttfamily, text=encre, inner sep=0pt] at (11.5,-25.700000000000003) {\LTRv{\strut ~~{\color{rose!85!black}-{}issuer}}};\begin{scope}\clip[rounded corners=4pt] (52.2,0) rectangle (144.0,-30.6);
+\fill[termfond] (52.2,0) rectangle (144.0,-30.6);
+\fill[termbarre] (52.2,0) rectangle (144.0,-5.5);
+\end{scope}
+\draw[prune!35, rounded corners=4pt] (52.2,0) rectangle (144.0,-30.6);
+\fill[corail!75] (55.2,-2.75) circle (1.1);
+\fill[soleil] (58.800000000000004,-2.75) circle (1.1);
+\fill[menthe!80] (62.400000000000006,-2.75) circle (1.1);
+\node[text=prune!80, font=\scriptsize\bfseries] at (102.1,-2.75) {\RTLt{\Tecran}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (55.2,-9.8) {\LTRv{\strut subject=C~=~DZ,~O~=~ENSB,~CN~=~pfe.ensb.dz}};
+\node[anchor=base west, text=creme, font=\small\ttfamily, inner sep=0pt] at (55.2,-13.700000000000001) {\LTRv{\strut issuer=C~=~DZ,~O~=~ENSB,~CN~=~pfe.ensb.dz}};
+\fill[menthe!70] (55.2,-18.200000000000003) rectangle ++(1.7,3.2);\end{tikzpicture}}}
+\end{frame}
+
+\begin{frame}[t]{The browser padlock}
+\begin{kid}\normalsize
+\kl{On the BaridiMob site, click the padlock: you see the certificate.}
+\kl{Self-signed certificate: the browser says "Not secure".}
+\end{kid}
+\end{frame}
+
+\begin{frame}[t]{Before the map: The PKI}
+\begin{kid}\normalsize
+\kl{\kalima{The idea}: the PKI organises trust.}
+\end{kid}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Word} & \cellcolor{prune}\textcolor{white}{\bfseries It means...} \\ \hline
+\textbf{CA} & certificate authority: signs the certificates \\ \hline
+\rowcolor{lavande}\textbf{PKI} & all the actors and rules around certificates \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The PKI}
+\vspace{-2mm}
+\begin{center}{\renewcommand{\baselinestretch}{1.3}\selectfont\scalebox{1.0}{\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fill=prune, text=white, font=\small\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, text width=38mm, align=center, drop shadow={opacity=0.25}] (c) at (0,0) {{\RTLt{The PKI}}};
+\node[carte=prune, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=prune, alt=<2>{cartenow=prune}{}, visible on=<2->] (b0) at (-54.0,-14.5) {{\RTLt{CA}}};
+\draw[prune, line width=1.3pt, visible on=<2->] (c.south) -- ++(0,-3) -| (b0.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<2->] at (b0.north west) {\LTRt{1}};
+\node[draw=prune!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<2->] (d0) at (-54.0,-23) {{\RTLt{signs the certificates}}};
+\draw[prune, line width=1pt, visible on=<2->] (b0.south) -- (d0.north);
+\node[carte=rose, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=rose, alt=<3>{cartenow=rose}{}, visible on=<3->] (b1) at (-18.0,-14.5) {{\RTLt{Registration}}};
+\draw[rose, line width=1.3pt, visible on=<3->] (c.south) -- ++(0,-3) -| (b1.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<3->] at (b1.north west) {\LTRt{2}};
+\node[draw=rose!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<3->] (d1) at (-18.0,-23) {{\RTLt{checks the identity}}};
+\draw[rose, line width=1pt, visible on=<3->] (b1.south) -- (d1.north);
+\node[carte=menthe, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=menthe, alt=<4>{cartenow=menthe}{}, visible on=<4->] (b2) at (18.0,-14.5) {{\RTLt{Directory}}};
+\draw[menthe, line width=1.3pt, visible on=<4->] (c.south) -- ++(0,-3) -| (b2.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<4->] at (b2.north west) {\LTRt{3}};
+\node[draw=menthe!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<4->] (d2) at (18.0,-23) {{\RTLt{publishes the certificates}}};
+\draw[menthe, line width=1pt, visible on=<4->] (b2.south) -- (d2.north);
+\node[carte=corail, text width=28.0mm, minimum height=6.5mm, font=\footnotesize\bfseries, text=corail, alt=<5>{cartenow=corail}{}, visible on=<5->] (b3) at (54.0,-14.5) {{\RTLt{Revocation}}};
+\draw[corail, line width=1.3pt, visible on=<5->] (c.south) -- ++(0,-3) -| (b3.north);
+\node[circle, fill=white, draw=gris!60, text=encre, font=\tiny\bfseries, inner sep=0.8pt, visible on=<5->] at (b3.north west) {\LTRt{4}};
+\node[draw=corail!70, fill=white, line width=0.8pt, rounded corners=2mm, text width=26.0mm, align=center, inner sep=1.3mm, font=\scriptsize, text=encre, anchor=north, visible on=<5->] (d3) at (54.0,-23) {{\RTLt{list of cancelled certificates}}};
+\draw[corail, line width=1pt, visible on=<5->] (b3.south) -- (d3.north);
+\end{tikzpicture}}}}\end{center}
+
+\end{frame}
+
+\begin{frame}[t]{The chain of trust}
+\begin{kid}\normalsize
+\kl{The browser trusts a few \kalima{root CAs}, already installed.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\LTRt{\begin{tikzpicture}[x=1mm,y=1mm]
+\node[khatwa=prune, text width=26mm] (n0) at (15.0,0) {\RTLt{Root CA}};
+\node[khatwa=rose, text width=26mm] (n1) at (51.0,0) {\RTLt{Intermediate CA}};
+\node[khatwa=menthe, text width=26mm] (n2) at (87.0,0) {\RTLt{Site certificate}};
+\node[khatwa=soleil, text width=26mm] (n3) at (123.0,0) {\RTLt{Padlock}};
+\draw[sahm] (n0) -- (n1);
+\draw[sahm] (n1) -- (n2);
+\draw[sahm] (n2) -- (n3);
+\end{tikzpicture}}\end{center}
+\end{frame}
+
+\begin{frame}[t]{The authorities around you}
+\begin{center}\small\renewcommand{\arraystretch}{1.7}\arrayrulecolor{prune!45}\begin{tabular}{|>{\raggedright\arraybackslash}m{0.220\textwidth}|>{\raggedright\arraybackslash}m{0.720\textwidth}|}\hline
+\cellcolor{prune}\textcolor{white}{\bfseries Authority} & \cellcolor{prune}\textcolor{white}{\bfseries Role} \\ \hline
+\textbf{Let's Encrypt} & free CA: millions of \py{https} sites \\ \hline
+\rowcolor{lavande}\textbf{ANCE (Algeria)} & national authority for electronic certification \\ \hline
+\textbf{AECE (ARPCE)} & certificates for companies \\ \hline
+\end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Free tools for your security}
+\begin{kid}\normalsize
+\kl{\sw{openssl}{OpenSSL}, \sw{gnupg}{GnuPG}, \sw{keepassxc}{KeePassXC} and \sw{veracrypt}{VeraCrypt} are free and open.}
+\end{kid}
+\vspace{3mm}
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (0,0) {};
+\node at (0,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{openssl}};
+\node[font=\scriptsize\bfseries] at (0,-7) {\LTRv{OpenSSL}};
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (26,0) {};
+\node at (26,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{gnupg}};
+\node[font=\scriptsize\bfseries] at (26,-7) {\LTRv{GnuPG}};
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (52,0) {};
+\node at (52,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{keepassxc}};
+\node[font=\scriptsize\bfseries] at (52,-7) {\LTRv{KeePassXC}};
+\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width=23mm, minimum height=21mm] at (78,0) {};
+\node at (78,2.5) {\includegraphics[height=11mm, width=18mm, keepaspectratio]{veracrypt}};
+\node[font=\scriptsize\bfseries] at (78,-7) {\LTRv{VeraCrypt}};
+\end{tikzpicture}\end{center}
+\end{frame}
+
+\begin{frame}[t]{Test yourself}
+\begin{kid}\normalsize
+\kl{Encrypt \py{ENSB} with Caesar, key \py{k~=~3}.}
+\end{kid}
+\vspace{4mm}\pause
+\reponse{\py{HQVE}: E gives H, N gives Q, S gives V, B gives E.}
+\end{frame}
+
+\begin{frame}[t]{Test yourself}
+\begin{kid}\normalsize
+\kl{Sara signs her PFE report. Which key does she use?}
+\kl{And her supervisor, to check?}
+\end{kid}
+\vspace{4mm}\pause
+\reponse{Sara: \kalima{her private key}. The supervisor: \kalima{Sara's public key}.}
+\end{frame}
+
+\end{document}

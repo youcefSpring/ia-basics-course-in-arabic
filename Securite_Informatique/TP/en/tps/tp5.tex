@@ -1,0 +1,180 @@
+%================================================
+% Lab 5: Certificates and PKI with OpenSSL
+%================================================
+\unwan{5}{Certificates and certificate authority}{Build a small PKI for the club, sign and verify a certificate}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: understand how HTTPS knows that a public key really belongs to a website, by creating your own \kalima{certificate authority} (CA) for the school club.
+  \item \textbf{Prerequisites}: chapter II (PKI, certificates); Lab 4 (RSA keys, signature).
+  \item \textbf{Duration}: 2 h. \textbf{Equipment}: the \texttt{openssl} tool. Everything stays on your own PC: the name \texttt{club.ensb.local} does not exist on the Internet.
+\end{itemize}
+\end{ahdaf}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=10mm, text width=30mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=corail] (ac) at (0,0) {Club CA\\(ca.key + ca.crt)};
+  \node[b=prune] (csr) at (55,12) {Request (CSR)\\server.csr};
+  \node[b=menthe] (crt) at (55,-12) {Certificate\\server.crt};
+  \node[b=soleil] (nav) at (110,0) {Browser\\(trusts the CA)};
+  \draw[-{Stealth}, thick, gris] (csr) -- node[above, font=\tiny, sloped] {step 2} (ac);
+  \draw[-{Stealth}, thick, gris] (ac) -- node[below, font=\tiny, sloped] {step 3: signs} (crt);
+  \draw[-{Stealth}, thick, gris] (crt) -- node[below, font=\tiny, sloped] {step 4: verifies} (nav);
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+mkdir ~/lab5 && cd ~/lab5
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Create the club's certificate authority}
+
+\textbf{To do.} One single command creates the CA's private key and its \textbf{self-signed} certificate, valid for 10 years (3650 days):
+\begin{shell}
+openssl req -x509 -newkey rsa:2048 -noenc -keyout ca.key -out ca.crt \
+  -days 3650 -subj "/C=DZ/O=ENSB Security Club/CN=ENSB Club CA"
+openssl x509 -in ca.crt -noout -subject -issuer -dates
+openssl x509 -in ca.crt -noout -ext basicConstraints
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+subject=C = DZ, O = ENSB Security Club, CN = ENSB Club CA
+issuer=C = DZ, O = ENSB Security Club, CN = ENSB Club CA
+notBefore=Dec 22 18:05:37 2026 GMT
+notAfter=Dec 19 18:05:37 2036 GMT
+X509v3 Basic Constraints: critical
+    CA:TRUE
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faCertificate/{\kalima{Root CA}}/{\texttt{subject} = \texttt{issuer}: it signs itself}, menthe/\faStamp/{\texttt{CA:TRUE}}/{it may sign other certificates}, soleil/\faKey/{\texttt{-noenc}}/{no password: lab only (a real CA encrypts it)}}
+\texttt{C} = country, \texttt{O} = organisation, \texttt{CN} = common name.
+\end{hall}
+
+\begin{devoir}
+Open Firefox, go to \emph{Settings $\rightarrow$ Privacy \& Security $\rightarrow$ View Certificates $\rightarrow$ Authorities}. Find two well-known root CAs and write down their expiry date. Why does a root CA last so long?
+
+\textit{Hint: every browser and every phone must already know it.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{The club server makes a certificate request (CSR)}
+
+\textbf{To do.} The server creates its own key and a \kalima{certificate signing request} (\emph{CSR}). The server's private key never leaves the server: only the request is sent to the CA.
+\begin{shell}
+openssl req -newkey rsa:2048 -noenc -keyout server.key -out server.csr \
+  -subj "/C=DZ/O=ENSB Security Club/CN=club.ensb.local"
+openssl req -in server.csr -noout -subject -verify
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+Certificate request self-signature verify OK
+subject=C = DZ, O = ENSB Security Club, CN = club.ensb.local
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{The server}/{creates its private key and the CSR}, rose/{The CSR}/{public key + name, signed by the server}, menthe/{\texttt{verify OK}}/{the requester really has the private key}}
+The CA never sees \texttt{server.key}.
+\end{hall}
+
+\begin{devoir}
+Show the whole content of the CSR with \texttt{openssl req -in server.csr -noout -text}. Find the size of the public key and the signature algorithm.
+
+\textit{Hint: look for the lines \texttt{Public-Key} and \texttt{Signature Algorithm}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{The CA signs the server's certificate}
+
+\textbf{To do.} We write the ``extensions'' in a small file, then the CA signs the request for 1 year:
+\begin{shell}
+cat > server.ext <<END
+subjectAltName=DNS:club.ensb.local
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+END
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -out server.crt -days 365 -extfile server.ext
+openssl x509 -in server.crt -noout -subject -issuer -dates
+openssl x509 -in server.crt -noout -ext subjectAltName,basicConstraints,extendedKeyUsage
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+subject=C = DZ, O = ENSB Security Club, CN = club.ensb.local
+issuer=C = DZ, O = ENSB Security Club, CN = ENSB Club CA
+notBefore=Dec 22 18:05:38 2026 GMT
+notAfter=Dec 22 18:05:38 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:club.ensb.local
+X509v3 Basic Constraints:
+    CA:FALSE
+X509v3 Extended Key Usage:
+    TLS Web Server Authentication
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4.2cm}|L{10.4cm}|}
+\hline
+\ras{Field} & \ras{Meaning} \\ \hline
+\texttt{issuer} & the club CA signed it (no longer the server itself) \\ \hline
+\texttt{notAfter} & valid for 1 year only: it is renewed often \\ \hline
+\texttt{subjectAltName} & the domain name that the browser compares with the typed address \\ \hline
+\texttt{CA:FALSE} & this certificate cannot sign other certificates \\ \hline
+\texttt{serverAuth} & it is used by a web server (HTTPS) \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+In the same way, create a certificate for \texttt{library.ensb.local}, valid for 90 days. Check its dates. What does the file \texttt{ca.srl} contain now?
+
+\textit{Hint: \texttt{-CAcreateserial} creates this file; it keeps the last serial number used.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Verify the certificate like a browser}
+
+\textbf{To do.} Verify the chain of trust, then test two error cases: an unknown CA and an expired certificate.
+\begin{shell}
+# 1. the right CA
+openssl verify -CAfile ca.crt server.crt
+openssl req -x509 -newkey rsa:2048 -noenc -keyout other.key -out other.crt \
+  -days 30 -subj "/C=DZ/O=Unknown/CN=Fake CA"
+# 2. another CA
+openssl verify -CAfile other.crt server.crt
+# 3. in 2028
+openssl verify -attime $(date -d 2028-01-15 +%s) -CAfile ca.crt server.crt
+\end{shell}
+\textbf{Output} (cases 1, 2 and 3):
+\begin{sortie}
+server.crt: OK
+
+C = DZ, O = ENSB Security Club, CN = club.ensb.local
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error server.crt: verification failed
+
+C = DZ, O = ENSB Security Club, CN = club.ensb.local
+error 10 at 0 depth lookup: certificate has expired
+error server.crt: verification failed
+\end{sortie}
+
+\begin{hall}
+\cartes{menthe/\faLock/{1. The right CA}/{\texttt{OK}: the browser shows the padlock}, corail/\faExclamationTriangle/{2. Another CA}/{error 20: ``connection not secure''; do not go on}, soleil/\faCalendar/{3. On 15 January 2028}/{expired on 22 December 2027: error 10}}
+Answer to Lab 4: the public key is \textbf{signed by a trusted CA}; a hacker cannot replace it without the verification failing.
+\end{hall}
+
+% le dernier devoir reste avec « À retenir »
+\Needspace*{17\baselineskip}
+\begin{devoir}
+Check that the certificate's key and the server's private key belong together: compute the SHA-256 of the public key of each one. On the teacher's PC, both commands give the same line \texttt{SHA256(stdin)= 25d8bb4a\dots 0ca4}.
+
+\textit{Hint: \texttt{openssl x509 -in server.crt -noout -pubkey | openssl sha256} then \texttt{openssl pkey -in server.key -pubout | openssl sha256}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faCertificate/{Root CA}/{self-signed, with \texttt{CA:TRUE}}, prune/\faFileSignature/{CSR}/{the public key leaves; the private key stays on the server}, menthe/\faCheckCircle/{\texttt{openssl verify}}/{OK if a trusted CA signed and the date is valid}}
+\end{khulasa}

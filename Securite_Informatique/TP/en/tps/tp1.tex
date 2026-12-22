@@ -1,0 +1,181 @@
+%================================================
+% Lab 1: Basic Linux hygiene
+%================================================
+\unwan{1}{Basic Linux hygiene}{File permissions, password quality, file fingerprint}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: protect your files (final-year project report, notes) so that others cannot read or change them.
+  \item \textbf{Prerequisites}: chapter I (confidentiality, integrity, authentication); knowing how to open a terminal.
+  \item \textbf{Duration}: 1 h 30. \textbf{Equipment}: a Linux PC (Ubuntu, Linux Mint\dots), no administrator rights needed.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab in 4 steps:}
+\etapes{prune/{Read}/{the permissions with \texttt{ls -l}}, rose/{Protect}/{\texttt{chmod} 600, 640, 700}, soleil/{Test}/{the strength of a password}, menthe/{Check}/{the SHA-256 fingerprint}}
+
+Work in a folder of your own. Open a terminal (\texttt{Ctrl + Alt + T}) and type:
+\begin{shell}
+mkdir ~/lab1 && cd ~/lab1                     # create the lab folder and go into it
+echo "Final project report - version 1" > report.txt
+echo "Club notes" > notes.txt
+\end{shell}
+
+\begin{nasiha}[The outputs in this lab]
+Real outputs from a Linux PC; the user is called \texttt{student} here. On your PC: your name, your date.
+\end{nasiha}
+
+%------------------------------------------------
+\Etape{1}{Read the permissions of a file}
+
+\textbf{To do.} List both files with their permissions:
+\begin{shell}
+ls -l report.txt notes.txt
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+-rw-rw-r-- 1 student student 11 Dec 22 19:05 notes.txt
+-rw-rw-r-- 1 student student 33 Dec 22 19:05 report.txt
+\end{sortie}
+
+\Needspace*{9\baselineskip}
+The first 10 characters, \texttt{-rw-rw-r-{}-}, are read like this:
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, minimum width=7mm, minimum height=7mm, font=\ttfamily\bfseries}]
+  \node[c=gris] (t) at (0,0) {-};
+  \foreach \ch/\x in {r/9,w/16,-/23}  \node[c=prune] at (\x,0) {\ch};
+  \foreach \ch/\x in {r/33,w/40,-/47} \node[c=rose] at (\x,0) {\ch};
+  \foreach \ch/\x in {r/57,-/64,-/71} \node[c=soleil] at (\x,0) {\ch};
+  \node[font=\scriptsize, text=gris, align=center] at (0,-8) {type\\(- = file)};
+  \node[font=\scriptsize\bfseries, text=prune] at (16,-7) {owner (u)};
+  \node[font=\scriptsize\bfseries, text=rose] at (40,-7) {group (g)};
+  \node[font=\scriptsize\bfseries, text=soleil] at (64,-7) {others (o)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2cm}|L{4.6cm}|L{8cm}|}
+\hline
+\ras{Letter} & \ras{On a file} & \ras{On a folder} \\ \hline
+\texttt{r} (4) & read the content & see the list of files \\ \hline
+\texttt{w} (2) & change the content & create or delete files inside it \\ \hline
+\texttt{x} (1) & execute (program) & enter the folder (\texttt{cd}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\texttt{-rw-rw-r-{}-}: the owner and the group \textbf{read and change} it; \textbf{all others} \textbf{read} it. On a shared PC, your report is therefore not \kalima{confidential}.
+\end{hall}
+
+\begin{devoir}
+Type \texttt{ls -ld \textasciitilde} then \texttt{ls -l /etc/passwd /etc/shadow}. Write down the permissions on each line and explain why \texttt{/etc/shadow} is more closed than \texttt{/etc/passwd}.
+
+\textit{Hint: \texttt{shadow} holds the fingerprints (hashes) of the passwords.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Protect your files with chmod}
+
+\textbf{To do.} The report must be readable by you only; the notes may be read by your group, but not by others.
+\begin{shell}
+chmod 600 report.txt             # rw- --- ---
+chmod 640 notes.txt              # rw- r-- ---
+mkdir secret && chmod 700 secret # rwx --- --- : a private folder
+ls -l report.txt notes.txt
+ls -ld secret
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+-rw-r----- 1 student student 11 Dec 22 19:05 notes.txt
+-rw------- 1 student student 33 Dec 22 19:05 report.txt
+drwx------ 2 student student 4096 Dec 22 19:05 secret
+\end{sortie}
+
+\begin{hall}
+Each digit is a sum: $r = 4$, $w = 2$, $x = 1$; so $6 = 4 + 2$ (read and write) and $0$ = nothing.
+\cartes{prune/\faUser/{600}/{only me: read and write}, rose/\faUsers/{640}/{me \texttt{rw-}; group \texttt{r-{}-}; others nothing}, soleil/\faFolder/{700 (folder)}/{only me: enter, list, create}}
+This is \kalima{least privilege}: the minimum rights needed.
+\end{hall}
+
+\begin{devoir}
+Create a script \texttt{hello.sh} that contains \texttt{echo Salam}. Try to run it with \texttt{./hello.sh}, then give the execute right to yourself only and run it again. Which octal number did you use?
+
+\textit{Hint: you must add $x$ (1) for the owner: $4 + 2 + 1$.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Test the quality of a password}
+
+\textbf{To do.} The \texttt{cracklib-check} tool tells you if a password is too weak. It reads one password per line (\texttt{printf '\%s\textbackslash n'} writes each word on its own line).
+\begin{shell}
+printf '%s\n' qwerty123 yasmine2004 password abc \
+       aaaaaaaa 'K7#pvL!q29_Zm' | cracklib-check
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+qwerty123: it is based on a dictionary word
+yasmine2004: OK
+password: it is based on a dictionary word
+abc: it is WAY too short
+aaaaaaaa: it does not contain enough DIFFERENT characters
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faBook/{\texttt{qwerty123}, \texttt{password}}/{in dictionaries: tried first}, soleil/\faCompress/{\texttt{abc}, \texttt{aaaaaaaa}}/{too short; not varied enough}, rose/\faUserFriends/{\texttt{yasmine2004}}/{``OK'', but first name + year: guessable}, menthe/\faCheckCircle/{\texttt{K7\#pvL!q29\_Zm}}/{long, varied, meaningless: good}}
+The tool does not know your life: keep your common sense, and store good passwords in KeePassXC.
+\end{hall}
+
+\begin{intabih}
+Never type your \textbf{real} password (Facebook, BaridiMob, PROGRES) in a command: it would stay in the terminal history (\texttt{\textasciitilde/.bash\_history}).
+\end{intabih}
+
+\begin{devoir}
+Invent 5 ``Algerian-style'' passwords (first name, football club, city, date\dots) and test them. Then build a \textbf{passphrase} of 4 unrelated words (e.g.\ \texttt{camel-tablet-rain-orange}) and test it.
+
+\textit{Hint: length counts more than complicated symbols.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Check the integrity of a file with SHA-256}
+
+\textbf{To do.} Compute the fingerprint of the report, save it in a file, then check it.
+\begin{shell}
+sha256sum report.txt                  # show the fingerprint
+sha256sum report.txt > report.sha256  # save it
+sha256sum -c report.sha256            # check later
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+e85a3e475184c879bb02cffc10f62fcc423443b56ac160cde5760450dd607bf2  report.txt
+report.txt: OK
+\end{sortie}
+
+Now change \textbf{a single character} (we add a full stop at the end) and check again:
+\begin{shell}
+echo "Final project report - version 1." > report.txt
+sha256sum report.txt
+sha256sum -c report.sha256
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+f5e1a8875b9b6eb43a6b7015333304182c55d2ad15ca69a117c84c39b082b462  report.txt
+report.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+\end{sortie}
+
+\begin{hall}
+\texttt{sha256sum -c} answers \texttt{FAILED}: the file is no longer the original. This is an \kalima{integrity} check.
+\cartes{soleil/\faBolt/{Avalanche effect}/{one full stop added: the whole fingerprint changes}, menthe/\faCheck/{What it tells}/{\textbf{whether} the file changed}, corail/\faTimes/{What it does not tell}/{\textbf{who} changed it: you need a signature (Lab 4)}}
+\end{hall}
+
+\begin{devoir}
+Download a Linux Mint ISO image (or a small file from the official site) and compare its SHA-256 fingerprint with the one published on the site. Explain in two sentences what this check is for.
+
+\textit{Hint: the site gives a \texttt{sha256sum.txt} file; use \texttt{sha256sum -c}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faLock/{Permissions}/{\texttt{ls -l} to see; \texttt{chmod 600} = only me}, rose/\faKey/{Password}/{``OK'' for the tool does not mean safe}, menthe/\faFingerprint/{Fingerprint}/{one character changed = another fingerprint}}
+\end{khulasa}

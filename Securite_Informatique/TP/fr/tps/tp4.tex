@@ -1,0 +1,174 @@
+%================================================
+% TP 4 : Cryptographie moderne avec OpenSSL
+%================================================
+\unwan{4}{Cryptographie moderne avec OpenSSL}{Empreintes, chiffrement AES, clés RSA, signature d'un fichier}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : utiliser les vrais outils du chapitre II : hachage, chiffrement symétrique (AES), asymétrique (RSA) et signature.
+  \item \textbf{Prérequis} : chapitre II.4 à II.6 ; TP 1 (étape 4).
+  \item \textbf{Durée} : 2 h. \textbf{Matériel} : \texttt{openssl} (installé sur Ubuntu et Linux Mint ; vérifie avec \texttt{openssl version}). Les sorties ont été obtenues avec OpenSSL 3.0.2.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le TP en 4 étapes :}
+\etapes{soleil/{Empreintes}/{MD5, SHA-1, SHA-256}, prune/{AES}/{une seule clé}, rose/{RSA}/{une clé publique, une privée}, menthe/{Signature}/{signer, puis vérifier}}
+
+Prépare un dossier et un petit fichier :
+\begin{shell}
+mkdir ~/tp4 && cd ~/tp4
+printf 'Rapport de PFE : chapitre 1\nNote : confidentiel\n' > pfe.txt
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Comparer MD5, SHA-1 et SHA-256}
+
+\textbf{À faire.} Calcule les trois empreintes du mot \texttt{ENSB}, puis l'empreinte SHA-256 de \texttt{ENSb} (une seule lettre change). L'option \texttt{-n} de \texttt{echo} évite d'ajouter un retour à la ligne.
+\begin{shell}
+echo -n "ENSB" | md5sum
+echo -n "ENSB" | sha1sum
+echo -n "ENSB" | sha256sum
+echo -n "ENSb" | sha256sum
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+dab38da97005bb1d390571c32a228894  -
+cf06876a5f4da514fcbb644506fbae845ede3c91  -
+c4933e63f62107b99c11e94725c6e13cace508d8e674d749a086a60216374b16  -
+d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
+\end{sortie}
+
+\begin{hall}
+Chaque chiffre hexadécimal vaut 4 bits : 32 chiffres $\times$ 4 = 128 bits.
+\begin{center}
+\begin{tikzpicture}[x=0.42mm,y=1mm]
+  \foreach \nom/\hexa/\bits/\col/\etat [count=\i] in {MD5/32/128/corail/{cassé (collisions)}, SHA-1/40/160/corail/{cassé depuis 2017}, SHA-256/64/256/menthe/{sûr, à utiliser}}{
+    \pgfmathsetmacro\y{-\i*9}
+    \node[anchor=east, font=\small\bfseries] at (-3,\y) {\nom};
+    \fill[\col!75, rounded corners=1.5pt] (0,\y-3) rectangle (\bits,\y+3);
+    \node[anchor=west, font=\scriptsize, lawn=white] at (2,\y) {\hexa{} chiffres = \bits{} bits};
+    \node[anchor=west, font=\scriptsize\bfseries, lawn=\col] at (\bits+3,\y) {\etat};}
+\end{tikzpicture}
+\end{center}
+\texttt{ENSB} et \texttt{ENSb} : deux empreintes sans aucun point commun (effet avalanche).
+\end{hall}
+
+\begin{devoir}
+Calcule le SHA-256 de ton prénom avec et sans \texttt{-n}. Pourquoi les deux résultats sont-ils différents ?
+
+\textit{Indice : sans \texttt{-n}, \texttt{echo} ajoute le caractère \texttt{\textbackslash n}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Chiffrer un fichier avec AES-256 (symétrique)}
+
+\textbf{À faire.} Chiffre \texttt{pfe.txt} avec un mot de passe, puis déchiffre-le et compare avec l'original.
+\begin{shell}
+openssl enc -aes-256-cbc -pbkdf2 -salt -in pfe.txt -out pfe.txt.enc \
+  -pass pass:Club2025
+ls -l pfe.txt pfe.txt.enc
+openssl enc -d -aes-256-cbc -pbkdf2 -in pfe.txt.enc -out pfe_dechiffre.txt \
+  -pass pass:Club2025
+cmp pfe.txt pfe_dechiffre.txt && echo "identiques"
+\end{shell}
+\textbf{Résultat obtenu} (tailles en octets, puis le test) :
+\begin{sortie}
+48 pfe.txt
+80 pfe.txt.enc
+identiques
+\end{sortie}
+Avec un mauvais mot de passe (\texttt{club2025}, minuscule) :
+\begin{sortie}
+bad decrypt
+409780A790780000:error:1C800064:Provider routines:ossl_cipher_unpadblock:bad decrypt:...
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{Mot de passe}/{\texttt{Club2025}}, rose/{\texttt{-pbkdf2}}/{fabrique la clé, lentement}, soleil/{\texttt{-salt}}/{8 octets aléatoires : le \kalima{sel}}, menthe/{AES-256}/{chiffre par blocs de 16 octets}}
+48 $\rightarrow$ 80 octets : 16 (\texttt{Salted\_\_} + sel) + 64 (message complété au multiple de 16). Avec le sel, deux chiffrements du même fichier sont différents.
+
+C'est du \kalima{symétrique} : la \textbf{même} clé chiffre et déchiffre. Comment la donner à ton binôme sans qu'on l'intercepte ? Étape 3.
+\end{hall}
+
+\begin{nasiha}
+Taper le mot de passe dans la commande (\texttt{pass:}) est pratique pour un TP, mais il reste dans l'historique. En vrai, enlève \texttt{-pass} : OpenSSL te le demandera sans l'afficher.
+\end{nasiha}
+
+\begin{devoir}
+Chiffre deux fois le même fichier avec le même mot de passe (\texttt{pfe1.enc}, \texttt{pfe2.enc}) et compare leurs SHA-256. Explique le résultat.
+
+\textit{Indice : regarde les octets 9 à 16 avec \texttt{head -c 16 pfe1.enc | od -c}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Créer une paire de clés RSA et chiffrer un secret}
+
+\textbf{À faire.} Crée ta clé privée (2048 bits), extrais la clé publique, puis chiffre un petit secret avec la clé publique.
+\begin{shell}
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out prive.pem
+openssl pkey -in prive.pem -pubout -out public.pem
+ls -l prive.pem public.pem
+printf 'Code BaridiMob : 1234' > secret.txt
+openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+openssl pkeyutl -decrypt -inkey prive.pem -in secret.bin
+\end{shell}
+\textbf{Résultat obtenu} (droits, taille, nom) puis le secret déchiffré :
+\begin{sortie}
+-rw------- 1704 prive.pem
+-rw-rw-r-- 451 public.pem
+Code BaridiMob : 1234
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faLock/{\texttt{prive.pem}}/{droits 600 : jamais lue par un autre}, menthe/\faKey/{\texttt{public.pem}}/{donnée à tous : ton binôme chiffre avec}, soleil/\faRandom/{\kalima{Hybride} (HTTPS)}/{RSA chiffre une clé AES ; AES chiffre le fichier}}
+\texttt{secret.bin} fait 256 octets = 2048 bits, la taille de la clé : RSA est lent et chiffre peu de données.
+\end{hall}
+
+\begin{devoir}
+Échange ta clé publique avec ton binôme (clé USB ou e-mail). Chacun chiffre un message court pour l'autre et le lui envoie. Vérifiez que seul le bon destinataire peut le lire.
+
+\textit{Indice : on n'envoie jamais \texttt{prive.pem}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Signer un fichier et vérifier la signature}
+
+\textbf{À faire.} Signe \texttt{pfe.txt} avec ta clé privée, vérifie avec ta clé publique, puis modifie le fichier et vérifie de nouveau.
+\begin{shell}
+openssl dgst -sha256 -sign prive.pem -out pfe.sig pfe.txt
+openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
+echo "Note : 20/20" >> pfe.txt                     # quelqu'un triche
+openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Verified OK
+40E73D7AB3770000:error:02000068:rsa routines:ossl_rsa_verify:bad signature:...
+40E73D7AB3770000:error:1C880004:Provider routines:rsa_verify:RSA lib:...
+Verification failure
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=9mm, text width=24mm, align=center, font=\scriptsize\bfseries}]
+  \node[b=prune] (f) at (0,0) {pfe.txt};
+  \node[b=soleil] (h) at (34,0) {SHA-256\\(empreinte)};
+  \node[b=corail] (s) at (68,0) {chiffrée avec\\la clé \textbf{privée}};
+  \node[b=menthe] (sig) at (102,0) {pfe.sig\\(signature)};
+  \draw[-{Stealth}, thick, gris] (f) -- (h); \draw[-{Stealth}, thick, gris] (h) -- (s); \draw[-{Stealth}, thick, gris] (s) -- (sig);
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+Pour vérifier, OpenSSL déchiffre la signature avec la clé \textbf{publique} et compare avec l'empreinte actuelle. Après « Note : 20/20 », elles diffèrent : \texttt{Verification failure}.
+\cartes{menthe/\faCheck/{\kalima{Intégrité}}/{le fichier n'a pas changé}, prune/\faIdCard/{\kalima{Authentification}}/{c'est bien ta clé}, corail/\faSignature/{\kalima{Non-répudiation}}/{tu ne peux pas nier avoir signé}}
+\end{hall}
+
+\begin{devoir}
+Ton encadreur reçoit \texttt{pfe.txt}, \texttt{pfe.sig} et \texttt{public.pem} par e-mail. Un pirate remplace les trois fichiers par les siens. La vérification dit \texttt{Verified OK}. Pourquoi est-ce un problème, et comment l'éviter ?
+
+\textit{Indice : il faut être sûr que la clé publique est bien la tienne : c'est le rôle du certificat (TP 5).}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{soleil/\faFingerprint/{Empreintes}/{MD5 et SHA-1 cassés : SHA-256}, prune/\faKey/{AES}/{une seule clé, rapide ; le sel rend unique}, rose/\faLock/{RSA}/{chiffrer : publique ; déchiffrer : privée}, menthe/\faSignature/{Signature}/{signer : privée ; vérifier : publique}}
+\end{khulasa}

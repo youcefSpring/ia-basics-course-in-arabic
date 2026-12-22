@@ -1,0 +1,254 @@
+%================================================
+% TP 1 : Configuration de base d'un réseau
+%================================================
+\unwan{1}{Configuration de base d'un réseau}{Interfaces, adresses IP, passerelle, nom de la machine, plan d'adressage}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : lire la configuration réseau d'un PC Linux, tester la connexion pas à pas et préparer le plan d'adressage d'une petite salle de TP.
+  \item \textbf{Prérequis} : chapitre I (topologies, modèle TCP/IP) et chapitre IV (adresse IP, masque, sous-réseau) ; savoir ouvrir un terminal.
+  \item \textbf{Durée} : 1 h 30. \textbf{Matériel} : un PC sous Linux (Ubuntu, Linux Mint\dots) connecté à un réseau (câble ou Wi-Fi).
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le parcours du TP :}
+\tpetapes{prune/{Interfaces}/{\texttt{ip addr}}, rose/{Passerelle}/{\texttt{ip route}}, menthe/{Tester}/{\texttt{ping}}, soleil/{Chemin}/{\texttt{tracepath}}, corail/{Plan d'adressage}/{\texttt{/25}, \texttt{nmcli}}}
+
+\begin{nasiha}[Les sorties de ce TP]
+Toutes les sorties viennent d'un vrai PC Linux. Pour ne pas publier une vraie machine, les adresses sont remplacées par des \textbf{exemples} : IP \texttt{192.168.1.10/24}, passerelle \texttt{192.168.1.1}, adresse MAC \texttt{08:00:27:3a:5b:7c}, nom \texttt{pc}. Chez toi, tu verras tes propres valeurs.
+\end{nasiha}
+
+\begin{intabih}[Règle du TP]
+On observe et on teste \textbf{sa propre machine} et son propre réseau. Explorer le réseau de quelqu'un d'autre sans autorisation est interdit (en Algérie : loi 09-04 sur la cybercriminalité).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{Voir les interfaces et leurs adresses}
+
+\textbf{À faire.} Une \kalima{interface} est une « prise » réseau de la machine (carte Ethernet, carte Wi-Fi\dots). Affiche-les avec leurs adresses :
+\begin{shell}
+ip addr show        # ou en court : ip a
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: wlo1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 08:00:27:3a:5b:7c brd ff:ff:ff:ff:ff:ff
+    altname wlp0s20f3
+    inet 192.168.1.10/24 brd 192.168.1.255 scope global dynamic noprefixroute wlo1
+       valid_lft 4053sec preferred_lft 4053sec
+    inet6 fe80::a00:27ff:fe3a:5b7c/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+\end{sortie}
+
+\begin{hall}
+La machine a deux interfaces :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.2cm}|L{6.2cm}|}
+\hline
+\ras{Ce qu'on lit} & \ras{Valeur} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{lo} & \texttt{127.0.0.1/8} & la \kalima{boucle locale} : la machine se parle à elle-même \\ \hline
+\texttt{wlo1} & carte Wi-Fi (\texttt{w}) & sur un PC fixe, on voit souvent \texttt{enp0s3} ou \texttt{eth0} \\ \hline
+\texttt{state UP} & interface active & \texttt{DOWN} = désactivée ou câble débranché \\ \hline
+\texttt{link/ether} & \texttt{08:00:27:3a:5b:7c} & adresse \textbf{MAC} (couche liaison, 48 bits) \\ \hline
+\texttt{inet} & \texttt{192.168.1.10/24} & adresse \textbf{IPv4} et masque \texttt{/24} = \texttt{255.255.255.0} \\ \hline
+\texttt{brd} & \texttt{192.168.1.255} & adresse de \kalima{diffusion} du réseau \\ \hline
+\texttt{dynamic} & donnée par DHCP & le routeur a prêté l'adresse pour \texttt{4053} s \\ \hline
+\texttt{inet6 fe80::\dots} & IPv6 « lien local » & valable seulement sur ce réseau local \\ \hline
+\texttt{mtu 1500} & taille max. d'une trame & 1500 octets de données par trame Ethernet \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+Tape \texttt{ip -br addr} (\emph{brief}). Recopie le résultat et, pour chaque ligne, écris : le nom de l'interface, son état, son adresse IPv4 et son masque en notation décimale (\texttt{255.\dots}).
+
+\textit{Indice : \texttt{/24} = 24 bits à 1 = \texttt{255.255.255.0} ; \texttt{/8} = \texttt{255.0.0.0}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Trouver la passerelle et le nom de la machine}
+
+\textbf{À faire.} Affiche la \kalima{table de routage}, puis demande au système par où il enverrait un paquet vers \texttt{8.8.8.8} (un serveur DNS public) :
+\begin{shell}
+ip route
+ip route get 8.8.8.8
+hostname
+cat /etc/hosts
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+default via 192.168.1.1 dev wlo1 proto dhcp metric 20600
+169.254.0.0/16 dev wlo1 scope link metric 1000
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10 metric 600
+8.8.8.8 via 192.168.1.1 dev wlo1 src 192.168.1.10 uid 1000
+    cache
+pc
+127.0.0.1       localhost
+127.0.1.1       pc
+
+# The following lines are desirable for IPv6 capable hosts
+::1     ip6-localhost ip6-loopback
+...
+\end{sortie}
+
+\begin{hall}
+La table de routage répond à une seule question : « par où envoyer ce paquet ? »
+\cartechemins{Un paquet\\pour\dots}{menthe/{mon réseau}/{\texttt{192.168.1.x} : \textbf{envoi direct} (\texttt{scope link})}, prune/{tout le reste}/{\textbf{via la passerelle} \texttt{192.168.1.1} (box Idoom, routeur)}}
+\texttt{ip route get 8.8.8.8} le confirme : \texttt{via 192.168.1.1}. Et \texttt{/etc/hosts} est un petit annuaire local, lu \textbf{avant} le DNS : \texttt{localhost} = \texttt{127.0.0.1}.
+\end{hall}
+
+\begin{devoir}
+Tape \texttt{getent hosts localhost} puis \texttt{getent hosts \$(hostname)}. Quelle adresse obtiens-tu pour chaque nom, et quel fichier a donné la réponse ?
+
+\textit{Indice : \texttt{getent} lit d'abord \texttt{/etc/hosts} ; compare avec ce que tu as vu à l'étape 2.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Tester la connexion couche par couche avec ping}
+
+\textbf{À faire.} On teste du plus proche au plus loin : la machine elle-même, puis la passerelle.
+\begin{shell}
+ping -c 3 127.0.0.1      # -c 3 : envoyer 3 paquets puis s'arrêter
+ping -c 3 192.168.1.1    # remplace par TA passerelle (étape 2)
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.016 ms
+64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.050 ms
+64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.064 ms
+
+--- 127.0.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2046ms
+rtt min/avg/max/mdev = 0.016/0.043/0.064/0.020 ms
+PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.
+64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=3.00 ms
+64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=2.97 ms
+64 bytes from 192.168.1.1: icmp_seq=3 ttl=64 time=2.89 ms
+
+--- 192.168.1.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+rtt min/avg/max/mdev = 2.891/2.952/2.998/0.044 ms
+\end{sortie}
+
+\begin{hall}
+\texttt{ping} envoie un ICMP « \emph{echo request} » et attend l'« \emph{echo reply} ».
+\tpcartes{prune/\faLaptop/{\texttt{127.0.0.1} : 0,04 ms}/{le paquet ne quitte pas le PC : teste la pile TCP/IP}, rose/\faWifi/{Passerelle : 3 ms}/{traverse vraiment le Wi-Fi : 70 fois plus lent}, menthe/\faCheckCircle/{\texttt{0\% loss}, \texttt{ttl=64}}/{rien de perdu, aucun routeur traversé}}
+\textbf{Méthode de dépannage} : on teste du plus proche au plus loin ; le premier échec montre où est la panne.
+\tpetapes{prune/{\texttt{ping 127.0.0.1}}/{échec : pile TCP/IP du PC}, rose/{\texttt{ping} passerelle}/{échec : câble, Wi-Fi ou IP}, soleil/{\texttt{ping} Internet}/{échec : après le routeur}}
+\end{hall}
+
+\textbf{Et si personne ne répond ?} Voici un ping vers une adresse où il n'y a aucune machine :
+\begin{sortie}
+PING 10.99.99.99 (10.99.99.99) 56(84) bytes of data.
+
+--- 10.99.99.99 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1035ms
+\end{sortie}
+
+\begin{devoir}
+Fais \texttt{ping -c 4} vers ta passerelle, puis vers \texttt{www.google.com}. Compare les temps moyens (\texttt{avg}) et les \texttt{ttl}. Explique en deux phrases pourquoi le temps et le \texttt{ttl} changent.
+
+\textit{Indice : chaque routeur traversé enlève 1 au \texttt{ttl} et ajoute du délai.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Suivre le chemin des paquets avec tracepath}
+
+\textbf{À faire.} \texttt{tracepath} (ou \texttt{traceroute}) montre les \kalima{routeurs} traversés jusqu'à une destination. Il ne demande pas de droits administrateur.
+\begin{shell}
+tracepath -n -m 8 8.8.8.8    # -n : pas de noms, -m 8 : 8 sauts au maximum
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu} (les adresses des sauts 2 à 4 sont aussi remplacées par des exemples) :
+\begin{sortie}
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  192.168.1.1                                           4.901ms
+ 1:  192.168.1.1                                           4.658ms
+ 2:  10.10.30.1                                            4.874ms
+ 3:  198.51.100.129                                        5.355ms
+ 4:  10.10.115.49                                          7.888ms
+ 5:  no reply
+ 6:  no reply
+ 7:  no reply
+ 8:  no reply
+     Too many hops: pmtu 1500
+     Resume: pmtu 1500
+\end{sortie}
+
+\begin{hall}
+L'astuce : chaque routeur enlève 1 au \texttt{TTL} ; celui qui le fait tomber à 0 renvoie une erreur ICMP et révèle son adresse.
+\tpetapes{prune/{\texttt{TTL = 1}}/{saut 1 : notre passerelle}, rose/{\texttt{TTL = 2, 3, 4}}/{routeurs du fournisseur}, gris/{\texttt{no reply}}/{routeur muet exprès (sécurité), pas une panne}}
+\texttt{pmtu 1500} : la plus grande taille de paquet acceptée sur tout le chemin (\kalima{MTU} du chemin).
+\end{hall}
+
+\begin{devoir}
+Lance \texttt{tracepath -n} vers \texttt{www.ensb.dz} (ou le site de ton université) et vers \texttt{www.google.com}. Combien de sauts reconnais-tu en commun ? Où les deux chemins se séparent-ils ?
+
+\textit{Indice : les premiers sauts (ta box, ton fournisseur) sont les mêmes pour toutes les destinations.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{5}{Préparer le plan d'adressage d'une salle et fixer une IP}
+
+\textbf{Situation.} Le département veut deux sous-réseaux à partir de \texttt{192.168.10.0/24} : la \textbf{salle TP} (40 PC) et l'\textbf{administration} (10 PC). On coupe le \texttt{/24} en deux \texttt{/25}.
+
+\textbf{À faire.} Remplis le plan d'adressage (réseau, masque, première et dernière adresse utilisable, diffusion, passerelle).
+
+\begin{hall}
+Un \texttt{/25} laisse $32 - 25 = 7$ bits aux machines : $2^7 = 128$ adresses, dont $126$ utilisables (sans le réseau ni la diffusion). Assez pour 40 PC comme pour 10 PC.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[prune, fill=prune!14, rounded corners=1.5mm] (0,0) rectangle (70,9) node[midway, font=\small\bfseries, text=prune] {Salle TP : \texttt{.0/25}};
+  \draw[rose, fill=rose!14, rounded corners=1.5mm] (72,0) rectangle (142,9) node[midway, font=\small\bfseries, text=rose] {Administration : \texttt{.128/25}};
+  \foreach \x/\t/\a in {0/.0/north west, 70/.127/north east, 72/.128/north west, 142/.255/north east} \node[font=\scriptsize\ttfamily, text=gris, anchor=\a] at (\x,-0.5) {\t};
+  \draw[gris, decorate, decoration={brace, amplitude=4pt}] (0,11) -- node[above=4pt, font=\scriptsize, text=gris] {\texttt{192.168.10.0/24} : 256 adresses} (142,11);
+\end{tikzpicture}\end{center}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\small\begin{tabular}{|L{2.4cm}|L{3.3cm}|L{2.4cm}|L{3cm}|L{2.8cm}|}
+\hline
+\ras{Sous-réseau} & \ras{Réseau} & \ras{Machines} & \ras{Diffusion} & \ras{Passerelle} \\ \hline
+Salle TP & \texttt{192.168.10.0/25} & \texttt{.1} à \texttt{.126} & \texttt{192.168.10.127} & \texttt{192.168.10.1} \\ \hline
+Administration & \texttt{192.168.10.128/25} & \texttt{.129} à \texttt{.254} & \texttt{192.168.10.255} & \texttt{192.168.10.129} \\ \hline
+\end{tabular}
+\end{center}
+Masque : \texttt{/25} = \texttt{255.255.255.128}. Le PC n\textsuperscript{o} 7 de la salle TP : \texttt{192.168.10.7/25}, passerelle \texttt{192.168.10.1}.
+\end{hall}
+
+\textbf{Fixer cette adresse avec \texttt{nmcli}} (\texttt{sudo} : seulement sur \textbf{ton} PC ou une machine virtuelle). D'abord, le nom de la connexion :
+\begin{shell}
+nmcli -f NAME,TYPE,DEVICE con show --active
+\end{shell}
+\begin{sortie}
+NAME         TYPE  DEVICE
+Wifi-Maison  wifi  wlo1
+\end{sortie}
+Puis (la sortie dépend de ta machine) :
+\begin{shell}
+sudo nmcli con mod "Wifi-Maison" ipv4.method manual \
+     ipv4.addresses 192.168.10.7/25 ipv4.gateway 192.168.10.1 ipv4.dns 192.168.10.1
+sudo nmcli con up "Wifi-Maison"       # réactiver la connexion
+# revenir au DHCP :
+sudo nmcli con mod "Wifi-Maison" ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+\end{shell}
+Après \texttt{con up}, la commande \texttt{ip addr} doit montrer \texttt{inet 192.168.10.7/25} \textbf{sans} le mot \texttt{dynamic}.
+
+\begin{intabih}
+Une adresse fixe hors du réseau réel (ou déjà prise) coupe ta connexion. Note ta configuration d'origine et reviens au DHCP à la fin.
+\end{intabih}
+
+\begin{devoir}
+Le club informatique a besoin d'un troisième sous-réseau de 20 machines. Découpe le réseau \texttt{192.168.20.0/24} en sous-réseaux \texttt{/27} : combien en obtiens-tu, et combien de machines par sous-réseau ? Écris les 3 premiers (réseau, plage de machines, diffusion).
+
+\textit{Indice : $32 - 27 = 5$ bits, donc $2^5 = 32$ adresses par sous-réseau ; les réseaux avancent de 32 en 32.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faNetworkWired/{\texttt{ip addr}}/{interfaces, MAC, IP et masque}, rose/\faRoute/{\texttt{ip route}}/{réseau direct et passerelle (\texttt{default via})}, menthe/\faStethoscope/{Dépannage}/{\texttt{ping} : PC, passerelle, Internet ; \texttt{tracepath}}, soleil/\faCalculator/{Un \texttt{/n}}/{$2^{32-n} - 2$ adresses utilisables}}
+\end{khulasa}

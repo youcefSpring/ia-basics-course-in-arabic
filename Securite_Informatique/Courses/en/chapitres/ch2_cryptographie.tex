@@ -1,0 +1,686 @@
+%================================================
+% Chapter 2: Introduction to cryptography
+%================================================
+\definecolor{brand-openssl}{HTML}{721412}
+\definecolor{brand-gnupg}{HTML}{0093DD}
+\definecolor{brand-keepassxc}{HTML}{5A9E2F}
+\definecolor{brand-veracrypt}{HTML}{2E8B9A}
+
+\unwan{2}{Introduction to cryptography}{Classical and modern ciphers, hashing, signatures, certificates and PKI}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Plaintext}{the message that anyone can read}{“Meet at 10 am”}
+\mot{Encrypt}{transform the message to make it unreadable}{“RDV” becomes “UGY”}
+\mot{Decrypt}{get back the plaintext \textbf{with} the key}{Bob reads Alice's message}
+\mot{Key}{the secret that sets up the encryption}{the shift 3, the word “PFE”}
+\mot{Modulo (mod)}{the remainder of the integer division}{$29 \bmod 26 = 3$}
+\mot{Bit}{a 0 or a 1; a 128-bit key = 128 binary digits}{$2^{128}$ possible keys}
+\end{mots}
+\end{prerequis}
+
+%================================================
+\qism{Vocabulary and definitions}
+%================================================
+
+\begin{taarif}[Cryptology]
+\kalima{Cryptology} is the science of secrets. It has two branches:
+
+\kalima{cryptography} (protecting a message) and \kalima{cryptanalysis} (breaking this protection \textbf{without} knowing the key).
+\end{taarif}
+
+\cartearbre{Cryptology: the science of secrets}{prune/{Cryptography}/{hide: encrypt and decrypt with the key}, corail/{Cryptanalysis}/{break the secret \textbf{without} the key}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{6.6cm}|L{4.7cm}|}
+\hline
+\ras{Word} & \ras{Definition} & \ras{Example} \\ \hline
+\textbf{Plaintext} & the original, readable message & \texttt{SALAM AMINE} \\ \hline
+\textbf{Ciphertext} & the encrypted (unreadable) message & \texttt{VDODP DPLQH} \\ \hline
+\textbf{Key} & the secret that sets up the algorithm & shift $k = 3$ \\ \hline
+\textbf{Encryption} & plaintext $\rightarrow$ ciphertext, with the key & Alice sends \\ \hline
+\textbf{Decryption} & ciphertext $\rightarrow$ plaintext, \textbf{with} the key & Bob reads \\ \hline
+\textbf{Codebreaking} & finding the plaintext \textbf{without} the key & an attacker breaks the code \\ \hline
+\end{tabular}
+\end{center}
+
+The diagram below is the basis of the whole chapter. Alice writes to Bob. Eve, the attacker, spies on the network.
+
+\begin{center}
+\begin{tikzpicture}[x=0.88mm,y=1mm]
+  \node[khatwa=prune, text width=20mm] (a) at (0,0) {Alice\\{\scriptsize\normalfont SALAM}};
+  \node[khatwa=rose, text width=25mm] (c) at (38,0) {Encryption};
+  \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=22mm, align=center] (m) at (76,0) {VDODP};
+  \node[khatwa=rose, text width=25mm] (d) at (114,0) {Decryption};
+  \node[khatwa=menthe, text width=20mm] (b) at (150,0) {Bob\\{\scriptsize\normalfont SALAM}};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\scriptsize\bfseries, text=soleil] (k1) at (38,13) {\faKey\ key};
+  \node[font=\scriptsize\bfseries, text=soleil] (k2) at (114,13) {\faKey\ key};
+  \draw[soleil, -{Stealth}, thick] (k1) -- (c); \draw[soleil, -{Stealth}, thick] (k2) -- (d);
+  \node[khatwa=corail, text width=32mm] (e) at (76,-20) {Eve, the attacker\\{\scriptsize\normalfont sees “VDODP”}};
+  \draw[corail, dashed, thick, -{Stealth}] (m) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Kerckhoffs's principle (1883)]
+The algorithm can be \textbf{public}. Only the \textbf{key} must stay secret.
+
+This is why modern algorithms (AES, RSA) are published: thousands of researchers test them.
+\end{nasiha}
+
+\begin{mithal}[Your WhatsApp]
+\sw{whatsapp}{WhatsApp} uses \textbf{end-to-end encryption}: only your friend has the key to read your message.
+
+Even \sw{whatsapp}{WhatsApp} cannot read it on its servers.
+\end{mithal}
+
+%================================================
+\qism{History of cryptography}
+%================================================
+
+Cryptography is more than 3,000 years old. It first served armies and kings. Today, it protects every message and every payment.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[gris, line width=2pt] (0,0) -- (144,0);
+  \foreach \x/\an/\t/\col/\p in {0/-1900/Modified\\hieroglyphs (Egypt)/prune/1, 18/-500/Scytale\\(Sparta)/rose/-1, 36/-50/Caesar\\cipher/menthe/1, 54/850/Al-Kindi:\\frequencies/soleil/-1, 72/1586/Vigenère\\cipher/corail/1, 90/1945/Enigma\\broken (Turing)/prune/-1, 108/1977/DES and\\RSA/rose/1, 126/2001/AES/menthe/-1, 144/2015/Algeria:\\law 15-04/soleil/1}{
+    \fill[\col] (\x,0) circle (2.4);
+    \node[font=\scriptsize\bfseries, text=\col] at (\x,4.5*\p) {\an};
+    \node[font=\scriptsize, text=encre, align=center, text width=20mm] at (\x,13*\p) {\t};}
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[A scholar from our heritage: Al-Kindi]
+In the 9th century, in Baghdad, Al-Kindi invented \kalima{frequency analysis}: the first method of cryptanalysis.
+\end{mithal}
+
+\etapes{prune/{Count}/{how often each letter appears}, rose/{Spot}/{the most frequent letter}, corail/{Guess}/{it often hides an E (English, French)}}
+
+%================================================
+\qism{Classical cryptography}
+%================================================
+
+Classical methods work on \textbf{letters}. There are two families.
+
+\cartechemins{A classical method}{prune/{Substitution}/{we \textbf{replace} each letter with another (Caesar, Vigenère)}, rose/{Transposition}/{we \textbf{move} the letters, without changing them (scytale)}}
+
+\far{Substitution: the Caesar cipher}
+Julius Caesar shifted each letter by $k$ places in the alphabet. With $k = 3$: A becomes D, B becomes E\dots\ and X goes back to the start (X $\rightarrow$ A).
+
+\begin{center}
+{\footnotesize\ttfamily\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{|l|*{26}{c|}}
+\hline
+\rmfamily\bfseries Plain & A&B&C&D&E&F&G&H&I&J&K&L&M&N&O&P&Q&R&S&T&U&V&W&X&Y&Z \\ \hline
+\rmfamily\bfseries Cipher & \color{prune}D&\color{prune}E&\color{prune}F&\color{prune}G&\color{prune}H&\color{prune}I&\color{prune}J&\color{prune}K&\color{prune}L&\color{prune}M&\color{prune}N&\color{prune}O&\color{prune}P&\color{prune}Q&\color{prune}R&\color{prune}S&\color{prune}T&\color{prune}U&\color{prune}V&\color{prune}W&\color{prune}X&\color{prune}Y&\color{prune}Z&\color{prune}A&\color{prune}B&\color{prune}C \\ \hline
+\end{tabular}}
+\end{center}
+
+\begin{formule}[Caesar]
+Encrypt: $C = (P + k) \bmod 26$ \qquad Decrypt: $P = (C - k) \bmod 26$
+\end{formule}
+
+With $A = 0, B = 1, \dots, Z = 25$. Example for the letter S, with $k = 3$:
+
+\etapes{prune/{Letter $\rightarrow$ number}/{S $= 18$}, rose/{Add the key}/{$18 + 3 = 21$}, soleil/{Modulo 26}/{$21 \bmod 26 = 21$}, menthe/{Number $\rightarrow$ letter}/{$21 =$ V}}
+
+So \texttt{SALAM AMINE} becomes \texttt{VDODP DPLQH}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Caesar cipher: each letter moves k places forward in the alphabet. */
+void caesar(char *text, int k)
+{
+    for (int i = 0; text[i] != '\0'; i++) {
+        char c = text[i];
+        if (isupper((unsigned char)c))
+            text[i] = 'A' + (c - 'A' + k + 26) % 26;
+    }
+}
+
+int main(void)
+{
+    char message[] = "SALAM AMINE";
+    printf("Plain    : %s\n", message);
+    caesar(message, 3);                 /* encrypt: +3 */
+    printf("Cipher   : %s\n", message);
+    caesar(message, -3);                /* decrypt: -3 */
+    printf("Decrypted: %s\n", message);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain    : SALAM AMINE
+Cipher   : VDODP DPLQH
+Decrypted: SALAM AMINE
+\end{sortie}
+
+\begin{intabih}[Caesar is very weak]
+There are only \textbf{25 possible keys}: a PC tries them all in a fraction of a second (\kalima{brute-force attack}).
+
+Al-Kindi's frequency analysis breaks it too, because each letter is always replaced by the same one.
+\end{intabih}
+
+\far{Substitution: the Vigenère cipher}
+Blaise de Vigenère (1586) uses a \textbf{keyword} instead of a single shift.
+
+\etapes{prune/{Repeat the key}/{under the message}, rose/{Key letter = shift}/{A $= 0$, B $= 1$\dots}, menthe/{Shift}/{each letter, like Caesar}}
+
+Example: message \texttt{EXAMEN DEMAIN} (“exam tomorrow” in French), key \texttt{PFE} (P $= 15$, F $= 5$, E $= 4$). We skip the space.
+
+\begin{center}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|*{12}{c|}}
+\hline
+\textbf{Plain} & \texttt{E}&\texttt{X}&\texttt{A}&\texttt{M}&\texttt{E}&\texttt{N}&\texttt{D}&\texttt{E}&\texttt{M}&\texttt{A}&\texttt{I}&\texttt{N} \\ \hline
+\textbf{Key} & \texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E}&\texttt{P}&\texttt{F}&\texttt{E} \\ \hline
+\textbf{Shift} & 15&5&4&15&5&4&15&5&4&15&5&4 \\ \hline
+\textbf{Cipher} & \textcolor{prune}{\texttt{T}}&\textcolor{prune}{\texttt{C}}&\textcolor{prune}{\texttt{E}}&\textcolor{prune}{\texttt{B}}&\textcolor{prune}{\texttt{J}}&\textcolor{prune}{\texttt{R}}&\textcolor{prune}{\texttt{S}}&\textcolor{prune}{\texttt{J}}&\textcolor{prune}{\texttt{Q}}&\textcolor{prune}{\texttt{P}}&\textcolor{prune}{\texttt{N}}&\textcolor{prune}{\texttt{R}} \\ \hline
+\end{tabular}}
+\end{center}
+
+Look: the first two \texttt{E}s become \texttt{T} then \texttt{J}. The same letter is no longer always encrypted the same way: simple frequency analysis no longer works.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Vigenere cipher: the shift changes with each letter (it follows the key). */
+void vigenere(char *text, const char *key, int dir)
+{
+    int n = strlen(key), j = 0;
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] < 'A' || text[i] > 'Z') continue;
+        int k = key[j % n] - 'A';
+        text[i] = 'A' + (text[i] - 'A' + dir * k + 26) % 26;
+        j++;
+    }
+}
+
+int main(void)
+{
+    char message[] = "EXAMEN DEMAIN";
+    const char *key = "PFE";
+    printf("Plain    : %s\n", message);
+    vigenere(message, key, +1);
+    printf("Cipher   : %s\n", message);
+    vigenere(message, key, -1);
+    printf("Decrypted: %s\n", message);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain    : EXAMEN DEMAIN
+Cipher   : TCEBJR SJQPNR
+Decrypted: EXAMEN DEMAIN
+\end{sortie}
+
+\far{Transposition: the ancient technique (the scytale)}
+The \kalima{scytale} is a stick. The key is its \textbf{diameter}; here, the number of columns $L = 3$.
+
+\etapes{prune/{Wind}/{a leather strip around the stick}, rose/{Write}/{the message in rows}, soleil/{Unwind}/{the letters are mixed up}, menthe/{Read}/{with a stick of the same diameter}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \r/\x/\y/\z in {0/R/E/N,1/D/E/Z,2/V/O/U,3/S/A/C,4/I/N/Q,5/H/E/U,6/R/E/S}{
+    \node[draw=prune, fill=prune!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (0,-\r*6.5) {\x};
+    \node[draw=rose, fill=rose!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (6.5,-\r*6.5) {\y};
+    \node[draw=soleil, fill=soleil!12, minimum size=6mm, font=\ttfamily\bfseries\small] at (13,-\r*6.5) {\z};}
+  \draw[-{Stealth}, very thick, gris] (25,-19.5) -- (40,-19.5);
+  \node[font=\scriptsize\bfseries, text=gris, align=center] at (32.5,-14) {read the\\columns};
+  \node[anchor=west, font=\ttfamily\bfseries\small] at (43,-19.5) {\textcolor{prune}{RDVSIHR}\textcolor{rose}{EEOANEE}\textcolor{soleil}{NZUCQUS}};
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Scytale (transposition): write the message in rows of L letters,
+   then read it column by column. The letters do not change,
+   only their order changes. */
+int main(void)
+{
+    const char *plain = "RENDEZVOUSACINQHEURES";   /* 21 letters */
+    int L = 3;                                      /* the stick diameter */
+    int n = strlen(plain), rows = (n + L - 1) / L;
+    char cipher[64];
+    int k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                cipher[k++] = plain[row * L + col];
+    cipher[k] = '\0';
+    printf("Plain  : %s\n", plain);
+    printf("Cipher : %s\n", cipher);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Plain  : RENDEZVOUSACINQHEURES
+Cipher : RDVSIHREEOANEENZUCQUS
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{Criterion} & \ras{Substitution} & \ras{Transposition} \\ \hline
+\textbf{The letters} & change & stay the same \\ \hline
+\textbf{Their order} & stays the same & changes \\ \hline
+\textbf{Examples} & Caesar, Vigenère & scytale \\ \hline
+\textbf{Weak point} & letter frequencies & all widths can be tested \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Modern cryptography}
+%================================================
+
+Today, we no longer encrypt letters but \textbf{bits}. Keys are very long: impossible to try them all.
+
+\far{Symmetric cryptography}
+\begin{taarif}[Symmetric encryption]
+Alice and Bob use \textbf{the same key} to encrypt and to decrypt. This is the \kalima{secret} key.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=0.88mm,y=1mm]
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Alice};
+  \node[khatwa=rose, text width=24mm] (c) at (38,0) {Encrypt (AES)};
+  \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=18mm, align=center] (m) at (74,0) {8f3a\dots};
+  \node[khatwa=rose, text width=24mm] (d) at (110,0) {Decrypt (AES)};
+  \node[khatwa=menthe, text width=18mm] (b) at (146,0) {Bob};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\small\bfseries, text=soleil] (k) at (74,16) {\faKey\ the same secret key K};
+  \draw[soleil, -{Stealth}, thick] (k) -- (c); \draw[soleil, -{Stealth}, thick] (k) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{Criterion} & \ras{DES} & \ras{AES} \\ \hline
+\textbf{Date} & 1977 (United States) & 2001 (Belgian algorithm Rijndael) \\ \hline
+\textbf{Block size} & 64 bits & 128 bits \\ \hline
+\textbf{Key size} & 56 bits & 128, 192 or 256 bits \\ \hline
+\textbf{Rounds} & 16 & 10, 12 or 14 \\ \hline
+\textbf{Today} & \textcolor{corail}{\textbf{broken}}: key found in less than a day as early as 1999 & \textcolor{menthe}{\textbf{safe}}: used everywhere (Wi-Fi, HTTPS, \sw{whatsapp}{WhatsApp}) \\ \hline
+\end{tabular}
+\end{center}
+
+How both work: the classical ideas (substitute, mix), but on \kalima{bits}, and repeated in \kalima{rounds}.
+
+\etapes{prune/{Cut}/{the message into blocks}, rose/{Substitute}/{replace bits}, soleil/{Mix}/{with a piece of the key}, menthe/{Repeat}/{10 to 16 rounds}}
+
+\Needspace*{12\baselineskip}The longer the key, the more keys there are to try:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar, width=12cm, height=4.6cm, bar width=4.2mm, xmin=0, xmax=300,
+  symbolic y coords={DES,AES-128,AES-192,AES-256}, ytick={DES,AES-128,AES-192,AES-256}, y dir=reverse,
+  xlabel={key size (bits)}, nodes near coords, nodes near coords align={horizontal},
+  axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge y limits=0.2, xmajorgrids, grid style={gris!25}]
+\addplot[fill=corail!70, draw=corail, bar shift=0pt] coordinates {(56,DES)};
+\addplot[fill=menthe!70, draw=menthe, bar shift=0pt] coordinates {(128,AES-128) (192,AES-192) (256,AES-256)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{shell}
+# encrypt with AES-256 (the password gives the key)
+echo "rendez-vous a 10h" | openssl enc -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 > msg.enc
+cat msg.enc          # U2FsdGVkX18v... (unreadable, changes every time)
+# decrypt with the same password
+openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 -in msg.enc
+\end{shell}
+\begin{sortie}
+rendez-vous a 10h
+\end{sortie}
+
+\begin{intabih}[The key problem]
+How do we give the secret key to Bob \textbf{without} Eve seeing it?
+
+And for a class of 30 students who all want to talk to each other in secret, we need $\frac{30 \times 29}{2} = 435$ different keys!
+\end{intabih}
+
+\Needspace*{13\baselineskip}The number of keys grows very fast with the number of people:
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=12cm, height=5cm, bar width=6mm, ymin=0, ymax=500,
+  symbolic x coords={10,20,30}, xtick=data, xlabel={number of people}, ylabel={keys needed},
+  nodes near coords, axis lines*=left, every axis label/.style={font=\small}, tick label style={font=\small},
+  enlarge x limits=0.3, ymajorgrids, grid style={gris!25},
+  legend style={font=\small, draw=none, at={(0.5,1.04)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=6mm}}]
+\addplot[fill=corail!70, draw=corail] coordinates {(10,45) (20,190) (30,435)};
+\addplot[fill=menthe!70, draw=menthe] coordinates {(10,20) (20,40) (30,60)};
+\legend{symmetric: $\frac{n(n-1)}{2}$, asymmetric: $2n$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\far{Asymmetric cryptography}
+\begin{taarif}[Asymmetric (public-key) encryption]
+Each person has \textbf{two} linked \textbf{keys}: a \kalima{public key}, given to everyone, and a \kalima{private key}, kept secret.
+
+What the public key encrypts, \textbf{only} the private key can decrypt.
+\end{taarif}
+
+\Needspace*{9\baselineskip}It is like a \textbf{padlock}:
+
+\cartes{menthe/\faLockOpen/{Open padlock}/{= public key: Bob gives them to everyone}, prune/\faBox/{Locked box}/{= encrypted message: anyone can lock it}, corail/\faKey/{Padlock key}/{= private key: only Bob opens}}
+
+\begin{center}
+\begin{tikzpicture}[x=0.88mm,y=1mm]
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Alice};
+  \node[khatwa=rose, text width=26mm] (c) at (40,0) {Encrypt with Bob's \textbf{public} key};
+  \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=14mm, align=center] (m) at (76,0) {14};
+  \node[khatwa=rose, text width=26mm] (d) at (112,0) {Decrypt with Bob's \textbf{private} key};
+  \node[khatwa=menthe, text width=18mm] (b) at (150,0) {Bob};
+  \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
+  \node[font=\scriptsize\bfseries, text=menthe] (kp) at (40,15) {\faLockOpen\ public: everyone};
+  \node[font=\scriptsize\bfseries, text=corail] (ks) at (112,15) {\faKey\ private: Bob only};
+  \draw[menthe, -{Stealth}, thick] (kp) -- (c); \draw[corail, -{Stealth}, thick] (ks) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{15\baselineskip}\far{The RSA algorithm (1977)}
+RSA (Rivest, Shamir, Adleman) relies on a simple fact:
+
+\cartes{menthe/\faCheck/{Easy}/{multiply: $5 \times 11 = 55$}, corail/\faTimes/{Very hard}/{factor: $55 = ? \times ?$ when $n$ has 617 digits}, prune/\faKey/{The secret}/{$p$ and $q$ give the private key}}
+
+\begin{mithal}[RSA by hand, with small numbers]
+\begin{enumerate}[leftmargin=*, align=left, itemsep=1pt]
+\item Choose two prime numbers: $p = 5$ and $q = 11$.
+\item $n = p \times q = 55$ and $\varphi(n) = (p-1)(q-1) = 4 \times 10 = 40$.
+\item Choose $e = 3$ (coprime with 40). \textbf{Public key}: $(e, n) = (3, 55)$.
+\item Find $d$ such that $e \times d \bmod 40 = 1$: $d = 27$ because $3 \times 27 = 81 = 2 \times 40 + 1$. \textbf{Private key}: $(d, n) = (27, 55)$.
+\item Encrypt $m = 9$: $c = 9^3 \bmod 55 = 729 \bmod 55 = 14$.
+\item Decrypt: $14^{27} \bmod 55 = 9$. We get the message back.
+\end{enumerate}
+\end{mithal}
+
+Computing $14^{27} \bmod 55$ by hand is long. The next program uses \kalima{fast exponentiation}: it squares and reduces modulo $n$ at each step.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* "Toy" RSA with small numbers (never in real life!). */
+long power_mod(long base, long exp, long mod)
+{
+    long r = 1;
+    base %= mod;
+    while (exp > 0) {
+        if (exp % 2 == 1) r = (r * base) % mod;   /* bit is 1: multiply */
+        base = (base * base) % mod;               /* square */
+        exp /= 2;
+    }
+    return r;
+}
+
+int main(void)
+{
+    long p = 5, q = 11;
+    long n = p * q;              /* 55 */
+    long phi = (p - 1) * (q - 1);/* 40 */
+    long e = 3, d = 27;          /* 3 x 27 = 81 = 2 x 40 + 1 */
+    long m = 9;                  /* the message (a number < n) */
+    long c = power_mod(m, e, n);
+    long m2 = power_mod(c, d, n);
+    printf("n = %ld, phi = %ld, e = %ld, d = %ld\n", n, phi, e, d);
+    printf("Message m = %ld\n", m);
+    printf("Cipher c = m^e mod n = %ld\n", c);
+    printf("Decrypted c^d mod n = %ld\n", m2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+n = 55, phi = 40, e = 3, d = 27
+Message m = 9
+Cipher c = m^e mod n = 14
+Decrypted c^d mod n = 9
+\end{sortie}
+
+\begin{intabih}[In real life]
+Eve knows $n = 55$: she quickly finds $5 \times 11$, and so the private key. With real keys, $n$ has 2,048 bits (about 617 digits): nobody knows how to factor it.
+\end{intabih}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{Criterion} & \ras{Symmetric} & \ras{Asymmetric} \\ \hline
+\textbf{Keys} & one single shared key & two keys: public and private \\ \hline
+\textbf{Speed} & \textcolor{menthe}{\textbf{very fast}} & \textcolor{corail}{\textbf{slow}} (about 1,000 times) \\ \hline
+\textbf{Key exchange} & hard: a safe channel is needed & easy: the public key is not secret \\ \hline
+\textbf{Number of keys (30 people)} & 435 & 60 (2 per person) \\ \hline
+\textbf{Examples} & DES, AES & RSA \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[The best of both: hybrid encryption]
+When you open a website in \texttt{https}: asymmetric encryption is used to exchange an AES key, then AES encrypts the whole conversation, very fast.
+\end{nasiha}
+
+\cartechemins{What you want to do}{prune/{A lot of data}/{\textbf{symmetric} (AES): fast}, rose/{Write to a stranger}/{\textbf{asymmetric} (RSA): nothing to exchange in secret}, menthe/{Prove it is you}/{\textbf{signature}: your private key}}
+
+%================================================
+\qism{Hash functions}
+%================================================
+
+\begin{taarif}[Hash function]
+A \kalima{hash function} turns a text of any size into a \kalima{fingerprint} (\emph{hash}) of fixed size.
+
+It is like the \textbf{fingerprint} of a file: small, unique, and you cannot rebuild the person from their fingerprint.
+\end{taarif}
+
+\carteetoile{A good hash}{prune/{Fixed size}/{always 128, 160 or 256 bits}, rose/{One-way}/{impossible to go back to the text}, menthe/{Avalanche effect}/{1 letter changes: everything changes}, soleil/{No collision}/{2 texts, 2 fingerprints}}
+
+We can see it in the \sw{mint}{Linux Mint} terminal. A single letter changes (\texttt{B} becomes \texttt{b}), and the fingerprint is completely different:
+
+\begin{shell}
+echo -n "ENSB" | md5sum
+echo -n "ENSB" | sha1sum
+echo -n "ENSB" | sha256sum
+echo -n "ENSb" | sha256sum
+\end{shell}
+\begin{sortie}
+dab38da97005bb1d390571c32a228894  -
+cf06876a5f4da514fcbb644506fbae845ede3c91  -
+c4933e63f62107b99c11e94725c6e13cace508d8e674d749a086a60216374b16  -
+d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{3.6cm}|L{3.6cm}|L{3.9cm}|}
+\hline
+\ras{Criterion} & \ras{MD5} & \ras{SHA-1} & \ras{SHA-256} \\ \hline
+\textbf{Date} & 1992 & 1995 & 2001 \\ \hline
+\textbf{Fingerprint} & 128 bits (32 char.) & 160 bits (40 char.) & 256 bits (64 char.) \\ \hline
+\textbf{Collisions} & found in 2004 & found in 2017 & none known \\ \hline
+\textbf{Today} & \textcolor{corail}{\textbf{broken}} & \textcolor{corail}{\textbf{broken}} & \textcolor{menthe}{\textbf{safe}} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{9\baselineskip}What is it useful for, for you?
+
+\cartes{prune/\faDownload/{Check a download}/{your \cc{sha256sum} = the website's: file intact}, rose/\faUserLock/{Passwords}/{the site keeps the fingerprint, not the password}, menthe/\faFileSignature/{Sign}/{we sign the fingerprint, not the whole file}}
+
+\begin{intabih}[Collision]
+A \kalima{collision} is two different texts that have the same fingerprint. For MD5 and SHA-1, researchers know how to make them: they must no longer be used for security. Use \textbf{SHA-256}.
+\end{intabih}
+
+%================================================
+\qism{The electronic signature}
+%================================================
+
+\begin{taarif}[Electronic signature]
+The signer computes the fingerprint of the document, then encrypts it with their \textbf{private key}. Anyone can check it with their \textbf{public key}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=0.88mm,y=1mm]
+  \node[font=\small\bfseries, text=prune, anchor=west] at (-12,9) {Sign (the university)};
+  \node[khatwa=prune, text width=20mm] (d1) at (0,0) {Diploma};
+  \node[khatwa=rose, text width=22mm] (h1) at (36,0) {SHA-256};
+  \node[khatwa=soleil, text width=22mm] (e1) at (72,0) {Fingerprint};
+  \node[khatwa=corail, text width=30mm] (s1) at (112,0) {Encrypt with the \textbf{private} key};
+  \node[khatwa=menthe, text width=18mm] (g1) at (150,0) {Signature};
+  \draw[sahm, very thick] (d1) -- (h1); \draw[sahm, very thick] (h1) -- (e1); \draw[sahm, very thick] (e1) -- (s1); \draw[sahm, very thick] (s1) -- (g1);
+  \node[font=\small\bfseries, text=prune, anchor=west] at (-12,-15) {Verify (the employer)};
+  \node[khatwa=prune, text width=20mm] (d2) at (0,-24) {Received diploma};
+  \node[khatwa=rose, text width=22mm] (h2) at (36,-24) {SHA-256};
+  \node[khatwa=soleil, text width=22mm] (e2) at (72,-24) {Fingerprint A};
+  \node[khatwa=menthe, text width=34mm] (s2) at (112,-24) {Signature + \textbf{public} key give B};
+  \node[draw=prune, fill=lavande, rounded corners=3pt, font=\small\bfseries, text width=18mm, align=center, minimum height=10mm] (v) at (150,-24) {A = B?\\[1pt]{\scriptsize\normalfont yes: valid}};
+  \draw[sahm, very thick] (d2) -- (h2); \draw[sahm, very thick] (h2) -- (e2); \draw[sahm, very thick] (e2) to[bend right=20] (v); \draw[sahm, very thick] (s2) -- (v);
+  \draw[sahm, dashed] (g1) -- (s2);
+\end{tikzpicture}
+\end{center}
+
+\carteetoile{The signature guarantees}{prune/{Authentication}/{it really is the university that signed}, menthe/{Integrity}/{nobody changed the document}, corail/{Non-repudiation}/{the signer cannot say “it was not me”}}
+
+\begin{mithal}[A diploma that cannot be forged]
+The university signs Sara's diploma with its private key. Sara changes “mention Bien” (good) into “mention Très Bien” (very good): the check fails.
+\end{mithal}
+
+\begin{shell}
+openssl dgst -sha256 -sign cle.pem -out diplome.sig diplome.txt          # sign
+openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
+# ... Sara changes the grade in diplome.txt, then we check again:
+openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
+\end{shell}
+\begin{sortie}
+Verified OK
+Verification failure
+\end{sortie}
+
+\begin{nasiha}[In Algeria]
+\textbf{Law no.~15-04 of 1 February 2015} gives the electronic signature the same value as a handwritten signature.
+\end{nasiha}
+
+%================================================
+\qism{Digital certificates}
+%================================================
+
+One problem remains: how do we know that this public key \textbf{really} belongs to Bob, and not to Eve pretending to be him?
+
+\begin{taarif}[Digital certificate]
+A \kalima{certificate} is a digital ID card. It links an \textbf{identity} (a person, a website) to its \textbf{public key}. It is signed by a trusted authority. The standard format is called \textbf{X.509}.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4.2cm}|L{10.5cm}|}
+\hline
+\ras{Certificate field} & \ras{It means\dots} \\ \hline
+\textbf{Subject} & who owns the key (e.g. \texttt{CN = pfe.ensb.dz}) \\ \hline
+\textbf{Public key} & the subject's public key \\ \hline
+\textbf{Issuer} & the authority that signed the certificate \\ \hline
+\textbf{Validity} & start date and end date \\ \hline
+\textbf{Signature} & the issuer's signature on all the rest \\ \hline
+\end{tabular}
+\end{center}
+
+We can create a certificate with \sw{openssl}{OpenSSL}, then read it:
+\begin{shell}
+openssl req -x509 -newkey rsa:2048 -nodes -keyout cle.pem -out cert.pem \
+        -days 365 -subj "/C=DZ/O=ENSB/CN=pfe.ensb.dz"
+openssl x509 -in cert.pem -noout -subject -issuer -dates
+\end{shell}
+\begin{sortie}
+subject=C = DZ, O = ENSB, CN = pfe.ensb.dz
+issuer=C = DZ, O = ENSB, CN = pfe.ensb.dz
+notBefore=Dec 22 16:47:27 2026 GMT
+notAfter=Dec 22 16:47:27 2027 GMT
+\end{sortie}
+
+\begin{intabih}[Self-signed certificate]
+Here, the \textbf{subject} and the \textbf{issuer} are the same: the certificate is \kalima{self-signed}. Nobody guarantees the identity. The browser shows “Connection not secure”.
+\end{intabih}
+
+\begin{mithal}[The browser padlock]
+On the website of your bank or of BaridiMob, click the \faLock\ next to the address: you see the site's certificate, its issuer and its dates.
+\end{mithal}
+
+%================================================
+\qism{Certification authorities and PKI}
+%================================================
+
+\begin{taarif}[Certification authority (CA)]
+A \kalima{certification authority} is a trusted body. It checks the identity of the applicant, then signs their certificate.
+
+The \kalima{PKI} (public key infrastructure) is the set of actors, rules and tools that create, publish and revoke certificates.
+\end{taarif}
+
+\Needspace*{8\baselineskip}How a website gets its certificate:
+
+\etapes{prune/{Request}/{the site sends its public key and name}, rose/{Check}/{the authority checks the identity}, soleil/{Signature}/{the CA signs the certificate}, menthe/{Trust}/{the browser checks the chain}}
+
+\cartearbre{The PKI}{prune/{CA}/{signs the certificates}, rose/{Registration authority}/{checks the applicant's identity}, menthe/{Directory}/{publishes the certificates}, corail/{Revocation list}/{the cancelled certificates (CRL)}}
+
+The browser does not know every website. It trusts a few \textbf{root} CAs, already installed. This is the \kalima{chain of trust}:
+
+\begin{center}
+\begin{tikzpicture}[x=0.88mm,y=1mm]
+  \node[khatwa=prune, text width=30mm] (r) at (0,0) {Root CA\\{\scriptsize\normalfont in the browser}};
+  \node[khatwa=rose, text width=30mm] (i) at (52,0) {Intermediate CA};
+  \node[khatwa=menthe, text width=30mm] (s) at (104,0) {Site certificate\\{\scriptsize\normalfont pfe.ensb.dz}};
+  \node[draw=soleil, fill=soleil!10, rounded corners=4pt, font=\small\bfseries, text width=22mm, align=center, minimum height=10mm] (c) at (150,0) {\faLock\ padlock};
+  \draw[sahm, very thick] (r) -- node[above, font=\scriptsize]{signs} (i);
+  \draw[sahm, very thick] (i) -- node[above, font=\scriptsize]{signs} (s);
+  \draw[sahm, very thick] (s) -- node[above, font=\scriptsize]{validates} (c);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4.2cm}|L{10.5cm}|}
+\hline
+\ras{Example} & \ras{Role} \\ \hline
+\textbf{Let's Encrypt} & free CA: millions of \texttt{https} websites \\ \hline
+\textbf{ANCE} (Algeria) & National Electronic Certification Authority (law 15-04) \\ \hline
+\textbf{AGCE} (Algeria) & Government authority: certificates for administrations \\ \hline
+\textbf{AECE} (Algeria) & Economic authority, attached to ARPCE: certificates for companies \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{12\baselineskip}Free tools for your security:
+
+\cartes{brand-openssl/{\lgw{openssl}{1.7cm}}/{OpenSSL}/{certificates, encryption, fingerprints}, brand-gnupg/{\lgw{gnupg}{1.5cm}}/{GnuPG}/{encrypt and sign your e-mails}, brand-keepassxc/{\lgo{keepassxc}}/{KeePassXC}/{a safe for your passwords}, brand-veracrypt/{\lgw{veracrypt}{1.4cm}}/{VeraCrypt}/{encrypt a USB key, a disk}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Cryptology = cryptography (protect) + cryptanalysis (break without the key).
+  \item Substitution (Caesar, Vigenère): letters are replaced. Transposition (scytale): they are moved.
+  \item Symmetric (DES, AES): one shared key, fast. Asymmetric (RSA): public key and private key.
+  \item Hashing: a fixed-size, one-way fingerprint. MD5 and SHA-1 are broken: use SHA-256.
+  \item Signature = fingerprint encrypted with the private key: authentication, integrity, non-repudiation.
+  \item Certificate = identity + public key, signed by a CA. The PKI organises trust.
+\end{itemize}
+\end{khulasa}
+
+\Needspace*{22\baselineskip}\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item Encrypt the word \texttt{ENSB} with Caesar, key $k = 3$.
+\item RSA with $p = 3$, $q = 11$, $e = 3$. Compute $n$, $\varphi(n)$, $d$, then encrypt $m = 4$.
+\item Sara wants to sign her PFE report. Which key does she use? And her supervisor, to check it?
+\item Why should MD5 no longer be used to check a file?
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item E $\rightarrow$ H, N $\rightarrow$ Q, S $\rightarrow$ V, B $\rightarrow$ E: \texttt{HQVE}.
+\item $n = 33$, $\varphi(n) = 2 \times 10 = 20$, $d = 7$ because $3 \times 7 = 21 = 20 + 1$. $c = 4^3 \bmod 33 = 64 \bmod 33 = 31$. Check: $31^7 \bmod 33 = 4$.
+\item Sara signs with \textbf{her private key}. The supervisor checks with \textbf{Sara's public key}.
+\item We know how to make \textbf{collisions}: a tampered file can have the same MD5 fingerprint as the real one. Use SHA-256.
+\end{enumerate}
+\end{hall}

@@ -1,0 +1,254 @@
+%================================================
+% العمل التطبيقي 1 : الإعداد الأساسي لشبكة
+%================================================
+\unwan{1}{الإعداد الأساسي لشبكة}{الواجهات، عناوين \LR{IP}، البوابة، اسم الجهاز، مخطط العنونة}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: قراءة إعدادات الشبكة في حاسوب بنظام لينكس، واختبار الاتصال خطوة بخطوة، وتحضير مخطط العنونة لقاعة أعمال تطبيقية صغيرة.
+  \item \textbf{المتطلبات}: الفصل الأول (الطوبولوجيات، نموذج \textenglish{TCP/IP}) والفصل الرابع (عنوان \LR{IP}، القناع، الشبكة الفرعية)؛ معرفة فتح الطرفية.
+  \item \textbf{المدة}: ساعة ونصف. \textbf{العتاد}: حاسوب بنظام لينكس (\LR{Ubuntu}، \LR{Linux Mint}\dots) متصل بشبكة (كابل أو \textenglish{Wi-Fi}).
+\end{itemize}
+\end{ahdaf}
+
+\textbf{مسار العمل التطبيقي:}
+\tpetapes{prune/{الواجهات}/{\tl{ip addr}}, rose/{البوابة}/{\tl{ip route}}, menthe/{الاختبار}/{\tl{ping}}, soleil/{المسار}/{\tl{tracepath}}, corail/{مخطط العنونة}/{\tl{/25} و\tl{nmcli}}}
+
+\begin{nasiha}[مخرجات هذا العمل التطبيقي]
+كل المخرجات مأخوذة من حاسوب لينكس حقيقي. وحتى لا ننشر جهازًا حقيقيًّا، استبدلنا العناوين \textbf{بأمثلة}: عنوان \LR{IP} هو \tl{192.168.1.10/24}، والبوابة \tl{192.168.1.1}، وعنوان \LR{MAC} هو \tl{08:00:27:3a:5b:7c}، واسم الجهاز \tl{pc}. في حاسوبك سترى قيمك أنت.
+\end{nasiha}
+
+\begin{intabih}[قاعدة العمل التطبيقي]
+نراقب ونختبر \textbf{جهازنا نحن} وشبكتنا نحن. استكشاف شبكة شخص آخر دون إذن ممنوع (في الجزائر: القانون \textenglish{09-04} المتعلق بالجرائم المعلوماتية).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{رؤية الواجهات وعناوينها}
+
+\textbf{المطلوب.} \kalima{الواجهة} هي «مأخذ» شبكة في الجهاز (بطاقة \LR{Ethernet}، بطاقة \textenglish{Wi-Fi}\dots). اعرضها مع عناوينها:
+\begin{shell}
+ip addr show        # short form: ip a
+\end{shell}
+\Needspace*{16\baselineskip}\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: wlo1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 08:00:27:3a:5b:7c brd ff:ff:ff:ff:ff:ff
+    altname wlp0s20f3
+    inet 192.168.1.10/24 brd 192.168.1.255 scope global dynamic noprefixroute wlo1
+       valid_lft 4053sec preferred_lft 4053sec
+    inet6 fe80::a00:27ff:fe3a:5b7c/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+\end{sortie}
+
+\begin{hall}
+للجهاز واجهتان:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.2cm}|L{6.2cm}|}
+\hline
+\ras{ما نقرأه} & \ras{القيمة} & \ras{معناه\dots} \\ \hline
+\tl{lo} & \tl{127.0.0.1/8} & \kalima{حلقة الاسترجاع}: الجهاز يكلّم نفسه \\ \hline
+\tl{wlo1} & بطاقة \textenglish{Wi-Fi} (الحرف \tl{w}) & في الحاسوب المكتبي نرى غالبًا \tl{enp0s3} أو \tl{eth0} \\ \hline
+\tl{state UP} & واجهة مفعّلة & \tl{DOWN} = معطّلة أو الكابل غير موصول \\ \hline
+\tl{link/ether} & \tl{08:00:27:3a:5b:7c} & عنوان \textbf{\LR{MAC}} (طبقة الربط، \LR{48} بتًّا) \\ \hline
+\tl{inet} & \tl{192.168.1.10/24} & عنوان \textbf{\LR{IPv4}} والقناع \tl{/24} = \tl{255.255.255.0} \\ \hline
+\tl{brd} & \tl{192.168.1.255} & عنوان \kalima{البث} في الشبكة \\ \hline
+\tl{dynamic} & أعطاه \LR{DHCP} & الموجّه أعار العنوان لمدة \LR{4053} ثانية \\ \hline
+\tl{inet6 fe80::...} & \LR{IPv6} «محلي للرابط» & صالح في هذه الشبكة المحلية فقط \\ \hline
+\tl{mtu 1500} & أقصى حجم للإطار & \LR{1500} بايت من المعطيات في كل إطار \LR{Ethernet} \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+اكتب \tl{ip -br addr} (\LR{brief}). انقل النتيجة، ولكل سطر اكتب: اسم الواجهة، وحالتها، وعنوان \LR{IPv4} الخاص بها، وقناعها بالكتابة العشرية (\tl{255....}).
+
+\textit{تلميح: \tl{/24} = \LR{24} بتًّا قيمتها \LR{1}، أي \tl{255.255.255.0}؛ و\tl{/8} = \tl{255.0.0.0}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{إيجاد البوابة واسم الجهاز}
+
+\textbf{المطلوب.} اعرض \kalima{جدول التوجيه}، ثم اسأل النظام من أي طريق سيرسل رزمة نحو \tl{8.8.8.8} (خادم \LR{DNS} عمومي):
+\begin{shell}
+ip route
+ip route get 8.8.8.8
+hostname
+cat /etc/hosts
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+default via 192.168.1.1 dev wlo1 proto dhcp metric 20600
+169.254.0.0/16 dev wlo1 scope link metric 1000
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10 metric 600
+8.8.8.8 via 192.168.1.1 dev wlo1 src 192.168.1.10 uid 1000
+    cache
+pc
+127.0.0.1        localhost
+127.0.1.1        pc
+
+# The following lines are desirable for IPv6 capable hosts
+::1     ip6-localhost ip6-loopback
+...
+\end{sortie}
+
+\begin{hall}
+جدول التوجيه يجيب عن سؤال واحد: «إلى أين أرسل هذه الرزمة؟»
+\cartechemins{رزمة\\موجّهة إلى...}{menthe/{شبكتي}/{\tl{192.168.1.x}: \textbf{إرسال مباشر} (\tl{scope link})}, prune/{كل ما تبقى}/{\textbf{عبر البوابة} \tl{192.168.1.1} (علبة \LR{Idoom}، الموجّه)}}
+الأمر \tl{ip route get 8.8.8.8} يؤكد ذلك: \tl{via 192.168.1.1}. والملف \tl{/etc/hosts} دليل محلي صغير يُقرأ \textbf{قبل} \LR{DNS}: \tl{localhost} = \tl{127.0.0.1}.
+\end{hall}
+
+\begin{devoir}
+اكتب \tl{getent hosts localhost} ثم \tl{getent hosts \$(hostname)}. ما العنوان الذي تحصل عليه لكل اسم، وأي ملف أعطى الجواب؟
+
+\textit{تلميح: \tl{getent} يقرأ \tl{/etc/hosts} أولًا؛ قارن بما رأيته في الخطوة \LR{2}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{اختبار الاتصال طبقةً بطبقة بالأمر \LR{ping}}
+
+\textbf{المطلوب.} نختبر من الأقرب إلى الأبعد: الجهاز نفسه، ثم البوابة.
+\begin{shell}
+ping -c 3 127.0.0.1      # -c 3: send 3 packets then stop
+ping -c 3 192.168.1.1    # replace with YOUR gateway (step 2)
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.016 ms
+64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.050 ms
+64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.064 ms
+
+--- 127.0.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2046ms
+rtt min/avg/max/mdev = 0.016/0.043/0.064/0.020 ms
+PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.
+64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=3.00 ms
+64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=2.97 ms
+64 bytes from 192.168.1.1: icmp_seq=3 ttl=64 time=2.89 ms
+
+--- 192.168.1.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+rtt min/avg/max/mdev = 2.891/2.952/2.998/0.044 ms
+\end{sortie}
+
+\begin{hall}
+الأمر \tl{ping} يرسل \LR{ICMP} من نوع \LR{echo request} وينتظر \LR{echo reply}.
+\tpcartes{prune/\faLaptop/{\tl{127.0.0.1}: \textenglish{0.04} \LR{ms}}/{الرزمة لا تغادر الحاسوب: تختبر مكدّس \textenglish{TCP/IP}}, rose/\faWifi/{البوابة: \LR{3} \LR{ms}}/{تعبر شبكة \textenglish{Wi-Fi} فعلًا: أبطأ بـ\LR{70} مرة}, menthe/\faCheckCircle/{\tl{0\% loss} و\tl{ttl=64}}/{لا ضياع، ولا موجّه في الطريق}}
+\textbf{طريقة التشخيص}: نختبر من الأقرب إلى الأبعد؛ أول فشل يدلّ على مكان العطل.
+\tpetapes{prune/{\tl{ping 127.0.0.1}}/{فشل: مكدّس الحاسوب}, rose/{\tl{ping} البوابة}/{فشل: الكابل أو \textenglish{Wi-Fi} أو \LR{IP}}, soleil/{\tl{ping} الإنترنت}/{فشل: بعد الموجّه}}
+\end{hall}
+
+\textbf{وإذا لم يردّ أحد؟} هذا \tl{ping} نحو عنوان لا يوجد فيه أي جهاز:
+\begin{sortie}
+PING 10.99.99.99 (10.99.99.99) 56(84) bytes of data.
+
+--- 10.99.99.99 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1035ms
+\end{sortie}
+
+\begin{devoir}
+نفّذ \tl{ping -c 4} نحو بوابتك، ثم نحو \tl{www.google.com}. قارن متوسط الأزمنة (\tl{avg}) وقيم \tl{ttl}. اشرح في جملتين لماذا يتغيّر الزمن و\tl{ttl}.
+
+\textit{تلميح: كل موجّه نعبره ينقص \LR{1} من \tl{ttl} ويضيف تأخيرًا.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{تتبّع مسار الرزم بالأمر \LR{tracepath}}
+
+\textbf{المطلوب.} الأمر \tl{tracepath} (أو \tl{traceroute}) يعرض \kalima{الموجّهات} التي نعبرها حتى الوجهة. ولا يحتاج صلاحيات المدير.
+\begin{shell}
+tracepath -n -m 8 8.8.8.8    # -n: no names, -m 8: at most 8 hops
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{النتيجة المتحصل عليها} (عناوين القفزات من \LR{2} إلى \LR{4} مستبدلة أيضًا بأمثلة):
+\begin{sortie}
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  192.168.1.1                                           4.901ms
+ 1:  192.168.1.1                                           4.658ms
+ 2:  10.10.30.1                                            4.874ms
+ 3:  198.51.100.129                                        5.355ms
+ 4:  10.10.115.49                                          7.888ms
+ 5:  no reply
+ 6:  no reply
+ 7:  no reply
+ 8:  no reply
+     Too many hops: pmtu 1500
+     Resume: pmtu 1500
+\end{sortie}
+
+\begin{hall}
+الفكرة: كل موجّه ينقص \LR{1} من \LR{TTL}؛ والموجّه الذي يوصله إلى \LR{0} يعيد خطأ \LR{ICMP} ويكشف عنوانه.
+\tpetapes{prune/{\tl{TTL = 1}}/{القفزة \LR{1}: بوابتنا}, rose/{\tl{TTL = 2, 3, 4}}/{موجّهات المزوّد}, gris/{\tl{no reply}}/{صامت عمدًا (للأمان)، وليس عطلًا}}
+\tl{pmtu 1500}: أكبر حجم رزمة مقبول على طول المسار (\kalima{\LR{MTU}} المسار).
+\end{hall}
+
+\begin{devoir}
+نفّذ \tl{tracepath -n} نحو \tl{www.ensb.dz} (أو موقع جامعتك) ونحو \tl{www.google.com}. كم قفزة مشتركة تتعرّف عليها؟ وأين يفترق المساران؟
+
+\textit{تلميح: القفزات الأولى (علبتك، مزوّدك) هي نفسها لكل الوجهات.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{5}{تحضير مخطط عنونة قاعة وتثبيت عنوان \LR{IP}}
+
+\textbf{الوضعية.} يريد القسم شبكتين فرعيتين انطلاقًا من \tl{192.168.10.0/24}: \textbf{قاعة الأعمال التطبيقية} (\LR{40} حاسوبًا) و\textbf{الإدارة} (\LR{10} حواسيب). نقسم \tl{/24} إلى شبكتين \tl{/25}.
+
+\textbf{المطلوب.} املأ مخطط العنونة (الشبكة، القناع، أول وآخر عنوان قابل للاستعمال، البث، البوابة).
+
+\begin{hall}
+الشبكة \tl{/25} تترك $32 - 25 = 7$ بتات للأجهزة: $2^7 = 128$ عنوانًا، منها $126$ قابلة للاستعمال (دون عنوان الشبكة وعنوان البث). وهذا يكفي لـ\LR{40} حاسوبًا كما يكفي لـ\LR{10}.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[prune, fill=prune!14, rounded corners=1.5mm] (0,0) rectangle (-70,9) node[midway, font=\small\bfseries, lawn=prune] {القاعة: \tl{.0/25}};
+  \draw[rose, fill=rose!14, rounded corners=1.5mm] (-72,0) rectangle (-142,9) node[midway, font=\small\bfseries, lawn=rose] {الإدارة: \tl{.128/25}};
+  \foreach \x/\t/\a in {0/.0/north east, -70/.127/north west, -72/.128/north east, -142/.255/north west} \node[font=\scriptsize, lawn=gris, anchor=\a] at (\x,-0.5) {\tl{\t}};
+  \draw[gris, decorate, decoration={brace, amplitude=4pt}] (-142,11) -- node[above=4pt, font=\scriptsize, lawn=gris] {\tl{192.168.10.0/24}: \LR{256} عنوانًا} (0,11);
+\end{tikzpicture}\end{center}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\small\begin{tabular}{|L{2.4cm}|L{3.3cm}|L{2.4cm}|L{3cm}|L{2.8cm}|}
+\hline
+\ras{الشبكة الفرعية} & \ras{الشبكة} & \ras{الأجهزة} & \ras{البث} & \ras{البوابة} \\ \hline
+قاعة الأعمال التطبيقية & \tl{192.168.10.0/25} & من \tl{.1} إلى \tl{.126} & \tl{192.168.10.127} & \tl{192.168.10.1} \\ \hline
+الإدارة & \tl{192.168.10.128/25} & من \tl{.129} إلى \tl{.254} & \tl{192.168.10.255} & \tl{192.168.10.129} \\ \hline
+\end{tabular}
+\end{center}
+القناع: \tl{/25} = \tl{255.255.255.128}. الحاسوب رقم \LR{7} في القاعة: \tl{192.168.10.7/25}، والبوابة \tl{192.168.10.1}.
+\end{hall}
+
+\textbf{تثبيت هذا العنوان بالأمر \tl{nmcli}} (\tl{sudo}: على حاسوبك \textbf{أنت} أو في آلة افتراضية فقط). أولًا، اسم الاتصال:
+\begin{shell}
+nmcli -f NAME,TYPE,DEVICE con show --active
+\end{shell}
+\begin{sortie}
+NAME       TYPE  DEVICE
+Home-Wifi  wifi  wlo1
+\end{sortie}
+ثم (المخرجات تتعلق بجهازك):
+\begin{shell}
+sudo nmcli con mod "Home-Wifi" ipv4.method manual \
+     ipv4.addresses 192.168.10.7/25 ipv4.gateway 192.168.10.1 ipv4.dns 192.168.10.1
+sudo nmcli con up "Home-Wifi"         # turn the connection back on
+# go back to DHCP:
+sudo nmcli con mod "Home-Wifi" ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+\end{shell}
+بعد \tl{con up}، يجب أن يعرض \tl{ip addr} السطر \tl{inet 192.168.10.7/25} \textbf{دون} الكلمة \tl{dynamic}.
+
+\begin{intabih}
+العنوان الثابت خارج الشبكة الحقيقية (أو المستعمل من قبل) يقطع اتصالك. سجّل إعداداتك الأصلية وارجع إلى \LR{DHCP} في النهاية.
+\end{intabih}
+
+\begin{devoir}
+نادي الإعلام الآلي يحتاج شبكة فرعية ثالثة لـ\LR{20} جهازًا. قسّم الشبكة \tl{192.168.20.0/24} إلى شبكات فرعية \tl{/27}: كم شبكة تحصل عليها، وكم جهازًا في كل شبكة؟ اكتب الشبكات الثلاث الأولى (الشبكة، مجال الأجهزة، البث).
+
+\textit{تلميح: $32 - 27 = 5$ بتات، إذن $2^5 = 32$ عنوانًا في كل شبكة فرعية؛ والشبكات تتقدّم \LR{32} بـ\LR{32}.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faNetworkWired/{\tl{ip addr}}/{الواجهات، \LR{MAC}، \LR{IP} والقناع}, rose/\faRoute/{\tl{ip route}}/{الشبكة المباشرة والبوابة (\tl{default via})}, menthe/\faStethoscope/{التشخيص}/{\tl{ping}: الحاسوب، البوابة، الإنترنت؛ ثم \tl{tracepath}}, soleil/\faCalculator/{الشبكة \tl{/n}}/{$2^{32-n} - 2$ عنوانًا قابلًا للاستعمال}}
+\end{khulasa}

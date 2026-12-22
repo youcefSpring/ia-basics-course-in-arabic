@@ -1,0 +1,156 @@
+%================================================
+% Lab 2: Defending your computer and network
+%================================================
+\unwan{2}{Defending your computer and your network}{Open ports, the ufw firewall, reading the logs}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: find out which services on your PC ``listen'' to the network, close them with a firewall, and read the traces of attacks in the logs.
+  \item \textbf{Prerequisites}: chapter I (threat, vulnerability, firewall, IDS); Lab 1.
+  \item \textbf{Duration}: 2 h. \textbf{Equipment}: your Linux PC. Steps 3 and 4 need the administrator password (\texttt{sudo}): do them on \textbf{your own} machine or on the club PC, never on a machine that is not yours.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab in 4 steps:}
+\etapes{prune/{See}/{the open ports (\texttt{ss})}, rose/{Test}/{a small Python server}, corail/{Block}/{with the \texttt{ufw} firewall}, menthe/{Watch}/{the logs}}
+
+\begin{intabih}[Lab rule]
+We observe and protect \textbf{our own machine}. Scanning or testing someone else's machine without written permission is forbidden (in Algeria: law 09-04 on cybercrime).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{See the open ports of your PC}
+
+A \kalima{port} is a numbered ``door'' through which a program receives connections (80 = web, 22 = SSH, 3306 = MySQL\dots). Every open door is part of the \kalima{attack surface}.
+
+\textbf{To do.} List the TCP ports that are listening:
+\begin{shell}
+ss -tln        # t = TCP, l = listening, n = numbers (no names)
+\end{shell}
+\textbf{Output} (extract, on the teacher's PC; your list will be different):
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      151        127.0.0.1:3306       0.0.0.0:*
+LISTEN 0      10           0.0.0.0:7070       0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*
+LISTEN 0      128        127.0.0.1:631        0.0.0.0:*
+LISTEN 0      511                *:80               *:*
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.3cm}|L{5.6cm}|L{5.8cm}|}
+\hline
+\ras{Local address} & \ras{Who can connect?} & \ras{Risk} \\ \hline
+\texttt{127.0.0.1} & this PC only & low \\ \hline
+\texttt{0.0.0.0} or \texttt{*} & the whole network (university residence Wi-Fi\dots) & to watch \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\cartes{menthe/\faLock/{\texttt{127.0.0.1:3306}}/{local MySQL: the Wi-Fi cannot see it}, corail/\faDoorOpen/{\texttt{0.0.0.0:7070}, \texttt{*:80}}/{open to the whole network: stop or block them (step 3)}, soleil/\faExclamationTriangle/{Rule}/{a useless service = one more vulnerability}}
+\end{hall}
+
+\begin{devoir}
+Run \texttt{ss -tln} on your PC. For each line, write the port, the address, and the likely service (look up the port number on the Internet). Which ones are open to the whole network?
+
+\textit{Hint: \texttt{sudo ss -tlnp} also shows the program name (\texttt{Process} column).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Open a small service yourself, then close it}
+
+\textbf{To do.} Python includes a tiny web server. First start it for \textbf{this PC only}, look, then stop it with \texttt{Ctrl + C}:
+\begin{shell}
+python3 -m http.server 8000 --bind 127.0.0.1   # terminal 1: the server
+ss -tln | grep 8000                            # terminal 2: we look
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+LISTEN 0      5          127.0.0.1:8000       0.0.0.0:*
+\end{sortie}
+Do it again with \texttt{-{}-bind 0.0.0.0} on port 8001:
+\begin{sortie}
+LISTEN 0      5            0.0.0.0:8001       0.0.0.0:*
+\end{sortie}
+After \texttt{Ctrl + C}, \texttt{ss -tln | grep 800} shows nothing: the door is closed.
+
+\begin{hall}
+\cartes{menthe/\faLaptop/{\texttt{127.0.0.1}: local}/{only your browser sees the files}, corail/\faWifi/{\texttt{0.0.0.0}: exposed}/{the whole Wi-Fi reads the shared folder}, soleil/\faFolder/{The shared folder}/{your final-year report too, if it is inside!}}
+\end{hall}
+
+\begin{devoir}
+Which folder does the Python server share? Start it in \texttt{\textasciitilde/lab1} (port 8000, \texttt{127.0.0.1}) and open \texttt{http://127.0.0.1:8000} in Firefox. What do you see? What would happen in a cybercafé with \texttt{0.0.0.0}?
+
+\textit{Hint: it is the current folder at the moment you start it.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Set up a firewall with ufw}
+
+\kalima{ufw} (\emph{Uncomplicated Firewall}) is the simple firewall of Ubuntu and Linux Mint. The good policy: \textbf{deny everything incoming}, then allow only what is useful.
+
+\begin{shell}
+sudo ufw status verbose          # 1. current state
+sudo ufw default deny incoming   # 2. deny everything that comes in
+sudo ufw default allow outgoing  # 3. allow what goes out (browsing)
+sudo ufw allow 22/tcp            # 4. (only if you use SSH)
+sudo ufw enable                  # 5. turn the firewall on
+sudo ufw status numbered         # 6. see the numbered rules
+sudo ufw delete 1                # 7. delete rule number 1
+\end{shell}
+
+\textbf{What you will see} \textit{(the output depends on your machine)}: at first, \texttt{Status: inactive}; after \texttt{enable}, \texttt{Status: active} with the policies \texttt{deny (incoming), allow (outgoing)}, then the list of rules, for example a line \texttt{22/tcp ALLOW IN Anywhere}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[draw=gris, fill=gris!8, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (net) at (0,0) {Wi-Fi};
+  \node[draw=corail, fill=corail!10, rounded corners=3pt, minimum width=10mm, minimum height=22mm, font=\small\bfseries, align=center] (fw) at (45,0) {ufw};
+  \node[draw=prune, fill=lavande, rounded corners=3pt, minimum width=26mm, minimum height=10mm, font=\small\bfseries] (pc) at (90,0) {Your PC};
+  \draw[-{Stealth}, very thick, menthe] (net.east |- 0,5) -- node[above, font=\scriptsize] {port 22: allowed} (fw.west |- 0,5);
+  \draw[-{Stealth}, very thick, menthe] (fw.east |- 0,5) -- (pc.west |- 0,5);
+  \draw[-{Stealth}, very thick, corail] (net.east |- 0,-5) -- node[below, font=\scriptsize] {port 8001: denied} (fw.west |- 0,-5);
+  \node[text=corail, font=\Large\bfseries] at (50,-5) {$\times$};
+\end{tikzpicture}
+\end{center}
+
+\begin{hall}
+\etapes{corail/{Close everything}/{\texttt{default deny incoming}}, menthe/{Reopen}/{one door at a time (allow list)}, prune/{Result}/{port 8001 is blocked from the Wi-Fi}}
+The firewall is a \kalima{countermeasure}: it reduces the risk, without removing the vulnerability. The best option is still to stop useless services.
+\end{hall}
+
+\begin{devoir}
+On your PC, turn ufw on with the policy above. Start the Python server on \texttt{0.0.0.0:8001} and ask a classmate (same Wi-Fi, with your agreement) to open \texttt{http://your-IP:8001}. What happens? Then add \texttt{sudo ufw allow 8001/tcp}, try again, and delete the rule.
+
+\textit{Hint: your IP address is shown by \texttt{ip -4 addr}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Read the logs: who tried to get in?}
+
+A \kalima{log} keeps a record of events: connections, errors, refusals. It is the basis of \kalima{intrusion detection}.
+
+\begin{shell}
+sudo journalctl -u ssh --since today              # today's SSH connections
+sudo grep "Failed password" /var/log/auth.log | tail -5
+sudo grep "UFW BLOCK" /var/log/kern.log | tail -5 # firewall refusals (after enable)
+last -n 5                                         # the last 5 sessions
+\end{shell}
+
+\textbf{What you will see} \textit{(the output depends on your machine)}: dated lines.
+\cartes{corail/\faRobot/{\texttt{Failed password}}/{hundreds of times in a few minutes: brute force}, soleil/\faBan/{\texttt{UFW BLOCK}}/{a connection refused by the firewall}, prune/\faUserCheck/{\texttt{last}}/{the last sessions opened}}
+
+\begin{hall}
+Many failures from the same address = a robot trying passwords.
+\cartes{menthe/\faKey/{Strong passwords}/{and SSH keys}, prune/\faBan/{fail2ban}/{blocks the address after 5 failures}, soleil/\faEye/{Read the logs}/{every day, or automatic alert (IDS)}}
+\end{hall}
+
+\begin{devoir}
+On the club PC (with the person in charge's agreement), count the \texttt{Failed password} lines of the week. Make a small table: date, number of failures, most frequent address. Suggest two countermeasures.
+
+\textit{Hint: \texttt{grep -c} counts lines; \texttt{awk} can extract the address.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faDoorOpen/{Ports}/{\texttt{ss -tln}; \texttt{127.0.0.1} local, \texttt{0.0.0.0} whole network}, corail/\faShield*/{Firewall}/{deny everything incoming, then reopen one by one}, menthe/\faEye/{Logs}/{they show brute force: read them and react}}
+\end{khulasa}

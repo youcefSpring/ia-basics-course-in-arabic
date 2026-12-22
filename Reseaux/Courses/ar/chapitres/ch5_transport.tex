@@ -1,0 +1,576 @@
+%================================================
+% الفصل 5 : طبقة النقل
+%================================================
+
+\relpenalty=10000 \binoppenalty=10000
+\unwan{5}{طبقة النقل}{المنافذ والمقابس، \textenglish{UDP} و\textenglish{TCP}، جودة الخدمة، التحكّم في الازدحام}
+
+\begin{prerequis}
+\begin{mots}
+\mot{العملية}{برنامج قيد التشغيل}{متصفّحك، \textenglish{WhatsApp}}
+\mot{القطعة}{حزمة طبقة النقل (\textenglish{segment})}{قطعة من صفحة ويب}
+\mot{إشعار الاستلام}{رسالة «وصلني» (\textenglish{ACK})}{العلامتان الزرقاوان}
+\mot{موثوق}{لا شيء يضيع، لا شيء مكرّر، وكل شيء يصل بالترتيب}{رسالة مضمونة في البريد}
+\mot{معدّل النقل}{كمية البيانات في الثانية}{\textenglish{20 Mbit/s} في الجيل الرابع}
+\mot{\textenglish{RTT}}{زمن الذهاب والإياب (\textenglish{Round Trip Time})}{\textenglish{50 ms} بين بجاية والجزائر العاصمة}
+\end{mots}
+\end{prerequis}
+
+طبقة الشبكة توصل الحزمة إلى \textbf{الجهاز} الصحيح. لكن لأيّ \textbf{برنامج} نسلّمها: المتصفّح أم \textenglish{WhatsApp} أم لعبة؟ هذا عمل \kalima{طبقة النقل}.
+
+\begin{taarif}[طبقة النقل]
+\kalima{طبقة النقل} (الطبقة \textenglish{4}) تربط \textbf{برنامجًا} ببرنامج آخر، من طرف إلى طرف. ويمكنها أيضًا أن تجعل الاتصال \textbf{موثوقًا} وأن تتجنّب إغراق الشبكة.
+\end{taarif}
+
+\carteetoile{طبقة النقل}{prune/{المنافذ}/{عنوان برنامج}, rose/{\textenglish{UDP}}/{سريع وبسيط}, soleil/{\textenglish{TCP}}/{موثوق ومرتّب}, menthe/{جودة الخدمة}/{معدّل + تأخير + تذبذب + فقدان}, corail/{الازدحام}/{عدم إغراق الشبكة}}
+
+%================================================
+\qism{مفهوم عنوان النقل}
+%================================================
+
+\begin{taarif}[المنفذ والمقبس]
+\kalima{المنفذ} (\textenglish{port}) رقم من \textenglish{16} بتًّا (من \textenglish{0} إلى \textenglish{65\,535}) يدلّ على برنامج في جهاز.
+
+\kalima{المقبس} (\textenglish{socket}) هو الزوج \textbf{(عنوان \textenglish{IP}، منفذ)}: إنه العنوان الكامل لبرنامج في العالم.
+\end{taarif}
+
+\begin{mithal}[العمارة والشقّة]
+عنوان \textenglish{IP} هو عنوان \textbf{العمارة}؛ والمنفذ هو رقم \textbf{الشقّة}. خادم الويب للمدرسة يسكن مثلًا في \tl{192.168.10.5}، الشقّة \textbf{\textenglish{443}}.
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  app/.style={draw=#1, fill=#1!12, thick, rounded corners=3pt, minimum width=26mm, minimum height=7mm, font=\small\bfseries},
+  port/.style={circle, draw=#1, fill=white, thick, font=\scriptsize\bfseries, inner sep=1pt, minimum size=9mm}]
+  \node[draw=prune, thick, rounded corners=6pt, minimum width=50mm, minimum height=44mm] (pc) at (0,0) {};
+  \node[font=\small\bfseries, lawn=prune, anchor=north] at (pc.north) {حاسوبك: \textenglish{192.168.1.10}};
+  \node[app=soleil] (n) at (-8,9) {المتصفّح};
+  \node[app=menthe] (w) at (-8,-1) {\textenglish{WhatsApp}};
+  \node[app=rose] (j) at (-8,-11) {لعبة على الخط};
+  \node[port=soleil] (p1) at (20,9) {\textenglish{50312}};
+  \node[port=menthe] (p2) at (20,-1) {\textenglish{50440}};
+  \node[port=rose] (p3) at (20,-11) {\textenglish{50999}};
+  \draw[soleil, thick] (n)--(p1); \draw[menthe, thick] (w)--(p2); \draw[rose, thick] (j)--(p3);
+  \node[draw=encre, fill=encre, lawn=white, rounded corners=3pt, minimum height=34mm, minimum width=10mm, font=\scriptsize\bfseries, align=center] (ip) at (40,-1) {\textenglish{I}\\\textenglish{P}};
+  \draw[thick, gris] (p1)--(ip) (p2)--(ip) (p3)--(ip);
+  \node[draw=gris, fill=lavande, thick, rounded corners=4pt, text width=34mm, align=center, font=\small] (net) at (80,-1) {الإنترنت\\{\scriptsize القطع تصل مختلطة}};
+  \draw[sahm, very thick, {Stealth}-{Stealth}] (ip) -- (net);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{3.0cm}|L{4.0cm}|L{7.6cm}|}
+\hline
+\ras{المنافذ} & \ras{الاسم} & \ras{الاستعمال} \\ \hline
+\textenglish{0} إلى \textenglish{1023} & \textbf{المعروفة} & الخدمات القياسية؛ يجب أن تكون مديرًا لفتحها \\ \hline
+\textenglish{1024} إلى \textenglish{49\,151} & \textbf{المسجّلة} & تطبيقات (\textenglish{MySQL 3306}\dots) \\ \hline
+\textenglish{49\,152} إلى \textenglish{65\,535} & \textbf{الديناميكية} & يختارها النظام عشوائيًّا للزبائن \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.6cm}|C{1.6cm}|L{4.6cm}||C{1.6cm}|C{1.6cm}|L{3.0cm}|}
+\hline
+\ras{المنفذ} & \ras{النقل} & \ras{الخدمة} & \ras{المنفذ} & \ras{النقل} & \ras{الخدمة} \\ \hline
+\textenglish{20}، \textenglish{21} & \textenglish{TCP} & \textenglish{FTP} (الملفات) & \textenglish{67}، \textenglish{68} & \textenglish{UDP} & \textenglish{DHCP} \\ \hline
+\textenglish{22} & \textenglish{TCP} & \textenglish{SSH} (الدخول عن بعد) & \textenglish{80} & \textenglish{TCP} & \textenglish{HTTP} (الويب) \\ \hline
+\textenglish{25} & \textenglish{TCP} & \textenglish{SMTP} (إرسال البريد) & \textenglish{443} & \textenglish{TCP} & \textenglish{HTTPS} (ويب آمن) \\ \hline
+\textenglish{53} & \textenglish{UDP} & \textenglish{DNS} (الأسماء) & \textenglish{3306} & \textenglish{TCP} & \textenglish{MySQL} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+يُعرَف الاتصال بـ\textbf{خمس} قيم:
+
+\cartes{gris/\faExchange*/{البروتوكول}/{\textenglish{TCP} أو \textenglish{UDP}}, prune/\faLaptop/{عنوان \textenglish{IP} للمصدر}/{\textenglish{192.168.1.10}}, soleil/\faDoorOpen/{منفذ المصدر}/{\textenglish{50312}}, rose/\faServer/{عنوان \textenglish{IP} للوجهة}/{\textenglish{192.168.10.5}}, menthe/\faDoorClosed/{منفذ الوجهة}/{\textenglish{443}}}
+
+لا يختلط تبويبان مفتوحان على الموقع نفسه: منفذا المصدر مختلفان.
+
+\begin{nasiha}[رؤية المنافذ المفتوحة تحت \textenglish{Linux}]
+الأمر \tl{ss} يعرض المقابس. هنا خادمان صغيران من هذا الفصل ينتظران الزبائن:
+\begin{shell}
+ss -tln         # t = TCP, l = listening, n = numbers
+\end{shell}
+\begin{sortie}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8080       0.0.0.0:*
+LISTEN 0      5          127.0.0.1:6000       0.0.0.0:*
+\end{sortie}
+\end{nasiha}
+
+%================================================
+\qism{بروتوكول \textenglish{UDP}}
+%================================================
+
+\begin{taarif}[\textenglish{UDP}]
+\kalima{\textenglish{UDP}} (\textenglish{User Datagram Protocol}) يرسل رسائل مستقلة، \textbf{دون اتصال} و\textbf{دون إشعار استلام}. إذا ضاعت رسالة، لا يعيد \textenglish{UDP} إرسالها.
+\end{taarif}
+
+ترويسته صغيرة جدًّا: \textbf{\textenglish{8} بايتات}.
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=8.5mm, font=\small,
+  ch/.style={draw=rose, fill=#1, thick, minimum height=8.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,16,32} \node[font=\scriptsize, lawn=gris] at (\b,0.75) {\textenglish{\b}};
+  \node[ch=blush, minimum width=16*4.4mm] at (8,0) {منفذ المصدر};
+  \node[ch=blush, minimum width=16*4.4mm] at (24,0) {منفذ الوجهة};
+  \node[ch=brume, minimum width=16*4.4mm] at (8,-1) {الطول};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-1) {المجموع الاختباري};
+  \node[ch=white, minimum width=32*4.4mm, lawn=gris] at (16,-2) {البيانات\dots};
+\end{tikzpicture}
+\end{center}
+
+\far{أين نجد \textenglish{UDP}؟}
+\cartes{prune/\faGlobe/{\textenglish{DNS}}/{سؤال قصير: إذا ضاع نعيد السؤال}, rose/\faVideo/{مكالمات الفيديو والألعاب}/{الصورة المتأخّرة لا تنفع}, menthe/\faWifi/{\textenglish{DHCP}}/{الحاسوب ليس له عنوان بعد}}
+
+\far{خادم \textenglish{UDP} بلغة \textenglish{C}}
+في \textenglish{C} نتكلّم مع الشبكة عبر \kalima{المقابس}. الخادم التالي يعيد كل رسالة بالحروف الكبيرة.
+
+\etapes{prune/{\tl{socket}}/{من نوع \tl{SOCK\_DGRAM}}, rose/{\tl{bind}}/{أخذ المنفذ \textenglish{5000}}, soleil/{\tl{recvfrom}}/{استقبال رسالة}, menthe/{\tl{sendto}}/{إرجاع الجواب}, gris/{\tl{close}}/{الإغلاق}}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* UDP "echo" server : it sends back each message it gets, in capitals. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);          /* SOCK_DGRAM = UDP */
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(5000);                       /* port 5000 */
+    me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);     /* 127.0.0.1 */
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { perror("bind"); return 1; }
+
+    char buf[100];
+    struct sockaddr_in client;
+    socklen_t len = sizeof client;
+    int n = recvfrom(s, buf, sizeof buf - 1, 0, (struct sockaddr *)&client, &len);
+    if (n < 0) { perror("recvfrom"); return 1; }
+    buf[n] = '\0';
+    printf("Server : got \"%s\" from %s:%d\n", buf,
+           inet_ntoa(client.sin_addr), ntohs(client.sin_port));
+
+    for (int i = 0; i < n; i++)
+        if (buf[i] >= 'a' && buf[i] <= 'z') buf[i] -= 32;
+    sendto(s, buf, n, 0, (struct sockaddr *)&client, len);
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+الزبون يرسل \tl{"salam ensb"} إلى المنفذ \textenglish{5000} في \tl{127.0.0.1}، ثم ينتظر الجواب:
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(5000);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+
+    const char *msg = "salam ensb";
+    sendto(s, msg, strlen(msg), 0, (struct sockaddr *)&server, sizeof server);
+
+    char buf[100];
+    int n = recvfrom(s, buf, sizeof buf - 1, 0, NULL, NULL);
+    if (n < 0) { perror("recvfrom"); return 1; }
+    buf[n] = '\0';
+    printf("Client : reply \"%s\"\n", buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+نشغّل الخادم في الخلفية (\tl{\&})، ثم الزبون:
+\begin{shell}
+./udp_server &
+./udp_client
+\end{shell}
+\begin{sortie}
+Server : got "salam ensb" from 127.0.0.1:56647
+Client : reply "SALAM ENSB"
+\end{sortie}
+
+\begin{intabih}[تفصيلان مهمّان]
+\begin{itemize}[itemsep=1pt]
+  \item المنفذ \textbf{\textenglish{56647}} للزبون يُختار \textbf{عشوائيًّا}: إنه منفذ ديناميكي.
+  \item \tl{htons} يضع المنفذ بترتيب بايتات الشبكة. بدونه يصبح \textenglish{5000} هو \textenglish{34835} على حاسوب \textenglish{Intel}!
+\end{itemize}
+\end{intabih}
+
+%================================================
+\qism{بروتوكول \textenglish{TCP}}
+%================================================
+
+\begin{taarif}[\textenglish{TCP}]
+\kalima{\textenglish{TCP}} (\textenglish{Transmission Control Protocol}) يفتح \textbf{اتصالًا} قبل الإرسال. يرقّم كل بايت، وينتظر \textbf{إشعارات الاستلام}، ويعيد إرسال ما ضاع. تصل البيانات \textbf{كلّها}، و\textbf{مرّة واحدة}، و\textbf{بالترتيب}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=7.5mm, font=\footnotesize,
+  ch/.style={draw=prune, fill=#1, thick, minimum height=7.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,16,32} \node[font=\scriptsize, lawn=gris] at (\b,0.72) {\textenglish{\b}};
+  \node[ch=blush, minimum width=16*4.4mm] at (8,0) {منفذ المصدر};
+  \node[ch=blush, minimum width=16*4.4mm] at (24,0) {منفذ الوجهة};
+  \node[ch=soleil!15, minimum width=32*4.4mm, font=\small\bfseries] at (16,-1) {رقم التسلسل (\textenglish{SEQ})};
+  \node[ch=menthe!15, minimum width=32*4.4mm, font=\small\bfseries] at (16,-2) {رقم إشعار الاستلام (\textenglish{ACK})};
+  \node[ch=lavande, minimum width=10*4.4mm] at (5,-3) {الطول، محجوز};
+  \node[ch=corail!15, minimum width=6*4.4mm] at (13,-3) {الأعلام};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-3) {النافذة};
+  \node[ch=lavande, minimum width=16*4.4mm] at (8,-4) {المجموع الاختباري};
+  \node[ch=lavande, minimum width=16*4.4mm] at (24,-4) {مؤشّر الاستعجال};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{2.2cm}|L{12.4cm}|}
+\hline
+\ras{العلم} & \ras{المعنى} \\ \hline
+\textbf{\textenglish{SYN}} & «أريد فتح اتصال» (مزامنة الأرقام) \\ \hline
+\textbf{\textenglish{ACK}} & «حقل \textenglish{ACK} صالح»: أُشعر بالاستلام \\ \hline
+\textbf{\textenglish{FIN}} & «انتهيت من الإرسال» \\ \hline
+\textbf{\textenglish{RST}} & «اتصال مرفوض أو مقطوع» (\textenglish{reset}) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الفتح: المصافحة الثلاثية}
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, msg/.style={-{Stealth[length=2.6mm]}, very thick}]
+  \node[draw=prune, fill=prune!12, thick, rounded corners=3pt, font=\bfseries, minimum width=28mm] at (0,6) {الزبون};
+  \node[draw=rose, fill=rose!12, thick, rounded corners=3pt, font=\bfseries, minimum width=28mm] at (90,6) {الخادم};
+  \draw[prune, thick] (0,2) -- (0,-62); \draw[rose, thick] (90,2) -- (90,-62);
+  \draw[msg, soleil] (0,-4) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{SYN}, seq = 1000}} (90,-14);
+  \draw[msg, menthe] (90,-18) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{SYN + ACK}, seq = 5000, ack = 1001}} (0,-28);
+  \draw[msg, prune] (0,-32) -- node[above, sloped, font=\small, lawn=encre]{\textenglish{\textbf{ACK}, ack = 5001}} (90,-42);
+  \node[font=\scriptsize\bfseries, lawn=menthe] at (45,-47) {الاتصال مفتوح};
+  \draw[msg, gris] (0,-50) -- node[above, sloped, font=\small, lawn=encre]{البيانات: \textenglish{100} بايت، \textenglish{seq = 1001}} (90,-60);
+  \node[anchor=east, font=\scriptsize, lawn=gris, align=right] at (93,-9) {الزبون\\يختار \textenglish{1000}};
+  \node[anchor=east, font=\scriptsize, lawn=gris, align=right] at (93,-23) {«أنتظر\\البايت \textenglish{1001}»};
+  \node[anchor=east, font=\scriptsize, lawn=gris, align=right] at (93,-58) {الجواب:\\\textenglish{ack = 1101}};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[قاعدة إشعار الاستلام]
+\textenglish{ack} $=$ \textenglish{seq} المستلَم $+$ عدد البايتات المستلَمة \qquad (\textenglish{SYN} أو \textenglish{FIN} يُحسب \textenglish{1})
+\end{formule}
+
+\far{الإغلاق}
+كل طرف يغلق اتجاه إرساله \textbf{هو}. هذه أربع رسائل:
+
+\etapes{prune/{\textenglish{FIN}}/{الزبون: «انتهيت»}, rose/{\textenglish{ACK}}/{الخادم: «وصلني»}, rose/{\textenglish{FIN}}/{الخادم: «وأنا أيضًا»}, prune/{\textenglish{ACK}}/{الزبون: «وصلني»}}
+
+\far{النافذة المنزلقة}
+انتظار \textenglish{ACK} بعد كل قطعة بطيء جدًّا. مع \kalima{النافذة المنزلقة} نرسل \textbf{عدّة قطع} مسبقًا. وحقل \textbf{النافذة} يقول كم بايتًا ما زال المستقبل يستطيع أخذه.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \foreach \i in {1,...,12}{
+    \pgfmathsetmacro{\c}{\i<4 ? "menthe" : (\i<8 ? "soleil" : "lavande")}
+    \node[draw=gris, fill=\c!35, minimum width=10mm, minimum height=8mm, font=\small\bfseries] at (\i*11,0) {\textenglish{\i}};
+  }
+  \draw[prune, line width=2pt, rounded corners=3pt] (48.5,-5.5) rectangle (82.5,5.5);
+  \node[font=\scriptsize\bfseries, lawn=prune] at (65.5,9) {النافذة = \textenglish{4} قطع};
+  \draw[prune, -{Stealth}, very thick] (84,9) -- (96,9) node[left, font=\scriptsize, lawn=encre]{تنزلق مع كل \textenglish{ACK}};
+  \node[font=\scriptsize, lawn=menthe] at (22,-9) {أُرسلت واستُلمت};
+  \node[font=\scriptsize, lawn=soleil] at (65.5,-9) {أُرسلت، ننتظر \textenglish{ACK}};
+  \node[font=\scriptsize, lawn=gris] at (110,-9) {غير مسموح بعد};
+\end{tikzpicture}
+\end{center}
+
+\far{زبون وخادم \textenglish{TCP} بلغة \textenglish{C}}
+في \textenglish{TCP} يكون المقبس من نوع \tl{SOCK\_STREAM}. هذا ترتيب الاستدعاءات: \tl{connect} يطلق المصافحة.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm,
+  et/.style={draw=#1, fill=#1!12, thick, rounded corners=3pt, minimum width=24mm, minimum height=7mm, font=\small\ttfamily\bfseries}]
+  \node[font=\small\bfseries, lawn=rose] at (0,8) {الخادم};
+  \node[font=\small\bfseries, lawn=prune] at (70,8) {الزبون};
+  \node[et=rose] (s1) at (0,0) {\textenglish{socket()}};
+  \node[et=rose] (s2) at (0,-10) {\textenglish{bind()}};
+  \node[et=rose] (s3) at (0,-20) {\textenglish{listen()}};
+  \node[et=rose] (s4) at (0,-30) {\textenglish{accept()}};
+  \node[et=rose] (s5) at (0,-40) {\textenglish{read/write}};
+  \node[et=rose] (s6) at (0,-50) {\textenglish{close()}};
+  \node[et=prune] (c1) at (70,-10) {\textenglish{socket()}};
+  \node[et=prune] (c4) at (70,-30) {\textenglish{connect()}};
+  \node[et=prune] (c5) at (70,-40) {\textenglish{write/read}};
+  \node[et=prune] (c6) at (70,-50) {\textenglish{close()}};
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,c1/c4,c4/c5,c5/c6} \draw[sahm] (\a) -- (\b);
+  \draw[soleil, very thick, {Stealth}-{Stealth}] (c4) -- node[above, font=\scriptsize\bfseries, lawn=encre]{\textenglish{SYN, SYN-ACK, ACK}} (s4);
+  \draw[menthe, very thick, {Stealth}-{Stealth}] (c5) -- node[above, font=\scriptsize\bfseries, lawn=encre]{البيانات} (s5);
+  \draw[corail, very thick, {Stealth}-{Stealth}] (c6) -- node[above, font=\scriptsize\bfseries, lawn=encre]{\textenglish{FIN, ACK}} (s6);
+\end{tikzpicture}
+\end{center}
+
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+/* TCP server : accepts ONE client, reads its question, answers. */
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);         /* SOCK_STREAM = TCP */
+    if (s < 0) { perror("socket"); return 1; }
+    int yes = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+
+    struct sockaddr_in me = {0};
+    me.sin_family = AF_INET;
+    me.sin_port = htons(6000);
+    me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { perror("bind"); return 1; }
+    listen(s, 5);                                    /* waiting queue : 5 */
+    printf("Server : waiting on port 6000...\n");
+
+    int c = accept(s, NULL, NULL);                   /* handshake done */
+    if (c < 0) { perror("accept"); return 1; }
+    char buf[100];
+    int n = read(c, buf, sizeof buf - 1);
+    if (n < 0) { perror("read"); return 1; }
+    buf[n] = '\0';
+    printf("Server : question \"%s\"\n", buf);
+
+    const char *ans = "Grade for the Networks module : 15/20";
+    write(c, ans, strlen(ans));
+    close(c);                                        /* closing (FIN) */
+    close(s);
+    return 0;
+}
+\end{ccode}
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
+int main(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    struct sockaddr_in server = {0};
+    server.sin_family = AF_INET;
+    server.sin_port = htons(6000);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+
+    /* connect() starts the handshake SYN, SYN-ACK, ACK */
+    if (connect(s, (struct sockaddr *)&server, sizeof server) < 0) {
+        perror("connect"); return 1;
+    }
+    const char *q = "student id 2024123";
+    write(s, q, strlen(q));
+
+    char buf[100];
+    int n = read(s, buf, sizeof buf - 1);
+    if (n < 0) { perror("read"); return 1; }
+    buf[n] = '\0';
+    printf("Client : reply \"%s\"\n", buf);
+    close(s);
+    return 0;
+}
+\end{ccode}
+\begin{shell}
+./tcp_server &
+./tcp_client
+\end{shell}
+\begin{sortie}
+Server : waiting on port 6000...
+Server : question "student id 2024123"
+Client : reply "Grade for the Networks module : 15/20"
+\end{sortie}
+
+
+\cartechemins{ما يحتاجه تطبيقي}{prune/{استقبال كل شيء بالترتيب}/{\textbf{\textenglish{TCP}}: الويب + البريد + الملفات}, rose/{السرعة حتى مع الفقدان}/{\textbf{\textenglish{UDP}}: مكالمة فيديو + لعبة + \textenglish{DNS}}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.8cm}|L{5.3cm}|L{5.5cm}|}
+\hline
+\ras{النقطة} & \ras{\textenglish{UDP}} & \ras{\textenglish{TCP}} \\ \hline
+\textbf{الاتصال} & لا & نعم (المصافحة) \\ \hline
+\textbf{الموثوقية} & لا شيء: الفقدان ممكن & إشعارات الاستلام، إعادة الإرسال \\ \hline
+\textbf{الترتيب} & غير مضمون & مضمون \\ \hline
+\textbf{الترويسة} & \textenglish{8} بايتات & \textenglish{20} بايتًا على الأقل \\ \hline
+\textbf{التحكّم في التدفّق والازدحام} & لا & نعم \\ \hline
+\textbf{المقبس في \textenglish{C}} & \tl{SOCK\_DGRAM} & \tl{SOCK\_STREAM} \\ \hline
+\textbf{أمثلة} & \textenglish{DNS}، \textenglish{DHCP}، مكالمات الفيديو & \textenglish{HTTP}، \textenglish{SMTP}، \textenglish{FTP}، \textenglish{SSH} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{جودة الخدمة}
+%================================================
+
+\begin{taarif}[جودة الخدمة (\textenglish{QoS})]
+\kalima{جودة الخدمة} تقيس هل تناسب الشبكةُ تطبيقًا ما. نصفها بأربعة معايير.
+\end{taarif}
+
+\cartearbre{المعايير الأربعة لجودة الخدمة}{prune/{معدّل النقل}/{بيانات في الثانية}, soleil/{التأخير}/{زمن الرحلة}, rose/{التذبذب}/{تغيّر التأخير}, corail/{الفقدان}/{حزم لم تصل أبدًا}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|}
+\hline
+\ras{التطبيق} & \ras{المعدّل} & \ras{التأخير} & \ras{التذبذب} & \ras{الفقدان} \\ \hline
+مكالمة \textenglish{WhatsApp} & ضعيف & \textbf{حسّاس جدًّا} & \textbf{حسّاس جدًّا} & مقبول \\ \hline
+درس بالفيديو & \textbf{مرتفع} & حسّاس & حسّاس & مقبول \\ \hline
+تحميل ملف \textenglish{PDF} & مرتفع & قليل الحساسية & قليل الحساسية & \textbf{ممنوع} \\ \hline
+البريد الإلكتروني & ضعيف & قليل الحساسية & قليل الحساسية & \textbf{ممنوع} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[التذبذب أثناء مكالمة]
+حزم صوتك تنطلق كل \textenglish{20 ms}، لكن رحلتها لا تستغرق دائمًا الوقت نفسه:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=8.5cm, height=3.7cm, bar width=9mm, ymin=0, ymax=105, ylabel={التأخير (\textenglish{ms})}, xlabel={الحزمة},
+  xtick={1,2,3}, xmin=0.4, xmax=3.6, axis lines=left,
+  nodes near coords, nodes near coords style={font=\scriptsize\bfseries}, tick label style={font=\scriptsize}, label style={font=\small}]
+  \addplot[fill=rose!60, draw=rose] coordinates {(1,30) (2,90) (3,40)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+يصبح الصوت متقطّعًا. لذلك يحتفظ الهاتف بـ\textbf{ذاكرة مؤقّتة} صغيرة لتسوية الفروق.
+\end{mithal}
+
+تستعمل الموجّهات \textbf{الأولويات} (حقل «نوع الخدمة» في \textenglish{IPv4}): الصوت يمرّ قبل الملفات.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[draw=gris, fill=lavande, thick, rounded corners=3pt, minimum width=22mm, minimum height=20mm, font=\small\bfseries, align=center] (e) at (0,0) {الحزم\\الواردة};
+  \foreach \y/\c/\t in {7/corail/الصوت (أولوية), -7/prune/الملفات}{
+    \foreach \k in {0,1,2,3} \node[draw=\c, fill=\c!20, minimum width=6mm, minimum height=6mm] at (30+\k*7,\y) {};
+    \node[anchor=east, font=\scriptsize\bfseries, lawn=\c] at (58,\y) {\t};
+    \draw[\c, thick, -{Stealth}] (e.west) -- (26,\y);
+    \draw[\c, thick, -{Stealth}] (82,\y) -- (96,0);
+  }
+  \node[circle, draw=encre, fill=encre, lawn=white, font=\scriptsize\bfseries, minimum size=10mm] (r) at (101,0) {المخرج};
+\end{tikzpicture}
+\end{center}
+
+%================================================
+\qism{التحكّم في الازدحام}
+%================================================
+
+\begin{taarif}[الازدحام]
+يحدث \kalima{الازدحام} عندما تصل حزم كثيرة جدًّا إلى موجّه: تمتلئ ذاكرته فيرمي حزمًا. إنه زحمة سير، مثل طريق تيشي في مساء صيفي.
+\end{taarif}
+
+يتفاعل \textenglish{TCP} بواسطة \kalima{نافذة الازدحام} (\tl{cwnd}): عدد القطع المرسلة دون انتظار \textenglish{ACK}. ويتبع ثلاث قواعد:
+
+\etapes{soleil/{البدء البطيء}/{من \textenglish{1}، نضاعف \textenglish{cwnd} كل \textenglish{RTT} حتى العتبة}, prune/{تجنّب الازدحام}/{بعد العتبة: \textenglish{+1} في كل \textenglish{RTT}}, corail/{الفقدان}/{العتبة $=$ \textenglish{cwnd / 2}، ونعيد الانطلاق منها (\textenglish{Reno})}}
+
+القاعدتان \textenglish{2} و\textenglish{3} تشكّلان \kalima{\textenglish{AIMD}}: \textenglish{Additive Increase, Multiplicative Decrease}.
+
+\Needspace*{8\baselineskip}
+البرنامج التالي يحاكي \textenglish{14} دورة \textenglish{RTT}، بعتبة أوّلية \textenglish{16} وفقدان في الدورة التاسعة:
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int cwnd = 1;          /* congestion window (in segments) */
+    int ssthresh = 16;     /* threshold                       */
+
+    for (int rtt = 1; rtt <= 14; rtt++) {
+        const char *phase = cwnd < ssthresh ? "slow start" : "avoidance";
+        printf("RTT %2d : cwnd = %2d  (%s)\n", rtt, cwnd, phase);
+
+        if (rtt == 9) {                 /* a loss is detected */
+            ssthresh = cwnd / 2;        /* divide by 2        */
+            cwnd = ssthresh;
+            printf("        loss! ssthresh = %d\n", ssthresh);
+        } else if (cwnd < ssthresh) {
+            cwnd *= 2;                  /* exponential growth */
+            if (cwnd > ssthresh) cwnd = ssthresh;
+        } else {
+            cwnd += 1;                  /* linear growth */
+        }
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+RTT  1 : cwnd =  1  (slow start)
+RTT  2 : cwnd =  2  (slow start)
+RTT  3 : cwnd =  4  (slow start)
+RTT  4 : cwnd =  8  (slow start)
+RTT  5 : cwnd = 16  (avoidance)
+RTT  6 : cwnd = 17  (avoidance)
+RTT  7 : cwnd = 18  (avoidance)
+RTT  8 : cwnd = 19  (avoidance)
+RTT  9 : cwnd = 20  (avoidance)
+        loss! ssthresh = 10
+RTT 10 : cwnd = 10  (avoidance)
+RTT 11 : cwnd = 11  (avoidance)
+RTT 12 : cwnd = 12  (avoidance)
+RTT 13 : cwnd = 13  (avoidance)
+RTT 14 : cwnd = 14  (avoidance)
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=13cm, height=5.3cm, xlabel={\textenglish{RTT}}, ylabel={\textenglish{cwnd} (قطع)}, xmin=0.5, xmax=14.5, ymin=0, ymax=22,
+  xtick={1,...,14}, ytick={0,4,...,20}, grid=major, grid style={gris!25}, axis lines=left,
+  tick label style={font=\scriptsize}, label style={font=\small}]
+  \addplot[prune, very thick, mark=*, mark options={fill=white}] coordinates {(1,1)(2,2)(3,4)(4,8)(5,16)(6,17)(7,18)(8,19)(9,20)(10,10)(11,11)(12,12)(13,13)(14,14)};
+  \addplot[corail, dashed, thick] coordinates {(0.5,16)(9,16)}; \addplot[corail, dashed, thick] coordinates {(9,10)(14.5,10)};
+  \node[font=\scriptsize\bfseries, lawn=soleil, anchor=east] at (axis cs:4.6,12) {البدء البطيء (\textenglish{$\times 2$})};
+  \node[font=\scriptsize\bfseries, lawn=prune] at (axis cs:7,21) {التجنّب (\textenglish{+1})};
+  \node[font=\scriptsize\bfseries, lawn=corail] at (axis cs:10.4,21) {فقدان: \textenglish{$\div 2$}};
+  \node[font=\scriptsize, lawn=corail, anchor=north west] at (axis cs:10.6,9.6) {العتبة الجديدة = \textenglish{10}};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{khulasa}
+\begin{itemize}
+  \item طبقة النقل تربط \textbf{برنامجين}. المنفذ (\textenglish{16} بتًّا) يدلّ على برنامج؛ والمقبس = (\textenglish{IP}، منفذ).
+  \item \textenglish{UDP}: دون اتصال، ترويسة من \textenglish{8} بايتات، سريع، دون ضمان (\textenglish{DNS}، المكالمات، الألعاب).
+  \item \textenglish{TCP}: اتصال على ثلاث مراحل (\textenglish{SYN} ثم \textenglish{SYN-ACK} ثم \textenglish{ACK})، أرقام التسلسل، \textenglish{ACK}، إعادة الإرسال، النافذة المنزلقة.
+  \item في \textenglish{C}: \tl{SOCK\_DGRAM} لـ\textenglish{UDP}؛ و\tl{SOCK\_STREAM} مع \tl{listen/accept/connect} لـ\textenglish{TCP}.
+  \item جودة الخدمة: المعدّل، التأخير، التذبذب، الفقدان؛ والأولويات تخدم الصوت قبل الملفات.
+  \item الازدحام: البدء البطيء (\textenglish{×2})، التجنّب (\textenglish{+1})، الفقدان (\textenglish{÷2}): إنه \textenglish{AIMD}.
+\end{itemize}
+\end{khulasa}
+
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item ما دور المنفذ؟ أعطِ منفذ \textenglish{HTTPS} ومنفذ \textenglish{DNS}.
+\item لماذا يستعمل \textenglish{DNS} بروتوكول \textenglish{UDP} وليس \textenglish{TCP} لسؤال بسيط؟
+\item يرسل الزبون \textenglish{SYN} مع \textenglish{seq = 300}. ويجيب الخادم بـ\textenglish{seq = 800}. أعطِ قيمة \textenglish{ack} في \textenglish{SYN-ACK} وفي آخر \textenglish{ACK}.
+\item يرسل الزبون \textenglish{200} بايت مع \textenglish{seq = 301}. ما قيمة \textenglish{ack} التي يعيدها الخادم؟
+\item \textenglish{cwnd = 24} ثم يحدث فقدان. ماذا تصبح العتبة و\textenglish{cwnd} (\textenglish{Reno})؟
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item المنفذ يدلّ على \textbf{البرنامج} في الجهاز. \textenglish{HTTPS}: \textenglish{443}؛ \textenglish{DNS}: \textenglish{53}.
+\item السؤال والجواب يدخلان في رسالة واحدة: اتصال \textenglish{TCP} (\textenglish{3} رسائل إضافية) سيكون أبطأ. وإذا ضاع الجواب نعيد السؤال.
+\item \textenglish{SYN-ACK}: \textenglish{ack = 301} (\textenglish{SYN} يُحسب \textenglish{1}). آخر \textenglish{ACK}: \textenglish{ack = 801}.
+\item \textenglish{ack = 301 + 200 =} \textbf{\textenglish{501}}.
+\item العتبة = \textenglish{24 / 2 = 12}؛ \textenglish{cwnd = 12}، ثم \textenglish{+1} في كل \textenglish{RTT}.
+\end{enumerate}
+\end{hall}

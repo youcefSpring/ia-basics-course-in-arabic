@@ -1,0 +1,254 @@
+%================================================
+% Lab 3: Classical cryptography in C
+%================================================
+\unwan{3}{Classical cryptography in C}{Caesar, brute force on your own message, Vigenère, scytale}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: program the ciphers of chapter II, and see \textbf{why} Caesar is weak.
+  \item \textbf{Prerequisites}: chapter II.3; the C language (loops, arrays, strings, \texttt{\%} modulo).
+  \item \textbf{Duration}: 2 h. \textbf{Equipment}: \texttt{gcc} and an editor. The programs are in the \texttt{TP/code/en} folder.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab in 4 steps:}
+\etapes{prune/{Caesar}/{program the shift}, corail/{Brute force}/{try the 26 keys}, rose/{Vigenère}/{the key is a word}, soleil/{Scytale}/{change the order of letters}}
+
+To compile and run a program:
+\begin{shell}
+gcc -Wall -Wextra -o caesar tp3_caesar.c   # compile (no warning expected)
+./caesar                                   # run
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Program the Caesar cipher}
+
+\textbf{To do.} Write a function \texttt{caesar(text, k)} that moves each capital letter forward by \texttt{k} places (and backward if \texttt{k} is negative). Spaces do not change. Test with $k = 7$.
+
+\begin{hall}
+\etapes{prune/{Letter $\rightarrow$ number}/{\texttt{A} = 0 \dots{} \texttt{Z} = 25}, rose/{Add \texttt{k}}/{and 26, to stay positive}, soleil/{Modulo 26}/{stay between 0 and 25}, menthe/{Number $\rightarrow$ letter}/{\texttt{'A'} + the result}}
+\end{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Shift each capital letter by k places (k may be negative). */
+void caesar(char *text, int k)
+{
+    for (int i = 0; text[i] != '\0'; i++)
+        if (isupper((unsigned char)text[i]))
+            text[i] = 'A' + (text[i] - 'A' + k % 26 + 26) % 26;
+}
+
+int main(void)
+{
+    char msg[] = "MEET ME AT THE CLUB";
+    int k = 7;
+    printf("Plain     : %s\n", msg);
+    caesar(msg, k);
+    printf("Encrypted : %s\n", msg);
+    caesar(msg, -k);
+    printf("Decrypted : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{Output:}
+\begin{sortie}
+Plain     : MEET ME AT THE CLUB
+Encrypted : TLLA TL HA AOL JSBI
+Decrypted : MEET ME AT THE CLUB
+\end{sortie}
+
+\begin{devoir}
+Change the program so that it also encrypts small letters (\texttt{'a'} to \texttt{'z'}), then so that it reads the message and the key from the keyboard (\texttt{fgets}, \texttt{scanf}).
+
+\textit{Hint: same formula with \texttt{'a'} instead of \texttt{'A'}, and \texttt{islower}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Break Caesar on your own message (brute force)}
+
+\textbf{To do.} You forgot the key of your message \texttt{TLLA TL HA AOL JSBI}. There are only \textbf{26 possible keys}: try them all and look for the readable line.
+
+\begin{intabih}
+We do this experiment only on \textbf{a message we encrypted ourselves}, to understand the weakness of Caesar.
+\end{intabih}
+\begin{ccode}
+#include <stdio.h>
+#include <ctype.h>
+
+/* Try all 26 shifts on OUR OWN encrypted message. */
+int main(void)
+{
+    const char *cipher = "TLLA TL HA AOL JSBI";
+    for (int k = 0; k < 26; k++) {
+        printf("k = %2d : ", k);
+        for (int i = 0; cipher[i] != '\0'; i++) {
+            char c = cipher[i];
+            if (isupper((unsigned char)c))
+                c = 'A' + (c - 'A' - k + 26) % 26;
+            putchar(c);
+        }
+        putchar('\n');
+    }
+    return 0;
+}
+\end{ccode}
+\textbf{Output} (extract of the 26 lines):
+\begin{sortie}
+k =  0 : TLLA TL HA AOL JSBI
+k =  1 : SKKZ SK GZ ZNK IRAH
+...
+k =  6 : NFFU NF BU UIF DMVC
+k =  7 : MEET ME AT THE CLUB
+k =  8 : LDDS LD ZS SGD BKTA
+...
+k = 25 : UMMB UM IB BPM KTCJ
+\end{sortie}
+
+\begin{hall}
+Only one line makes sense: \texttt{k = 7} gives \texttt{MEET ME AT THE CLUB}.
+\cartes{corail/\faUnlock/{Caesar: 26 keys}/{\kalima{brute force} wins in under 1 ms}, soleil/\faKey/{The key space}/{security depends on the number of keys}, menthe/\faLock/{AES-256: $2^{256}$ keys}/{impossible to try them all}}
+\end{hall}
+
+\begin{devoir}
+Instead of reading the 26 lines by eye, let the program find the right key: for each \texttt{k}, count the letters \texttt{E} (the most frequent letter in English) and keep the \texttt{k} that gives the most.
+
+\textit{Hint: this is \textbf{frequency analysis}, the idea of Al-Kindi (9\textsuperscript{th} century).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Program the Vigenère cipher}
+
+\textbf{To do.} The key is a word (\texttt{CLUB}). The 1\textsuperscript{st} letter is shifted by \texttt{C} (2), the 2\textsuperscript{nd} by \texttt{L} (11), the 3\textsuperscript{rd} by \texttt{U} (20), the 4\textsuperscript{th} by \texttt{B} (1), then we start again. Spaces are skipped.
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* dir = +1 to encrypt, -1 to decrypt. Spaces do not move. */
+void vigenere(char *text, const char *key, int dir)
+{
+    int n = strlen(key), j = 0;
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] < 'A' || text[i] > 'Z') continue;
+        int k = key[j % n] - 'A';
+        text[i] = 'A' + (text[i] - 'A' + dir * k + 26) % 26;
+        j++;
+    }
+}
+
+int main(void)
+{
+    char msg[] = "THE CLUB SERVER";
+    const char *key = "CLUB";
+    printf("Plain     : %s\n", msg);
+    vigenere(msg, key, +1);
+    printf("Encrypted : %s\n", msg);
+    vigenere(msg, key, -1);
+    printf("Decrypted : %s\n", msg);
+    return 0;
+}
+\end{ccode}
+\textbf{Output:}
+\begin{sortie}
+Plain     : THE CLUB SERVER
+Encrypted : VSY DNFV TGCPFT
+Decrypted : THE CLUB SERVER
+\end{sortie}
+
+\begin{hall}
+Checking the first 6 letters by hand:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+\ras{Plain} & \ras{T (19)} & \ras{H (7)} & \ras{E (4)} & \ras{C (2)} & \ras{L (11)} & \ras{U (20)} \\ \hline
+Key & C (2) & L (11) & U (20) & B (1) & C (2) & L (11) \\ \hline
+Sum mod 26 & 21 & 18 & 24 & 3 & 13 & 31 mod 26 = 5 \\ \hline
+Encrypted & \textbf{V} & \textbf{S} & \textbf{Y} & \textbf{D} & \textbf{N} & \textbf{F} \\ \hline
+\end{tabular}
+\end{center}
+The three \texttt{E}s give \texttt{Y}, \texttt{G}, then \texttt{F}: one letter gets different encryptions, so simple frequency analysis no longer works.
+\end{hall}
+
+\begin{devoir}
+Decrypt \texttt{VSY DNFV} by hand with the key \texttt{CLUB}, then check with the program. Next, encrypt your first name with a 3-letter key.
+
+\textit{Hint: to decrypt, you \textbf{subtract} the key letter (\texttt{dir = -1}).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{The scytale: encrypt and decrypt by transposition}
+
+\textbf{To do.} Write the message (without spaces) in rows of $L = 4$ letters, then read it column by column. To decrypt, put each letter back in its place in the grid.
+
+\begin{center}
+\begin{tikzpicture}[x=6mm,y=6mm]
+  \foreach \row/\a/\b/\cc/\d in {0/E/X/A/M,1/T/O/M/O,2/R/R/O/W,3/A/T/E/I,4/G/H/T/A}{
+    \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-\row) {\a};
+    \foreach \ch/\j in {\b/1,\cc/2,\d/3}
+      \node[draw=prune!50, fill=lavande, minimum size=5.6mm, font=\ttfamily\bfseries] at (\j,-\row) {\ch};}
+  \node[draw=prune!50, fill=rose!20, minimum size=5.6mm, font=\ttfamily\bfseries] at (0,-5) {M};
+  \draw[-{Stealth}, very thick, rose] (-0.9,0.4) -- (-0.9,-5.4) node[midway, left, font=\scriptsize\bfseries, text=rose] {read column 1};
+\end{tikzpicture}
+\end{center}
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Encrypt: write in rows of L letters, read by columns. */
+void encrypt(const char *plain, int L, char *out)
+{
+    int n = strlen(plain), rows = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                out[k++] = plain[row * L + col];
+    out[k] = '\0';
+}
+
+/* Decrypt: put each letter back in its place in the grid. */
+void decrypt(const char *cipher, int L, char *out)
+{
+    int n = strlen(cipher), rows = (n + L - 1) / L, k = 0;
+    for (int col = 0; col < L; col++)
+        for (int row = 0; row < rows; row++)
+            if (row * L + col < n)
+                out[row * L + col] = cipher[k++];
+    out[n] = '\0';
+}
+
+int main(void)
+{
+    const char *plain = "EXAMTOMORROWATEIGHTAM";
+    char c[64], d[64];
+    int L = 4;
+    encrypt(plain, L, c);
+    decrypt(c, L, d);
+    printf("Plain     : %s\n", plain);
+    printf("Encrypted : %s\n", c);
+    printf("Decrypted : %s\n", d);
+    return 0;
+}
+\end{ccode}
+\textbf{Output:}
+\begin{sortie}
+Plain     : EXAMTOMORROWATEIGHTAM
+Encrypted : ETRAGMXORTHAMOETMOWIA
+Decrypted : EXAMTOMORROWATEIGHTAM
+\end{sortie}
+
+\begin{hall}
+Column 1 (in pink) reads \texttt{ETRAGM}: this is indeed the start of the ciphertext.
+\cartes{prune/\faRandom/{\kalima{Transposition}}/{same letters, another order}, rose/\faKey/{The secret}/{$L$, the diameter of the stick}, corail/\faUnlock/{Weakness}/{21 letters: very few possible $L$}}
+\end{hall}
+
+\begin{devoir}
+Combine both ideas: encrypt first with Caesar ($k = 3$), then with the scytale ($L = 4$). Is the result harder to break? Explain in two sentences.
+
+\textit{Hint: this is the principle of modern ciphers (DES, AES): substitution + transposition, several times.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{corail/\faUnlock/{Caesar}/{26 keys: broken by brute force in 1 ms}, rose/\faKey/{Vigenère}/{key = a word; one letter, several encryptions}, soleil/\faRandom/{Scytale}/{the order changes, not the letters}}
+\end{khulasa}

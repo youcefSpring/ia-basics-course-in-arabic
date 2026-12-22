@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-LANGS = ["fr"]
+LANGS = ["fr", "en", "ar"]
 
 
 # ------------------------------------------------------------------
@@ -469,8 +469,15 @@ def md(s, L):
                     t, tail = m.group(0), ""
                     while t and t[-1] in ".:":      # le point final reste dans la phrase
                         t, tail = t[:-1], t[-1] + tail
+                    head = ""
+                    # une parenthèse ouvrante/fermante sans sa paire reste dans la phrase arabe :
+                    # « (Wi-Fi الإقامة) » ne doit pas donner une boîte latine « (Wi-Fi »
+                    while t.startswith("(") and t.count("(") > t.count(")"):
+                        t, head = t[1:], head + "("
+                    while t.endswith(")") and t.count(")") > t.count("("):
+                        t, tail = t[:-1], ")" + tail
                     keep.append("\\LTRv{" + t.replace("%", "\\%").replace("&", "\\&").replace("#", "\\#") + "}")
-                    return "\ue000" + chr(0xE100 + len(keep) - 1) + tail
+                    return head + "\ue000" + chr(0xE100 + len(keep) - 1) + tail
                 part = re.sub(r"[A-Za-z0-9_.()\[\]^]+(?:\s*[=+\-×*/<>≈:]\s*[A-Za-z0-9_.()\[\]^]+)*\s*[=+\-×*/<>≈]\s*[A-Za-z0-9_.()\[\]^]+(?:\s*[=+\-×*/<>≈]\s*[A-Za-z0-9_.()\[\]^]+)*(?:\s[A-Za-zµ]{1,3}\b)?", _f, part)
                 part = re.sub(r"(?<![A-Za-z0-9\ue000-\ue1ff])[x×÷]\s?\d+(?:\.\d+)?", _f, part)   # « x 10 », « ÷ 2 »
                 # en arabe, un mot latin ou un nombre doit être dans une boîte LTR,
@@ -981,7 +988,7 @@ def legend_pic(L):
     X = (lambda x: 132 - x) if ar else (lambda x: x)
     t = lambda v: md(tx(v, L), L)
     box = "draw={c}, fill={c}!10, line width=0.8pt, rounded corners=1.2mm, minimum width={w}mm, minimum height=4.5mm"
-    s = ["\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]", "\\useasboundingbox (-2,23) rectangle (134,-27);"]
+    s = ["\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]", "\\useasboundingbox (-2,22) rectangle (134,-25.2);"]
     for k, cx in enumerate((20, 66, 112)):
         ov = f"visible on=<{k + 1}->"
         s.append(f"\\begin{{scope}}[{ov}]")

@@ -1,0 +1,241 @@
+%================================================
+% العمل التطبيقي 4 : محلّل البروتوكولات
+%================================================
+\unwan{4}{محلّل البروتوكولات}{\LR{tcpdump} و\LR{Wireshark}، فكّ إطار \textenglish{Ethernet / IPv4 / UDP} بلغة \LR{C}}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: فهم ما يفعله \kalima{محلّل البروتوكولات} (\LR{Wireshark}، \LR{tcpdump})، ثم \textbf{أن تصبح} أنت هذا المحلّل: كتابة برنامج بلغة \LR{C} يقطّع إطارًا بايتًا بايتًا.
+  \item \textbf{المتطلبات}: الفصل الثالث (إطار \LR{Ethernet}، عنوان \LR{MAC})، الفصل الرابع (ترويسة \LR{IPv4})، الفصل الخامس (ترويسة \LR{UDP}، المنافذ)؛ العمل التطبيقي \LR{2} (ترتيب البايتات).
+  \item \textbf{المدة}: \LR{3} ساعات. \textbf{العتاد}: حاسوب لينكس فيه \tl{gcc}؛ و\LR{Wireshark} إن أمكن (قاعة الأعمال التطبيقية أو آلة افتراضية).
+\end{itemize}
+\end{ahdaf}
+
+\textbf{مسار العمل التطبيقي:}
+\tpetapes{prune/{الالتقاط}/{\tl{tcpdump} و\LR{Wireshark}}, rose/{الفكّ بـ\LR{C}}/{بايتًا ببايت}, menthe/{المقارنة}/{مع عرض \LR{Wireshark}}}
+
+\begin{intabih}[قاعدة العمل التطبيقي]
+التقاط حركة المرور يعني قراءة الرسائل المارّة. لا نلتقط إلا حركة مرورنا \textbf{نحن}، على جهازنا \textbf{نحن}. التنصّت على شبكة الآخرين (الإقامة الجامعية، مقهى الإنترنت، قاعة الأعمال التطبيقية) دون إذن ممنوع (في الجزائر: القانون \textenglish{09-04} المتعلق بالجرائم المعلوماتية).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{ما يفعله محلّل البروتوكولات}
+
+يعمل المحلّل في ثلاث مراحل:
+\tpetapes{prune/{يستمع}/{بطاقة الشبكة في حالة استماع}, rose/{ينسخ}/{كل إطار يمرّ}, menthe/{يفكّ}/{طبقةً بطبقة}}
+\Needspace*{10\baselineskip}وأشهر أداتين حرّتان:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{5.6cm}|L{5.8cm}|}
+\hline
+\ras{} & \ras{\LR{tcpdump}} & \ras{\LR{Wireshark}} \\ \hline
+الواجهة & الطرفية (نص) & نوافذ، رسومية \\ \hline
+العرض & سطر لكل رزمة & \LR{3} مناطق: القائمة، التفصيل حسب الطبقة، البايتات بالست عشري \\ \hline
+التصفية & \tl{tcpdump -i wlo1 udp port 53} & مرشّح العرض \tl{dns} أو \tl{udp.port == 53} \\ \hline
+الحفظ & \tl{-w capture.pcap} & \textenglish{File > Save} (\tl{.pcapng}) \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{المطلوب} (المخرجات تتعلق بجهازك). الالتقاط المباشر يحتاج صلاحيات المدير، لأنه يقرأ \textbf{كل} حركة مرور البطاقة:
+\begin{shell}
+sudo tcpdump -i wlo1 -n -c 5 udp port 53     # 5 DNS packets, then stop
+# in another terminal, to cause some DNS traffic:
+getent hosts www.ensb.dz
+\end{shell}
+\Needspace*{12\baselineskip}سترى سطرًا لكل رزمة، بهذا الشكل (يُقرأ من اليسار إلى اليمين):
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, rounded corners=1mm, minimum height=7mm, font=\scriptsize\bfseries, lawn=#1, inner sep=1.5pt}]
+  \node[c=gris, minimum width=16mm] at (8,0) {الوقت};
+  \node[c=prune, minimum width=10mm] at (23,0) {\tl{IP}};
+  \node[c=rose, minimum width=30mm] at (46,0) {المصدر.المنفذ};
+  \node[font=\bfseries] at (64,0) {\tl{>}};
+  \node[c=soleil, minimum width=34mm] at (84,0) {الوجهة.المنفذ};
+  \node[c=menthe, minimum width=34mm] at (124,0) {ملخّص (\tl{A? www.ensb.dz.})};
+\end{tikzpicture}\end{center}
+ودون \tl{sudo} يرفض الأمر فعلًا:
+\begin{sortie}
+tcpdump: wlo1: You don't have permission to capture on that device
+(socket: Operation not permitted)
+\end{sortie}
+
+\begin{hall}
+يعرض \LR{Wireshark} الشيء نفسه لكن \textbf{مفكوكًا}: يعرف أن البايت \LR{12} يحمل \LR{EtherType}، والبايت \LR{23} يحمل بروتوكول \LR{IP}\dots{} وسننجز هذا العمل بـ\LR{C} على إطار محفوظ: دون \tl{sudo} ودون التقاط حقيقي.
+\end{hall}
+
+\begin{devoir}
+في \LR{Wireshark} (قاعة الأعمال التطبيقية أو آلة افتراضية)، التقط \LR{30} ثانية من حركة مرورك وأنت تفتح موقعًا. طبّق المرشّحات \tl{dns}، ثم \tl{tcp.port == 443}، ثم \tl{arp}. سجّل لكل واحد عدد الرزم ومثالًا لسطر.
+
+\textit{تلميح: العدد المعروض أسفل اليمين (\LR{Displayed}) يتغيّر مع المرشّح.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{كن أنت المحلّل: فكّ الإطار بلغة \LR{C}}
+
+\textbf{الإطار.} \LR{60} بايتًا مكتوبة باليد: \LR{Ethernet} يحمل \LR{IPv4}، الذي يحمل \LR{UDP} نحو المنفذ \LR{53} (\LR{DNS}).
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!14, minimum height=9mm, font=\scriptsize\bfseries, lawn=#1, align=center, inner sep=1pt}]
+  \node[b=prune, minimum width=34mm] at (17,0) {\LR{Ethernet}\\\LR{14} بايت};
+  \node[b=rose, minimum width=40mm] at (54,0) {\LR{IPv4}\\\LR{20} بايت};
+  \node[b=soleil, minimum width=24mm] at (86,0) {\LR{UDP}\\\LR{8} بايتات};
+  \node[b=menthe, minimum width=36mm] at (116,0) {المعطيات\\\LR{18} بايت};
+  \foreach \x/\t in {0/0,34/14,74/34,98/42,134/60} \node[font=\scriptsize, lawn=gris] at (\x,-7) {\LR{\t}};
+\end{tikzpicture}
+\end{center}
+\Needspace*{14\baselineskip}الحقول التي نقرؤها، مع موضعها (\textbf{الإزاحة} من بداية كل ترويسة):
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.2cm}|L{3.4cm}|L{2.4cm}|L{6.6cm}|}
+\hline
+\ras{الترويسة} & \ras{الحقل} & \ras{الإزاحة} & \ras{كيف نقرؤه} \\ \hline
+\LR{Ethernet} & \LR{MAC} الوجهة والمصدر & \LR{0} و\LR{6} & \LR{6} بايتات لكل واحد \\ \hline
+\LR{Ethernet} & \LR{EtherType} & \LR{12} & بايتان؛ \tl{0x0800} = \LR{IPv4} \\ \hline
+\LR{IPv4} & الإصدار، طول الترويسة & \LR{0} & بايت مقسوم إلى نصفين: \tl{0x45} يعطي \LR{4} و$5 \times 4 = 20$ بايتًا \\ \hline
+\LR{IPv4} & \LR{TTL}، البروتوكول & \LR{8} و\LR{9} & بايت لكل واحد؛ البروتوكول \LR{17} = \LR{UDP}، و\LR{6} = \LR{TCP} \\ \hline
+\LR{IPv4} & عنوانا المصدر والوجهة & \LR{12} و\LR{16} & \LR{4} بايتات لكل واحد \\ \hline
+\LR{UDP} & منفذا المصدر والوجهة & \LR{0} و\LR{2} & بايتان، بترتيب الشبكة \\ \hline
+\LR{UDP} & الطول & \LR{4} & الترويسة (\LR{8}) + المعطيات \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{المطلوب.} اكتب المحلّل. الدالة \tl{read16} تقرأ بايتين \textbf{بترتيب الشبكة} (الأكبر وزنًا أولًا)، مثل \tl{ntohs} في العمل التطبيقي \LR{2}.
+\begin{ccode}
+/* analyser.c: decode an Ethernet + IPv4 + UDP frame, field by field */
+#include <stdio.h>
+#include <stdint.h>
+
+/* A UDP frame to port 53 (DNS), written by hand in hexadecimal */
+uint8_t frame[] = {
+    /* Ethernet: destination MAC, source MAC, EtherType */
+    0x00,0x1a,0x2b,0x3c,0x4d,0x5e,  0x08,0x00,0x27,0x3a,0x5b,0x7c,  0x08,0x00,
+    /* IPv4: 20 bytes */
+    0x45,0x00,0x00,0x2e, 0x1c,0x46,0x40,0x00, 0x40,0x11,0x9b,0x1d,
+    0xc0,0xa8,0x01,0x0a,  0xc0,0xa8,0x01,0x01,
+    /* UDP: source port, destination port, length, checksum */
+    0xd4,0x31, 0x00,0x35, 0x00,0x1a, 0x00,0x00,
+    /* data (18 bytes) */
+    'E','N','S','B',' ','n','e','t','w','o','r','k','s',' ','l','a','b','4'
+};
+
+/* read 2 bytes "big-endian" (network order) */
+int read16(const uint8_t *p) { return (p[0] << 8) | p[1]; }
+
+void mac(const char *name, const uint8_t *p) {
+    printf("  %-16s %02x:%02x:%02x:%02x:%02x:%02x\n", name, p[0], p[1], p[2], p[3], p[4], p[5]);
+}
+void ip(const char *name, const uint8_t *p) {
+    printf("  %-16s %d.%d.%d.%d\n", name, p[0], p[1], p[2], p[3]);
+}
+
+int main(void) {
+    printf("Frame of %zu bytes\n", sizeof frame);
+    for (size_t i = 0; i < sizeof frame; i++)        /* "hex" view */
+        printf("%02x%s", frame[i], (i % 16 == 15) ? "\n" : " ");
+    printf("\n");
+    const uint8_t *eth = frame;
+    printf("[Ethernet]\n");
+    mac("Destination MAC", eth);
+    mac("Source MAC", eth + 6);
+    printf("  %-16s 0x%04x (%s)\n", "EtherType", read16(eth + 12),
+           read16(eth + 12) == 0x0800 ? "IPv4" : "other");
+
+    const uint8_t *ipv4 = frame + 14;
+    int ihl = (ipv4[0] & 0x0F) * 4;                  /* header length in bytes */
+    printf("[IPv4]\n");
+    printf("  %-16s %d\n", "Version", ipv4[0] >> 4);
+    printf("  %-16s %d bytes\n", "Header", ihl);
+    printf("  %-16s %d bytes\n", "Total length", read16(ipv4 + 2));
+    printf("  %-16s %d\n", "TTL", ipv4[8]);
+    printf("  %-16s %d (%s)\n", "Protocol", ipv4[9],
+           ipv4[9] == 17 ? "UDP" : ipv4[9] == 6 ? "TCP" : "other");
+    printf("  %-16s 0x%04x\n", "Checksum", read16(ipv4 + 10));
+    ip("Source IP", ipv4 + 12);
+    ip("Destination IP", ipv4 + 16);
+
+    const uint8_t *udp = ipv4 + ihl;
+    printf("[UDP]\n");
+    printf("  %-16s %d\n", "Source port", read16(udp));
+    printf("  %-16s %d%s\n", "Dest. port", read16(udp + 2),
+           read16(udp + 2) == 53 ? " (DNS)" : "");
+    printf("  %-16s %d bytes\n", "Length", read16(udp + 4));
+    printf("[Data] \"%.*s\"\n", read16(udp + 4) - 8, (const char *)(udp + 8));
+    return 0;
+}
+\end{ccode}
+\Needspace*{25\baselineskip}\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+Frame of 60 bytes
+00 1a 2b 3c 4d 5e 08 00 27 3a 5b 7c 08 00 45 00
+00 2e 1c 46 40 00 40 11 9b 1d c0 a8 01 0a c0 a8
+01 01 d4 31 00 35 00 1a 00 00 45 4e 53 42 20 6e
+65 74 77 6f 72 6b 73 20 6c 61 62 34 
+[Ethernet]
+  Destination MAC  00:1a:2b:3c:4d:5e
+  Source MAC       08:00:27:3a:5b:7c
+  EtherType        0x0800 (IPv4)
+[IPv4]
+  Version          4
+  Header           20 bytes
+  Total length     46 bytes
+  TTL              64
+  Protocol         17 (UDP)
+  Checksum         0x9b1d
+  Source IP        192.168.1.10
+  Destination IP   192.168.1.1
+[UDP]
+  Source port      54321
+  Dest. port       53 (DNS)
+  Length           26 bytes
+[Data] "ENSB networks lab4"
+\end{sortie}
+
+\begin{hall}
+بايت واحد مقسوم إلى نصفين: \tl{0x45} يعطي الإصدار وطول الترويسة.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, n/.style={draw=#1, fill=#1!14, minimum width=22mm, minimum height=7mm, font=\ttfamily\bfseries, text=#1}]
+  \node[n=prune] (a) at (0,0) {0100}; \node[n=rose] (b) at (22,0) {0101};
+  \node[font=\scriptsize, lawn=gris] at (11,6) {\tl{ipv4[0] = 0x45}};
+  \node[font=\scriptsize, lawn=prune, align=center] at (0,-9) {\tl{>> 4}\\الإصدار = \LR{4}};
+  \node[font=\scriptsize, lawn=rose, align=center] at (22,-9) {\tl{\& 0x0F}\\$5 \times 4 = 20$ بايتًا};
+\end{tikzpicture}\end{center}
+\tpcartes{gris/\faTh/{العرض الست عشري}/{الأسطر الأربعة الأولى، مثل أسفل \LR{Wireshark}}, soleil/\faArrowsAltH/{\tl{ihl} لا \LR{20}}/{ترويسة \LR{IPv4} قد تحمل خيارات}, menthe/\faBalanceScale/{الأطوال}/{$14 + 46 = 60$؛ $20 + 26 = 46$؛ $8 + 18 = 26$}, prune/\faLayerGroup/{التغليف}/{\LR{EtherType} يقول «\LR{IPv4}»، والبروتوكول يقول «\LR{UDP}»}}
+\end{hall}
+
+\begin{devoir}
+أضف عرض حقلي \LR{IPv4} «\LR{Identification}» (الإزاحة \LR{4}، بايتان) و«\LR{Flags}» (الإزاحة \LR{6}). العلَم \LR{Don't Fragment} هو البت \tl{0x40} من البايت \LR{6}: هل هو مرفوع في هذا الإطار؟
+
+\textit{تلميح: \tl{(ipv4[6] \& 0x40) != 0}؛ وهنا قيمة البايت \LR{6} هي \tl{0x40}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{المقارنة مع عرض \LR{Wireshark}}
+
+\textbf{المطلوب.} افتح التقاطًا فيه طلب \LR{DNS} (واجب الخطوة \LR{1})، انقر على رزمة، افتح الطبقات وجد كل سطر من برنامجك.
+
+\begin{hall}
+التطابق بين العرضين (لإطارنا):
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\small\begin{tabular}{|L{3.6cm}|L{4.2cm}|L{6.6cm}|}
+\hline
+\ras{برنامجنا} & \ras{القيمة} & \ras{سطر \LR{Wireshark}} \\ \hline
+\tl{[Ethernet]} & -- & \tl{Ethernet II, Src: ..., Dst: ...} \\ \hline
+\LR{EtherType} & \tl{0x0800} & \tl{Type: IPv4 (0x0800)} \\ \hline
+\tl{[IPv4]} & -- & \tl{Internet Protocol Version 4} \\ \hline
+\LR{TTL} & \LR{64} & \tl{Time to Live: 64} \\ \hline
+\LR{Protocol} & \LR{17} & \tl{Protocol: UDP (17)} \\ \hline
+\LR{Checksum} & \tl{0x9b1d} & \tl{Header Checksum: 0x9b1d} \\ \hline
+\tl{[UDP]} & -- & \tl{User Datagram Protocol} \\ \hline
+المعطيات & \LR{18} بايت & \tl{Data} \\ \hline
+\end{tabular}
+\end{center}
+فضلًا عن ذلك، \textbf{يتحقّق} \LR{Wireshark} من مجاميع التحقق و\textbf{يفكّ} المعطيات حسب المنفذ (\LR{53} يعني \LR{DNS}): بايتاتنا الـ\LR{18} ليست \LR{DNS} حقيقيًّا، فسيصفها بـ«المشوّهة».
+\end{hall}
+
+\Needspace*{16\baselineskip}
+\begin{devoir}
+احسب باليد مجموع التحقق لترويسة \LR{IPv4}: اجمع الكلمات العشر ذات \LR{16} بتًّا (مع وضع حقل المجموع على \LR{0})، ثم أضف الحمل، ثم اقلب البتات. يجب أن تجد \tl{0x9b1d}. ثم برمج هذا الحساب في دالة \tl{check\_checksum}.
+
+\textit{تلميح: \tl{0x4500} + \tl{0x002e} + \tl{0x1c46} + \tl{0x4000} + \tl{0x4011} + \tl{0xc0a8} + \tl{0x010a} + \tl{0xc0a8} + \tl{0x0101}؛ وإذا تجاوز المجموع \tl{0xFFFF} فأضف الحمل إلى النتيجة.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faLayerGroup/{طبقةً بطبقة}/{\LR{Ethernet}، ثم \LR{IP}، ثم \LR{TCP} أو \LR{UDP}، ثم التطبيق}, rose/\faRulerHorizontal/{الإزاحات}/{كل حقل في مكانه؛ والأعداد \textbf{بترتيب الشبكة}}, corail/\faUserShield/{الالتقاط}/{\tl{sudo}، وعلى حركة مرورك \textbf{أنت} فقط}}
+\end{khulasa}

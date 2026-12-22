@@ -1,0 +1,700 @@
+%================================================
+% Chapter 4: The network layer
+%================================================
+%================================================
+
+\unwan{4}{The network layer}{IP addresses, subnets, IPv4 and IPv6, fragmentation, switching and routing}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Packet}{a piece of data with a source and a destination address}{a letter in an envelope}
+\mot{Router}{the device that chooses the route of a packet between two networks}{the Algérie Télécom box}
+\mot{Binary}{writing with only 0 and 1}{$192 = 11000000$}
+\mot{Byte}{8 bits; its value goes from 0 to 255}{\texttt{10101000} $= 168$}
+\mot{Logical AND}{1 only if both bits are 1}{$1 \,\&\, 1 = 1$, $1 \,\&\, 0 = 0$}
+\mot{Hop}{going from one router to the next}{PC $\rightarrow$ box $\rightarrow$ ISP: 2 hops}
+\end{mots}
+\end{prerequis}
+
+\begin{taarif}[The network layer]
+The \kalima{network layer} (layer 3) carries a packet from one network to another, all the way to the other side of the world.
+\end{taarif}
+
+\cartes{prune/\faAddressCard/{Addressing}/{a unique IP address per machine}, rose/\faRoute/{Routing}/{at each router, the best route}, gris/\faNetworkWired/{Reminder: the link layer}/{stays inside one local network}}
+
+\carteetoile{The network layer}{prune/{Addressing}/{IP address + mask}, rose/{IPv4 and IPv6}/{the packet format}, soleil/{Fragmentation}/{cutting a big packet}, menthe/{Switching}/{datagram or virtual circuit}, corail/{Routing}/{finding the best path}}
+
+%================================================
+\qism{IP addressing}
+%================================================
+
+\far{The IPv4 address}
+An \kalima{IPv4 address} is a \textbf{32-bit} number. To read it easily, we cut it into 4 bytes written in decimal and separated by dots: this is the \kalima{dotted notation}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \v/\b/\c [count=\i from 0] in {192/11000000/prune, 168/10101000/rose, 10/00001010/soleil, 77/01001101/menthe}{
+    \node[draw=\c, fill=\c!12, thick, rounded corners=3pt, minimum width=30mm, minimum height=9mm, font=\large\bfseries, text=\c] (d\i) at (\i*36,10) {\v};
+    \node[draw=\c, fill=white, thick, rounded corners=3pt, minimum width=30mm, minimum height=8mm, font=\ttfamily\small] (b\i) at (\i*36,0) {\b};
+    \draw[\c, thick, -{Stealth}] (d\i) -- (b\i);
+  }
+  \foreach \i in {0,1,2} \node[font=\Large\bfseries] at (\i*36+18,10) {.};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, gris] (-15,-6) -- (123,-6) node[midway, below=6pt, font=\small]{32 bits = 4 bytes};
+\end{tikzpicture}
+\end{center}
+
+An address always has two parts, like ``\textbf{Rue Didouche Mourad}, no.~\textbf{77}'':
+\cartes{prune/\faRoad/{Network part}/{the ``street'': shared by the network}, rose/\faHome/{Host part}/{the ``number'': unique in the street}, soleil/\faEnvelope/{The router}/{reads the street, then the number}}
+
+\far{Address classes}
+In the early days of the Internet, the network/host border depended on the \textbf{first byte}. We speak of \kalima{classes} A, B, C, D and E.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|C{2.3cm}|C{2.6cm}|C{2.3cm}|L{5.4cm}|}
+\hline
+\ras{Class} & \ras{1st byte} & \ras{Binary start} & \ras{Mask} & \ras{Use} \\ \hline
+\textbf{A} & 1 to 126 & \texttt{0}\dots & /8 & very large networks (16 million machines) \\ \hline
+\textbf{B} & 128 to 191 & \texttt{10}\dots & /16 & medium networks (65\,534 machines) \\ \hline
+\textbf{C} & 192 to 223 & \texttt{110}\dots & /24 & small networks (254 machines) \\ \hline
+\textbf{D} & 224 to 239 & \texttt{1110}\dots & --- & multicast \\ \hline
+\textbf{E} & 240 to 255 & \texttt{1111}\dots & --- & reserved (experiments) \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{14\baselineskip}
+\far{Special addresses}
+\cartes{menthe/\faUndo/{Loopback}/{\texttt{127.0.0.1}: your own machine}, prune/\faLock/{Private}/{\texttt{10/8}, \texttt{172.16/12}, \texttt{192.168/16}: not on the Internet}, soleil/\faFlag/{Network}/{all host bits set to 0}, corail/\faBullhorn/{Broadcast}/{all host bits set to 1}}
+
+\begin{nasiha}[The class in C]
+A simple chain of \texttt{if} on the first byte: \texttt{if (o < 128) return 'A'; if (o < 192) return 'B'; if (o < 224) return 'C';}\dots\ The full program is in \texttt{c\_examples\_en/ip\_class.c}.
+\end{nasiha}
+
+\far{The subnet mask and CIDR notation}
+Classes wasted a lot of addresses. Today we write the border directly with a \kalima{mask}.
+
+\begin{taarif}[Mask and CIDR]
+The \kalima{mask} is a 32-bit number: \textbf{1}s for the network part, then \textbf{0}s for the host part.
+
+In \kalima{CIDR} notation, we only write the number of 1s: \texttt{/26} = 26 bits set to 1 = \texttt{255.255.255.192}.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=4.2mm,y=1mm]
+  \foreach \i in {0,...,31}{
+    \pgfmathtruncatemacro\b{\i<26 ? 1 : 0}
+    \ifnum\b=1 \node[draw=prune, fill=prune!20, minimum width=4mm, minimum height=6mm, inner sep=0pt, font=\scriptsize\ttfamily\bfseries] at (\i+0.03*\i/8,0) {1};
+    \else \node[draw=rose, fill=rose!12, minimum width=4mm, minimum height=6mm, inner sep=0pt, font=\scriptsize\ttfamily\bfseries] at (\i+0.03*\i/8,0) {0};\fi}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, prune, thick] (-0.4,-5) -- (25.4,-5) node[midway, below=5pt, font=\small\bfseries, text=prune] {26 bits set to 1: network part};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, rose, thick] (25.6,-5) -- (31.4,-5) node[midway, below=5pt, font=\small\bfseries, text=rose, align=center] {6 bits at 0:\\hosts};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[The three calculations to know]
+Network $=$ address \textbf{AND} mask \qquad Broadcast $=$ network \textbf{OR} (\textbf{NOT} mask)
+
+Number of hosts $= 2^{32 - n} - 2$ \quad (we remove the network address and the broadcast)
+\end{formule}
+
+\begin{mithal}[Yasmine's PC: 192.168.10.77/26]
+Only the last byte changes, because the first three bytes of the mask are 255.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|C{3.4cm}|C{2.2cm}|}
+\hline
+\ras{} & \ras{Last byte (binary)} & \ras{Decimal} \\ \hline
+Address & \texttt{01\textcolor{corail}{001101}} & 77 \\ \hline
+Mask /26 & \texttt{11\textcolor{corail}{000000}} & 192 \\ \hline
+Network (AND) & \texttt{01\textcolor{corail}{000000}} & \textbf{64} \\ \hline
+Broadcast & \texttt{01\textcolor{corail}{111111}} & \textbf{127} \\ \hline
+\end{tabular}
+\end{center}
+
+Network \texttt{192.168.10.64}, broadcast \texttt{192.168.10.127}, and $2^6 - 2 = 62$ possible hosts.
+\end{mithal}
+
+\begin{nasiha}[C speaks binary: the bitwise operators]
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.6cm}|L{4.6cm}|L{6.4cm}|}
+\hline
+\ras{In C} & \ras{Name} & \ras{Example on 4 bits} \\ \hline
+\texttt{a \& b} & bitwise AND & \texttt{1100 \& 1010 = 1000} \\ \hline
+\texttt{a | b} & bitwise OR & \texttt{1100 | 1010 = 1110} \\ \hline
+\texttt{\textasciitilde a} & NOT (invert) & \texttt{\textasciitilde 1100 = 0011} \\ \hline
+\texttt{a << n} & shift left by $n$ & \texttt{0011 << 2 = 1100} \\ \hline
+\texttt{a >> n} & shift right by $n$ & \texttt{1100 >> 2 = 0011} \\ \hline
+\end{tabular}
+\end{center}
+\end{nasiha}
+
+The next program does the three mask calculations. It keeps the whole address in a single 32-bit integer, of type \texttt{uint32\_t}.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* Turn "a.b.c.d" into one 32-bit number. */
+uint32_t ip_to_number(int a, int b, int c, int d)
+{
+    return ((uint32_t)a << 24) | (b << 16) | (c << 8) | d;
+}
+
+/* Print a 32-bit number as a.b.c.d */
+void show(const char *name, uint32_t x)
+{
+    printf("%-10s: %u.%u.%u.%u\n", name,
+           (x >> 24) & 255, (x >> 16) & 255, (x >> 8) & 255, x & 255);
+}
+
+int main(void)
+{
+    int a, b, c, d, prefix;
+    sscanf("192.168.10.77/26", "%d.%d.%d.%d/%d", &a, &b, &c, &d, &prefix);
+
+    uint32_t ip        = ip_to_number(a, b, c, d);
+    uint32_t mask      = 0xFFFFFFFF << (32 - prefix);  /* 26 bits set to 1 */
+    uint32_t network   = ip & mask;                    /* bitwise AND      */
+    uint32_t broadcast = network | ~mask;              /* OR with the inverse */
+
+    show("Address", ip);
+    show("Mask", mask);
+    show("Network", network);
+    show("Broadcast", broadcast);
+    printf("Hosts     : %u\n", (1u << (32 - prefix)) - 2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Address   : 192.168.10.77
+Mask      : 255.255.255.192
+Network   : 192.168.10.64
+Broadcast : 192.168.10.127
+Hosts     : 62
+\end{sortie}
+
+\far{Cutting a network into subnets}
+The ENSB has \texttt{192.168.10.0/24} (254 machines). It wants \textbf{4 separate networks}, so that a problem in one department does not disturb the others.
+
+\begin{taarif}[Subnet]
+A \kalima{subnet} is a part of a network. We get it by \textbf{borrowing} bits from the host part.
+
+With $k$ borrowed bits, we get $2^k$ subnets.
+\end{taarif}
+
+\etapes{prune/{Need}/{4 separate networks}, rose/{Borrowed bits}/{$k = 2$ since $2^2 = 4$}, soleil/{New mask}/{/24 becomes /26}, menthe/{Size}/{$2^6 = 64$ addresses, 62 hosts}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  feuille/.style={draw=#1, fill=#1!10, thick, rounded corners=4pt, text width=31mm, align=center, font=\small, inner sep=3pt}]
+  \node[draw=prune, fill=prune, text=white, rounded corners=5pt, font=\bfseries, inner sep=5pt] (r) at (66,24) {192.168.10.0/24 \quad {\normalfont\small 254 machines}};
+  \foreach \c/\s/\a/\x [count=\i] in {prune/Computing/.0 to .63/0, rose/Biology/.64 to .127/44, soleil/Administration/.128 to .191/88, menthe/Students' Wi-Fi/.192 to .255/132}{
+    \draw[\c, very thick] (r.south) -- ++(0,-4) -| (\x,6);
+    \node[feuille=\c] at (\x,0) {\textbf{\color{\c}\s}\\\texttt{/26}: \texttt{\a}};
+  }
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+
+/* Write x as a.b.c.d into the text t */
+void to_text(char *t, uint32_t x)
+{
+    sprintf(t, "%u.%u.%u.%u", (x >> 24) & 255, (x >> 16) & 255, (x >> 8) & 255, x & 255);
+}
+
+int main(void)
+{
+    const char *depts[] = {"Computing", "Biology", "Administration", "Wi-Fi"};
+    uint32_t base = (192u << 24) | (168 << 16) | (10 << 8);   /* 192.168.10.0/24 */
+    int new_prefix = 26;                          /* /24 + 2 bits -> 4 subnets */
+    uint32_t size = 1u << (32 - new_prefix);                  /* 64 addresses */
+
+    char t[20];
+    printf("Department      Network            Hosts        Broadcast\n");
+    for (int i = 0; i < 4; i++) {
+        uint32_t network = base + i * size;
+        to_text(t, network);
+        sprintf(t + strlen(t), "/%d", new_prefix);           /* add "/26" */
+        printf("%-15s %-18s .%-3u to .%-3u .%u\n", depts[i], t,
+               (network + 1) & 255, (network + size - 2) & 255, (network + size - 1) & 255);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Department      Network            Hosts        Broadcast
+Computing       192.168.10.0/26    .1   to .62  .63
+Biology         192.168.10.64/26   .65  to .126 .127
+Administration  192.168.10.128/26  .129 to .190 .191
+Wi-Fi           192.168.10.192/26  .193 to .254 .255
+\end{sortie}
+
+\begin{nasiha}[See your address on Linux]
+The \texttt{ip} command shows your addresses and your gateway (the default router):
+\begin{shell}
+ip -4 addr show      # my IPv4 addresses
+ip route             # my routing table
+\end{shell}
+\begin{sortie}
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 ...
+    inet 127.0.0.1/8 scope host lo
+2: wlo1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...
+    inet 192.168.1.10/24 brd 192.168.1.255 scope global dynamic wlo1
+default via 192.168.1.1 dev wlo1 proto dhcp metric 600
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10
+\end{sortie}
+We read: my PC is \texttt{192.168.1.10/24}, and every packet for another network goes to \texttt{192.168.1.1} (the box).
+\end{nasiha}
+
+%================================================
+\qism{The IP protocol: IPv4 and IPv6}
+%================================================
+
+\far{The IPv4 packet}
+Each IP packet starts with a \kalima{header} of at least 20 bytes. It is ``the envelope'': routers only read this part.
+
+\begin{center}
+\begin{tikzpicture}[x=4.4mm,y=8.5mm, font=\footnotesize,
+  ch/.style={draw=prune, fill=#1, thick, minimum height=8.5mm, inner sep=1pt, align=center}]
+  \foreach \b in {0,8,16,24,32} \node[font=\scriptsize, text=gris] at (\b,0.75) {\b};
+  % row 1
+  \node[ch=lavande, minimum width=4*4.4mm] at (2,0) {Version};
+  \node[ch=lavande, minimum width=4*4.4mm] at (6,0) {IHL};
+  \node[ch=blush, minimum width=8*4.4mm] at (12,0) {Type of service};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,0) {Total length};
+  % row 2
+  \node[ch=soleil!15, minimum width=16*4.4mm] at (8,-1) {Identification};
+  \node[ch=soleil!15, minimum width=3*4.4mm] at (17.5,-1) {Flags};
+  \node[ch=soleil!15, minimum width=13*4.4mm] at (25.5,-1) {Fragment offset};
+  % row 3
+  \node[ch=corail!15, minimum width=8*4.4mm] at (4,-2) {TTL};
+  \node[ch=blush, minimum width=8*4.4mm] at (12,-2) {Protocol};
+  \node[ch=brume, minimum width=16*4.4mm] at (24,-2) {Checksum};
+  % rows 4-5
+  \node[ch=lavande, minimum width=32*4.4mm, font=\small\bfseries] at (16,-3) {Source IP address};
+  \node[ch=lavande, minimum width=32*4.4mm, font=\small\bfseries] at (16,-4) {Destination IP address};
+  \node[ch=white, minimum width=32*4.4mm, text=gris] at (16,-5) {Data (TCP or UDP segment)\dots};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{11cm}|}
+\hline
+\ras{Field} & \ras{Role} \\ \hline
+\textbf{Version} & 4 for IPv4 \\ \hline
+\textbf{Total length} & size of the packet, header included (at most 65\,535 bytes) \\ \hline
+\textbf{Identification, Flags, Offset} & used for \textbf{fragmentation} (next section) \\ \hline
+\textbf{TTL} (\emph{Time To Live}) & each router removes 1; at 0, the packet is destroyed (this avoids endless loops) \\ \hline
+\textbf{Protocol} & who gets the data: 6 = TCP, 17 = UDP, 1 = ICMP (\texttt{ping}) \\ \hline
+\textbf{Checksum} & detects an error in the header \\ \hline
+\textbf{Addresses} & source and destination, 32 bits each \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Why IPv6?}
+\cartes{corail/\faExclamationTriangle/{IPv4: 32 bits}/{4.3 billion addresses, used up since 2011}, menthe/\faGlobe/{IPv6: 128 bits}/{$2^{128} \approx 3.4 \times 10^{38}$ addresses}, prune/\faHashtag/{Writing IPv6}/{8 hexadecimal groups separated by ``:''}}
+
+\begin{taarif}[IPv6]
+\kalima{IPv6} gives enough addresses for every grain of sand on Earth.
+\end{taarif}
+
+\begin{formule}[Shortening an IPv6 address]
+\begin{enumerate}[itemsep=1pt, leftmargin=*]
+  \item Remove the zeros \textbf{at the start} of each group: \texttt{0db8} $\rightarrow$ \texttt{db8}.
+  \item Replace \textbf{one single} run of zero groups by ``\texttt{::}''.
+\end{enumerate}
+\texttt{2001:0db8:0000:0000:0000:ff00:0042:8329} $\;\rightarrow\;$ \texttt{2001:db8::ff00:42:8329}
+\end{formule}
+
+\begin{mithal}[Real IPv6 addresses]
+\texttt{::1} is the IPv6 loopback (like \texttt{127.0.0.1}). The Google Algeria website has an IPv6 address:
+\begin{shell}
+host -t AAAA www.google.dz
+\end{shell}
+\begin{sortie}
+www.google.dz has IPv6 address 2a00:1450:4006:822::2003
+\end{sortie}
+\end{mithal}
+
+The IPv6 header is \textbf{simpler}: it has fewer fields, a fixed size of 40 bytes, and routers no longer fragment.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.8cm}|L{5.2cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{IPv4} & \ras{IPv6} \\ \hline
+\textbf{Address size} & 32 bits & 128 bits \\ \hline
+\textbf{Writing} & dotted decimal: \texttt{192.168.1.10} & hexadecimal: \texttt{2001:db8::1} \\ \hline
+\textbf{Header} & 20 to 60 bytes, 12 fields & 40 bytes fixed, 8 fields \\ \hline
+\textbf{Checksum} & yes & no (TCP/UDP and Ethernet already do it) \\ \hline
+\textbf{Fragmentation} & by the routers & only by the sender \\ \hline
+\textbf{TTL} & TTL & \emph{Hop Limit} (same role) \\ \hline
+\textbf{Configuration} & manual or DHCP & automatic (SLAAC) or DHCPv6 \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{Packet fragmentation}
+%================================================
+
+Each network has a maximum frame size: the \kalima{MTU} (\emph{Maximum Transmission Unit}). For Ethernet, it is \textbf{1500 bytes}.
+
+\begin{taarif}[Fragmentation]
+If a packet is bigger than the MTU of the next network, the router \textbf{cuts} it into \kalima{fragments}. Only the final receiver puts them back together (\emph{reassembly}).
+\end{taarif}
+
+Each fragment gets its own header, with three fields:
+\cartes{prune/\faTag/{Identification}/{the same number for all fragments}, soleil/\faForward/{MF (\emph{More Fragments})}/{1: more follow; 0: the last one}, rose/\faMapMarker*/{Offset}/{its place, in blocks of 8 bytes}}
+
+\begin{mithal}[A 4000-byte packet on Ethernet]
+Header: 20 bytes, so 3980 bytes of data. Per fragment: $1500 - 20 = 1480$ bytes of data (1480 is indeed a multiple of 8).
+
+\begin{center}
+\begin{tikzpicture}[x=0.036mm,y=1mm]
+  \node[anchor=west, font=\small\bfseries] at (-40,14) {Original packet: 3980 bytes of data};
+  \draw[prune, fill=prune!15, thick] (0,6) rectangle (3980,10);
+  \foreach \a/\b/\c/\o/\m [count=\i] in {0/1480/prune/0/1, 1480/2960/rose/185/1, 2960/3980/soleil/370/0}{
+    \draw[\c, fill=\c!20, thick] (\a+10,-4) rectangle (\b-10,0);
+    \node[font=\scriptsize\bfseries, text=\c] at ({(\a+\b)/2},-2) {fragment \i};
+    \node[font=\scriptsize, align=center] at ({(\a+\b)/2},-9) {\the\numexpr\b-\a\relax\ bytes\\offset = \o, MF = \m};
+    \draw[\c, -{Stealth}, thick] ({(\a+\b)/2},6) -- ({(\a+\b)/2},0.5);
+  }
+\end{tikzpicture}
+\end{center}
+
+Offset of fragment 2: $1480 / 8 = 185$. Offset of fragment 3: $2960 / 8 = 370$.
+\end{mithal}
+
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int total = 4000;             /* size of the IP packet (header included) */
+    int header = 20;              /* IPv4 header without options             */
+    int mtu = 1500;               /* largest packet Ethernet accepts         */
+
+    int data = total - header;                 /* 3980 bytes to send   */
+    int per_fragment = (mtu - header) / 8 * 8; /* multiple of 8 : 1480 */
+    int offset = 0;                            /* in bytes             */
+
+    printf("Frag     Data  Offset(x8)  MF\n");
+    for (int n = 1; data > 0; n++) {
+        int part = data > per_fragment ? per_fragment : data;
+        data -= part;
+        printf("%4d  %7d  %10d  %2d\n", n, part, offset / 8, data > 0);
+        offset += part;
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Frag     Data  Offset(x8)  MF
+   1     1480           0   1
+   2     1480         185   1
+   3     1020         370   0
+\end{sortie}
+
+\begin{intabih}[Integer division in C]
+\texttt{(mtu - header) / 8 * 8}: in C, \texttt{/} between two \texttt{int} values throws away the decimals. We get the largest multiple of 8 that fits in the MTU.
+\end{intabih}
+
+%================================================
+\qism{Packet switching}
+%================================================
+
+\begin{taarif}[Packet switching]
+The message is cut into packets, and the line is \textbf{shared} by all. Each router does ``store and forward'':
+\end{taarif}
+\etapes{prune/{Receive}/{the packet reaches the router}, soleil/{Store}/{for a moment in memory}, menthe/{Forward}/{to the chosen output}}
+
+There are two ways to do it:
+
+\cartechemins{Packet switching}{prune/{Datagram}/{each packet chooses its route alone (IP)}, rose/{Virtual circuit}/{a path is fixed at the start, then all packets follow it (MPLS)}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=8mm, font=\scriptsize\bfseries},
+  pc/.style={draw=encre, fill=white, thick, rounded corners=2pt, minimum width=10mm, minimum height=6mm, font=\scriptsize\bfseries}]
+  \begin{scope}
+    \node[font=\small\bfseries, text=prune] at (32,22) {Datagram};
+    \node[pc] (a) at (0,0) {PC 1}; \node[pc] (b) at (64,0) {PC 2};
+    \node[rt] (r1) at (16,0) {R1}; \node[rt] (r2) at (32,12) {R2}; \node[rt] (r3) at (32,-12) {R3}; \node[rt] (r4) at (48,0) {R4};
+    \draw[thick, gris] (a)--(r1) (r1)--(r2) (r1)--(r3) (r2)--(r4) (r3)--(r4) (r4)--(b);
+    \draw[prune, very thick, -{Stealth}] (r1) to[bend left=12] node[above left, font=\scriptsize]{1} (r2);
+    \draw[soleil, very thick, -{Stealth}] (r1) to[bend right=12] node[below left, font=\scriptsize]{2} (r3);
+    \draw[prune, very thick, -{Stealth}] (r2) to[bend left=12] (r4);
+    \draw[soleil, very thick, -{Stealth}] (r3) to[bend right=12] (r4);
+  \end{scope}
+  \begin{scope}[xshift=84mm]
+    \node[font=\small\bfseries, text=rose] at (32,22) {Virtual circuit};
+    \node[pc] (a) at (0,0) {PC 1}; \node[pc] (b) at (64,0) {PC 2};
+    \node[rt] (r1) at (16,0) {R1}; \node[rt] (r2) at (32,12) {R2}; \node[rt] (r3) at (32,-12) {R3}; \node[rt] (r4) at (48,0) {R4};
+    \draw[thick, gris] (a)--(r1) (r1)--(r2) (r1)--(r3) (r2)--(r4) (r3)--(r4) (r4)--(b);
+    \draw[rose, line width=2.5pt, -{Stealth}, opacity=0.7] (r1) -- (r2);
+    \draw[rose, line width=2.5pt, -{Stealth}, opacity=0.7] (r2) -- (r4);
+    \node[font=\scriptsize, text=rose] at (32,-20) {packets 1, 2, 3\dots: same path};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{Datagram} & \ras{Virtual circuit} \\ \hline
+\textbf{Before sending} & nothing: we send right away & we set up the path \\ \hline
+\textbf{Each packet carries} & the full destination address & a small circuit number \\ \hline
+\textbf{Arrival order} & not guaranteed & guaranteed \\ \hline
+\textbf{If a router fails} & packets take another route & the circuit is cut \\ \hline
+\textbf{Example} & IP, the Internet & MPLS, the old X.25 \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[And circuit switching?]
+The old landline telephone \textbf{reserved} a wire between the two people for the whole call (chapter III). Packet switching shares the lines: it is cheaper and more flexible.
+\end{nasiha}
+
+%================================================
+\qism{Routing}
+%================================================
+
+\begin{taarif}[Routing and routing table]
+\kalima{Routing} is choosing the path of a packet. Each router has a \kalima{routing table}: for each destination network, it gives the \textbf{next hop} (the neighbour router) and the output interface.
+\end{taarif}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{3.6cm}|C{3.4cm}|C{2.4cm}|C{2.0cm}|}
+\hline
+\ras{Destination network} & \ras{Next hop} & \ras{Interface} & \ras{Cost} \\ \hline
+192.168.10.0/26 & direct & eth0 & 0 \\ \hline
+192.168.10.64/26 & direct & eth1 & 0 \\ \hline
+10.20.0.0/16 & 192.168.10.126 & eth1 & 2 \\ \hline
+0.0.0.0/0 (default) & 41.200.1.1 & eth2 & 1 \\ \hline
+\end{tabular}
+\end{center}
+
+The route \texttt{0.0.0.0/0} is the \kalima{default route}: ``for everything else, go to the Internet''.
+
+\cartearbre{Families of routing}{prune/{Static}/{the administrator writes the routes by hand}, rose/{Dynamic}/{routers exchange their routes}, soleil/{Centralised}/{one single centre computes everything}, menthe/{Distributed}/{each router computes its part}, corail/{Hierarchical}/{the network is cut into areas}}
+
+\far{Centralised and distributed techniques}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{Centralised} & \ras{Distributed} \\ \hline
+\textbf{Who computes?} & one single control centre & each router \\ \hline
+\textbf{Advantage} & full view, optimal routes & no single point of failure \\ \hline
+\textbf{Drawback} & if the centre fails, everything stops & more messages exchanged \\ \hline
+\textbf{Example} & SDN (software-defined networks) & RIP, OSPF, BGP on the Internet \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Static routing and dynamic routing}
+\cartes{prune/\faUserCog/{Static routing}/{the administrator writes each route}, menthe/\faCheck/{Advantage}/{simple and safe for a small network}, corail/\faExclamationTriangle/{Limit}/{a link fails: nothing changes by itself}}
+\begin{shell}
+sudo ip route add 10.20.0.0/16 via 192.168.10.126   # add a static route
+\end{shell}
+
+In \kalima{dynamic routing}, routers update their tables by themselves with a \textbf{routing protocol}. Two big families:
+
+\far{Distance vector: RIP}
+Each router sends \textbf{its table} to its \textbf{neighbours}, every 30 seconds. The cost is the number of hops (at most 15).
+
+\begin{mithal}[Three routers in a row]
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=9mm, font=\small\bfseries},
+  nt/.style={draw=#1, fill=#1!10, thick, rounded corners=3pt, font=\scriptsize\bfseries, inner sep=3pt}]
+  \node[nt=soleil] (n1) at (0,0) {Network N1};
+  \node[rt] (r1) at (30,0) {R1};
+  \node[rt] (r2) at (65,0) {R2};
+  \node[rt] (r3) at (100,0) {R3};
+  \node[nt=menthe] (n3) at (130,0) {Network N3};
+  \draw[thick] (n1)--(r1)--(r2)--(r3)--(n3);
+  \draw[rose, -{Stealth}, thick, dashed] (r2.north west) to[bend right=30] node[above, font=\scriptsize]{``I know N3 at 1 hop''} (r1.north east);
+\end{tikzpicture}
+\end{center}
+
+R1 receives R2's table: ``N3 at 1 hop''. R1 adds 1 (the hop to R2) and writes:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{2.6cm}|C{3.6cm}|C{3.6cm}|}
+\hline
+\ras{Destination} & \ras{R1 before} & \ras{R1 after} \\ \hline
+N1 & direct, 0 & direct, 0 \\ \hline
+N3 & unknown & via R2, \textbf{2 hops} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Link state: OSPF and Dijkstra's algorithm}
+\etapes{prune/{Announce}/{the state of its links: neighbours, costs}, rose/{Flood}/{to \textbf{all} the routers}, soleil/{Draw}/{each one has the full map}, menthe/{Compute}/{the best paths: \kalima{Dijkstra}}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  rt/.style={circle, draw=prune, fill=prune!12, thick, minimum size=9mm, font=\bfseries},
+  cout/.style={fill=white, inner sep=1.5pt, font=\small\bfseries}]
+  \node[rt, fill=prune, text=white] (A) at (0,0) {A};
+  \node[rt] (B) at (30,18) {B};
+  \node[rt] (C) at (30,-18) {C};
+  \node[rt] (D) at (65,18) {D};
+  \node[rt] (E) at (95,0) {E};
+  \draw[gris, thick] (A) -- node[cout]{5} (C);
+  \draw[gris, thick] (B) -- node[cout]{4} (D);
+  \draw[gris, thick] (C) -- node[cout]{6} (E);
+  \draw[menthe, line width=2.2pt] (A) -- node[cout]{2} (B);
+  \draw[menthe, line width=2.2pt] (B) -- node[cout]{1} (C);
+  \draw[menthe, line width=2.2pt] (C) -- node[cout]{1} (D);
+  \draw[menthe, line width=2.2pt] (D) -- node[cout]{2} (E);
+  \node[font=\scriptsize, text=menthe, anchor=west] at (40,-26) {in green: the tree of shortest paths from A};
+\end{tikzpicture}
+\end{center}
+
+\begin{formule}[Dijkstra in one sentence]
+At each round, we \textbf{fix} the closest router not yet fixed, then we try to \textbf{improve} the distance of its neighbours.
+\end{formule}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{1.4cm}|C{2.0cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|C{2.2cm}|}
+\hline
+\ras{Round} & \ras{We fix} & \ras{B} & \ras{C} & \ras{D} & \ras{E} \\ \hline
+0 & A (0) & 2 (A) & 5 (A) & $\infty$ & $\infty$ \\ \hline
+1 & B (2) & \textbf{2} & 3 (B) & 6 (B) & $\infty$ \\ \hline
+2 & C (3) & & \textbf{3} & 4 (C) & 9 (C) \\ \hline
+3 & D (4) & & & \textbf{4} & 6 (D) \\ \hline
+4 & E (6) & & & & \textbf{6} \\ \hline
+\end{tabular}
+\end{center}
+
+In brackets: the previous router. For example, the path to E is A $\rightarrow$ B $\rightarrow$ C $\rightarrow$ D $\rightarrow$ E, with cost 6 (and not A $\rightarrow$ C $\rightarrow$ E, with cost 11).
+
+\begin{ccode}
+#include <stdio.h>
+
+#define N 5
+#define INF 999
+
+int main(void)
+{
+    const char name[N] = {'A', 'B', 'C', 'D', 'E'};
+    /* cost[i][j] : cost of the link between two routers (0 = no link) */
+    int cost[N][N] = {
+        /*        A  B  C  D  E */
+        /* A */ { 0, 2, 5, 0, 0 },
+        /* B */ { 2, 0, 1, 4, 0 },
+        /* C */ { 5, 1, 0, 1, 6 },
+        /* D */ { 0, 4, 1, 0, 2 },
+        /* E */ { 0, 0, 6, 2, 0 },
+    };
+    int dist[N], prev[N], done[N] = {0};
+
+    for (int i = 0; i < N; i++) { dist[i] = INF; prev[i] = -1; }
+    dist[0] = 0;                                   /* start : A */
+
+    for (int round = 0; round < N; round++) {
+        int u = -1;                                /* the closest not done */
+        for (int i = 0; i < N; i++)
+            if (!done[i] && (u == -1 || dist[i] < dist[u])) u = i;
+        done[u] = 1;
+        for (int v = 0; v < N; v++)                /* improve the neighbours */
+            if (cost[u][v] && dist[u] + cost[u][v] < dist[v]) {
+                dist[v] = dist[u] + cost[u][v];
+                prev[v] = u;
+            }
+    }
+
+    for (int i = 1; i < N; i++) {
+        printf("A -> %c : cost %d, path ", name[i], dist[i]);
+        int stack[N], k = 0;
+        for (int v = i; v != -1; v = prev[v]) stack[k++] = v;
+        while (k > 0) printf("%c ", name[stack[--k]]);
+        printf("\n");
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+A -> B : cost 2, path A B
+A -> C : cost 3, path A B C
+A -> D : cost 4, path A B C D
+A -> E : cost 6, path A B C D E
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{Point} & \ras{Distance vector (RIP)} & \ras{Link state (OSPF)} \\ \hline
+\textbf{What is sent} & its whole table & the state of its links \\ \hline
+\textbf{To whom?} & to the neighbours only & to all routers \\ \hline
+\textbf{View of the network} & partial (``I was told that\dots'') & complete (the whole map) \\ \hline
+\textbf{Computation} & Bellman-Ford & Dijkstra \\ \hline
+\textbf{Size} & small networks (15 hops max) & large networks \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Hierarchical routing and external routing}
+\begin{taarif}[Autonomous system (AS)]
+An \kalima{autonomous system} is a set of networks managed by one organisation: Algérie Télécom, Mobilis, CERIST\dots
+\end{taarif}
+\cartechemins{Routing on the Internet}{prune/{inside an AS}/{\textbf{internal} (IGP): RIP, OSPF; OSPF cuts into areas, area 0 in the centre}, soleil/{between ASes}/{\textbf{external} (EGP): \kalima{BGP}, follows business agreements}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  rt/.style={circle, draw=#1, fill=#1!15, thick, minimum size=6mm, font=\tiny\bfseries},
+  as/.style={draw=#1, fill=#1!6, thick, rounded corners=8pt, minimum width=50mm, minimum height=30mm}]
+  \node[as=prune] (as1) at (0,0) {}; \node[font=\small\bfseries, text=prune, anchor=north] at (as1.north) {AS 1: national operator};
+  \node[as=rose] (as2) at (90,0) {}; \node[font=\small\bfseries, text=rose, anchor=north] at (as2.north) {AS 2: university network};
+  \node[rt=prune] (a1) at (-14,-6) {R}; \node[rt=prune] (a2) at (0,-2) {R}; \node[rt=prune] (a3) at (14,-6) {R};
+  \node[rt=rose] (b1) at (76,-6) {R}; \node[rt=rose] (b2) at (90,-2) {R}; \node[rt=rose] (b3) at (104,-6) {R};
+  \draw[prune, thick] (a1)--(a2)--(a3)--(a1); \draw[rose, thick] (b1)--(b2)--(b3)--(b1);
+  \node[font=\scriptsize, text=prune] at (0,-12) {OSPF (internal)};
+  \node[font=\scriptsize, text=rose] at (90,-12) {OSPF (internal)};
+  \draw[soleil, line width=2.4pt] (a3) -- node[above, font=\small\bfseries, text=soleil]{BGP (external)} (b1);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Why a hierarchy?]
+The postman in Algiers does not know the streets of Tamanrasset: the letter goes through the sorting centre. Tables stay small and computations fast.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item An IPv4 address = 32 bits = network part + host part. The mask (or /n) sets the border.
+  \item Network = address AND mask; broadcast = network OR (NOT mask); hosts = $2^{32-n} - 2$.
+  \item Borrowing $k$ bits gives $2^k$ subnets. IPv6: 128 bits, in hexadecimal, simple 40-byte header.
+  \item A packet bigger than the MTU is fragmented; the offset counts in blocks of 8 bytes.
+  \item Datagram: each packet chooses its route. Virtual circuit: a path fixed at the start.
+  \item Static routing (by hand) or dynamic: RIP (distance vector), OSPF (Dijkstra), BGP (between ASes).
+\end{itemize}
+\end{khulasa}
+
+\far{\Tquiz}
+\begin{tamrin}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item What is the class of \texttt{172.20.5.9}? And of \texttt{200.1.1.1}?
+\item For \texttt{10.1.1.200/27}, give the network address, the broadcast and the number of hosts.
+\item You want to cut \texttt{192.168.5.0/24} into 8 subnets. What is the new mask?
+\item Shorten the IPv6 address \texttt{fe80:0000:0000:0000:0a1b:0000:0000:0001}.
+\item A 3000-byte packet (header 20) crosses a network with MTU 1000. Give the fragments.
+\end{enumerate}
+\end{tamrin}
+\begin{hall}
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+\item 172 is between 128 and 191: class \textbf{B}. 200 is between 192 and 223: class \textbf{C}.
+\item /27: 5 host bits, blocks of 32. $200 = 6 \times 32 + 8$, so network \texttt{10.1.1.192}, broadcast \texttt{10.1.1.223}, $2^5 - 2 = 30$ hosts.
+\item $2^3 = 8$: we borrow 3 bits, so \textbf{/27} (\texttt{255.255.255.224}).
+\item \texttt{fe80::a1b:0:0:1} (only one ``::'', on the longest run of zeros).
+\item Data: 2980 bytes; per fragment $(1000 - 20) / 8 \times 8 = 976$. Fragments: 976 (offset 0, MF 1), 976 (offset 122, MF 1), 976 (offset 244, MF 1), 52 (offset 366, MF 0).
+\end{enumerate}
+\end{hall}

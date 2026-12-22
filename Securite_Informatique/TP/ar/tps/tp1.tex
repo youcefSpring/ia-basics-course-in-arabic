@@ -1,0 +1,180 @@
+%================================================
+% العمل التطبيقي 1 : النظافة الرقمية الأساسية في لينكس
+%================================================
+\unwan{1}{النظافة الرقمية الأساسية في لينكس}{صلاحيات الملفات، جودة كلمات المرور، بصمة الملف}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: حماية ملفاتك (تقرير مشروع التخرج، الملاحظات) من قراءة الآخرين لها أو تعديلها.
+  \item \textbf{المتطلبات}: الفصل الأول (السرية، السلامة، المصادقة)؛ معرفة فتح الطرفية.
+  \item \textbf{المدة}: ساعة ونصف. \textbf{العتاد}: حاسوب بنظام لينكس (\LR{Ubuntu}، \LR{Linux Mint}\dots)، دون صلاحيات المدير.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{العمل التطبيقي في \LR{4} خطوات:}
+\etapes{prune/{اقرأ}/{الصلاحيات بـ\tl{ls -l}}, rose/{احمِ}/{\tl{chmod} \LR{600} و\LR{640} و\LR{700}}, soleil/{اختبر}/{قوة كلمة مرور}, menthe/{تحقّق}/{من بصمة \LR{SHA-256}}}
+
+اعمل في مجلد خاص بك. افتح الطرفية (\tl{Ctrl + Alt + T}) واكتب:
+\begin{shell}
+mkdir ~/tp1 && cd ~/tp1      # the lab folder
+echo "PFE report - version 1" > pfe_report.txt
+echo "Club notes" > notes.txt
+\end{shell}
+
+\begin{nasiha}[مخرجات هذا العمل التطبيقي]
+مخرجات حقيقية من حاسوب لينكس؛ المستخدم هنا اسمه \tl{student}. عندك: اسمك وتاريخك.
+\end{nasiha}
+
+%------------------------------------------------
+\Etape{1}{قراءة صلاحيات ملف}
+
+\textbf{المطلوب.} اعرض الملفين مع صلاحياتهما:
+\begin{shell}
+ls -l pfe_report.txt notes.txt
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+-rw-rw-r-- 1 student student 11 Dec 22 19:05 notes.txt
+-rw-rw-r-- 1 student student 23 Dec 22 19:05 pfe_report.txt
+\end{sortie}
+
+\Needspace*{9\baselineskip}
+الأحرف العشرة الأولى من \tl{-rw-rw-r-{}-} تُقرأ هكذا (من اليسار إلى اليمين):
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!12, minimum width=7mm, minimum height=7mm, font=\ttfamily\bfseries}]
+  \node[c=gris] (t) at (0,0) {\LR{-}};
+  \foreach \ch/\x in {r/9,w/16,-/23}  \node[c=prune] at (\x,0) {\LR{\ch}};
+  \foreach \ch/\x in {r/33,w/40,-/47} \node[c=rose] at (\x,0) {\LR{\ch}};
+  \foreach \ch/\x in {r/57,-/64,-/71} \node[c=soleil] at (\x,0) {\LR{\ch}};
+  \node[font=\scriptsize, lawn=gris, align=center] at (0,-8) {النوع\\(\LR{-} = ملف)};
+  \node[font=\scriptsize\bfseries, lawn=prune] at (16,-7) {المالك (\LR{u})};
+  \node[font=\scriptsize\bfseries, lawn=rose] at (40,-7) {المجموعة (\LR{g})};
+  \node[font=\scriptsize\bfseries, lawn=soleil] at (64,-7) {الآخرون (\LR{o})};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{|L{2cm}|L{4.6cm}|L{8cm}|}
+\hline
+\ras{الحرف} & \ras{على ملف} & \ras{على مجلد} \\ \hline
+\tl{r} (\LR{4}) & قراءة المحتوى & رؤية قائمة الملفات \\ \hline
+\tl{w} (\LR{2}) & تعديل المحتوى & إنشاء ملفات بداخله أو حذفها \\ \hline
+\tl{x} (\LR{1}) & التنفيذ (برنامج) & الدخول إلى المجلد (\tl{cd}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{hall}
+\tl{-rw-rw-r-{}-}: المالك والمجموعة \textbf{يقرآن ويعدّلان}؛ و\textbf{كل الآخرين} \textbf{يقرؤون}. على حاسوب مشترك، تقريرك إذن ليس \kalima{سريًّا}.
+\end{hall}
+
+\begin{devoir}
+اكتب \tl{ls -ld \textasciitilde} ثم \tl{ls -l /etc/passwd /etc/shadow}. اكتب صلاحيات كل سطر، واشرح لماذا \tl{/etc/shadow} مغلق أكثر من \tl{/etc/passwd}.
+
+\textit{تلميح: الملف \tl{shadow} يحتوي على بصمات كلمات المرور.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{حماية ملفاتك بالأمر \LR{chmod}}
+
+\textbf{المطلوب.} التقرير يجب أن تقرأه أنت فقط؛ والملاحظات يمكن أن تقرأها مجموعتك، لا الآخرون.
+\begin{shell}
+chmod 600 pfe_report.txt         # rw- --- ---
+chmod 640 notes.txt              # rw- r-- ---
+mkdir secret && chmod 700 secret # rwx --- --- : a private folder
+ls -l pfe_report.txt notes.txt
+ls -ld secret
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+-rw------- 1 student student 23 Dec 22 19:05 pfe_report.txt
+-rw-r----- 1 student student 11 Dec 22 19:05 notes.txt
+drwx------ 2 student student 4096 Dec 22 19:05 secret
+\end{sortie}
+
+\begin{hall}
+كل رقم هو مجموع: \LR{$r = 4$}، \LR{$w = 2$}، \LR{$x = 1$}؛ إذن \LR{$6 = 4 + 2$} (قراءة وكتابة) و\LR{$0$} = لا شيء.
+\cartes{prune/\faUser/{\LR{600}}/{أنا وحدي: قراءة وكتابة}, rose/\faUsers/{\LR{640}}/{أنا \tl{rw-}؛ المجموعة \tl{r-{}-}؛ الآخرون لا شيء}, soleil/\faFolder/{\LR{700} (مجلد)}/{أنا وحدي: الدخول والعرض والإنشاء}}
+هذا مبدأ \kalima{أقل صلاحية}: الحدّ الأدنى الضروري من الصلاحيات.
+\end{hall}
+
+\begin{devoir}
+أنشئ سكريبت \tl{hello.sh} يحتوي على \tl{echo Salam}. حاول تشغيله بـ\tl{./hello.sh}، ثم أعطه صلاحية التنفيذ لك وحدك وأعد تشغيله. ما هو العدد الثُّماني الذي استعملته؟
+
+\textit{تلميح: يجب إضافة \LR{$x$} (\LR{1}) للمالك: \LR{$4 + 2 + 1$}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{اختبار جودة كلمة مرور}
+
+\textbf{المطلوب.} الأداة \tl{cracklib-check} تقول لك إن كانت كلمة المرور ضعيفة جدًّا. وهي تقرأ كلمة مرور واحدة في كل سطر.
+\begin{shell}
+printf 'azerty123\nyasmine2004\npassword\nabc\naaaaaaaa\nK7#pvL!q29_Zm\n' \
+  | cracklib-check
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+azerty123: it is based on a dictionary word
+yasmine2004: OK
+password: it is based on a dictionary word
+abc: it is WAY too short
+aaaaaaaa: it does not contain enough DIFFERENT characters
+K7#pvL!q29_Zm: OK
+\end{sortie}
+
+\begin{hall}
+\cartes{corail/\faBook/{\tl{azerty123}، \tl{password}}/{في القواميس: تُجرَّب أولًا}, soleil/\faCompress/{\tl{abc}، \tl{aaaaaaaa}}/{قصيرة جدًّا؛ غير متنوعة}, rose/\faUserFriends/{\tl{yasmine2004}}/{«\LR{OK}» لكنها اسم + سنة: سهلة التخمين}, menthe/\faCheckCircle/{\tl{K7\#pvL!q29\_Zm}}/{طويلة، متنوعة، بلا معنى: جيدة}}
+الأداة لا تعرف حياتك: احتفظ بحسّك السليم، واحفظ كلمات المرور الجيدة في \LR{KeePassXC}.
+\end{hall}
+
+\begin{intabih}
+لا تكتب أبدًا كلمة مرورك \textbf{الحقيقية} (فيسبوك، \LR{BaridiMob}، \LR{PROGRES}) في أمر: ستبقى في سجلّ الطرفية (\tl{\textasciitilde/.bash\_history}).
+\end{intabih}
+
+\begin{devoir}
+اخترع \LR{5} كلمات مرور «على الطريقة الجزائرية» (اسم، نادي كرة قدم، مدينة، تاريخ\dots) واختبرها. ثم كوّن \textbf{عبارة مرور} من \LR{4} كلمات لا علاقة بينها (مثلًا \tl{chameau-tablette-pluie-orange}) واختبرها.
+
+\textit{تلميح: الطول أهمّ من الرموز المعقّدة.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{التحقق من سلامة ملف بـ\LR{SHA-256}}
+
+\textbf{المطلوب.} احسب بصمة التقرير، احفظها في ملف، ثم تحقّق.
+\begin{shell}
+sha256sum pfe_report.txt                        # show the fingerprint
+sha256sum pfe_report.txt > pfe_report.sha256    # keep it
+sha256sum -c pfe_report.sha256                  # check later
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+6087e3409d61348f3396edaa02bc5e93dc3b56e66fb90f16fab136a9dc4c08eb  pfe_report.txt
+pfe_report.txt: OK
+\end{sortie}
+
+الآن غيّر \textbf{حرفًا واحدًا فقط} (نضيف نقطة في الآخر) وتحقّق من جديد:
+\begin{shell}
+echo "PFE report - version 1." > pfe_report.txt
+sha256sum pfe_report.txt
+sha256sum -c pfe_report.sha256
+\end{shell}
+\textbf{النتيجة المتحصل عليها:}
+\begin{sortie}
+21137475e30fda5f611c673c0f03cfb824797f2f79463e40f692e14375dbbf77  pfe_report.txt
+pfe_report.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+\end{sortie}
+
+\begin{hall}
+الأمر \tl{sha256sum -c} يجيب بـ\tl{FAILED}: الملف لم يعد الأصلي. هذا فحص لـ\kalima{السلامة}.
+\cartes{soleil/\faBolt/{أثر الانهيار}/{نقطة واحدة أُضيفت: تتغيّر البصمة كلها}, menthe/\faCheck/{ما يقوله}/{\textbf{هل} تغيّر الملف}, corail/\faTimes/{ما لا يقوله}/{\textbf{من} غيّره: نحتاج إلى توقيع (العمل التطبيقي \LR{4})}}
+\end{hall}
+
+\begin{devoir}
+حمّل صورة \LR{ISO} لـ\LR{Linux Mint} (أو ملفًّا صغيرًا من الموقع الرسمي) وقارن بصمتها \LR{SHA-256} بالبصمة المنشورة على الموقع. اكتب في جملتين فائدة هذا التحقق.
+
+\textit{تلميح: الموقع يعطي ملفًّا \tl{sha256sum.txt}؛ استعمل \tl{sha256sum -c}.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faLock/{الصلاحيات}/{\tl{ls -l} للعرض؛ \tl{chmod 600} = أنا وحدي}, rose/\faKey/{كلمة المرور}/{«\LR{OK}» عند الأداة لا يعني آمنة}, menthe/\faFingerprint/{البصمة}/{حرف واحد يتغيّر = بصمة أخرى}}
+\end{khulasa}

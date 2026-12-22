@@ -1,0 +1,254 @@
+%================================================
+% Lab 1: Basic network configuration
+%================================================
+\unwan{1}{Basic network configuration}{Interfaces, IP addresses, gateway, host name, addressing plan}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: read the network configuration of a Linux PC, test the connection step by step and prepare the addressing plan of a small lab room.
+  \item \textbf{Prerequisites}: chapter I (topologies, TCP/IP model) and chapter IV (IP address, mask, subnet); know how to open a terminal.
+  \item \textbf{Duration}: 1 h 30. \textbf{Equipment}: a Linux PC (Ubuntu, Linux Mint\dots) connected to a network (cable or Wi-Fi).
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab at a glance:}
+\tpetapes{prune/{Interfaces}/{\texttt{ip addr}}, rose/{Gateway}/{\texttt{ip route}}, menthe/{Test}/{\texttt{ping}}, soleil/{Path}/{\texttt{tracepath}}, corail/{Address plan}/{\texttt{/25}, \texttt{nmcli}}}
+
+\begin{nasiha}[The outputs of this lab]
+All outputs come from a real Linux PC. So as not to publish a real machine, the addresses are replaced by \textbf{examples}: IP \texttt{192.168.1.10/24}, gateway \texttt{192.168.1.1}, MAC address \texttt{08:00:27:3a:5b:7c}, host name \texttt{pc}. On your own PC, you will see your own values.
+\end{nasiha}
+
+\begin{intabih}[Lab rule]
+You observe and test \textbf{your own machine} and your own network. Exploring someone else's network without permission is forbidden (in Algeria: law 09-04 on cybercrime).
+\end{intabih}
+
+%------------------------------------------------
+\Etape{1}{See the interfaces and their addresses}
+
+\textbf{To do.} An \kalima{interface} is a network ``socket'' of the machine (Ethernet card, Wi-Fi card\dots). Show them with their addresses:
+\begin{shell}
+ip addr show        # short form: ip a
+\end{shell}
+\Needspace*{16\baselineskip}\textbf{Result:}
+\begin{sortie}
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: wlo1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 08:00:27:3a:5b:7c brd ff:ff:ff:ff:ff:ff
+    altname wlp0s20f3
+    inet 192.168.1.10/24 brd 192.168.1.255 scope global dynamic noprefixroute wlo1
+       valid_lft 4053sec preferred_lft 4053sec
+    inet6 fe80::a00:27ff:fe3a:5b7c/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+\end{sortie}
+
+\begin{hall}
+The machine has two interfaces:
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.2cm}|L{6.2cm}|}
+\hline
+\ras{What you read} & \ras{Value} & \ras{It means\dots} \\ \hline
+\texttt{lo} & \texttt{127.0.0.1/8} & the \kalima{loopback}: the machine talks to itself \\ \hline
+\texttt{wlo1} & Wi-Fi card (\texttt{w}) & on a desktop PC you often see \texttt{enp0s3} or \texttt{eth0} \\ \hline
+\texttt{state UP} & interface active & \texttt{DOWN} = disabled or cable unplugged \\ \hline
+\texttt{link/ether} & \texttt{08:00:27:3a:5b:7c} & \textbf{MAC} address (link layer, 48 bits) \\ \hline
+\texttt{inet} & \texttt{192.168.1.10/24} & \textbf{IPv4} address and mask \texttt{/24} = \texttt{255.255.255.0} \\ \hline
+\texttt{brd} & \texttt{192.168.1.255} & \kalima{broadcast} address of the network \\ \hline
+\texttt{dynamic} & given by DHCP & the router lent the address for \texttt{4053} s \\ \hline
+\texttt{inet6 fe80::\dots} & ``link-local'' IPv6 & valid only on this local network \\ \hline
+\texttt{mtu 1500} & max. size of a frame & 1500 bytes of data per Ethernet frame \\ \hline
+\end{tabular}
+\end{center}
+\end{hall}
+
+\begin{devoir}
+Type \texttt{ip -br addr} (\emph{brief}). Copy the result and, for each line, write: the interface name, its state, its IPv4 address and its mask in dotted decimal (\texttt{255.\dots}).
+
+\textit{Hint: \texttt{/24} = 24 bits set to 1 = \texttt{255.255.255.0}; \texttt{/8} = \texttt{255.0.0.0}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Find the gateway and the host name}
+
+\textbf{To do.} Show the \kalima{routing table}, then ask the system which way it would send a packet to \texttt{8.8.8.8} (a public DNS server):
+\begin{shell}
+ip route
+ip route get 8.8.8.8
+hostname
+cat /etc/hosts
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result:}
+\begin{sortie}
+default via 192.168.1.1 dev wlo1 proto dhcp metric 20600
+169.254.0.0/16 dev wlo1 scope link metric 1000
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10 metric 600
+8.8.8.8 via 192.168.1.1 dev wlo1 src 192.168.1.10 uid 1000
+    cache
+pc
+127.0.0.1        localhost
+127.0.1.1        pc
+
+# The following lines are desirable for IPv6 capable hosts
+::1     ip6-localhost ip6-loopback
+...
+\end{sortie}
+
+\begin{hall}
+The routing table answers one question: ``where do I send this packet?''
+\cartechemins{A packet\\for\dots}{menthe/{my network}/{\texttt{192.168.1.x}: \textbf{direct delivery} (\texttt{scope link})}, prune/{everything else}/{\textbf{via the gateway} \texttt{192.168.1.1} (Idoom box, router)}}
+\texttt{ip route get 8.8.8.8} confirms it: \texttt{via 192.168.1.1}. And \texttt{/etc/hosts} is a small local phone book, read \textbf{before} DNS: \texttt{localhost} = \texttt{127.0.0.1}.
+\end{hall}
+
+\begin{devoir}
+Type \texttt{getent hosts localhost} then \texttt{getent hosts \$(hostname)}. Which address do you get for each name, and which file gave the answer?
+
+\textit{Hint: \texttt{getent} reads \texttt{/etc/hosts} first; compare with what you saw in step 2.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Test the connection layer by layer with ping}
+
+\textbf{To do.} Test from the nearest to the farthest: the machine itself, then the gateway.
+\begin{shell}
+ping -c 3 127.0.0.1      # -c 3: send 3 packets then stop
+ping -c 3 192.168.1.1    # replace with YOUR gateway (step 2)
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result:}
+\begin{sortie}
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.016 ms
+64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.050 ms
+64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.064 ms
+
+--- 127.0.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2046ms
+rtt min/avg/max/mdev = 0.016/0.043/0.064/0.020 ms
+PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.
+64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=3.00 ms
+64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=2.97 ms
+64 bytes from 192.168.1.1: icmp_seq=3 ttl=64 time=2.89 ms
+
+--- 192.168.1.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+rtt min/avg/max/mdev = 2.891/2.952/2.998/0.044 ms
+\end{sortie}
+
+\begin{hall}
+\texttt{ping} sends an ICMP ``\emph{echo request}'' and waits for the ``\emph{echo reply}''.
+\tpcartes{prune/\faLaptop/{\texttt{127.0.0.1}: 0.04 ms}/{the packet never leaves the PC: tests the TCP/IP stack}, rose/\faWifi/{Gateway: 3 ms}/{really crosses the Wi-Fi: 70 times slower}, menthe/\faCheckCircle/{\texttt{0\% loss}, \texttt{ttl=64}}/{nothing lost, no router crossed}}
+\textbf{Troubleshooting method}: test from the nearest to the farthest; the first failure shows where the fault is.
+\tpetapes{prune/{\texttt{ping 127.0.0.1}}/{fails: the PC's TCP/IP stack}, rose/{\texttt{ping} gateway}/{fails: cable, Wi-Fi or IP}, soleil/{\texttt{ping} Internet}/{fails: after the router}}
+\end{hall}
+
+\textbf{And if nobody answers?} Here is a ping to an address where there is no machine:
+\begin{sortie}
+PING 10.99.99.99 (10.99.99.99) 56(84) bytes of data.
+
+--- 10.99.99.99 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1035ms
+\end{sortie}
+
+\begin{devoir}
+Run \texttt{ping -c 4} to your gateway, then to \texttt{www.google.com}. Compare the average times (\texttt{avg}) and the \texttt{ttl} values. Explain in two sentences why the time and the \texttt{ttl} change.
+
+\textit{Hint: each router crossed takes 1 off the \texttt{ttl} and adds delay.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Follow the path of packets with tracepath}
+
+\textbf{To do.} \texttt{tracepath} (or \texttt{traceroute}) shows the \kalima{routers} crossed up to a destination. It does not need administrator rights.
+\begin{shell}
+tracepath -n -m 8 8.8.8.8    # -n: no names, -m 8: at most 8 hops
+\end{shell}
+\Needspace*{6\baselineskip}\textbf{Result} (the addresses of hops 2 to 4 are also replaced by examples):
+\begin{sortie}
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  192.168.1.1                                           4.901ms
+ 1:  192.168.1.1                                           4.658ms
+ 2:  10.10.30.1                                            4.874ms
+ 3:  198.51.100.129                                        5.355ms
+ 4:  10.10.115.49                                          7.888ms
+ 5:  no reply
+ 6:  no reply
+ 7:  no reply
+ 8:  no reply
+     Too many hops: pmtu 1500
+     Resume: pmtu 1500
+\end{sortie}
+
+\begin{hall}
+The trick: each router takes 1 off the \texttt{TTL}; the one that brings it to 0 sends back an ICMP error and reveals its address.
+\tpetapes{prune/{\texttt{TTL = 1}}/{hop 1: our gateway}, rose/{\texttt{TTL = 2, 3, 4}}/{the provider's routers}, gris/{\texttt{no reply}}/{silent on purpose (security), not a fault}}
+\texttt{pmtu 1500}: the largest packet size accepted along the whole path (the path \kalima{MTU}).
+\end{hall}
+
+\begin{devoir}
+Run \texttt{tracepath -n} to \texttt{www.ensb.dz} (or your university's site) and to \texttt{www.google.com}. How many hops do you recognise in common? Where do the two paths split?
+
+\textit{Hint: the first hops (your box, your provider) are the same for every destination.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{5}{Prepare a room's addressing plan and set a fixed IP}
+
+\textbf{Situation.} The department wants two subnets from \texttt{192.168.10.0/24}: the \textbf{lab room} (40 PCs) and the \textbf{administration} (10 PCs). We cut the \texttt{/24} into two \texttt{/25}.
+
+\textbf{To do.} Fill in the addressing plan (network, mask, first and last usable address, broadcast, gateway).
+
+\begin{hall}
+A \texttt{/25} leaves $32 - 25 = 7$ bits for the machines: $2^7 = 128$ addresses, $126$ usable (without the network and broadcast addresses). Enough for 40 PCs as well as for 10 PCs.
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[prune, fill=prune!14, rounded corners=1.5mm] (0,0) rectangle (70,9) node[midway, font=\small\bfseries, text=prune] {Lab room: \texttt{.0/25}};
+  \draw[rose, fill=rose!14, rounded corners=1.5mm] (72,0) rectangle (142,9) node[midway, font=\small\bfseries, text=rose] {Administration: \texttt{.128/25}};
+  \foreach \x/\t/\a in {0/.0/north west, 70/.127/north east, 72/.128/north west, 142/.255/north east} \node[font=\scriptsize\ttfamily, text=gris, anchor=\a] at (\x,-0.5) {\t};
+  \draw[gris, decorate, decoration={brace, amplitude=4pt}] (0,11) -- node[above=4pt, font=\scriptsize, text=gris] {\texttt{192.168.10.0/24}: 256 addresses} (142,11);
+\end{tikzpicture}\end{center}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\small\begin{tabular}{|L{2.4cm}|L{3.3cm}|L{2.4cm}|L{3cm}|L{2.8cm}|}
+\hline
+\ras{Subnet} & \ras{Network} & \ras{Machines} & \ras{Broadcast} & \ras{Gateway} \\ \hline
+Lab room & \texttt{192.168.10.0/25} & \texttt{.1} to \texttt{.126} & \texttt{192.168.10.127} & \texttt{192.168.10.1} \\ \hline
+Administration & \texttt{192.168.10.128/25} & \texttt{.129} to \texttt{.254} & \texttt{192.168.10.255} & \texttt{192.168.10.129} \\ \hline
+\end{tabular}
+\end{center}
+Mask: \texttt{/25} = \texttt{255.255.255.128}. PC no.~7 of the lab room: \texttt{192.168.10.7/25}, gateway \texttt{192.168.10.1}.
+\end{hall}
+
+\textbf{Setting this address with \texttt{nmcli}} (\texttt{sudo}: only on \textbf{your} PC or a virtual machine). First, the name of the connection:
+\begin{shell}
+nmcli -f NAME,TYPE,DEVICE con show --active
+\end{shell}
+\begin{sortie}
+NAME       TYPE  DEVICE
+Home-Wifi  wifi  wlo1
+\end{sortie}
+Then (the output depends on your machine):
+\begin{shell}
+sudo nmcli con mod "Home-Wifi" ipv4.method manual \
+     ipv4.addresses 192.168.10.7/25 ipv4.gateway 192.168.10.1 ipv4.dns 192.168.10.1
+sudo nmcli con up "Home-Wifi"         # turn the connection back on
+# go back to DHCP:
+sudo nmcli con mod "Home-Wifi" ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+\end{shell}
+After \texttt{con up}, \texttt{ip addr} must show \texttt{inet 192.168.10.7/25} \textbf{without} the word \texttt{dynamic}.
+
+\begin{intabih}
+A fixed address outside the real network (or already taken) cuts your connection. Write down your original configuration and go back to DHCP at the end.
+\end{intabih}
+
+\begin{devoir}
+The computer club needs a third subnet of 20 machines. Cut the network \texttt{192.168.20.0/24} into \texttt{/27} subnets: how many do you get, and how many machines per subnet? Write the first 3 (network, range of machines, broadcast).
+
+\textit{Hint: $32 - 27 = 5$ bits, so $2^5 = 32$ addresses per subnet; the networks go up 32 by 32.}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faNetworkWired/{\texttt{ip addr}}/{interfaces, MAC, IP and mask}, rose/\faRoute/{\texttt{ip route}}/{direct network and gateway (\texttt{default via})}, menthe/\faStethoscope/{Troubleshooting}/{\texttt{ping}: PC, gateway, Internet; \texttt{tracepath}}, soleil/\faCalculator/{A \texttt{/n}}/{$2^{32-n} - 2$ usable addresses}}
+\end{khulasa}

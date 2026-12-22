@@ -1,0 +1,286 @@
+%================================================
+% TP 3 : Routage
+%================================================
+\unwan{3}{Routage}{Table de routage, plus long préfixe, Dijkstra, routes statiques}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : comprendre comment un routeur choisit la sortie d'un paquet, puis programmer en C les deux briques du routage : la recherche du \textbf{plus long préfixe} et le calcul des \textbf{plus courts chemins} (Dijkstra).
+  \item \textbf{Prérequis} : chapitre IV (adresse IP, masque, routage statique et dynamique) ; TP 1 ; en C : tableaux, \texttt{struct}, opérateurs binaires (\texttt{\&}, \texttt{<<}).
+  \item \textbf{Durée} : 3 h. \textbf{Matériel} : un PC Linux avec \texttt{gcc}.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le parcours du TP :}
+\tpetapes{prune/{Lire la table}/{\texttt{ip route}}, rose/{Plus long préfixe}/{la route la plus précise}, menthe/{Dijkstra}/{plus courts chemins}, soleil/{Route statique}/{\texttt{ip route add}}}
+
+\begin{shell}
+mkdir ~/tp3 && cd ~/tp3
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Lire la table de routage de son PC}
+
+\textbf{À faire.} Affiche la table de routage (adresses remplacées par des exemples, comme au TP 1) :
+\begin{shell}
+ip route
+\end{shell}
+\begin{sortie}
+default via 192.168.1.1 dev wlo1 proto dhcp metric 20600
+169.254.0.0/16 dev wlo1 scope link metric 1000
+192.168.1.0/24 dev wlo1 proto kernel scope link src 192.168.1.10 metric 600
+\end{sortie}
+Pour chaque destination, indique la ligne utilisée : \texttt{192.168.1.77}, \texttt{8.8.8.8}, \texttt{169.254.3.4}.
+
+\begin{hall}
+Chaque ligne est une \kalima{route} : « pour ce réseau, sors par cette interface, (éventuellement) via ce routeur ».
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{4.4cm}|L{7.2cm}|}
+\hline
+\ras{Destination} & \ras{Route choisie} & \ras{Pourquoi} \\ \hline
+\texttt{192.168.1.77} & \texttt{192.168.1.0/24} & même réseau que moi : envoi \textbf{direct} \\ \hline
+\texttt{8.8.8.8} & \texttt{default} & aucune autre route ne correspond : on passe par la passerelle \\ \hline
+\texttt{169.254.3.4} & \texttt{169.254.0.0/16} & adresses « lien local » (quand le DHCP ne répond pas) \\ \hline
+\end{tabular}
+\end{center}
+\texttt{default} = \texttt{0.0.0.0/0} : un préfixe de longueur 0, qui correspond à \textbf{toutes} les adresses. C'est la route « de secours ».
+\end{hall}
+
+\begin{devoir}
+Tape \texttt{ip route get} suivi de chacune des 3 adresses ci-dessus et vérifie tes réponses. Que vaut le champ \texttt{via} quand l'envoi est direct ?
+
+\textit{Indice : pour un envoi direct, il n'y a pas de \texttt{via} : la ligne commence par \texttt{dev}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Programmer la règle du plus long préfixe}
+
+Quand plusieurs routes correspondent, le routeur prend la \textbf{plus précise} (le \texttt{/n} le plus grand) : c'est la règle du \kalima{plus long préfixe} (\emph{longest prefix match}).
+
+\textbf{À faire.} Le programme contient la table d'un routeur (5 routes) et applique cette règle à 5 destinations.
+\begin{ccode}
+/* plus_long_prefixe.c : choisir la route comme un routeur (plus long préfixe) */
+#include <stdio.h>
+#include <stdint.h>
+
+/* Une route : réseau, longueur du masque (/n), prochain saut, interface */
+typedef struct { const char *reseau; int n; const char *saut; const char *iface; } Route;
+
+Route table[] = {
+    {"0.0.0.0",     0,  "192.168.1.1", "eth0"},   /* route par défaut */
+    {"10.0.0.0",    8,  "192.168.1.2", "eth0"},
+    {"10.20.0.0",   16, "192.168.1.3", "eth0"},
+    {"10.20.30.0",  24, "direct",      "eth1"},
+    {"192.168.1.0", 24, "direct",      "eth0"},
+};
+int nb = sizeof table / sizeof table[0];
+
+/* "10.20.30.7" -> un entier de 32 bits */
+uint32_t ip_en_entier(const char *s) {
+    unsigned a, b, c, d;
+    sscanf(s, "%u.%u.%u.%u", &a, &b, &c, &d);
+    return (a << 24) | (b << 16) | (c << 8) | d;
+}
+
+/* masque /n : n bits à 1 à gauche (attention : /0 donne 0) */
+uint32_t masque(int n) { return n == 0 ? 0 : 0xFFFFFFFFu << (32 - n); }
+
+void chercher(const char *dest) {
+    uint32_t ip = ip_en_entier(dest);
+    int meilleure = -1;
+    for (int i = 0; i < nb; i++) {
+        uint32_t m = masque(table[i].n);
+        if ((ip & m) == (ip_en_entier(table[i].reseau) & m))      /* la route correspond */
+            if (meilleure < 0 || table[i].n > table[meilleure].n)  /* et elle est plus précise */
+                meilleure = i;
+    }
+    Route r = table[meilleure];
+    char pref[20];
+    snprintf(pref, sizeof pref, "%s/%d", r.reseau, r.n);
+    printf("%-13s -> %-15s via %-11s (%s)\n", dest, pref, r.saut, r.iface);
+}
+
+int main(void) {
+    chercher("10.20.30.7");
+    chercher("10.20.99.1");
+    chercher("10.5.6.7");
+    chercher("192.168.1.50");
+    chercher("8.8.8.8");
+    return 0;
+}
+\end{ccode}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+10.20.30.7    -> 10.20.30.0/24   via direct      (eth1)
+10.20.99.1    -> 10.20.0.0/16    via 192.168.1.3 (eth0)
+10.5.6.7      -> 10.0.0.0/8      via 192.168.1.2 (eth0)
+192.168.1.50  -> 192.168.1.0/24  via direct      (eth0)
+8.8.8.8       -> 0.0.0.0/0       via 192.168.1.1 (eth0)
+\end{sortie}
+
+\begin{hall}
+Une route \texttt{R/n} correspond à \texttt{D} si \texttt{(D \& masque) == (R \& masque)}. Pour \texttt{10.20.30.7}, \textbf{quatre} routes correspondent, comme des boîtes emboîtées ; la plus petite gagne :
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=1.5mm, line width=0.9pt}, t/.style={font=\scriptsize\bfseries\ttfamily, text=#1, anchor=north west}]
+  \draw[b=gris] (0,0) rectangle (140,-34); \node[t=gris] at (1,-0.5) {0.0.0.0/0};
+  \draw[b=soleil] (6,-6) rectangle (134,-32); \node[t=soleil] at (7,-6.5) {10.0.0.0/8};
+  \draw[b=rose] (12,-12) rectangle (128,-30); \node[t=rose] at (13,-12.5) {10.20.0.0/16};
+  \draw[b=menthe, line width=1.6pt] (60,-18) rectangle (122,-28); \node[t=menthe] at (61,-18.5) {10.20.30.0/24 : gagne};
+  \fill[corail] (100,-25) circle (1.2); \node[font=\scriptsize\ttfamily, text=corail, anchor=west] at (101.5,-25) {10.20.30.7};
+  \fill[prune] (20,-25) circle (1.2); \node[font=\scriptsize\ttfamily, text=prune, anchor=west] at (21.5,-25) {10.20.99.1 (\texttt{/16})};
+\end{tikzpicture}\end{center}
+\texttt{8.8.8.8} n'est que dans la grande boîte : route par défaut. \textbf{Attention} : en C, \texttt{x << 32} est interdit (comportement indéfini), d'où le test \texttt{n == 0 ? 0 : \dots} dans \texttt{masque()}.
+\end{hall}
+
+\begin{devoir}
+Ajoute la route \texttt{10.20.30.0/26} via \texttt{192.168.1.4} et teste \texttt{10.20.30.7} et \texttt{10.20.30.100}. Explique pourquoi les deux adresses ne prennent pas la même route.
+
+\textit{Indice : un \texttt{/26} couvre 64 adresses : de \texttt{10.20.30.0} à \texttt{10.20.30.63}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Calculer les plus courts chemins avec Dijkstra}
+
+Avec un routage \textbf{à état de liens} (OSPF), chaque routeur connaît la carte du réseau et calcule ses meilleurs chemins avec \kalima{Dijkstra}.
+
+\textbf{Le réseau.} Cinq routeurs reliés par des liens ; le nombre sur un lien est son \textbf{coût} (par exemple un délai en ms).
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, r/.style={circle, draw=prune, fill=prune!12, minimum size=13mm, font=\small\bfseries, text=prune, inner sep=1pt}, c/.style={font=\small\bfseries, text=soleil, fill=white, inner sep=1pt}]
+  \node[r] (E) at (0,0) {ENSB};
+  \node[r] (A) at (35,16) {Alger};
+  \node[r] (B) at (35,-16) {Blida};
+  \node[r] (O) at (75,-16) {Oran};
+  \node[r, font=\scriptsize\bfseries] (C) at (75,16) {Constantine};
+  \draw[gris, thick] (E) -- node[c]{2} (A);
+  \draw[gris, thick] (E) -- node[c]{1} (B);
+  \draw[gris, thick] (A) -- node[c]{4} (B);
+  \draw[gris, thick] (A) -- node[c, pos=0.3]{7} (O);
+  \draw[gris, thick] (A) -- node[c]{5} (C);
+  \draw[gris, thick] (B) -- node[c]{6} (O);
+  \draw[gris, thick] (O) -- node[c]{9} (C);
+\end{tikzpicture}
+\end{center}
+\textbf{À faire.} Les coûts sont dans une matrice (0 = pas de lien). Le programme répète, à partir d'ENSB :
+\tpetapes{prune/{Choisir}/{le routeur non fini le plus proche}, rose/{Fixer}/{sa distance est définitive}, menthe/{Relâcher}/{mettre à jour ses voisins}, soleil/{Remonter}/{\texttt{pere[]} donne le chemin}}
+\begin{ccode}
+/* dijkstra.c : plus courts chemins depuis ENSB et table de routage */
+#include <stdio.h>
+#include <limits.h>
+
+#define N 5
+const char *nom[N] = {"ENSB", "Alger", "Blida", "Oran", "Constantine"};
+
+/* coût des liens (0 = pas de lien) : par ex. un délai en ms */
+int cout[N][N] = {
+    /*            ENSB Alger Blida Oran Const */
+    /* ENSB  */ {  0,   2,    1,   0,   0 },
+    /* Alger */ {  2,   0,    4,   7,   5 },
+    /* Blida */ {  1,   4,    0,   6,   0 },
+    /* Oran  */ {  0,   7,    6,   0,   9 },
+    /* Const */ {  0,   5,    0,   9,   0 },
+};
+
+int main(void) {
+    int dist[N], pere[N], fini[N] = {0};
+    for (int i = 0; i < N; i++) { dist[i] = INT_MAX; pere[i] = -1; }
+    dist[0] = 0;                                     /* départ : ENSB */
+
+    for (int tour = 0; tour < N; tour++) {
+        int u = -1;                                  /* 1. le plus proche non fini */
+        for (int i = 0; i < N; i++)
+            if (!fini[i] && dist[i] != INT_MAX && (u < 0 || dist[i] < dist[u])) u = i;
+        if (u < 0) break;
+        fini[u] = 1;
+        for (int v = 0; v < N; v++)                  /* 2. relâcher ses voisins */
+            if (cout[u][v] && !fini[v] && dist[u] + cout[u][v] < dist[v]) {
+                dist[v] = dist[u] + cout[u][v];
+                pere[v] = u;
+            }
+    }
+
+    printf("Table de routage du routeur ENSB\n");
+    printf("%-12s %-6s %-12s %s\n", "Destination", "Cout", "Prochain", "Chemin");
+    for (int d = 1; d < N; d++) {
+        int ch[N], k = 0;
+        for (int x = d; x != -1; x = pere[x]) ch[k++] = x;   /* remonter les pères */
+        printf("%-12s %-6d %-12s ", nom[d], dist[d], nom[ch[k - 2]]);
+        for (int i = k - 1; i >= 0; i--) printf("%s%s", nom[ch[i]], i ? " > " : "\n");
+    }
+    return 0;
+}
+\end{ccode}
+\Needspace*{6\baselineskip}\textbf{Résultat obtenu :}
+\begin{sortie}
+Table de routage du routeur ENSB
+Destination  Cout   Prochain     Chemin
+Alger        2      Alger        ENSB > Alger
+Blida        1      Blida        ENSB > Blida
+Oran         7      Blida        ENSB > Blida > Oran
+Constantine  7      Alger        ENSB > Alger > Constantine
+\end{sortie}
+
+\begin{hall}
+Déroulement à la main (\textbf{d} = distance connue depuis ENSB) :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|C{1.5cm}|C{1.5cm}|C{3.2cm}|C{2.2cm}|}
+\hline
+\ras{Tour : on fixe\dots} & \ras{Alger} & \ras{Blida} & \ras{Oran} & \ras{Constantine} \\ \hline
+départ & $\infty$ & $\infty$ & $\infty$ & $\infty$ \\ \hline
+ENSB (d = 0) & 2 & \textbf{1} & $\infty$ & $\infty$ \\ \hline
+Blida (d = 1) & \textbf{2} & -- & $1 + 6 = 7$ & $\infty$ \\ \hline
+Alger (d = 2) & -- & -- & 7 ($2 + 7 = 9$ : non) & $2 + 5 = 7$ \\ \hline
+Oran, Constantine & -- & -- & \textbf{7} & \textbf{7} \\ \hline
+\end{tabular}
+\end{center}
+Blida par Alger coûterait $2 + 4 = 6$ contre 1 en direct : non retenu. Le routeur n'écrit dans sa table que la colonne \textbf{Prochain} : le \textbf{voisin} à qui donner le paquet.
+\end{hall}
+
+\begin{devoir}
+Le lien ENSB--Blida tombe en panne (mets son coût à 0 dans les deux sens). Relance le programme : quelle est la nouvelle table ? Refais d'abord le tableau à la main, puis compare.
+
+\textit{Indice : tout doit maintenant passer par Alger ; Oran coûtera $2 + 7 = 9$.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Ajouter une route statique}
+
+\kalima{Routage statique} : l'administrateur écrit la route lui-même. Ex. : le réseau du club \texttt{10.20.30.0/24} est derrière le routeur \texttt{192.168.1.254}.
+
+\textbf{À faire} (sur ton PC ou dans une machine virtuelle uniquement ; \texttt{sudo} demande le mot de passe administrateur ; la sortie dépend de ta machine) :
+\begin{shell}
+sudo ip route add 10.20.30.0/24 via 192.168.1.254   # ajouter la route
+ip route                                            # la voir dans la table
+ip route get 10.20.30.7                             # quelle route est choisie ?
+sudo ip route del 10.20.30.0/24                     # la retirer
+\end{shell}
+Après l'ajout, \texttt{ip route} doit montrer une nouvelle ligne :
+\begin{center}\texttt{10.20.30.0/24 via 192.168.1.254 dev wlo1}\end{center}
+et \texttt{ip route get 10.20.30.7} doit répondre \texttt{via 192.168.1.254}.
+
+\begin{hall}
+\tpcartes{menthe/\faTrophy/{\texttt{/24} gagne}/{plus précise que \texttt{/0} : règle de l'étape 2}, soleil/\faMapMarker*/{Prochain saut}/{\texttt{192.168.1.254} doit être dans \textbf{mon} réseau}, corail/\faPowerOff/{Temporaire}/{disparaît au redémarrage}}
+Routeur hors de mon réseau : erreur \texttt{Nexthop has invalid gateway}. Pour garder la route :
+\begin{center}\texttt{nmcli con mod \dots{} +ipv4.routes "10.20.30.0/24 192.168.1.254"}\end{center}
+\end{hall}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{5.6cm}|L{5.6cm}|}
+\hline
+\ras{} & \ras{Routage statique} & \ras{Routage dynamique (RIP, OSPF, BGP)} \\ \hline
+Qui écrit la table ? & l'administrateur, à la main & les routeurs, entre eux \\ \hline
+Panne d'un lien & rien ne change : il faut corriger à la main & les routeurs recalculent (Dijkstra, étape 3) \\ \hline
+Pour quel réseau ? & petit et stable (une salle, une maison) & grand ou qui change (opérateur, Internet) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{devoir}
+Dans le programme de l'étape 2, remplace la table par celle de \textbf{ton} PC (la sortie de \texttt{ip route}) et vérifie que ton programme donne la même réponse que \texttt{ip route get} pour 5 adresses de ton choix.
+
+\textit{Indice : \texttt{default} s'écrit \texttt{\{"0.0.0.0", 0, \dots\}} ; une route sans \texttt{via} est « direct ».}
+\end{devoir}
+
+\begin{khulasa}
+\tpcartes{prune/\faSearch/{Plus long préfixe}/{la route la plus précise gagne ; \texttt{default} en dernier}, menthe/\faProjectDiagram/{Dijkstra}/{plus courts chemins ; on garde le \textbf{prochain saut}}, soleil/\faWrench/{Route statique}/{\texttt{ip route add/del} ; à corriger à la main}}
+\end{khulasa}

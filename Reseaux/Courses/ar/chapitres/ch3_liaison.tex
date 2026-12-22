@@ -1,0 +1,582 @@
+%================================================
+% الفصل 3 : طبقة ربط المعطيات
+%================================================
+
+\relpenalty=10000 \binoppenalty=10000 % arabe : une formule en ligne ne se coupe pas
+\unwan{3}{طبقة ربط المعطيات}{عنونة \LR{MAC}، التحكم في التدفق، \LR{Ethernet}، الأخطاء، الوصول المتعدد، التبديل}
+
+\begin{prerequis}
+\begin{mots}
+\mot{الإطار}{وحدة المعطيات في طبقة الربط}{«طرد» من البتات عليه بطاقة}
+\mot{الست عشري}{كتابة الأعداد في الأساس \LR{16}: من \LR{0} إلى \LR{9} ثم من \LR{A} إلى \LR{F}}{\textenglish{\texttt{FF}} = \LR{255}}
+\mot{\LR{XOR} (\LR{$\oplus$})}{«أو» الحصرية: \LR{1} إذا كان البتان مختلفين}{\LR{$1 \oplus 1 = 0$}، \LR{$1 \oplus 0 = 1$}}
+\mot{بطاقة الشبكة}{القطعة التي تربط الحاسوب بالشبكة}{شريحة \LR{Wi-Fi} في حاسوبك المحمول}
+\mot{التصادم}{إطاران أُرسلا في الوقت نفسه على الوسيط نفسه}{شخصان يتكلمان معًا}
+\mot{الإشعار (\LR{ACK})}{رسالة صغيرة تعني «وصلت جيدًا»}{العلامتان الزرقاوان في \LR{WhatsApp}}
+\end{mots}
+\end{prerequis}
+
+\textbf{طبقة الربط} ترتّب البتات في \kalima{إطارات} وتنقلها من عقدة إلى \textbf{العقدة المجاورة}.
+
+\carteetoile{طبقة الربط}{prune/{العنونة}/{عنوان \LR{MAC} للبطاقة}, rose/{التحكم في التدفق}/{عدم إغراق المستقبِل}, menthe/{التأطير}/{إطار \LR{Ethernet} \textenglish{802.3}}, corail/{كشف الأخطاء}/{التكافؤ والمجموع و\LR{CRC}}, soleil/{تقاسم الوسيط}/{\LR{ALOHA} و\LR{CSMA/CD} و\LR{CSMA/CA}}}
+
+%================================================
+\qism{العنونة: عنوان \LR{MAC}}
+%================================================
+
+\begin{taarif}[عنوان \LR{MAC}]
+\kalima{عنوان \LR{MAC}} هو العنوان \textbf{الفيزيائي} لبطاقة الشبكة: \textbf{\LR{48} بتًا} (\LR{6} بايتات) بالست عشري، يحفرها المصنّع.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, o/.style={draw=#1, fill=#1!12, thick, minimum width=15mm, minimum height=8mm, font=\ttfamily\bfseries}]
+  \foreach \i/\v in {0/08,1/00,2/27}{\node[o=prune] at (\i*16,0) {\LR{\v}};}
+  \foreach \i/\v in {3/3A,4/5B,5/7C}{\node[o=rose] at (\i*16,0) {\LR{\v}};}
+  \draw[decorate, decoration={brace, amplitude=2mm, mirror}, prune, thick] (-7,-5) -- (39,-5) node[midway, below=3mm, font=\small\bfseries, lawn=prune] {\LR{OUI}: المصنّع (\LR{24} بتًا)};
+  \draw[decorate, decoration={brace, amplitude=2mm, mirror}, rose, thick] (41,-5) -- (87,-5) node[midway, below=3mm, font=\small\bfseries, lawn=rose] {رقم البطاقة (\LR{24} بتًا)};
+\end{tikzpicture}
+\end{center}
+
+في لينكس، يعرض الأمر \textenglish{\texttt{ip link}} بطاقات الشبكة وعناوين \LR{MAC} الخاصة بها:
+
+\begin{shell}
+ip -br link            # -br = short display
+\end{shell}
+\begin{sortie}
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+wlo1             UP             08:00:27:3a:5b:7c <BROADCAST,MULTICAST,UP,LOWER_UP>
+\end{sortie}
+
+\textenglish{\texttt{lo}} هي البطاقة الافتراضية «نحو الجهاز نفسه». \textenglish{\texttt{wlo1}} هي بطاقة \LR{Wi-Fi}.
+
+عنوانها \LR{MAC} هو \textenglish{\texttt{08:00:27:3a:5b:7c}}.
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.8cm}|L{4.4cm}|L{3.6cm}|L{3.9cm}|}
+\hline
+\ras{النوع} & \ras{الإطار يذهب\dots} & \ras{كيف نعرفه} & \ras{مثال} \\ \hline
+\textbf{أحادي (\LR{unicast})} & إلى بطاقة واحدة & البايت الأول زوجي (آخر بت = \LR{0}) & \textenglish{\texttt{08:00:27:3A:5B:7C}} \\ \hline
+\textbf{جماعي (\LR{multicast})} & إلى مجموعة بطاقات & البايت الأول فردي (آخر بت = \LR{1}) & \textenglish{\texttt{01:00:5E:00:00:01}} \\ \hline
+\textbf{بثّ (\LR{broadcast})} & إلى كل بطاقات الشبكة المحلية & كل البتات = \LR{1} & \textenglish{\texttt{FF:FF:FF:FF:FF:FF}} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{\LR{MAC} أم \LR{IP}؟}
+\cartes{prune/\faNetworkWired/{عنوان \LR{MAC}}/{داخل الشبكة المحلية، من عقدة إلى جارتها}, rose/\faGlobe/{عنوان \LR{IP}}/{يعبر عدة شبكات (الفصل \LR{4})}, soleil/\faEnvelope/{مثل الرسالة}/{المحطة تتغير، والعنوان النهائي يبقى}}
+
+%================================================
+\qism{التحكم في التدفق}
+%================================================
+
+\kalima{التحكم في التدفق} يُلزم المرسِل بـ\textbf{الانتظار} حتى يكون المستقبِل جاهزًا.
+\etapes{corail/{خادم سريع}/{يرسل إطارات كثيرة}, soleil/{حاسوب بطيء}/{تفيض ذاكرته}, gris/{إطارات ضائعة}/{يجب إعادة إرسالها}, menthe/{التحكم في التدفق}/{المرسِل ينتظر المستقبِل}}
+
+\far{أرسِل وانتظر (\LR{stop-and-wait})}
+يرسل المرسِل إطارًا \textbf{واحدًا}، ثم ينتظر \textbf{إشعار الاستلام} (\LR{ACK}) قبل إرسال الإطار التالي.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \node[font=\small\bfseries, lawn=prune] at (0,6) {المرسِل};
+  \node[font=\small\bfseries, lawn=rose] at (60,6) {المستقبِل};
+  \draw[prune, line width=1.5pt] (0,2) -- (0,-50);
+  \draw[rose, line width=1.5pt] (60,2) -- (60,-50);
+  \draw[sahm, prune, very thick] (0,0) -- node[above, sloped, font=\scriptsize\bfseries, lawn=encre]{الإطار \LR{0}} (60,-10);
+  \draw[sahm, menthe, very thick] (60,-12) -- node[above, sloped, font=\scriptsize\bfseries, lawn=encre]{\LR{ACK 0}} (0,-22);
+  \draw[sahm, prune, very thick] (0,-24) -- node[above, sloped, font=\scriptsize\bfseries, lawn=encre]{الإطار \LR{1}} (60,-34);
+  \draw[sahm, menthe, very thick] (60,-36) -- node[above, sloped, font=\scriptsize\bfseries, lawn=encre]{\LR{ACK 1}} (0,-46);
+  \draw[{Stealth}-{Stealth}, corail, thick] (-4,0) -- node[right, font=\scriptsize\bfseries, lawn=corail, align=center]{ذهاب\\وإياب\\(\LR{RTT})} (-4,-22);
+  \node[anchor=east, font=\small, text width=62mm, align=right] at (72,-22) {بسيط وآمن، لكنه \textbf{بطيء}: طوال الذهاب والإياب، يبقى الخط فارغًا.\\[2mm]إذا لم يصل \LR{ACK} قبل مهلة (\LR{timeout})، \textbf{يعيد} المرسِل إرسال الإطار.};
+\end{tikzpicture}
+\end{center}
+
+\far{النافذة المنزلقة}
+لنسرع أكثر، يمكن للمرسِل أن يرسل \textbf{عدة إطارات} دون انتظار، حتى حدّ \LR{$W$}: هو \kalima{النافذة}. عندما يصل \LR{ACK}، \textbf{تنزلق} النافذة بخانة واحدة إلى الأمام.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, f/.style={draw=#1, fill=#1!18, thick, minimum width=10mm, minimum height=8mm, font=\small\bfseries}]
+  \foreach \i in {0,1}{\node[f=menthe] at (\i*12,0) {\LR{\i}};}
+  \foreach \i in {2,3}{\node[f=soleil] at (\i*12,0) {\LR{\i}};}
+  \foreach \i in {4,5}{\node[f=prune] at (\i*12,0) {\LR{\i}};}
+  \foreach \i in {6,7,8}{\node[f=gris] at (\i*12,0) {\LR{\i}};}
+  \draw[corail, line width=2pt, rounded corners=2mm] (18,-6) rectangle (66,6);
+  \node[font=\scriptsize\bfseries, lawn=corail] at (36,9) {النافذة \LR{$W = 4$}};
+  \node[font=\scriptsize, lawn=menthe!70!black, text width=22mm, align=center] at (6,-11) {أُرسلت وتأكّدت};
+  \node[font=\scriptsize, lawn=soleil!80!black, text width=22mm, align=center] at (30,-11) {أُرسلت، تنتظر \LR{ACK}};
+  \node[font=\scriptsize, lawn=prune, text width=22mm, align=center] at (54,-11) {يمكن أن تنطلق فورًا};
+  \node[font=\scriptsize, lawn=gris, text width=30mm, align=center] at (84,-11) {تنتظر انزلاق النافذة};
+  \draw[sahm, corail, very thick] (56,9) -- node[above, font=\scriptsize\bfseries, lawn=corail]{تنزلق} (72,9);
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{22\baselineskip}
+كم من الوقت نربح؟ البرنامج التالي يقارن إرسال \LR{8} إطارات بنوافذ من \LR{1} و\LR{2} و\LR{4} إطارات (الذهاب والإياب = وحدتا زمن):
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Flow control: stop-and-wait versus sliding window.
+   One way takes 1 time unit, so a round trip (RTT) = 2. */
+int main(void)
+{
+    int frames = 8, rtt = 2;
+    for (int w = 1; w <= 4; w *= 2) {          /* window size */
+        int trips = (frames + w - 1) / w;      /* number of round trips */
+        printf("Window of %d frame(s): %d round trips -> %2d time units\n",
+               w, trips, trips * rtt);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Window of 1 frame(s): 8 round trips -> 16 time units
+Window of 2 frame(s): 4 round trips ->  8 time units
+Window of 4 frame(s): 2 round trips ->  4 time units
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=9cm, height=4.6cm, bar width=12mm, ymin=0, ymax=19, symbolic x coords={1,2,4}, xtick=data,
+  xlabel={حجم النافذة \LR{$W$}}, ylabel={وحدات زمنية}, nodes near coords, axis lines*=left,
+  enlarge x limits=0.3, every node near coord/.append style={font=\small\bfseries}, every axis label/.append style={lawn=encre, font=\small}]
+\addplot[fill=prune!60, draw=prune] coordinates {(1,16) (2,8) (4,4)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\LR{$W = 1$} هي «أرسِل وانتظر». مضاعفة \LR{$W$} تقسم الزمن على اثنين.
+
+%================================================
+\qism{المعيار \textenglish{802.3} وصيغة \LR{Ethernet}}
+%================================================
+
+\kalima{\LR{Ethernet}} (المعيار \textbf{\LR{IEEE} \textenglish{802.3}}) هي تقنية الشبكات المحلية السلكية: كابل \LR{RJ45} في المخبر والمبدّل.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, c/.style={draw=#1, fill=#1!15, thick, minimum height=11mm, font=\scriptsize\bfseries, align=center, inner sep=1pt}]
+  \node[c=gris, minimum width=20mm] at (10,0) {التمهيد};
+  \node[c=gris, minimum width=10mm] at (25,0) {\LR{SFD}};
+  \node[c=prune, minimum width=22mm] at (41,0) {\LR{MAC}\\الوجهة};
+  \node[c=prune, minimum width=22mm] at (63,0) {\LR{MAC}\\المصدر};
+  \node[c=soleil, minimum width=14mm] at (81,0) {النوع};
+  \node[c=menthe, minimum width=40mm] at (108,0) {المعطيات\\(حزمة \LR{IP})};
+  \node[c=corail, minimum width=14mm] at (135,0) {\LR{FCS}\\(\LR{CRC})};
+  \foreach \x/\t in {10/7, 25/1, 41/6, 63/6, 81/2, 135/4}{\node[font=\scriptsize, lawn=gris] at (\x,-9) {\LR{\t}};}
+  \node[font=\scriptsize, lawn=gris] at (108,-9) {من \LR{46} إلى \LR{1500}};
+  \node[font=\scriptsize, lawn=gris, anchor=east] at (-1,-9) {بايت:};
+  \draw[decorate, decoration={brace, amplitude=2mm}, encre, thick] (30,7) -- (142,7) node[midway, above=3mm, font=\scriptsize\bfseries, lawn=encre] {الإطار: من \LR{64} إلى \LR{1518} بايت};
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}الحقول مرسومة بترتيب إرسالها على السلك، من اليسار إلى اليمين.\par}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3cm}|L{2cm}|L{9.7cm}|}
+\hline
+\ras{الحقل} & \ras{الحجم} & \ras{الدور} \\ \hline
+\textbf{التمهيد + \LR{SFD}} & \LR{7 + 1} بايت & سلسلة \textenglish{\texttt{1010\dots}} لمزامنة الساعات، ثم \textenglish{\texttt{10101011}} = «الإطار يبدأ» \\ \hline
+\textbf{\LR{MAC} الوجهة} & \LR{6} بايتات & البطاقة التي يجب أن تستقبل الإطار \\ \hline
+\textbf{\LR{MAC} المصدر} & \LR{6} بايتات & البطاقة التي ترسل \\ \hline
+\textbf{النوع} & بايتان & ما في داخله: \textenglish{\texttt{0x0800}} = \LR{IPv4}، \textenglish{\texttt{0x0806}} = \LR{ARP}، \textenglish{\texttt{0x86DD}} = \LR{IPv6} \\ \hline
+\textbf{المعطيات} & من \LR{46} إلى \LR{1500} بايت & حزمة طبقة الشبكة؛ تُكمَّل بأصفار إذا كانت قصيرة جدًّا \\ \hline
+\textbf{\LR{FCS}} & \LR{4} بايتات & \LR{CRC} من \LR{32} بتًا لكشف الأخطاء \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{3cm}|L{3.6cm}|L{4.7cm}|}
+\hline
+\ras{المعيار} & \ras{المعدل} & \ras{الوسيط} & \ras{الاسم الشائع} \\ \hline
+\textbf{\textenglish{802.3i}} (\textenglish{10BASE-T}) & \LR{10 Mbit/s} & الزوج المجدول & \LR{Ethernet} \\ \hline
+\textbf{\textenglish{802.3u}} (\textenglish{100BASE-TX}) & \LR{100 Mbit/s} & الزوج المجدول & \LR{Fast Ethernet} \\ \hline
+\textbf{\textenglish{802.3ab}} (\textenglish{1000BASE-T}) & \LR{1 Gbit/s} & الزوج المجدول & \LR{Gigabit Ethernet} \\ \hline
+\textbf{\textenglish{802.3ae}} & \LR{10 Gbit/s} & الألياف البصرية & \LR{10 Gigabit Ethernet} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \n/\v/\t [count=\i] in {802.3i/1/{10 Mbit/s}, 802.3u/2/{100 Mbit/s}, 802.3ab/3/{1 Gbit/s}, 802.3ae/4/{10 Gbit/s}}{
+    \node[anchor=east, font=\small\bfseries, lawn=encre] at (-2,-\i*7) {\textenglish{\n}};
+    \fill[prune!55, draw=prune, rounded corners=1pt] (0,-\i*7-2.4) rectangle (\v*24,-\i*7+2.4);
+    \node[anchor=west, font=\small\bfseries, lawn=prune] at (\v*24+1.5,-\i*7) {\textenglish{\t}};}
+  \node[font=\scriptsize, lawn=gris] at (48,-35) {كل جيل: المعدل \LR{$\times 10$}};
+\end{tikzpicture}
+\end{center}
+\begin{nasiha}[لماذا \LR{64} بايتًا على الأقل؟]
+مع \LR{CSMA/CD} (انظر لاحقًا)، يجب أن يكون المرسِل ما زال يرسل عندما يعود إليه التصادم. الإطار القصير جدًّا ينتهي قبل ذلك: فلا يرى المرسِل التصادم.
+\end{nasiha}
+
+\Needspace*{14\baselineskip}
+في لغة \LR{C}، ترويسة \LR{Ethernet} مجرد \textenglish{\texttt{struct}} من \LR{14} بايتًا. يعرض البرنامج العناوين بـ\textenglish{\texttt{\%02X}} (رقمان ست عشريان) ويختبر بت «المجموعة» في البايت الأول:
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* Header of an Ethernet frame (802.3 / Ethernet II standard): 14 bytes. */
+struct ethernet_header {
+    uint8_t  dst_mac[6];     /* destination MAC address */
+    uint8_t  src_mac[6];     /* source MAC address */
+    uint16_t type;           /* 0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6 */
+};
+
+void print_mac(const char *name, const uint8_t m[6])
+{
+    printf("%s : %02X:%02X:%02X:%02X:%02X:%02X", name,
+           m[0], m[1], m[2], m[3], m[4], m[5]);
+    if (m[0] & 1)                                    /* I/G bit of the 1st byte */
+        printf("  (broadcast/group)");
+    else
+        printf("  (one card, maker %02X:%02X:%02X)", m[0], m[1], m[2]);
+    printf("\n");
+}
+
+int main(void)
+{
+    struct ethernet_header e = {
+        {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},       /* to everybody */
+        {0x08, 0x00, 0x27, 0x3A, 0x5B, 0x7C},
+        0x0806 };
+    print_mac("Destination", e.dst_mac);
+    print_mac("Source     ", e.src_mac);
+    printf("Type        : 0x%04X (ARP)\n", e.type);
+    printf("Header size : %zu bytes\n", sizeof e);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Destination : FF:FF:FF:FF:FF:FF  (broadcast/group)
+Source      : 08:00:27:3A:5B:7C  (one card, maker 08:00:27)
+Type        : 0x0806 (ARP)
+Header size : 14 bytes
+\end{sortie}
+
+
+%================================================
+\qism{التحكم في الأخطاء}
+%================================================
+
+يمكن للضجيج أن يقلب بتًا. يجب على المستقبِل أن \textbf{يكشف} الخطأ. الفكرة واحدة دائمًا:
+\etapes{prune/{يحسب}/{المرسِل يحسب بعض البتات}, rose/{يضيف}/{يلصقها بالإطار}, soleil/{يعيد الحساب}/{المستقبِل يحسب من جديد}, corail/{يقارن}/{مختلف: خطأ وإعادة إرسال}}
+
+\cartechemins{كشف خطأ}{prune/{بت واحد مضاف}/{\textbf{التكافؤ}: بسيط جدًّا؛ يفوته خطآن}, soleil/{\LR{16} بتًا مضافة}/{\textbf{مجموع التحقق}: \LR{IP} و\LR{TCP} و\LR{UDP}}, corail/{\LR{32} بتًا مضافة}/{\textbf{\LR{CRC}}: \LR{Ethernet} و\LR{Wi-Fi}؛ موثوق جدًّا}}
+
+\far{بت التكافؤ}
+نضيف بتًا لكي يكون العدد الكلي للآحاد \textbf{زوجيًّا}. إذا تغيّر بت، يصبح عدد الآحاد فرديًّا: كُشف الخطأ.
+
+\begin{ccode}
+#include <stdio.h>
+
+/* Even parity bit: we add one bit so that the number of 1s is even. */
+int parity_bit(unsigned char byte)
+{
+    int ones = 0;
+    for (int i = 0; i < 8; i++)
+        ones += (byte >> i) & 1;           /* count the bits set to 1 */
+    return ones % 2;                       /* 1 if the number of 1s is odd */
+}
+
+int main(void)
+{
+    unsigned char sent = 'C';              /* 'C' = 67 = 01000011 */
+    int p = parity_bit(sent);
+    printf("Sent     : 'C' = 0x%02X, parity bit = %d\n", sent, p);
+
+    unsigned char received = sent ^ 0x08;  /* noise flips one bit */
+    if (parity_bit(received) != p)
+        printf("Received : 0x%02X -> wrong parity: ERROR detected\n", received);
+
+    unsigned char received2 = sent ^ 0x0C; /* two bits flipped */
+    if (parity_bit(received2) == p)
+        printf("Received : 0x%02X -> parity OK, but 2 bits are wrong!\n", received2);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Sent     : 'C' = 0x43, parity bit = 1
+Received : 0x4B -> wrong parity: ERROR detected
+Received : 0x4F -> parity OK, but 2 bits are wrong!
+\end{sortie}
+
+\begin{intabih}
+التكافؤ يكشف خطأً \textbf{واحدًا}، لكن ليس خطأين \textbf{اثنين}: التغييران يلغي أحدهما الآخر. لهذا تستعمل \LR{Ethernet} الـ\LR{CRC}.
+\end{intabih}
+
+\far{مجموع التحقق في الإنترنت}
+\etapes{prune/{نقسّم}/{إلى كلمات من \LR{16} بتًا}, rose/{نجمع}/{كل الكلمات}, soleil/{نطوي}/{الحمولة تعود إلى اليمين}, corail/{نقلب}/{كل البتات: إنه المجموع}}
+عند الوصول، نجمع كل شيء \textbf{بما في ذلك المجموع}: \LR{0} بعد القلب يعني لا خطأ ظاهر.
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdint.h>
+
+/* Internet checksum: add 16-bit words, fold the carries,
+   then flip all the bits. */
+uint16_t checksum(const uint16_t *words, int n)
+{
+    uint32_t sum = 0;
+    for (int i = 0; i < n; i++)
+        sum += words[i];
+    while (sum >> 16)                           /* fold the carry */
+        sum = (sum & 0xFFFF) + (sum >> 16);
+    return (uint16_t)~sum;                      /* one's complement */
+}
+
+int main(void)
+{
+    uint16_t data[3] = {0x4500, 0x0030, 0xF4E1};
+    uint16_t c = checksum(data, 3);
+    printf("Checksum sent    : 0x%04X\n", c);
+
+    uint16_t received[4] = {0x4500, 0x0030, 0xF4E1, c};  /* data + checksum */
+    printf("Check on arrival : 0x%04X (0 = no error)\n", checksum(received, 4));
+
+    received[1] = 0x0031;                                /* one bit changes */
+    printf("With an error    : 0x%04X\n", checksum(received, 4));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Checksum sent    : 0xC5ED
+Check on arrival : 0x0000 (0 = no error)
+With an error    : 0xFFFE
+\end{sortie}
+
+باليد: \textenglish{$\texttt{4500} + \texttt{0030} + \texttt{F4E1} = \texttt{13A11}$}. نطوي الحمولة: \textenglish{$\texttt{3A11} + \texttt{1} = \texttt{3A12}$}. نقلب: \textenglish{$\texttt{C5ED}$}.
+
+\far{الـ\LR{CRC} (رمز التكرار الدوري)}
+الـ\LR{CRC} يرى البتات ككثير حدود. يعرف الطرفان \kalima{كثير حدود مولّدًا} \LR{$G$} من الدرجة \LR{$r$}.
+\etapes{prune/{نضيف}/{\LR{$r$} أصفارًا في النهاية}, rose/{نقسم}/{على \LR{$G$} بعمليات \LR{XOR}}, soleil/{نعوّض}/{الأصفار بالباقي}, menthe/{نتحقق}/{عند الوصول: الباقي \LR{$= 0$}}}
+
+\begin{mithal}[القسمة المكتوبة]
+المعطيات \textenglish{\texttt{1101011011}}، والمولّد \LR{$G(x) = x^4 + x + 1$} = \textenglish{\texttt{10011}} (\LR{$r = 4$}). نضيف \LR{4} أصفار، ثم نطبّق \LR{XOR} تحت كل \LR{1} في المقدّمة:
+\begin{grammaire}
+11010110110000    data + 4 zeros
+10011             XOR G
+-----
+ 10011            bring down the next bit
+ 10011            XOR G
+ -----
+ 00000
+      10110       skip the 0s and bring down
+      10011       XOR G
+      -----
+        10100
+        10011     XOR G
+        -----
+          1110    remainder = CRC
+\end{grammaire}
+الإطار المرسَل: \textenglish{\texttt{1101011011}} متبوعًا بـ\textenglish{\texttt{1110}}، أي \textenglish{\texttt{11010110111110}}.
+\end{mithal}
+
+البرنامج يعيد هذه القسمة، ويتحقق من الإطار، ثم يقلب بتًا:
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* CRC: binary division with XOR. The remainder is added at the end of the frame. */
+void division(const char *bits, const char *gen, char *rem)
+{
+    int n = strlen(bits), g = strlen(gen);
+    char t[64];
+    strcpy(t, bits);
+    for (int i = 0; i <= n - g; i++)
+        if (t[i] == '1')                       /* subtract (XOR) the generator */
+            for (int j = 0; j < g; j++)
+                t[i + j] = (t[i + j] == gen[j]) ? '0' : '1';
+    strcpy(rem, t + n - (g - 1));              /* the last g-1 bits */
+}
+
+int main(void)
+{
+    const char *data = "1101011011", *gen = "10011";  /* G(x) = x^4 + x + 1 */
+    char tmp[64], rem[16], frame[64];
+
+    strcpy(tmp, data);
+    strcat(tmp, "0000");                        /* add g-1 = 4 zeros */
+    division(tmp, gen, rem);
+    printf("Data            : %s\n", data);
+    printf("Remainder (CRC) : %s\n", rem);
+
+    strcpy(frame, data);
+    strcat(frame, rem);                         /* frame sent */
+    printf("Frame sent      : %s\n", frame);
+
+    division(frame, gen, rem);
+    printf("Remainder on arrival : %s (0000 = correct frame)\n", rem);
+
+    frame[3] = (frame[3] == '1') ? '0' : '1';   /* noise flips one bit */
+    division(frame, gen, rem);
+    printf("With one wrong bit   : %s -> error detected\n", rem);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Data            : 1101011011
+Remainder (CRC) : 1110
+Frame sent      : 11010110111110
+Remainder on arrival : 0000 (0000 = correct frame)
+With one wrong bit   : 0111 -> error detected
+\end{sortie}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{2.6cm}|L{4.4cm}|L{4.5cm}|}
+\hline
+\ras{الطريقة} & \ras{البتات المضافة} & \ras{تكشف} & \ras{تستعملها} \\ \hline
+\textbf{التكافؤ} & \LR{1} & عددًا فرديًّا من الأخطاء & الذاكرات، الروابط التسلسلية \\ \hline
+\textbf{مجموع التحقق} & \LR{16} & معظم الأخطاء البسيطة & \LR{IP}، \LR{TCP}، \LR{UDP} \\ \hline
+\textbf{\textenglish{CRC-32}} & \LR{32} & كل رشقات الأخطاء الأقصر من \LR{33} بتًا & \LR{Ethernet}، \LR{Wi-Fi}، ملفات \LR{ZIP} \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{التحكم في الوصول المتعدد}
+%================================================
+
+في \LR{Wi-Fi} أو في شبكة ناقل قديمة، \textbf{الجميع يتقاسمون الوسيط نفسه}. إذا تكلّم جهازان في الوقت نفسه، تختلط الإشارات: هذا \kalima{تصادم}. طرق \kalima{الوصول المتعدد} تنظّم أخذ الكلمة.
+
+\cartearbre{الوصول المتعدد}{corail/{\LR{ALOHA}}/{نتكلّم متى أردنا}, soleil/{\LR{CSMA}}/{نستمع قبل أن نتكلّم}, prune/{\LR{CSMA/CD}}/{نكشف التصادم (\LR{Ethernet})}, menthe/{\LR{CSMA/CA}}/{نتجنّب التصادم (\LR{Wi-Fi})}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.7cm}|L{6.8cm}|L{2.4cm}|L{2.8cm}|}
+\hline
+\ras{الطريقة} & \ras{المبدأ} & \ras{أقصى كفاءة} & \ras{الاستعمال} \\ \hline
+\textbf{\LR{ALOHA} الصافي} & نرسل حالما يكون لدينا إطار؛ إذا لم يصل \LR{ACK}، نعيد المحاولة بعد زمن عشوائي & \LR{18} \% & راديو في هاواي (\LR{1970}) \\ \hline
+\textbf{\LR{ALOHA} المقسَّم} & لا نرسل إلا في بداية فترة زمنية & \LR{37} \% & أولى شبكات الأقمار الصناعية \\ \hline
+\textbf{\LR{CSMA}} & \textbf{نستمع} إلى الوسيط: لا نرسل إلا إذا كان حرًّا & أفضل & أساس ما يلي \\ \hline
+\textbf{\LR{CSMA/CD}} & نستمع \textbf{أثناء} الإرسال؛ تصادم يعني أن نتوقف وننتظر زمنًا عشوائيًّا & جيدة جدًّا & \LR{Ethernet} بناقل أو بموزّع \\ \hline
+\textbf{\LR{CSMA/CA}} & ننتظر زمنًا عشوائيًّا قبل الإرسال، ويمكن أن نحجز (\LR{RTS/CTS}) & جيدة & \LR{Wi-Fi} (\textenglish{802.11}) \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{26\baselineskip}
+\far{\LR{CSMA/CD} خطوة بخطوة}
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, node distance=7mm]
+  \node[terminal] (d) at (0,0) {إطار جاهز};
+  \node[decision] (l) at (0,-17) {الوسيط\\حر؟};
+  \node[traitement] (e) at (0,-36) {أرسِل مع الاستماع};
+  \node[decision] (c) at (0,-55) {تصادم؟};
+  \node[terminal] (ok) at (0,-73) {إرسال ناجح};
+  \node[traitement] (j) at (62,-55) {أرسِل إشارة\\تشويش (\LR{jam})};
+  \node[traitement] (a) at (62,-30) {انتظر زمنًا\\عشوائيًّا};
+  \node[traitement] (w) at (-50,-17) {انتظر};
+  \draw[sahm] (d) -- (l);
+  \draw[sahm] (l) -- node[left, font=\scriptsize, lawn=encre]{نعم} (e);
+  \draw[sahm] (l) -- node[above, font=\scriptsize, lawn=encre]{لا} (w);
+  \draw[sahm] (w.north) |- (d.east);
+  \draw[sahm] (e) -- (c);
+  \draw[sahm] (c) -- node[left, font=\scriptsize, lawn=encre]{لا} (ok);
+  \draw[sahm] (c) -- node[above, font=\scriptsize, lawn=encre]{نعم} (j);
+  \draw[sahm] (j) -- (a);
+  \draw[sahm] (a.north) |- (l.west);
+\end{tikzpicture}
+\end{center}
+
+بعد كل تصادم، يُسحب الانتظار العشوائي من مجال \textbf{أكبر بمرتين}: إنه «التراجع الأسي».
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=9cm, height=4.6cm, bar width=10mm, ymin=0, ymax=19, xtick={1,2,3,4},
+  xlabel={عدد التصادمات}, ylabel={الخانات الممكنة}, nodes near coords, axis lines*=left,
+  enlarge x limits=0.2, every node near coord/.append style={font=\small\bfseries}, every axis label/.append style={lawn=encre, font=\small}]
+\addplot[fill=corail!55, draw=corail] coordinates {(1,2) (2,4) (3,8) (4,16)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[\LR{Wi-Fi} الإقامة الجامعية]
+أثناء البث، لا تسمع بطاقة \LR{Wi-Fi} الآخرين: فهي \textbf{تتجنّب} التصادم (\LR{CSMA/CA}). في المساء، مع \LR{200} طالب متصل، يطول الانتظار: فيبطؤ \LR{Wi-Fi}.
+\end{mithal}
+
+\begin{nasiha}[وماذا مع المبدّل؟]
+مع مبدّل بنمط \textbf{المزدوج الكامل} (\LR{full duplex})، لكل حاسوب كابله الخاص: لا تصادمات، ولم يعد \LR{CSMA/CD} يُستعمل تقريبًا.
+\end{nasiha}
+
+%================================================
+\qism{تبديل الدارات}
+%================================================
+
+تمرّ الشبكة الكبيرة عبر \textbf{مبدّلات}. هناك طريقتان لذلك.
+
+\begin{taarif}[تبديل الدارات]
+\kalima{تبديل الدارات} \textbf{يحجز} طريقًا كاملًا \textbf{قبل} الكلام، طوال الاتصال، حتى أثناء الصمت (الهاتف الكلاسيكي).
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, s/.style={circle, draw=prune, fill=lavande, thick, minimum size=7mm, font=\scriptsize\bfseries}, h/.style={rounded corners=1.5mm, fill=#1, lawn=white, font=\scriptsize\bfseries, minimum width=9mm, minimum height=6mm}]
+  \node[font=\small\bfseries, lawn=prune] at (29,16) {تبديل الدارات};
+  \node[h=menthe] (a) at (0,0) {\LR{A}};
+  \node[s] (1) at (18,8) {\LR{C1}}; \node[s] (2) at (18,-8) {\LR{C2}};
+  \node[s] (3) at (40,8) {\LR{C3}}; \node[s] (4) at (40,-8) {\LR{C4}};
+  \node[h=corail] (b) at (58,0) {\LR{B}};
+  \draw[gris, thick] (a) -- (2) -- (4) -- (b) (1) -- (2) (3) -- (4) (2) -- (3);
+  \draw[menthe, line width=3pt, opacity=0.8] (a) -- (1) -- (3) -- (b);
+  \node[font=\scriptsize, lawn=menthe!70!black] at (29,-17) {طريق محجوز من طرف إلى طرف};
+  \begin{scope}[xshift=-78mm]
+  \node[font=\small\bfseries, lawn=rose] at (29,16) {تبديل الحزم};
+  \node[h=menthe] (a) at (0,0) {\LR{A}};
+  \node[s] (1) at (18,8) {\LR{R1}}; \node[s] (2) at (18,-8) {\LR{R2}};
+  \node[s] (3) at (40,8) {\LR{R3}}; \node[s] (4) at (40,-8) {\LR{R4}};
+  \node[h=corail] (b) at (58,0) {\LR{B}};
+  \draw[gris, thick] (a) -- (1) -- (3) -- (b) (a) -- (2) -- (4) -- (b) (1) -- (2) (3) -- (4) (2) -- (3);
+  \foreach \p/\c in {{(9,4)}/prune, {(29,8)}/soleil, {(29,-8)}/rose, {(49,-4)}/prune}{\node[fill=\c, minimum size=3mm, inner sep=0pt] at \p {};}
+  \node[font=\scriptsize, lawn=rose] at (29,-17) {كل حزمة تتبع طريقها};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.4cm}|L{5.6cm}|L{5.7cm}|}
+\hline
+\ras{المعيار} & \ras{تبديل الدارات} & \ras{تبديل الحزم} \\ \hline
+\textbf{قبل الكلام} & إنشاء الدارة (نركّب الرقم) & لا شيء: نرسل فورًا \\ \hline
+\textbf{الموارد} & محجوزة، حتى أثناء الصمت & متقاسمة بين الجميع \\ \hline
+\textbf{المعدل} & مضمون وثابت & متغيّر حسب الحمل \\ \hline
+\textbf{التأخير} & ضعيف وثابت بعد الإنشاء & متغيّر (طوابير الانتظار) \\ \hline
+\textbf{عطل رابط} & ينقطع الاتصال & تأخذ الحزم طريقًا آخر \\ \hline
+\textbf{مثال} & الهاتف الثابت الكلاسيكي، مكالمة \LR{GSM 2G} & الإنترنت، \LR{4G}، \LR{WhatsApp} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{10\baselineskip}
+\far{مكالمة كلاسيكية أم مكالمة \LR{WhatsApp}؟}
+\cartes{prune/\faPhone/{مكالمة ثابتة}/{دارة لك، حتى في الصمت}, rose/\faMobile*/{مكالمة \LR{WhatsApp}}/{صوتك في حزم يتقاسمها الجميع}, soleil/\faBalanceScale/{الحصيلة}/{أرخص، والجودة متغيرة (الفصل \LR{4})}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item عنوان \LR{MAC}: \LR{48} بتًا، \LR{OUI} للمصنّع + رقم البطاقة؛ أحادي، جماعي، بثّ (\textenglish{\texttt{FF:FF:FF:FF:FF:FF}}).
+  \item التحكم في التدفق: أرسِل وانتظر (إطار واحد في كل ذهاب وإياب) أو النافذة المنزلقة (\LR{$W$} إطارات).
+  \item إطار \LR{Ethernet} \textenglish{802.3}: التمهيد، \LR{MAC} الوجهة، \LR{MAC} المصدر، النوع، المعطيات (من \LR{46} إلى \LR{1500} بايت)، \LR{FCS} (\textenglish{CRC-32}).
+  \item الأخطاء: التكافؤ (بت واحد)، مجموع التحقق (\LR{16} بتًا)، \LR{CRC} (قسمة بـ\LR{XOR}، الباقي = \LR{0} عند الوصول).
+  \item الوصول المتعدد: \LR{ALOHA} (\LR{18} \%)، \LR{ALOHA} المقسَّم (\LR{37} \%)، \LR{CSMA/CD} (\LR{Ethernet})، \LR{CSMA/CA} (\LR{Wi-Fi}).
+  \item الدارة: طريق محجوز ومعدل مضمون؛ الحزم: تقاسم ومرونة وتأخير متغيّر.
+\end{itemize}
+\end{khulasa}
+
+\far{اختبر نفسك}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item كم بايتًا في عنوان \LR{MAC}؟ وماذا يعني \textenglish{\texttt{FF:FF:FF:FF:FF:FF}}؟
+  \item ما بت التكافؤ الزوجي الذي يجب إضافته إلى \textenglish{\texttt{1011001}}؟
+  \item احسب الـ\LR{CRC} للمعطيات \textenglish{\texttt{1011}} بالمولّد \textenglish{\texttt{101}}.
+  \item ما الحجم الأدنى لإطار \LR{Ethernet}؟ ولماذا هذا الحد الأدنى؟
+  \item لماذا يستعمل \LR{Wi-Fi} \LR{CSMA/CA} وليس \LR{CSMA/CD}؟
+  \item اذكر ميزة وعيبًا لتبديل الدارات.
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item \LR{6} بايتات (\LR{48} بتًا). إنه عنوان \textbf{البثّ}: كل بطاقات الشبكة المحلية.
+  \item \textenglish{\texttt{1011001}} يحتوي أربعة آحاد (عدد زوجي): بت التكافؤ هو \textbf{\LR{0}}.
+  \item نقسم \textenglish{\texttt{101100}} على \textenglish{\texttt{101}}: \textenglish{$\texttt{101}\oplus\texttt{101} = \texttt{000}$}، ثم \textenglish{$\texttt{100}\oplus\texttt{101} = \texttt{001}$}. الباقي = \textbf{\textenglish{\texttt{01}}}؛ الإطار المرسَل: \textenglish{\texttt{101101}}.
+  \item \LR{64} بايتًا: يجب أن يكون المرسِل ما زال يبثّ عندما يعود التصادم، لكي يكشفه.
+  \item بطاقة \LR{Wi-Fi} لا تستطيع الاستماع وهي تبثّ: لا يمكنها كشف التصادم، فهي تتجنّبه.
+  \item الميزة: معدل مضمون وتأخير ثابت. العيب: موارد مهدورة أثناء فترات الصمت.
+\end{enumerate}
+\end{hall}

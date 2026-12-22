@@ -1,0 +1,410 @@
+%================================================
+% الفصل 1 : مدخل إلى الشبكات
+%================================================
+
+\relpenalty=10000 \binoppenalty=10000 % arabe : une formule en ligne ne se coupe pas
+\unwan{1}{مدخل إلى الشبكات}{الاستعمالات، الخصائص، الطوبولوجيات، نموذجا \LR{OSI} و\LR{TCP/IP}، التجهيزات}
+
+\begin{prerequis}
+\begin{mots}
+\mot{الشبكة}{أجهزة مربوطة لتتبادل المعطيات}{\LR{Wi-Fi} الإقامة الجامعية، الإنترنت}
+\mot{البت}{أصغر معلومة: \LR{0} أو \LR{1}}{\textenglish{\texttt{1}} = تيار، \textenglish{\texttt{0}} = لا تيار}
+\mot{البايت (ثُمانية)}{مجموعة من \LR{8} بتات}{الحرف \LR{A} = \textenglish{\texttt{01000001}}}
+\mot{البروتوكول}{القواعد التي يتبعها جهازان ليتحاورا}{\LR{HTTP} للويب}
+\mot{العنوان}{رقم يدل على جهاز في الشبكة}{\textenglish{\texttt{192.168.1.10}}}
+\mot{الخادم / العميل}{العميل يطلب، والخادم يجيب}{متصفحك / موقع \LR{PROGRES}}
+\end{mots}
+\end{prerequis}
+
+\begin{nasiha}[كيف تقرأ خريطة؟]
+في هذا الدرس، نرسم بعض الأفكار على شكل \textbf{خرائط}.
+
+\textbf{في الوسط} (أو \textbf{في الأعلى}): الفكرة الرئيسية. الأرقام \textbf{\LR{1} ثم \LR{2} ثم \LR{3}}: ترتيب القراءة، نبدأ من اليمين.
+
+على \textbf{السهم}: اختيار. في نهاية السهم: النتيجة.
+\end{nasiha}
+
+%================================================
+\qism{استعمالات الشبكات}
+%================================================
+
+الحواسيب \textbf{المربوطة} تتقاسم الملفات والطابعة والإنترنت.
+
+\begin{taarif}[الشبكة المعلوماتية]
+\kalima{الشبكة المعلوماتية}: أجهزة مربوطة لكي \textbf{تتبادل المعطيات}. كل جهاز يسمى \kalima{عقدة} (أو \kalima{مضيفًا}).
+\end{taarif}
+
+\cartes{prune/\faLaptop/{العقد}/{حواسيب، هواتف، طابعات، خوادم}, rose/\faNetworkWired/{الوسائط}/{كوابل، ألياف، موجات راديو}, menthe/\faHandshake/{البروتوكولات}/{قواعد التخاطب}}
+
+\carteetoile{استعمالات الشبكات}{prune/{التواصل}/{البريد الإلكتروني والمراسلة ومكالمات الفيديو}, rose/{التقاسم}/{الملفات والطابعة والاتصال بالإنترنت}, menthe/{الوصول عن بعد}/{\LR{PROGRES} و\LR{Moodle} و\LR{BaridiMob}}, soleil/{الحساب معًا}/{الخوادم والسحابة والحساب المشترك}, corail/{الترفيه والتعلّم}/{الفيديوهات والدروس عبر الإنترنت}}
+
+\far{يوم من حياة أمينة، الطالبة}
+\etapes{prune/{الصباح}/{نقاطها في \LR{PROGRES} عبر \LR{Wi-Fi} الإقامة}, menthe/{منتصف النهار}/{فاتورة بـ\LR{BaridiMob} عبر \LR{4G}}, soleil/{المساء}/{تقرير الأعمال التطبيقية بالبريد الإلكتروني}}
+
+ثلاث شبكات مختلفة وفكرة واحدة: \textbf{أجهزة تتبادل المعطيات}.
+
+%================================================
+\qism{الخصائص الفيزيائية للشبكة}
+%================================================
+
+لمقارنة شبكتين، ننظر إلى أربعة مقادير.
+
+\cartes{prune/\faBolt/{معدل النقل}/{عدد البتات في الثانية. الألياف: \LR{100 Mbit/s}}, rose/\faClock/{زمن الاستجابة}/{مدة الطريق. \LR{47 ms} نحو الخارج}, menthe/\faRulerHorizontal/{المدى}/{المسافة المغطاة. \LR{Wi-Fi}: \LR{30} مترًا}, corail/\faExclamationTriangle/{نسبة الأخطاء}/{البتات الخاطئة. في الراديو أكثر من الألياف}}
+
+\begin{formule}[معدل النقل وزمن الإرسال]
+\large زمن الإرسال = حجم الملف (بالبت) ÷ معدل النقل (بت في الثانية)
+\end{formule}
+
+مثال: تقرير \LR{PDF} حجمه \LR{5} ميغابايت = \LR{40} ميغابت. بمعدل \LR{10 Mbit/s}، نحتاج \textenglish{$40 / 10 = 4$} ثوانٍ.
+
+\begin{intabih}[الميغابايت والميغابت]
+\LR{1} \textbf{بايت} = \LR{8} \textbf{بتات}. تقاس الملفات بالبايت (\LR{Mo}) ويقاس معدل النقل بالبت (\LR{Mbit/s}). لا تنسَ الضرب في \LR{8}!
+\end{intabih}
+
+نقيس زمن الاستجابة بالأمر \textenglish{\texttt{ping}}. يرسل حزمة صغيرة وينتظر الجواب:
+
+\begin{shell}
+ping -c 3 8.8.8.8          # 3 packets to a public server
+\end{shell}
+\begin{sortie}
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=113 time=47.7 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=113 time=47.0 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=113 time=47.2 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+\end{sortie}
+
+كل سطر يعطي زمن \textbf{الذهاب والإياب}: حوالي \LR{47 ms}.
+
+نحو الجهاز نفسه (\textenglish{\texttt{ping 127.0.0.1}}): حوالي \textenglish{0.02} \LR{ms}، دون أي كابل.
+
+\far{أحجام الشبكات}
+نصنّف الشبكات حسب \textbf{المسافة} التي تغطيها:
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm]
+  \foreach \r/\c in {30/soleil, 21/rose, 13/prune, 6/menthe}{
+    \fill[\c!14] (0,0) circle (\r);
+    \draw[\c, thick] (0,0) circle (\r);}
+  \node[font=\bfseries\scriptsize, lawn=menthe] at (0,0) {\LR{PAN}};
+  \node[font=\bfseries\small, lawn=prune] at (0,9.5) {\LR{LAN}};
+  \node[font=\bfseries\small, lawn=rose] at (0,17) {\LR{MAN}};
+  \node[font=\bfseries\small, lawn=soleil] at (0,25.5) {\LR{WAN}};
+  \node[anchor=east, font=\small, align=right] at (40,0) {\tcol{menthe}{\textbf{\LR{PAN}}}: حول شخص واحد (من \LR{1} إلى \LR{10} أمتار)\\[1mm]
+     \tcol{prune}{\textbf{\LR{LAN}}}: قاعة، مبنى (المخبر)\\[1mm]
+     \tcol{rose}{\textbf{\LR{MAN}}}: مدينة (الحرم الجامعي)\\[1mm]
+     \tcol{soleil}{\textbf{\LR{WAN}}}: البلد، العالم};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{1.6cm}|L{3.4cm}|L{3.3cm}|L{6cm}|}
+\hline
+\ras{النوع} & \ras{المدى} & \ras{معدل نموذجي} & \ras{مثال في الجزائر} \\ \hline
+\textbf{\LR{PAN}} & بضعة أمتار & من \LR{1} إلى \LR{3 Mbit/s} & سماعات \LR{Bluetooth} مربوطة بالهاتف \\ \hline
+\textbf{\LR{LAN}} & قاعة، مبنى & من \LR{100 Mbit/s} إلى \LR{10 Gbit/s} & شبكة مخبر الإعلام الآلي في \LR{ENSB} \\ \hline
+\textbf{\LR{MAN}} & مدينة & من \LR{100 Mbit/s} إلى \LR{10 Gbit/s} & الألياف التي تربط مواقع جامعة \\ \hline
+\textbf{\LR{WAN}} & بلد، العالم & متغير جدًّا & الإنترنت، شبكة \LR{4G} لجازي \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{طوبولوجيات الشبكات}
+%================================================
+
+\begin{taarif}[الطوبولوجيا]
+\kalima{طوبولوجيا} الشبكة هي \textbf{شكل} روابطها: كيف ترتبط العقد فيما بينها.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, n/.style={circle, fill=prune, minimum size=4.2mm, inner sep=0pt}, h/.style={rounded corners=1mm, fill=rose, minimum width=7mm, minimum height=4.5mm}]
+  % الناقل
+  \begin{scope}[shift={(0,0)}]
+    \draw[encre, line width=1.6pt] (0,0) -- (40,0);
+    \foreach \x in {4,16,28,40}{\draw[gris, thick] (\x-2,0) -- (\x-2,7); \node[n] at (\x-2,7) {};}
+    \foreach \x in {10,22,34}{\draw[gris, thick] (\x,0) -- (\x,-7); \node[n] at (\x,-7) {};}
+    \node[font=\bfseries\small] at (20,-15) {الناقل (\LR{Bus})};
+  \end{scope}
+  % النجمة
+  \begin{scope}[shift={(68,0)}]
+    \node[h] (c) at (0,0) {};
+    \foreach \a in {0,60,...,300}{\draw[gris, thick] (c) -- (\a:11); \node[n] at (\a:11) {};}
+    \node[font=\bfseries\small] at (0,-15) {النجمة};
+  \end{scope}
+  % الحلقة
+  \begin{scope}[shift={(120,0)}]
+    \draw[gris, thick] (0,0) circle (10);
+    \foreach \a in {90,150,...,450}{\node[n] at (\a:10) {};}
+    \node[font=\bfseries\small] at (0,-15) {الحلقة};
+  \end{scope}
+  % الشبكية
+  \begin{scope}[shift={(30,-38)}]
+    \foreach \i/\a in {1/90,2/162,3/234,4/306,5/18}{\coordinate (m\i) at (\a:11);}
+    \foreach \i in {1,...,5}{\foreach \j in {1,...,5}{\ifnum\i<\j\draw[gris, thick] (m\i) -- (m\j);\fi}}
+    \foreach \i in {1,...,5}{\node[n] at (m\i) {};}
+    \node[font=\bfseries\small] at (0,-17) {الشبكية (المتشابكة)};
+  \end{scope}
+  % الشجرة
+  \begin{scope}[shift={(100,-30)}]
+    \node[h] (r) at (0,0) {};
+    \node[h] (a) at (-14,-11) {}; \node[h] (b) at (14,-11) {};
+    \draw[gris, thick] (r) -- (a) (r) -- (b);
+    \foreach \p in {a,b}{\foreach \d in {-6,0,6}{\draw[gris, thick] (\p) -- ++(\d,-9); \node[n] at ($(\p)+(\d,-9)$) {};}}
+    \node[font=\bfseries\small] at (0,-25) {الشجرة (هرمية)};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}\tikz\node[circle, fill=prune, minimum size=3mm, inner sep=0pt]{}; = حاسوب\qquad \tikz\node[rounded corners=1mm, fill=rose, minimum width=5mm, minimum height=3mm]{}; = جهاز مركزي (مبدّل \LR{switch})\par}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2cm}|L{4.4cm}|L{3.9cm}|L{4.2cm}|}
+\hline
+\ras{الطوبولوجيا} & \ras{المبدأ} & \ras{الميزة} & \ras{العيب} \\ \hline
+\textbf{الناقل} & كابل واحد يتقاسمه الجميع & بسيطة، كوابل قليلة & انقطاع الكابل = سقوط الشبكة كلها \\ \hline
+\textbf{النجمة} & كل شيء يمر بنقطة مركزية & عطل حاسوب لا يزعج الآخرين & عطل المركز = لا شيء يعمل \\ \hline
+\textbf{الحلقة} & كل عقدة تمرّر الرسالة إلى التالية & لا تصادمات & عقدة معطلة تقطع الحلقة \\ \hline
+\textbf{الشبكية} & روابط كثيرة بين العقد & عدة طرق: موثوقة جدًّا & كوابل كثيرة، مكلفة \\ \hline
+\textbf{الشجرة} & نجوم مربوطة على طوابق & سهلة التوسيع & الجذر نقطة ضعف \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[مخبر \LR{ENSB}]
+الحواسيب الـ\LR{30} في المخبر مربوطة بـ\textbf{مبدّل} (\LR{switch}): هذه \textbf{نجمة}.
+
+مبدّلات كل طابق مربوطة بمبدّل رئيسي: المجموع يشكّل \textbf{شجرة}.
+
+أما الإنترنت فهي \textbf{شبكية}: إذا سقط رابط، تأخذ المعطيات طريقًا آخر.
+\end{mithal}
+
+\begin{formule}[عدد روابط شبكة متشابكة كليًّا]
+عدد الروابط = \textenglish{$\dfrac{n\,(n-1)}{2}$} \qquad مثال: \LR{$n = 5 \Rightarrow \dfrac{5 \times 4}{2} = 10$} روابط
+\end{formule}
+
+%================================================
+\qism{النماذج المرجعية: \LR{OSI} و\LR{TCP/IP}}
+%================================================
+
+إرسال رسالة عبر شبكة عمل معقد. لذلك \textbf{نقسّمه إلى طبقات}: كل طبقة تقوم بعمل واحد وتقدّم خدمة للطبقة التي فوقها.
+
+\begin{taarif}[النموذج الطبقي]
+\kalima{النموذج المرجعي} يقسّم الاتصال إلى \kalima{طبقات}. لكل طبقة دورها و\textbf{بروتوكولاتها}. وهي تتحاور مع \textbf{الطبقة نفسها} في الجهاز الآخر.
+\end{taarif}
+
+\far{مثل رسالة عبر البريد}
+\etapes{corail/{تكتب}/{الرسالة = التطبيق}, menthe/{تضع العنوان}/{الظرف = الشبكة}, prune/{ساعي البريد يسوق}/{الشاحنة = الطبقة الفيزيائية}}
+
+كلٌّ يقوم بعمله \textbf{هو}: ساعي البريد لا يقرأ رسالتك. هذه فكرة الطبقات.
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=7.5mm, font=\small\bfseries}]
+  \node[font=\bfseries, lawn=prune] at (0,62) {نموذج \LR{OSI} (\LR{7} طبقات)};
+  \node[font=\bfseries, lawn=rose] at (62,62) {\LR{TCP/IP} (\LR{5} طبقات)};
+  \foreach \i/\n/\c in {7/التطبيق/corail, 6/العرض/corail, 5/الجلسة/corail, 4/النقل/soleil, 3/الشبكة/menthe, 2/ربط المعطيات/rose, 1/الفيزيائية/prune}{
+    \node[c=\c] (o\i) at (0,\i*8) {\LR{\i}.\ \n};}
+  \node[draw=corail, fill=corail!12, thick, rounded corners=2pt, minimum width=36mm, minimum height=23.5mm, font=\small\bfseries] at (62,48) {\LR{5}.\ التطبيق};
+  \node[c=soleil] at (62,32) {\LR{4}.\ النقل};
+  \node[c=menthe] at (62,24) {\LR{3}.\ الشبكة};
+  \node[c=rose] at (62,16) {\LR{2}.\ الربط};
+  \node[c=prune] at (62,8) {\LR{1}.\ الفيزيائية};
+  \foreach \y in {32,24,16,8}{\draw[gris, dashed] (18,\y) -- (44,\y);}
+  \draw[gris, dashed] (18,48) -- (44,48);
+  \node[anchor=east, font=\scriptsize, lawn=gris, align=right] at (82,48) {\LR{HTTP}، \LR{DNS}، \LR{SMTP}،\\\LR{FTP}، \LR{DHCP}};
+  \node[anchor=east, font=\scriptsize, lawn=gris] at (82,32) {\LR{TCP}، \LR{UDP}};
+  \node[anchor=east, font=\scriptsize, lawn=gris] at (82,24) {\LR{IP}، \LR{ICMP}};
+  \node[anchor=east, font=\scriptsize, lawn=gris] at (82,16) {\LR{Ethernet}، \LR{Wi-Fi}};
+  \node[anchor=east, font=\scriptsize, lawn=gris] at (82,8) {كابل، ألياف، راديو};
+\end{tikzpicture}
+\end{center}
+
+\textbf{\LR{OSI}} (\LR{1984}): \LR{7} طبقات، نموذج \textbf{نظري}.
+
+\textbf{\LR{TCP/IP}}: النموذج الذي تستعمله الإنترنت فعلًا. يدرس هذا الدرس \textbf{طبقاته الخمس} («نموذج الإنترنت»).
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.8cm}|L{5cm}|L{3cm}|L{3.6cm}|}
+\hline
+\ras{الطبقة} & \ras{عملها} & \ras{وحدة المعطيات} & \ras{العنوان المستعمل} \\ \hline
+\textbf{\LR{5}. التطبيق} & تقديم خدمة للمستعمل & رسالة & اسم (\textenglish{\texttt{progres.mesrs.dz}}) \\ \hline
+\textbf{\LR{4}. النقل} & ربط برنامجين & مقطع & رقم المنفذ (\LR{80}) \\ \hline
+\textbf{\LR{3}. الشبكة} & إيجاد الطريق بين جهازين & حزمة & عنوان \LR{IP} \\ \hline
+\textbf{\LR{2}. الربط} & الانتقال من عقدة إلى العقدة المجاورة & إطار & عنوان \LR{MAC} \\ \hline
+\textbf{\LR{1}. الفيزيائية} & إرسال البتات على الوسيط & بت & --- \\ \hline
+\end{tabular}
+\end{center}
+
+\cartearbre{نموذج الإنترنت (\LR{5} طبقات)}{corail/{التطبيق}/{الخدمة: الويب والبريد}, soleil/{النقل}/{من برنامج إلى آخر}, menthe/{الشبكة}/{من جهاز إلى آخر}, rose/{الربط}/{من جار إلى الذي يليه}, prune/{الفيزيائية}/{البتات على السلك}}
+
+\far{التغليف}
+عند النزول، تضيف كل طبقة \textbf{ترويستها}: هذا هو \kalima{التغليف}.
+
+عند الوصول، تنزع كل طبقة ترويستها: هذا هو \kalima{نزع التغليف}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!15, thick, minimum height=7mm, font=\scriptsize\bfseries, inner sep=1pt}]
+  \node[b=corail, minimum width=36mm] at (90,32) {المعطيات (الرسالة)};
+  \node[b=soleil, minimum width=18mm] at (63,24) {ترويسة \LR{TCP}};
+  \node[b=corail, minimum width=36mm] at (90,24) {المعطيات};
+  \node[b=menthe, minimum width=18mm] at (45,16) {ترويسة \LR{IP}};
+  \node[b=soleil, minimum width=18mm] at (63,16) {\LR{TCP}};
+  \node[b=corail, minimum width=36mm] at (90,16) {المعطيات};
+  \node[b=rose, minimum width=18mm] at (27,8) {ترويسة \LR{MAC}};
+  \node[b=menthe, minimum width=18mm] at (45,8) {\LR{IP}};
+  \node[b=soleil, minimum width=18mm] at (63,8) {\LR{TCP}};
+  \node[b=corail, minimum width=36mm] at (90,8) {المعطيات};
+  \node[b=rose, minimum width=14mm] at (115,8) {\LR{CRC}};
+  \foreach \y/\t in {32/{رسالة}, 24/{مقطع}, 16/{حزمة}, 8/{إطار}}{\node[anchor=west, font=\small\itshape, lawn=gris] at (124,\y) {\t};}
+  \draw[sahm, prune, line width=1.4pt] (14,34) -- node[left, font=\scriptsize\bfseries, lawn=prune, align=center]{ننزل} (14,6);
+\end{tikzpicture}
+\end{center}
+
+{\centering\small\color{gris}الإطار يُرسَل من اليسار إلى اليمين: الترويسات أولًا ثم المعطيات.\par}
+
+في لغة \LR{C}، يمكن أن نرى التغليف كـ\textbf{بنى متداخلة} (\LR{struct}): الإطار يحتوي الحزمة، التي تحتوي المقطع، الذي يحتوي المعطيات.
+
+\begin{ccode}
+#include <stdio.h>
+#include <string.h>
+
+/* Each layer adds its header in front of the data of the layer above. */
+struct segment { int src_port, dst_port; char data[32]; };       /* layer 4 */
+struct packet  { char src_ip[16], dst_ip[16]; struct segment seg; }; /* layer 3 */
+struct frame   { char dst_mac[18]; struct packet pkt; int crc; }; /* layer 2 */
+
+int main(void)
+{
+    struct frame f;
+    strcpy(f.pkt.seg.data, "GET /notes");         /* message of the application */
+    f.pkt.seg.src_port = 50000;                   /* transport: the ports */
+    f.pkt.seg.dst_port = 80;
+    strcpy(f.pkt.src_ip, "192.168.1.10");         /* network: the IP addresses */
+    strcpy(f.pkt.dst_ip, "193.194.83.10");
+    strcpy(f.dst_mac, "08:00:27:3a:5b:7c");       /* link: the MAC address */
+    f.crc = 1234;                                 /* + the check code */
+
+    printf("Application : %s\n", f.pkt.seg.data);
+    printf("Transport   : [%d -> %d] %s\n", f.pkt.seg.src_port,
+           f.pkt.seg.dst_port, f.pkt.seg.data);
+    printf("Network     : [%s -> %s] [segment]\n", f.pkt.src_ip, f.pkt.dst_ip);
+    printf("Link        : [%s] [packet] [CRC %d]\n", f.dst_mac, f.crc);
+    printf("Size of a frame in memory: %zu bytes\n", sizeof f);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+Application : GET /notes
+Transport   : [50000 -> 80] GET /notes
+Network     : [192.168.1.10 -> 193.194.83.10] [segment]
+Link        : [08:00:27:3a:5b:7c] [packet] [CRC 1234]
+Size of a frame in memory: 96 bytes
+\end{sortie}
+
+\begin{nasiha}[قراءة البرنامج]
+\textenglish{\texttt{f.pkt.seg.data}} تُقرأ «معطيات مقطعِ حزمةِ الإطار». كل نقطة \textbf{تنزل بطبقة واحدة}: هذا هو التغليف بالضبط.
+\end{nasiha}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.2cm}|L{5.6cm}|L{5.9cm}|}
+\hline
+\ras{المعيار} & \ras{\LR{OSI}} & \ras{\LR{TCP/IP}} \\ \hline
+\textbf{عدد الطبقات} & \LR{7} & \LR{4} (أو \LR{5} بفصل الفيزيائية عن الربط) \\ \hline
+\textbf{الأصل} & \LR{ISO}، نموذج صُمّم على الورق أولًا & \LR{ARPANET}، البروتوكولات وُجدت قبل النموذج \\ \hline
+\textbf{الاستعمال الفعلي} & يصلح خاصة لـ\textbf{الشرح} & إنه نموذج \textbf{الإنترنت} \\ \hline
+\textbf{الجلسة، العرض} & طبقتان مستقلتان & مدمجتان في طبقة التطبيق \\ \hline
+\end{tabular}
+\end{center}
+
+%================================================
+\qism{أنواع البوابات والتجهيزات}
+%================================================
+
+كل \textbf{تجهيز} يعمل حتى \textbf{طبقة} معيّنة. كلما كانت أعلى، كان الجهاز «أذكى».
+
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, c/.style={draw=#1, fill=#1!12, thick, rounded corners=2pt, minimum width=30mm, minimum height=8mm, font=\small\bfseries}, e/.style={fill=#1, lawn=white, rounded corners=2mm, font=\small\bfseries, inner sep=2mm, minimum width=34mm}]
+  \node[c=corail] at (0,40) {\textenglish{5--7} التطبيق};
+  \node[c=soleil] at (0,30) {\LR{4} النقل};
+  \node[c=menthe] at (0,20) {\LR{3} الشبكة};
+  \node[c=rose] at (0,10) {\LR{2} الربط};
+  \node[c=prune] at (0,0) {\LR{1} الفيزيائية};
+  \node[e=corail] (pg) at (60,40) {بوابة (\LR{gateway})};
+  \node[e=menthe] (ro) at (60,20) {موجّه (\LR{router})};
+  \node[e=rose] (sw) at (60,10) {جسر، مبدّل};
+  \node[e=prune] (hb) at (60,0) {مكرّر، موزّع (\LR{hub})};
+  \foreach \y in {40,20,10,0}{\draw[sahm, gris] (43,\y) -- (16,\y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{2.4cm}|L{1.4cm}|L{6.2cm}|L{4.6cm}|}
+\hline
+\ras{الجهاز} & \ras{الطبقة} & \ras{ماذا يفعل} & \ras{مثال} \\ \hline
+\textbf{المكرّر} & \LR{1} & يجدّد الإشارة الضعيفة لتذهب أبعد & مكرّر \LR{Wi-Fi} في رواق الإقامة \\ \hline
+\textbf{الموزّع (\LR{hub})} & \LR{1} & ينسخ كل بت يصله على \textbf{كل} منافذه & شبكات قديمة، اختفى تقريبًا \\ \hline
+\textbf{الجسر} & \LR{2} & يربط قطعتين من شبكة محلية، ويُرشّح حسب عنوان \LR{MAC} & ربط قاعتين \\ \hline
+\textbf{المبدّل (\LR{switch})} & \LR{2} & يرسل الإطار إلى المنفذ الصحيح \textbf{فقط} (عنوان \LR{MAC}) & مبدّل المخبر \\ \hline
+\textbf{الموجّه (\LR{router})} & \LR{3} & يربط شبكات مختلفة ويختار الطريق (عنوان \LR{IP}) & مودم الألياف لاتصالات الجزائر \\ \hline
+\textbf{البوابة} & من \LR{4} إلى \LR{7} & تترجم بين بروتوكولين أو تقنيتين مختلفتين & بوابة البريد، بوابة \LR{VoIP} / هاتف \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{أريد أن أربط...}{prune/{كابلين طويلين جدًّا}/{\textbf{مكرّر} (الطبقة \LR{1})}, rose/{حواسيب قاعة واحدة}/{\textbf{مبدّل} (الطبقة \LR{2})}, menthe/{شبكتي بالإنترنت}/{\textbf{موجّه} (الطبقة \LR{3})}, corail/{بروتوكولين مختلفين}/{\textbf{بوابة} (الطبقات العليا)}}
+
+\far{موزّع أم مبدّل؟}
+\begin{center}
+\begin{tikzpicture}[x=-1mm,y=1mm, pc/.style={circle, fill=#1, minimum size=6mm, inner sep=0pt, font=\scriptsize\bfseries, lawn=white}]
+  \foreach \xs/\nom/\c in {0/موزّع/corail, 82/مبدّل/menthe}{
+    \begin{scope}[shift={(\xs,0)}]
+      \node[rounded corners=1.5mm, fill=\c, minimum width=14mm, minimum height=7mm, font=\small\bfseries, lawn=white] (h) at (0,0) {\nom};
+      \node[pc=prune] (a) at (-24,0) {\LR{A}};
+      \node[pc=gris] (b) at (0,11) {\LR{B}};
+      \node[pc=gris] (c) at (24,0) {\LR{C}};
+      \node[pc=gris] (d) at (0,-11) {\LR{D}};
+      \draw[sahm, prune, line width=1.3pt] (a) -- (h);
+    \end{scope}}
+  \draw[sahm, corail, line width=1.3pt] (0,3.5) -- (0,8);
+  \draw[sahm, corail, line width=1.3pt] (7,0) -- (21,0);
+  \draw[sahm, corail, line width=1.3pt] (0,-3.5) -- (0,-8);
+  \draw[sahm, menthe, line width=1.3pt] (89,0) -- (103,0);
+  \node[font=\scriptsize, text width=48mm, align=center] at (0,-19) {\LR{A} يكتب إلى \LR{C}: \textbf{الجميع} يستقبل الإطار};
+  \node[font=\scriptsize, text width=48mm, align=center] at (82,-19) {\LR{A} يكتب إلى \LR{C}: \textbf{\LR{C} وحده} يستقبله (عنوان \LR{MAC}): أسرع وأكثر أمانًا};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}
+«البوابة الافتراضية» = \textbf{الموجّه} الذي تخرج منه الشبكة (المودم)، وليست مترجمًا.
+\end{nasiha}
+
+\begin{khulasa}
+\begin{itemize}
+  \item الشبكة تربط عقدًا بوسائط لتتبادل المعطيات.
+  \item المقادير: معدل النقل (\LR{bit/s})، زمن الاستجابة (\LR{ms})، المدى، نسبة الأخطاء. \LR{PAN < LAN < MAN < WAN}.
+  \item الطوبولوجيات: الناقل، النجمة، الحلقة، الشبكية، الشجرة. التشابك الكلي: \textenglish{$n(n-1)/2$} رابطًا.
+  \item \LR{OSI} = \LR{7} طبقات (نظري)؛ نموذج الإنترنت = \LR{5} طبقات: التطبيق، النقل، الشبكة، الربط، الفيزيائية.
+  \item التغليف: رسالة ثم مقطع ثم حزمة ثم إطار ثم بتات.
+  \item المكرّر والموزّع (الطبقة \LR{1})، الجسر والمبدّل (\LR{2})، الموجّه (\LR{3})، البوابة (الطبقات العليا).
+\end{itemize}
+\end{khulasa}
+
+\far{اختبر نفسك}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item كم من الوقت يلزم لإرسال ملف حجمه \LR{10} ميغابايت بمعدل \LR{20 Mbit/s}؟
+  \item أي طوبولوجيا تتوقف كليًّا إذا انقطع كابلها الرئيسي؟
+  \item كم رابطًا يلزم لتشبيك \LR{6} أجهزة تشبيكًا كليًّا؟
+  \item ما اسم وحدة المعطيات في طبقة الشبكة؟ وفي طبقة الربط؟
+  \item جهاز يقرأ عنوان \LR{IP} ليختار طريقًا. ما هو؟
+\end{enumerate}
+
+\begin{hall}
+\begin{enumerate}[leftmargin=*, align=left, itemsep=2pt]
+  \item \LR{10} ميغابايت = \LR{80} ميغابت، إذن \textenglish{$80 / 20 = 4$} ثوانٍ.
+  \item \textbf{الناقل}: كل العقد تتقاسم الكابل نفسه.
+  \item \textenglish{$6 \times 5 / 2 = 15$} رابطًا.
+  \item \textbf{حزمة} لطبقة الشبكة، و\textbf{إطار} لطبقة الربط.
+  \item \textbf{موجّه} (الطبقة \LR{3}).
+\end{enumerate}
+\end{hall}
