@@ -47,13 +47,17 @@ def comp(title, head, rows, lines=None, widths=None):
 def mindmap(title, center, branches, lines=None, note=None, logo=None, layout="radial", guide=None):
     """Carte mentale animée. center : T ; branches : (titre T, détail T, couleur[, logo]) (2 à 6) ;
     lines : 0 ou 1 phrase au-dessus ; note : « à retenir », montrée à la fin. Chaque clic
-    ajoute une branche (la nouvelle est mise en valeur)."""
+    ajoute une branche (la nouvelle est mise en valeur).
+    La carte prend toute la largeur de la diapo (144 mm)."""
     return dict(k="mind", title=title, center=center, branches=branches, lines=lines or [], note=note, logo=logo, layout=layout, guide=guide)
 
 
-def intro(title, defs, idea):
-    """Diapo « Avant la carte » : 1 à 3 mots (mot T, sens T) + l'idée générale (T sans préfixe)."""
-    t = {"fr": "Avant la carte : " + title["fr"], "en": "Before the map: " + title["en"], "ar": "قبل الخريطة: " + title["ar"]}
+def intro(title, defs, idea, before="map"):
+    """Diapo « Avant la carte » (before="story" : « Avant l'histoire ») :
+    1 à 3 mots (mot T, sens T) + l'idée générale (T sans préfixe)."""
+    pre = {"map": T("Avant la carte : ", "Before the map: ", "قبل الخريطة: "),
+           "story": T("Avant l'histoire : ", "Before the story: ", "قبل القصة: ")}[before]
+    t = {L: pre[L] + title[L] for L in LANGS}
     i = {"fr": "**L'idée** : " + idea["fr"], "en": "**The idea**: " + idea["en"], "ar": "**الفكرة**: " + idea["ar"]}
     return comp(t, [T("Mot", "Word", "الكلمة"), T("Ça veut dire...", "It means...", "معناها...")], [list(d) for d in defs], lines=[i])
 
@@ -149,16 +153,18 @@ def chain(items, colors=None):
         its = [md(tx(i, L), L) for i in items]
         cols = colors or ["prune", "rose", "menthe", "soleil", "prune"]
         n = len(its)
-        w = min(30, (138 - (n - 1) * 6) / n)
+        g = 8 if n < 5 else 6
+        w = min(42, (144 - (n - 1) * g) / n)
+        ft = "\\normalsize" if n < 5 else "\\small"
         order = list(range(n))
-        s = ["\\begin{center}\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]"]
+        s = ["\\vspace{5mm}\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]"]
         for p in range(n):
             i = order[p] if L != "ar" else order[n - 1 - p]
-            x = p * (w + 6)
-            s.append(f"\\node[khatwa={cols[i % len(cols)]}, text width={w-4}mm] (n{i}) at ({x+w/2},0) {{\\RTLt{{{its[i]}}}}};")
+            x = p * (w + g)
+            s.append(f"\\node[khatwa={cols[i % len(cols)]}, minimum height=19mm, inner sep=1mm, font=\\bfseries{ft}, text width={w-2.4:.1f}mm] (n{i}) at ({x+w/2},0) {{\\RTLt{{{its[i]}}}}};")
         for i in range(n - 1):
             s.append(f"\\draw[sahm] (n{i}) -- (n{i+1});")
-        s.append("\\end{tikzpicture}}\\end{center}")
+        s.append("\\end{tikzpicture}}}\\end{center}")
         return "\n".join(s)
     return f
 
@@ -190,7 +196,7 @@ def _lab(v, L):
     return "\\RTLt{" + md(tx(v, L), L) + "}"
 
 
-def bars(items, unit=None, log=False, height=26, width=128, caption=None):
+def bars(items, unit=None, log=False, height=30, width=144, caption=None):
     """Diagramme en barres verticales.
     items : liste de (étiquette T ou str, valeur numérique, texte affiché au-dessus).
     log=True : échelle logarithmique (pour des valeurs très différentes).
@@ -206,7 +212,7 @@ def bars(items, unit=None, log=False, height=26, width=128, caption=None):
         hi = max(tr(v) for v in vals)
         span = (hi - lo) or 1
         slot = width / n
-        bw = min(18, slot * 0.6)
+        bw = min(30, slot * 0.6)
         s = ["\\begin{center}\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]",
              f"\\draw[gris!60, thick] (0,0) -- ({width},0);"]
         for i, (lab, v, shown) in enumerate(its):
@@ -214,8 +220,8 @@ def bars(items, unit=None, log=False, height=26, width=128, caption=None):
             h = max(1.5, (tr(max(v, 1e-12)) - lo) / span * height)
             c = COLS[i % len(COLS)]
             s.append(f"\\fill[{c}!35, draw={c}, thick, rounded corners=1.5pt] ({cx-bw/2},0) rectangle ({cx+bw/2},{h:.2f});")
-            s.append(f"\\node[font=\\small\\bfseries, text=encre] at ({cx},{h+3.2:.2f}) {{\\LTRv{{{esc(tx(shown, L))}}}}};")
-            s.append(f"\\node[font=\\scriptsize, text=encre, align=center, text width={slot-1:.1f}mm] at ({cx},-4.2) {{{_lab(lab, L)}}};")
+            s.append(f"\\node[font=\\normalsize\\bfseries, text=encre] at ({cx},{h+3.6:.2f}) {{\\LTRv{{{esc(tx(shown, L))}}}}};")
+            s.append(f"\\node[font=\\small, text=encre, align=flush center, text width={slot-1:.1f}mm] at ({cx},-4.8) {{{_lab(lab, L)}}};")
         if unit:
             s.append(f"\\node[font=\\scriptsize, text=gris, anchor=south {'east' if L == 'ar' else 'west'}] at ({width if L == 'ar' else 0},{height+5}) {{{_lab(unit, L)}}};")
         if log:
@@ -290,13 +296,13 @@ def logos(items):
     """Rangée de logos : items = [(fichier, nom), ...]."""
     def f(L):
         n = len(items)
-        sp = min(26, 140 / n)
-        s = ["\\begin{center}\\begin{tikzpicture}[x=1mm,y=1mm]"]
+        sp = min(40, 147 / n)
+        s = ["\\vspace{4mm}\\begin{center}\\begin{tikzpicture}[x=1mm,y=1mm]"]
         for i, (fic, nom) in enumerate(items):
             x = i * sp
-            s.append(f"\\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width={sp-3}mm, minimum height=21mm] at ({x},0) {{}};")
-            s.append(f"\\node at ({x},2.5) {{\\includegraphics[height=11mm, width={sp-8}mm, keepaspectratio]{{{fic}}}}};")
-            s.append(f"\\node[font=\\scriptsize\\bfseries] at ({x},-7) {{\\LTRv{{{esc(tx(nom, L))}}}}};")
+            s.append(f"\\node[draw=prune!20, fill=white, rounded corners=3mm, minimum width={sp-3}mm, minimum height=30mm] at ({x},0) {{}};")
+            s.append(f"\\node at ({x},4) {{\\includegraphics[height=16mm, width={sp-8}mm, keepaspectratio]{{{fic}}}}};")
+            s.append(f"\\node[font=\\{'small' if n < 6 else 'footnotesize'}\\bfseries] at ({x},-10) {{\\LTRv{{{esc(tx(nom, L))}}}}};")
         s.append("\\end{tikzpicture}\\end{center}")
         return "\n".join(s)
     return f
@@ -308,9 +314,9 @@ def two_panels(left, right, note=None):
     rows=[(question T, réponse T, couleur)], logos=[(clé, nom)]). En arabe, le panneau « left »
     est placé à droite (sens de lecture)."""
     def f(L):
-        W, G, H = 56, 6, 35
+        W, G, H = 69, 6, 38
         s = ["\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]",
-             f"\\useasboundingbox (0,1) rectangle ({2 * W + G},{-H - (9 if note else 1)});"]
+             f"\\useasboundingbox (0,1) rectangle ({2 * W + G},{-H - 1});"]
         for k, pan in enumerate((left, right)):
             x0 = k * (W + G)
             if L == "ar":
@@ -320,30 +326,28 @@ def two_panels(left, right, note=None):
             s.append(f"\\draw[{col}, fill={col}!6, line width=1pt, rounded corners=2.5mm] ({x0},0) rectangle ({x0 + W},{-H});")
             s.append(f"\\fill[{col}, rounded corners=2.5mm] ({x0},0) rectangle ({x0 + W},-6.5);")
             s.append(f"\\fill[{col}] ({x0},-3.5) rectangle ({x0 + W},-6.5);")
-            s.append(f"\\node[text=white, font=\\small\\bfseries] at ({x0 + W / 2},-3.25) {{\\RTLt{{{md(tx(pan['title'], L), L)}}}}};")
+            s.append(f"\\node[text=white, font=\\normalsize\\bfseries] at ({x0 + W / 2},-3.25) {{\\RTLt{{{md(tx(pan['title'], L), L)}}}}};")
             kind, lines = pan["screen"]
             lines = [tx(l, L) for l in lines]
             if kind == "dark":
-                s.append(f"\\draw[encre, fill=encre, rounded corners=1.2mm] ({x0 + 8},-8.5) rectangle ({x0 + W - 8},-16.5);")
-                s.append(f"\\node[text=white, font=\\normalsize\\ttfamily\\bfseries] at ({x0 + W / 2},-12.5) {{\\LTRt{{{esc(lines[0])}}}}};")
+                s.append(f"\\draw[encre, fill=encre, rounded corners=1.2mm] ({x0 + 8},-8.5) rectangle ({x0 + W - 8},-18);")
+                s.append(f"\\node[text=white, font=\\normalsize\\ttfamily\\bfseries] at ({x0 + W / 2},-13.25) {{\\LTRt{{{esc(lines[0])}}}}};")
             else:
-                s.append(f"\\draw[gris!60, fill=white, rounded corners=1.2mm] ({x0 + 8},-8.5) rectangle ({x0 + W - 8},-16.5);")
+                s.append(f"\\draw[gris!60, fill=white, rounded corners=1.2mm] ({x0 + 8},-8.5) rectangle ({x0 + W - 8},-18);")
                 body = "\\\\".join("\\LTRt{" + esc(l) + "}" for l in lines)
-                s.append(f"\\node[text=encre, font=\\scriptsize\\ttfamily, align=left] at ({x0 + W / 2},-12.5) {{\\LTRt{{\\begin{{tabular}}{{@{{}}l@{{}}}}{body}\\end{{tabular}}}}}};")
+                s.append(f"\\node[text=encre, font=\\footnotesize\\ttfamily, align=left] at ({x0 + W / 2},-13.25) {{\\LTRt{{\\begin{{tabular}}{{@{{}}l@{{}}}}{body}\\end{{tabular}}}}}};")
             for r, (q, a, pc) in enumerate(pan["rows"]):
-                y = -20.5 - r * 5.2
+                y = -22.3 - r * 6.2
                 qx, ax = (x0 + W - 4, x0 + 10) if L == "ar" else (x0 + 4, x0 + W - 10)
                 anc = "east" if L == "ar" else "west"
-                s.append(f"\\node[anchor={anc}, font=\\footnotesize, text=encre] at ({qx},{y}) {{\\RTLt{{{md(tx(q, L), L)}}}}};")
-                s.append(f"\\node[fill={pc}, text=white, font=\\scriptsize\\bfseries, rounded corners=2mm, minimum width=11mm, minimum height=4.2mm, inner sep=0.8mm] at ({ax},{y}) {{\\RTLt{{{md(tx(a, L), L)}}}}};")
+                s.append(f"\\node[anchor={anc}, font=\\small, text=encre] at ({qx},{y}) {{\\RTLt{{{md(tx(q, L), L)}}}}};")
+                s.append(f"\\node[fill={pc}, text=white, font=\\footnotesize\\bfseries, rounded corners=2mm, minimum width=13mm, minimum height=5mm, inner sep=0.8mm] at ({ax},{y}) {{\\RTLt{{{md(tx(a, L), L)}}}}};")
             lg = ",\\ ".join(f"\\lgo{{{key}}}\\,{md(nom, L)}" for key, nom in pan["logos"])
-            s.append(f"\\node[font=\\footnotesize] at ({x0 + W / 2},{-H + 3.6}) {{\\LTRt{{{lg}}}}};")
+            s.append(f"\\node[font=\\small] at ({x0 + W / 2},{-H + 4.2}) {{\\LTRt{{{lg}}}}};")
             s.append("\\end{scope}")
-        if note:
-            s.append(f"\\node[visible on=<3->, fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, "
-                     f"text width={2 * W + G - 8}mm, align=center, font=\\footnotesize] at ({W + G / 2},{-H - 5}) "
-                     f"{{\\RTLt{{\\textbf{{\\color{{soleil!80!black}}{md(tx(RETENIR, L), L)} :}} {md(tx(note, L), L)}}}}};")
         s.append("\\end{tikzpicture}}}\\end{center}")
+        if note:
+            s.append(retenir(note, L, 3))
         return "\n".join(s)
     return f
 
@@ -354,34 +358,32 @@ def compat_flow(boxes, arrow, soft, strict, back, note=None):
     inverse barrée. Clics : 1 boîtes, 2 flèches, 3 dégradé, 4 sens interdit, 5 à retenir.
     En arabe, le flux va de droite à gauche."""
     def f(L):
-        X = (lambda x: 120 - x) if L == "ar" else (lambda x: x)
-        cx, bw = [14, 60, 106], 24
+        X = (lambda x: 144 - x) if L == "ar" else (lambda x: x)
+        cx, bw = [16, 72, 128], 30
         t = lambda v: md(tx(v, L), L)
-        s = ["\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]",
-             "\\useasboundingbox (-2,21) rectangle (122,-27);"]
+        s = ["\\vspace{-5mm}\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]",
+             "\\useasboundingbox (0,22) rectangle (144,-21);"]
         for (nom, sub, col), c in zip(boxes, cx):
             s.append(f"\\node[visible on=<1->, draw={col}, fill={col}!12, line width=1.1pt, rounded corners=2mm, minimum width={bw}mm, "
-                     f"minimum height=8mm, font=\\small\\bfseries, text=encre] at ({X(c)},0) {{\\LTRt{{{esc(tx(nom, L))}}}}};")
-            s.append(f"\\node[visible on=<1->, font=\\scriptsize, text=gris, text width=28mm, align=center, anchor=north] at ({X(c)},-4.8) {{\\RTLt{{{t(sub)}}}}};")
+                     f"minimum height=10mm, font=\\normalsize\\bfseries, text=encre] at ({X(c)},0) {{\\LTRt{{{esc(tx(nom, L))}}}}};")
+            s.append(f"\\node[visible on=<1->, font=\\footnotesize, text=gris, text width=40mm, align=flush center, anchor=north] at ({X(c)},-6) {{\\RTLt{{{t(sub)}}}}};")
         for a, b in ((0, 1), (1, 2)):
             x1, x2 = cx[a] + bw / 2 + 1.2, cx[b] - bw / 2 - 1.2
             s.append(f"\\draw[visible on=<2->, menthe!80!black, line width=1.6pt, -{{Stealth[length=2.6mm]}}] ({X(x1)},0) -- ({X(x2)},0);")
-            s.append(f"\\node[visible on=<2->, font=\\scriptsize\\bfseries, text=menthe!70!black, text width=18mm, align=center, anchor=south] "
+            s.append(f"\\node[visible on=<2->, font=\\footnotesize\\bfseries, text=menthe!70!black, text width=24mm, align=flush center, anchor=south] "
                      f"at ({X((x1 + x2) / 2)},0.8) {{\\RTLt{{{t(arrow)}}}}};")
         lc, rc = ("corail", "menthe") if L == "ar" else ("menthe", "corail")
-        x0, x1, tip = X(26), X(90), X(95)
-        s.append(f"\\shade[visible on=<3->, left color={lc}, right color={rc}] ({min(x0, x1)},-14.6) rectangle ({max(x0, x1)},-16.6);")
-        s.append(f"\\fill[visible on=<3->, corail] ({x1},-12.8) -- ({tip},-15.6) -- ({x1},-18.4) -- cycle;")
-        s.append(f"\\node[visible on=<3->, font=\\scriptsize\\bfseries, text=menthe!70!black, anchor={'west' if L == 'ar' else 'east'}] at ({X(24.5)},-15.6) {{\\RTLt{{{t(soft)}}}}};")
-        s.append(f"\\node[visible on=<3->, font=\\scriptsize\\bfseries, text=corail, anchor={'east' if L == 'ar' else 'west'}] at ({X(96.5)},-15.6) {{\\RTLt{{{t(strict)}}}}};")
-        s.append(f"\\draw[visible on=<4->, corail, line width=1.2pt, dashed, -{{Stealth[length=2.6mm]}}] ({X(106)},4.5) .. controls ({X(86)},16) and ({X(34)},16) .. ({X(14)},4.5);")
-        s.append("\\begin{scope}[visible on=<4->]\\draw[corail, line width=2pt, line cap=round] (57,10.5) -- (63,16.5); \\draw[corail, line width=2pt, line cap=round] (57,16.5) -- (63,10.5);\\end{scope}")
-        s.append(f"\\node[visible on=<4->, font=\\scriptsize\\bfseries, text=corail, anchor=south, fill=white, rounded corners=1mm, inner sep=0.8mm] at (60,16.8) {{\\RTLt{{{t(back)}}}}};")
-        if note:
-            s.append(f"\\node[visible on=<5->, fill=soleil!10, draw=soleil!60, rounded corners=2mm, inner xsep=3mm, inner ysep=1.2mm, "
-                     f"text width=112mm, align=center, font=\\footnotesize] at (60,-23) "
-                     f"{{\\RTLt{{\\textbf{{\\color{{soleil!80!black}}{t(RETENIR)} :}} {t(note)}}}}};")
+        x0, x1, tip = X(34), X(106), X(111)
+        s.append(f"\\shade[visible on=<3->, left color={lc}, right color={rc}] ({min(x0, x1)},-16.6) rectangle ({max(x0, x1)},-18.6);")
+        s.append(f"\\fill[visible on=<3->, corail] ({x1},-14.8) -- ({tip},-17.6) -- ({x1},-20.4) -- cycle;")
+        s.append(f"\\node[visible on=<3->, font=\\footnotesize\\bfseries, text=menthe!70!black, anchor={'west' if L == 'ar' else 'east'}] at ({X(32.5)},-17.6) {{\\RTLt{{{t(soft)}}}}};")
+        s.append(f"\\node[visible on=<3->, font=\\footnotesize\\bfseries, text=corail, anchor={'east' if L == 'ar' else 'west'}] at ({X(112.5)},-17.6) {{\\RTLt{{{t(strict)}}}}};")
+        s.append(f"\\draw[visible on=<4->, corail, line width=1.2pt, dashed, -{{Stealth[length=2.6mm]}}] ({X(128)},5.5) .. controls ({X(104)},17) and ({X(40)},17) .. ({X(16)},5.5);")
+        s.append("\\begin{scope}[visible on=<4->]\\draw[corail, line width=2pt, line cap=round] (69,11) -- (75,17); \\draw[corail, line width=2pt, line cap=round] (69,17) -- (75,11);\\end{scope}")
+        s.append(f"\\node[visible on=<4->, font=\\footnotesize\\bfseries, text=corail, anchor=south, fill=white, rounded corners=1mm, inner sep=0.8mm] at (72,17.8) {{\\RTLt{{{t(back)}}}}};")
         s.append("\\end{tikzpicture}}}\\end{center}")
+        if note:
+            s.append(retenir(note, L, 5))
         return "\n".join(s)
     return f
 
@@ -419,6 +421,8 @@ BRAND = {n: k for k, ns in {
     "signal": ["Signal"], "wikipedia": ["Wikipédia", "Wikipedia"], "linux": ["Linux"], "windows": ["Windows"],
     "office": ["Microsoft Office", "Office"], "word": ["Word"], "excel": ["Excel"], "powerpoint": ["PowerPoint"],
     "photoshop": ["Photoshop"], "facebook": ["Facebook"], "whatsapp": ["WhatsApp"], "telegram": ["Telegram"],
+    "tiktok": ["TikTok"], "instagram": ["Instagram"], "chatgpt": ["ChatGPT"], "youtube": ["YouTube"], "discord": ["Discord"],
+    "canva": ["Canva"], "steam": ["Steam Deck", "Steam"], "deepseek": ["DeepSeek R1", "DeepSeek"], "capcut": ["CapCut"],
     "redhat": ["Red Hat"], "gitlab": ["GitLab"]}.items() for n in ns}
 BRAND_ON = [True]
 
@@ -443,6 +447,9 @@ def md(s, L):
             part = re.sub(r"\[\[([a-z]+)\]\] ?", lambda m: _keep(f"\\lgo{{{m.group(1)}}}~"), part)
             if L == "ar":
                 part = part.replace(", ", "، ")   # virgule arabe
+                part = part.replace("←", _keep("\\ensuremath{\\leftarrow}"))   # flèche absente de la police arabe
+                part = re.sub(r"(?<![\\A-Za-z0-9.\-])\d+[A-Za-z]+(?![A-Za-z0-9])", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)   # « 2FA »
+                part = re.sub(r"(?<![\\A-Za-z])Apache \d+\.\d+", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
                 # « 18-07 », « 21/12/2026 », « 13,125 » : un seul bloc (sinon « 07-18 »)
                 part = re.sub(r"(?<![\\A-Za-z0-9.\-])\d+(?:[-/.,:]\d+)+(?![A-Za-z0-9])",
                               lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
@@ -758,9 +765,20 @@ MIND_POS = {2: [(-42, 0), (42, 0)],
             4: [(-42, 12), (42, 12), (42, -12), (-42, -12)],
             5: [(-42, 14.5), (42, 14.5), (42, -9.5), (0, -18), (-42, -9.5)],
             6: [(-42, 17), (42, 17), (42, 0), (42, -17), (-42, -17), (-42, 0)]}
-MIND_CENTER = {3: 6, 5: 6}     # carte avec une branche en bas : le centre monte
-PTREE_Y = {2: [12, -12], 3: [18, 0, -18], 4: [21.6, 7.2, -7.2, -21.6]}
+MIND_FULL = {2: [(-49, 0), (49, 0)], 3: [(-49, 12.5), (49, 12.5), (0, -14.5)],
+             4: [(-49, 14.5), (49, 14.5), (49, -14.5), (-49, -14.5)]}
+MIND_CENTER = {3: 12.5, 5: 6}     # carte avec une branche en bas : le centre monte
+PTREE_Y = {2: [13, -13], 3: [18, 0, -18], 4: [21.6, 7.2, -7.2, -21.6]}
 RETENIR = T("À retenir", "Remember", "تذكّر")
+# Grille des cartes (mm, centre de la carte = 0) : mêmes places et mêmes tailles partout
+MAP_Y = 42.75                   # centre de la carte, depuis le haut de la page
+
+
+def retenir(note, L, k):
+    """Bandeau « À retenir » : même taille et même place sur toutes les diapos."""
+    return f"\\only<{k}->{{\\retenir{{{md(tx(RETENIR, L), L)}}}{{{md(tx(note, L), L)}}}}}"
+
+
 GUIDE = {"radial": T("Au centre : l'idée. Lis les branches 1, 2, 3…", "In the centre: the idea. Read the branches 1, 2, 3…",
                      "في الوسط: الفكرة. اقرأ الفروع 1، 2، 3…"),
          "tree": T("En haut : l'idée. En dessous : ses parties.", "At the top: the idea. Below: its parts.",
@@ -789,7 +807,7 @@ def _br(b):
 
 
 def _badge(i, k, name, L):
-    return (f"\\node[circle, fill=white, draw=gris!60, text=encre, font=\\tiny\\bfseries, inner sep=0.8pt, visible on=<{k}->] "
+    return (f"\\node[circle, fill=white, draw=gris!60, text=encre, font=\\tiny\\bfseries, inner sep=0.8pt, overlay, visible on=<{k}->] "
             f"at ({name}.north {'east' if L == 'ar' else 'west'}) {{\\LTRt{{{i + 1}}}}};")
 
 
@@ -801,48 +819,64 @@ def _centre(sl, L):
     return lg + c
 
 
+ST = "\\strut "      # toutes les lignes ont la même hauteur
+
+
+def _mes(bodies, width, start, font):
+    """Hauteur commune des cases : la plus grande, au moins `start` mm."""
+    return [f"\\global\\caseh={start}mm"] + [f"\\mesure{{{width}mm}}{{{font}{b}}}" for b in bodies]
+
+
 def mind_radial(sl, L):
     br = sl["branches"]
     n = len(br)
     sx = -1 if L == "ar" else 1                     # en arabe, la lecture commence à droite
     cy = MIND_CENTER.get(n, 0)
-    s = [f"\\node[circle, fill=prune, text=white, font=\\small\\bfseries, minimum size=21mm, text width=18mm, align=center, "
+    full = n <= 4                                   # 5 ou 6 branches : texte plus petit
+    tw, fh, fd, gap = (45, "\\normalsize", "\\small", 0.5) if full else (33, "\\footnotesize", "\\scriptsize", 0)
+    cf, cs, ct = ("\\normalsize", 28, 24) if full else ("\\small", 21, 18)
+    bodies = []
+    for b in br:
+        head, det, col, lg = _br(b)
+        lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
+        bodies.append(lgo + _mt(head, L, f"{fh}\\bfseries\\color{{{col}}}{ST}") + (f"\\\\[{gap}mm]{_mt(det, L, fd + ST)}" if det else ""))
+    pre = _mes(bodies, tw, 16 if full else 0, fd + " ")
+    s = [f"\\node[circle, fill=prune, text=white, font={cf}\\bfseries, minimum size={cs}mm, text width={18 if sl.get('logo') else ct}mm, align=flush center, inner sep=0.5mm, "
          f"drop shadow={{opacity=0.25}}] (c) at (0,{cy}) {{{_centre(sl, L)}}};"]
     for i, b in enumerate(br):
-        head, det, col, lg = _br(b)
-        x, y = MIND_POS[n][i]
-        if sl.get("logo") and x == 0:
-            y -= 3                                  # centre plus haut avec un logo : la branche du bas descend
+        col = b[2]
+        x, y = (MIND_FULL if full else MIND_POS)[n][i]
         k = i + 2
-        lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
-        body = lgo + _mt(head, L, f"\\footnotesize\\bfseries\\color{{{col}}}") + (f"\\\\[1mm]{_mt(det, L, chr(92) + 'scriptsize ')}" if det else "")
-        s.append(f"\\node[carte={col}, text width=33mm, alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x * sx},{y}) {{{body}}};")
+        s.append(f"\\node[carte={col}, text width={tw}mm, font={fd}, minimum height=\\caseh+3mm, inner xsep=0.8mm, inner ysep=1mm, alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x * sx},{y}) {{{bodies[i]}}};")
         s.append(f"\\draw[{col}, line width=1.5pt, line cap=round, visible on=<{k}->] (c) -- (b{i});")
         s.append(_badge(i, k, f"b{i}", L))
-    return s
+    return pre, s
 
 
 def mind_tree(sl, L):
     br = sl["branches"]
     n = len(br)
     sx = -1 if L == "ar" else 1
-    w = min(34, (140 - 4 * (n - 1)) / n)
-    s = [f"\\node[fill=prune, text=white, font=\\small\\bfseries, rounded corners=2.5mm, minimum width=46mm, minimum height=9mm, "
-         f"text width=38mm, align=center, drop shadow={{opacity=0.25}}] (c) at (0,0) {{{_centre(sl, L)}}};"]
+    w = min(56, (144 - 4 * (n - 1)) / n)
+    fh, fd = ("\\normalsize", "\\small") if n <= 3 else ("\\small", "\\footnotesize") if n == 4 else ("\\footnotesize", "\\scriptsize")
+    dets = [_mt(b[1], L, fd + ST) if b[1] else "" for b in br]
+    pre = _mes([d for d in dets if d], round(w - 6, 1), 11, fd + " ")
+    s = [f"\\node[fill=prune, text=white, font=\\normalsize\\bfseries, rounded corners=2.5mm, minimum width=60mm, minimum height=11mm, "
+         f"text width=54mm, align=flush center, drop shadow={{opacity=0.25}}] (c) at (0,20.5) {{{_centre(sl, L)}}};"]
     for i, b in enumerate(br):
         head, det, col, lg = _br(b)
         x = (i - (n - 1) / 2) * (w + 4) * sx
         k = i + 2
         lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
-        s.append(f"\\node[carte={col}, text width={w - 4:.1f}mm, minimum height=6.5mm, font=\\footnotesize\\bfseries, text={col}, "
-                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x:.1f},-14.5) {{{lgo}{_mt(head, L)}}};")
+        s.append(f"\\node[carte={col}, text width={w - 4:.1f}mm, minimum height=9mm, inner ysep=0.5mm, font={fh}\\bfseries, text={col}, "
+                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x:.1f},4) {{{lgo}{_mt(head, L, ST)}}};")
         s.append(f"\\draw[{col}, line width=1.3pt, visible on=<{k}->] (c.south) -- ++(0,-3) -| (b{i}.north);")
         s.append(_badge(i, k, f"b{i}", L))
         if det:
-            s.append(f"\\node[draw={col}!70, fill=white, line width=0.8pt, rounded corners=2mm, text width={w - 6:.1f}mm, align=center, "
-                     f"inner sep=1.3mm, font=\\scriptsize, text=encre, anchor=north, visible on=<{k}->] (d{i}) at ({x:.1f},-23) {{{_mt(det, L)}}};")
+            s.append(f"\\node[draw={col}!70, fill=white, line width=0.8pt, rounded corners=2mm, text width={w - 6:.1f}mm, align=flush center, minimum height=\\caseh+3mm, "
+                     f"inner xsep=1.8mm, inner ysep=1mm, font={fd}, text=encre, anchor=north, visible on=<{k}->] (d{i}) at ({x:.1f},-5.5) {{{dets[i]}}};")
             s.append(f"\\draw[{col}, line width=1pt, visible on=<{k}->] (b{i}.south) -- (d{i}.north);")
-    return s
+    return pre, s
 
 
 def mind_ptree(sl, L):
@@ -850,30 +884,29 @@ def mind_ptree(sl, L):
     n = len(br)
     ar = L == "ar"
     sx = -1 if ar else 1
-    s = [f"\\node[fill=prune, text=white, font=\\small\\bfseries, rounded corners=2.5mm, minimum height=12mm, text width=23mm, "
-         f"align=center, drop shadow={{opacity=0.25}}] (c) at ({-50 * sx},0) {{{_centre(sl, L)}}};"]
+    dets = [_mt(b[1], L, "\\small" + ST) for b in br]
+    heads = [(f"\\lgo{{{_br(b)[3]}}}\\ " if _br(b)[3] else "") + _mt(b[0], L, f"\\footnotesize\\bfseries\\color{{{b[2]}}}{ST}") for b in br]
+    pre = _mes(dets, 48, 10 if n < 4 else 0, "\\small ")
+    s = [f"\\node[fill=prune, text=white, font=\\normalsize\\bfseries, rounded corners=2.5mm, minimum height=16mm, text width=27mm, "
+         f"align=flush center, drop shadow={{opacity=0.25}}] (c) at ({-56.5 * sx},0) {{{_centre(sl, L)}}};"]
     out, inn = ("west", "east") if ar else ("east", "west")
     for i, b in enumerate(br):
-        head, det, col, lg = _br(b)
-        y = PTREE_Y[n][i]
-        k = i + 2
-        lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
-        s.append(f"\\node[carte={col}, text width=40mm, minimum height=7mm, font=\\scriptsize, "
-                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({40 * sx},{y}) {{{_mt(det, L)}}};")
-        s.append(f"\\draw[{col}, line width=1.5pt, line cap=round, visible on=<{k}->] (c.{out}) -- "
-                 f"node[pos=0.68, fill=white, draw={col}, line width=0.8pt, rounded corners=1.5mm, font=\\scriptsize\\bfseries, text={col}, "
-                 f"text width=24mm, align=center, inner sep=1mm] {{{lgo}{_mt(head, L)}}} (b{i}.{inn});")
+        col, y, k = b[2], PTREE_Y[n][i], i + 2
+        s.append(f"\\node[carte={col}, text width=48mm, font=\\small, minimum height=\\caseh+3mm, inner ysep=1mm, "
+                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({46 * sx},{y}) {{{dets[i]}}};")
+        s.append(f"\\node[fill=white, draw={col}, line width=0.8pt, rounded corners=1.5mm, text width=30mm, font=\\footnotesize, align=flush center, minimum height=12mm, inner xsep=1mm, inner ysep=0.5mm, "
+                 f"visible on=<{k}->] (h{i}) at ({-6 * sx},{y}) {{{heads[i]}}};")
+        s.append(f"\\draw[{col}, line width=1.5pt, line cap=round, visible on=<{k}->] (c.{out}) -- (h{i}.{inn}) (h{i}.{out}) -- (b{i}.{inn});")
         s.append(_badge(i, k, f"b{i}", L))
-    return s
+    return pre, s
 
 
 def mind_pic(sl, L):
     lay = sl.get("layout", "radial")
-    body = {"radial": mind_radial, "tree": mind_tree, "ptree": mind_ptree}[lay](sl, L)
-    sc = 1.0 if not sl["lines"] else 0.9
-    return ("\\begin{center}" + AIR + f"\\scalebox{{{sc}}}{{" + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]\n"
-            + "\n".join(body) + "\n\\end{tikzpicture}}}}\\end{center}")
-
+    pre, body = {"radial": mind_radial, "tree": mind_tree, "ptree": mind_ptree}[lay](sl, L)
+    return ("\\noindent" + AIR + "%\n" + "%\n".join(pre) + "%\n"
+            + f"\\LTRt{{\\begin{{tikzpicture}}[remember picture, overlay, x=1mm, y=1mm, shift={{([yshift=-{MAP_Y}mm]current page.north)}}]\n"
+            + "\n".join(body) + "\n\\end{tikzpicture}}}\n")
 
 
 def render(sl, L):
@@ -884,7 +917,9 @@ def render(sl, L):
         body = kid(sl["lines"], L, 80)
         if sl.get("pic"):
             body += guide(sl.get("guide"), L)
-            body += "\\vspace{3mm}\n" + sl["pic"](L) + "\n"
+            one = len(sl["lines"]) == 1 and sl["pic"].__qualname__.split(".")[0] in ("chain", "logos")
+            gap = 11 if one else 0 if sl["pic"].__qualname__.startswith("two_panels") else 3 if sl["lines"] else 1
+            body += f"\\vspace{{{gap}mm}}\n" + sl["pic"](L) + "\n"
         return f"\\begin{{frame}}[t]{{{title}}}\n{body}\\end{{frame}}\n"
     if k == "code":
         check(sl["lines"], title)
@@ -910,26 +945,24 @@ def render(sl, L):
         return "\n".join(parts)
     if k == "mind":
         check(sl["lines"], title)
-        if len(sl["lines"]) > 1:
-            raise SystemExit(f"carte : 1 phrase au plus : {title}")
+        if sl["lines"]:
+            raise SystemExit(f"carte : pas de phrase au-dessus (la mettre dans intro) : {title}")
         n = len(sl["branches"])
         if not 2 <= n <= (6 if sl.get("layout", "radial") == "radial" else 5 if sl["layout"] == "tree" else 4):
             raise SystemExit(f"carte : 2 à 6 branches : {title}")
-        note = ""
-        if sl.get("note"):
-            note = (f"\\vspace{{-1mm}}\\onslide<{n + 2}->{{\\centering\\tikz\\node[fill=soleil!10, draw=soleil!60, rounded corners=2mm, "
-                    f"inner xsep=3mm, inner ysep=1.2mm, text width=0.8\\textwidth, align=center, font=\\footnotesize]"
-                    f"{{\\RTLt{{\\textbf{{\\color{{soleil!80!black}}{md(tx(RETENIR, L), L)} :}} {md(tx(sl['note'], L), L)}}}}};\\par}}")
-        g = guide(sl.get("guide"), L)
-        return (f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}{g}\\vspace{{-2mm}}\n{mind_pic(sl, L)}\n{note}\n\\end{{frame}}\n")
+        note = retenir(sl["note"], L, n + 2) if sl.get("note") else ""
+        return f"\\begin{{frame}}[t]{{{title}}}\n{mind_pic(sl, L)}{note}\n\\end{{frame}}\n"
     if k == "comp":
         check(sl["lines"], title)
         check(sl["rows"], title)
         n = len(sl["head"])
         first = 0.26 if n == 3 else 0.22
         rest = (0.94 - first) / (n - 1)
+        ws = sl.get("widths") or [first] + [rest] * (n - 1)
+        lim = 0.99 - 0.0297 * n   # marges des cellules comprises, le tableau tient dans la page
+        ws = [w * min(1, lim / sum(ws)) for w in ws]
         spec = "|" + "|".join(f">{{\\raggedright\\arraybackslash}}m{{{w:.3f}\\textwidth}}"
-                              for w in (sl.get("widths") or [first] + [rest] * (n - 1))) + "|"
+                              for w in ws) + "|"
         BRAND_ON[0] = False
         head = " & ".join("\\cellcolor{prune}\\textcolor{white}{\\bfseries " + md(tx(h, L), L) + "}"
                           for h in sl["head"])
@@ -945,13 +978,13 @@ def render(sl, L):
         return f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}{tab}\n\\end{{frame}}\n"
     if k == "banner":
         return ("\\begin{frame}[c]{" + title + "}\n\\centering\n"
-                "\\tikz\\node[fill=blush, draw=rose!40, rounded corners=5mm, inner xsep=14mm, inner ysep=7mm, align=center]"
+                "\\tikz\\node[fill=blush, draw=rose!40, rounded corners=5mm, inner xsep=14mm, inner ysep=7mm, align=flush center]"
                 "{\\RTLt{{\\Large\\bfseries\\color{prune}\\Tmodule}}\\\\[2mm]\\RTLt{" + md(tx(sl["sub"], L), L) + "}};\n"
                 "\\end{frame}\n")
     if k == "quiz":
         check(sl["lines"], title)
         return (f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}"
-                f"\\vspace{{4mm}}\\pause\n\\reponse{{{md(tx(sl['answer'], L), L)}}}\n\\end{{frame}}\n")
+                f"\\vspace{{{12 if len(sl['lines']) == 1 else 4}mm}}\\pause\n\\reponse{{{md(tx(sl['answer'], L), L)}}}\n\\end{{frame}}\n")
     raise ValueError(k)
 
 
@@ -1004,7 +1037,7 @@ def legend_pic(L):
                 s.append(f"\\node[{box.format(c=c, w=12)}] (s{j}) at ({X(cx + 12)},{8 + dy * 0.7}) {{}};")
                 s.append(f"\\draw[{c}, line width=1pt] (o) -- node[fill=white, draw={c}, rounded corners=0.8mm, minimum width=6mm, minimum height=2.5mm, inner sep=0pt] {{}} (s{j});")
         cap = "\\\\".join("{\\scriptsize\\RTLt{" + md(x, L) + "}}" for x in tx(LEG_C[k], L).split("\n"))
-        s.append(f"\\node[align=center, text=encre, text width=42mm] at ({X(cx)},-8.5) {{{cap}}};")
+        s.append(f"\\node[align=flush center, text=encre, text width=42mm] at ({X(cx)},-8.5) {{{cap}}};")
         s.append("\\end{scope}")
     s.append("\\begin{scope}[visible on=<4->]")
     for j, (cx, c) in enumerate(((20, "menthe"), (66, "corail"), (112, "gris"))):

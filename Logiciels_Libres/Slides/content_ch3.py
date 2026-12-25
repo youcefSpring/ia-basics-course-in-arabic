@@ -1,5 +1,6 @@
 """Chapitre 3 : Systèmes d'exploitation libres (niveau A0, fr / en / ar)."""
 from gen import T, text, comp, code, quiz, chain, logos, mindmap, intro
+from stories import *
 
 NUM = 3
 TITLE = T("Systèmes d'exploitation libres", "Free operating systems", "أنظمة التشغيل الحرة")
@@ -13,15 +14,15 @@ SLIDES = [
     comp(T("Prérequis : les mots à connaître (1/2)", "Before you start: words to know (1/2)", "المتطلبات: كلمات يجب معرفتها (1/2)"),
          WORD,
          [[T("Système d'exploitation", "Operating system", "نظام التشغيل"),
-           T("le logiciel chef du PC. Ex. : Windows, Android",
-             "the boss program of the PC. E.g. Windows, Android",
+           T("le logiciel chef du PC. Ex. : Windows, Android, iOS",
+             "the boss program of the PC. E.g. Windows, Android, iOS",
              "البرنامج الرئيس في الحاسوب. مثال: Windows و Android")],
           [T("Fichier", "File", "الملف"),
            T("un document dans le PC. Ex. : un PDF de cours",
              "a document in the PC. E.g. a course PDF",
              "وثيقة في الحاسوب. مثال: درس بصيغة PDF")],
           [T("Dossier", "Folder", "المجلد"),
-           T("une « boîte » qui range des fichiers", "a \"box\" that holds files",
+           T("une « boîte » qui range des fichiers", "a “box” that holds files",
              "«علبة» نرتب فيها الملفات")]], widths=[0.3, 0.64]),
     comp(T("Prérequis : les mots à connaître (2/2)", "Before you start: words to know (2/2)", "المتطلبات: كلمات يجب معرفتها (2/2)"),
          WORD,
@@ -54,7 +55,7 @@ SLIDES = [
           [T("Virus", "Viruses", "الفيروسات"), T("souvent", "often", "كثيرة"), T("très rare", "very rare", "نادرة جدًا")],
           [T("Installer une appli", "Install an app", "تثبيت تطبيق"),
            T("un `.exe` sur Internet", "an `.exe` from the Internet", "ملف `.exe` من الإنترنت"),
-           T("une « boutique » sûre", "a safe \"store\"", "«متجر» آمن")]]),
+           T("une « boutique » sûre", "a safe “store”", "«متجر» آمن")]]),
     # ---------------------------------------------- 2. Distributions
     text(T("Une distribution, c'est quoi ?", "What is a distribution?", "ما هي التوزيعة؟"),
          [T("Un **pack** prêt à installer.", "A **pack** ready to install.", "**حزمة** جاهزة للتثبيت."),
@@ -79,8 +80,8 @@ SLIDES = [
            T("légères : pour un vieux PC de 4 Go de RAM", "light: for an old PC with 4 GB of RAM",
              "خفيفة: لحاسوب قديم بذاكرة 4 GB")],
           [T("[[arch]] Arch Linux"),
-           T("pour les experts : on construit tout soi-même", "for experts: you build everything yourself",
-             "للخبراء: تبني كل شيء بنفسك")]], widths=[0.34, 0.6]),
+           T("pour les experts : on construit tout soi-même. Base de la console Steam Deck", "for experts: you build everything yourself. Base of the Steam Deck console",
+             "للخبراء: تبني كل شيء بنفسك. نظام Steam Deck")]], widths=[0.34, 0.6]),
     # ---------------------------------------------- 3. Installation
     text(T("Installer Linux en 4 étapes", "Install Linux in 4 steps", "ثبّت Linux في 4 خطوات"),
          [T("Il faut une **clé USB** de 8 Go et 30 minutes.",
@@ -106,13 +107,19 @@ SLIDES = [
     intro(T("Attention avant d'installer", "Careful before installing", "انتبه قبل التثبيت"),
           [(T("Sauvegarde", "Backup", "النسخ الاحتياطي"), T("une copie de tes fichiers ailleurs", "a copy of your files somewhere else", "نسخة من ملفاتك في مكان آخر")),
             (T("Clé USB", "USB stick", "مفتاح USB"), T("une petite mémoire qu'on branche au PC", "a small memory you plug into the PC", "ذاكرة صغيرة توصل بالحاسوب"))],
-          T("protège tes fichiers avant d'installer.", "protect your files before installing.", "احمِ ملفاتك قبل التثبيت.")),
-    mindmap(T("Attention avant d'installer", "Careful before installing", "انتبه قبل التثبيت"),
-            T("Avant d'installer", "Before installing", "قبل التثبيت"),
-            [(T("Sauvegarde", "Backup", "النسخ الاحتياطي"), T("copie tes fichiers sur une clé USB", "copy your files to a USB stick", "انسخ ملفاتك على مفتاح USB"), "corail"),
-             (T("Ou en ligne", "Or online", "أو على الإنترنت"), T("sur Google Drive", "on Google Drive", "على Google Drive"), "soleil"),
-             (T("Deux systèmes sur un PC", "Two systems on one PC", "نظامان في حاسوب واحد"), T("[[windows]] Windows **+** [[tux]] Linux", "[[windows]] Windows **+** [[tux]] Linux", "[[windows]] Windows **+** [[tux]] Linux"), "menthe")],
-            note=T("d'abord la sauvegarde, ensuite l'installation.", "backup first, install after.", "النسخ الاحتياطي أولًا، ثم التثبيت.")),
+          T("protège tes fichiers avant d'installer.", "protect your files before installing.", "احمِ ملفاتك قبل التثبيت."), before="story"),
+    story(T("Attention avant d'installer", "Careful before installing", "انتبه قبل التثبيت"),
+          [(T("Bilal veut\ninstaller Linux.", "Bilal wants\nto install Linux.", "بلال يريد\nتثبيت Linux."),
+            lambda L: person(-12, "prune", "barbe", "neutre", arms=("bas", "avant")) + pc(6, img(6, 13.7, "tux", 7.6))
+            + think(0, 30.5, 36, 10, T("Et mes photos ?\nEt mes cours ?", "What about my photos?\nAnd my courses?", "وماذا عن صوري؟\nودروسي؟"), (-10.5, 20.8), L)),
+           (T("Il fait une **sauvegarde** :\nclé USB ou Google Drive.", "He makes a **backup**:\nUSB stick or Google Drive.", "يقوم **بنسخ احتياطي**:\nمفتاح USB أو Google Drive."),
+            lambda L: person(-12, "prune", "barbe", arms=("bas", "avant")) + sheet(-1.6, 11.5, 5, 7) + "\\draw[sahm] (2,12.5) -- (6.5,15.5); \\draw[sahm] (2,10.5) -- (6.5,7.5);"
+            + fa(12, 17, "faCloud", "soleil", "\\LARGE") + usb(11.5, 7)
+            + say(0, 30.5, 36, 10, T("D'abord, je copie\nmes fichiers !", "First, I copy\nmy files!", "أولًا، أنسخ\nملفاتي!"), (-9.5, 20.8), L)),
+           (T("Puis il installe : **deux**\nsystèmes sur un seul PC.", "Then he installs: **two**\nsystems on one PC.", "ثم يثبّت: **نظامين**\nفي حاسوب واحد."),
+            lambda L: person(-13, "prune", "barbe", arms=("bas", "avant")) + pc(6, img(1.6, 13.7, "windows", 5.4) + img(10.8, 13.7, "tux", 6.6) + "\\node[font=\\small\\bfseries] at (6.2,13.7) {+};", 20)
+            + say(0, 30.5, 36, 8, T("J'ai les deux !", "I have both!", "عندي الاثنان!"), (-11, 20.8), L))],
+          note=T("d'abord la sauvegarde, ensuite l'installation.", "backup first, install after.", "النسخ الاحتياطي أولًا، ثم التثبيت.")),
     # ---------------------------------------------- 4. Commandes
     code(T("Se déplacer dans les dossiers", "Moving between folders", "التنقل بين المجلدات"),
          [T("Tu écris un ordre, puis tu appuies sur **Entrée**.",
@@ -132,10 +139,10 @@ SLIDES = [
          T("\n\ntd1_reseaux.pdf", "\n\ntd1_networks.pdf", "\n\ntd1_networks.pdf"), badge="Terminal"),
     code(T("Installer une application", "Installing an app", "تثبيت تطبيق"),
          [T("Le **dépôt** est une « boutique » sûre, comme le Play Store.",
-            "The **repository** is a safe \"store\", like the Play Store.",
+            "The **repository** is a safe “store”, like the Play Store.",
             "**المستودع** «متجر» آمن، مثل Play Store."),
           T("`sudo` : « je suis le chef du PC ». Il demande ton mot de passe.",
-            "`sudo`: \"I am the boss of the PC\". It asks for your password.",
+            "`sudo`: “I am the boss of the PC”. It asks for your password.",
             "`sudo`: «أنا رئيس الحاسوب». يطلب كلمة السر.")],
          "sudo apt update\nsudo apt install vlc",
          T("[sudo] mot de passe :\nVLC installé", "[sudo] password:\nVLC installed",

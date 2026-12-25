@@ -393,6 +393,15 @@
 \definecolor{brand-facebook}{HTML}{0866FF}
 \definecolor{brand-whatsapp}{HTML}{1DA851}
 \definecolor{brand-telegram}{HTML}{1C8CC4}
+\definecolor{brand-tiktok}{HTML}{010101}
+\definecolor{brand-instagram}{HTML}{D62976}
+\definecolor{brand-chatgpt}{HTML}{0D8068}
+\definecolor{brand-youtube}{HTML}{E60000}
+\definecolor{brand-discord}{HTML}{5865F2}
+\definecolor{brand-canva}{HTML}{00878F}
+\definecolor{brand-steam}{HTML}{1B4F8A}
+\definecolor{brand-deepseek}{HTML}{4D6BFE}
+\definecolor{brand-capcut}{HTML}{222222}
 \definecolor{brand-chrome}{HTML}{1A73E8}
 \definecolor{brand-gitlab}{HTML}{E24329}
 \definecolor{brand-redhat}{HTML}{CC0000}
@@ -408,7 +417,12 @@
 
 % Logos des logiciels (PNG haute définition, dossier logos/ à la racine du module)
 \usepackage{graphicx}
-\graphicspath{{../../logos/}}
+\graphicspath{{../../logos/}{../../art/}}
+
+% Images des histoires (art/) : retournées en arabe, comme les scènes
+\ifarabe\newcommand{\spr}[2]{\scalebox{-1}[1]{\includegraphics[width=#2]{#1}}}\else\newcommand{\spr}[2]{\includegraphics[width=#2]{#1}}\fi
+% Personnage : #1 image normale, #2 image pour l'arabe (logo du tee-shirt déjà inversé), #3 largeur
+\ifarabe\newcommand{\sprp}[3]{\spr{#2}{#3}}\else\newcommand{\sprp}[3]{\spr{#1}{#3}}\fi
 % \lgo{nom} : petit logo dans le texte ou un tableau
 \newcommand{\lgo}[1]{\raisebox{-0.28\height}[\dimexpr0.72\height+3pt\relax][\dimexpr0.28\height+1pt\relax]{\includegraphics[height=1.35em, keepaspectratio]{#1}}}
 % \lgw{nom}{largeur} : logo large (Moodle, LibreOffice, MySQL)
@@ -580,6 +594,21 @@
   decision/.style={draw=corail, fill=corail!8, thick, diamond, aspect=2,
     inner sep=1pt, align=center, font=\small},
 }
+
+%------------------------------------------------
+% Histoires en bande dessinée : \histoire{clé} (fichiers histoires/<clé>.tex,
+% générés par Slides/stories_course.py ; mêmes dessins que les diapositives)
+%------------------------------------------------
+\newcommand{\histoire}[1]{\par\Needspace*{60mm}\smallskip\begingroup
+  \tikzset{every node/.style={}}% annule les réglages arabes des autres schémas
+  \ifarabe
+    \def\LTRt##1{\LR{##1}}\def\RTLt##1{\RL{##1}}\def\LTRv##1{\textenglish{\LR{##1}}}%
+    \renewcommand{\kalima}[1]{\textcolor{prune}{\textbf{##1}}}%
+    \renewcommand{\sw}[2]{\textcolor{brand-##1}{\textbf{\LTRv{##2}}}}%
+  \else
+    \def\LTRt##1{##1}\def\RTLt##1{##1}\def\LTRv##1{##1}\sffamily
+  \fi
+  \noindent\hfil\scalebox{0.98}{\input{histoires/#1}}\hfil\par\endgroup\medskip}
 
 %------------------------------------------------
 % Mise en page

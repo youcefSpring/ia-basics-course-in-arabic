@@ -1,6 +1,6 @@
 # Logiciels libres
 
-Cours A4 en trois langues (français 29 p., anglais 28 p., arabe 30 p.) + diapositives dans les trois langues (109 diapos chacune), même style que les autres modules.
+Cours A4 en trois langues (34 p. en fr/en, 35 p. en ar) + diapositives dans les trois langues (130 diapos chacune), même style que les autres modules.
 Langue très simple (niveau A0) pour des étudiants algériens sans formation en informatique.
 Couleurs inspirées d'Ubuntu (orange, aubergine), Linux Mint (vert) et Arch Linux (bleu).
 
@@ -10,6 +10,9 @@ Enseignant : Dr. Benabderrezak Youcef
 
 - `Courses/fr|en|ar/logiciels_libres.pdf` : le cours (6 chapitres ; chaque chapitre commence sur une nouvelle page avec un tableau « Prérequis : les mots à connaître » ; tableaux comparatifs ; sommaire cliquable)
 - `Slides/slides_fr|en|ar.pdf` : les diapositives (prérequis, 1 à 3 diapos par titre, 2 à 3 points par diapo, un quiz par chapitre, sommaire cliquable)
+- `Slides/stories.py` : les histoires en bande dessinée ; `Slides/stories_course.py` les écrit pour le cours dans `Courses/<langue>/histoires/` (`\histoire{clé}`)
+- `art/` : les images réalistes des histoires (personnages, objets, décors), peintes par `Slides/art.py` ; refaites seulement si un dessin change (il faut alors `pip install playwright`)
+- `logos/youcef_*.svg|png` : logo « Dr Benabderrezak Youcef » (couleur, blanc, noir), dessiné par `Slides/logo.py`, aussi imprimé sur les vêtements des personnages
 - `logos/` : logos officiels des logiciels (PNG tirés des SVG de Wikimedia Commons)
 - `c_examples/` (fr) et `c_examples_en/` (en, ar) : les programmes C du cours (compilés et exécutés avec `gcc -Wall`)
 

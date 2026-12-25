@@ -1,5 +1,6 @@
 """Chapitre 4 : Solutions bureautiques libres (niveau A0, fr / en / ar)."""
 from gen import T, text, comp, code, quiz, chain, bars, logos, mindmap, intro
+from stories import *
 
 NUM = 4
 TITLE = T("Solutions bureautiques libres", "Free office software", "برمجيات المكتب الحرة")
@@ -17,12 +18,12 @@ SLIDES = [
              "programs to write, calculate, present",
              "برامج للكتابة والحساب والعرض")],
           [T("Tableur", "Spreadsheet", "الجدول الحسابي"),
-           T("un logiciel avec des cases pour calculer. Ex. : Excel",
-             "a program with cells to calculate. E.g. Excel",
-             "برنامج فيه خانات للحساب. مثال: Excel")],
+           T("un logiciel avec des cases pour calculer. Ex. : Excel, Google Sheets",
+             "a program with cells to calculate. E.g. Excel, Google Sheets",
+             "برنامج فيه خانات للحساب. مثال: Excel, Google Sheets")],
           [T("Format", "Format", "الصيغة"),
            T("la « langue » d'un fichier. Ex. : `.pdf`, `.docx`",
-             "the \"language\" of a file. E.g. `.pdf`, `.docx`",
+             "the “language” of a file. E.g. `.pdf`, `.docx`",
              "«لغة» الملف. مثال: `.pdf` و `.docx`")]], widths=[0.25, 0.69]),
     comp(T("Prérequis : les mots à connaître (2/2)", "Before you start: words to know (2/2)", "المتطلبات: كلمات يجب معرفتها (2/2)"),
          WORD,
@@ -53,9 +54,9 @@ SLIDES = [
           T("les styles font le sommaire à ta place.", "styles make the table of contents for you.", "الأنماط تصنع الفهرس بدلًا منك.")),
     mindmap(T("[[writer]] Writer : le rapport de TP", "[[writer]] Writer: the lab report", "[[writer]] Writer: تقرير الأعمال التطبيقية"),
             T("Rapport de TP", "Lab report", "تقرير الأعمال التطبيقية"),
-            [(T("Styles", "Styles", "الأنماط"), T("Titre 1, Titre 2 pour les titres", "Heading 1, Heading 2 for titles", "عنوان 1، عنوان 2 للعناوين"), "prune"),
-             (T("Sommaire", "Table of contents", "الفهرس"), T("Insertion → Table des matières", "Insert → Table of Contents", "إدراج ← فهرس المحتويات"), "menthe"),
-             (T("Résultat", "Result", "النتيجة"), T("le sommaire se fait **tout seul**", "it builds **by itself**", "الفهرس يُصنع **وحده**"), "soleil")],
+            [(T("Styles", "Styles", "الأنماط"), T("Titre 1, Titre 2\npour les titres", "Heading 1, Heading 2\nfor titles", "عنوان 1، عنوان 2 للعناوين"), "prune"),
+             (T("Sommaire", "Table of contents", "الفهرس"), T("Insertion →\nTable des matières", "Insert → Table of Contents", "إدراج ← فهرس المحتويات"), "menthe"),
+             (T("Résultat", "Result", "النتيجة"), T("le sommaire se\nfait **tout seul**", "it builds **by itself**", "الفهرس يُصنع **وحده**"), "soleil")],
             note=T("des styles = un sommaire automatique.", "styles = an automatic table of contents.", "الأنماط = فهرس تلقائي."), logo="writer"),
     text(T("[[calc]] Calc : la moyenne du semestre", "[[calc]] Calc: the semester average", "[[calc]] Calc: معدل السداسي"),
          [T("Algo 14 (coef. 4), Réseaux 11 (coef. 3), Anglais 16 (coef. 1).",
@@ -66,7 +67,7 @@ SLIDES = [
             "الصيغة `=SUMPRODUCT(B2:B4,C2:C4)/SUM(C2:C4)` تعطي **13.125**.")],
          pic=bars([(T("Algo", "Algo", "الخوارزميات"), 14, "14"), (T("Réseaux", "Networks", "الشبكات"), 11, "11"),
                    (T("Anglais", "English", "الإنجليزية"), 16, "16"),
-                   (T("Moyenne", "Average", "المعدل"), 13.125, T("13,125", "13.125", "13.125"))], height=18)),
+                   (T("Moyenne", "Average", "المعدل"), 13.125, T("13,125", "13.125", "13.125"))], height=25)),
     text(T("[[impress]] Impress : l'exposé", "[[impress]] Impress: the talk", "[[impress]] Impress: العرض"),
          [T("Choisis un **modèle**, puis appuie sur **F5**.",
             "Choose a **template**, then press **F5**.",
@@ -75,11 +76,17 @@ SLIDES = [
             "Menu \"File → Export as PDF\".",
             "القائمة «ملف ← تصدير بصيغة PDF».")]),
     # ---------------------------------------------- 2. Formats
-    text(T("Un format ouvert", "An open format", "صيغة مفتوحة"),
-         [T("Ses règles sont **publiques**.", "Its rules are **public**.", "قواعدها **عمومية**."),
-          T("Tous les logiciels peuvent le lire, même dans 20 ans.",
-            "All programs can read it, even in 20 years.",
-            "كل البرامج تستطيع قراءتها، حتى بعد 20 سنة.")]),
+    story(T("Un format ouvert", "An open format", "صيغة مفتوحة"),
+          [(T("Amine enregistre son mémoire\ndans un format **ouvert**.", "Amine saves his thesis\nin an **open** format.", "أمين يحفظ مذكرته\nبصيغة **مفتوحة**."),
+            lambda L: person(-12, "soleil", arms=("bas", "avant")) + pc(6, sheet(6, 13.7, 6, 7.6, "soleil")) + tag(17, 25, "2026", L)
+            + say(-3, 31.5, 33, 8, T("Je choisis `.odt` !", "I choose `.odt`!", "أختار `.odt`!"), (-10, 20), L)),
+           (T("Les règles sont **publiques** :\ntout logiciel peut le lire.", "The rules are **public**:\nany program can read it.", "القواعد **عمومية**:\nكل برنامج يستطيع قراءته."),
+            lambda L: person(-9, "menthe", "barbe", arms=("bas", "avant")) + sheet(5, 11.5, 11, 13, "menthe", 5)
+            + think(0, 30.5, 38, 10, T("Je lis les règles : mon\nlogiciel saura l'ouvrir.", "I read the rules: my\nprogram can open it.", "أقرأ القواعد: برنامجي\nسيفتحه."), (-7.5, 20.8), L)),
+           (T("**20 ans** plus tard,\nle fichier s'ouvre encore.", "**20 years** later,\nthe file still opens.", "بعد **20 سنة**،\nالملف يُفتح دائمًا."),
+            lambda L: person(-12, "soleil", "barbe", arms=("bas", "avant"), hc="gris!75") + pc(6, sheet(6, 13.7, 6, 7.6, "soleil")) + tag(17, 25, "2046", L, "menthe")
+            + say(-3, 31.5, 33, 8, T("Mon mémoire est là !", "My thesis is here!", "مذكرتي هنا!"), (-10, 20), L))],
+          note=T("format ouvert = lisible par tous, longtemps.", "open format = readable by everyone, for a long time.", "صيغة مفتوحة = يقرؤها الجميع، لمدة طويلة."), decor=("bureau", "labo", "bureau")),
     comp(T("Format ouvert ou fermé ?", "Open or closed format?", "صيغة مفتوحة أم مغلقة؟"),
          [T("Critère", "Criterion", "المعيار"), T("Ouvert (ODF)", "Open (ODF)", "مفتوحة (ODF)"),
           T("Fermé (ancien .doc)", "Closed (old .doc)", "مغلقة (.doc القديمة)")],
