@@ -12,21 +12,79 @@
 \begin{mots}
 \mot{Texte clair}{le message que tout le monde peut lire}{« RDV à 10h »}
 \mot{Chiffrer}{transformer le message pour le rendre illisible}{« RDV » devient « UGY »}
-\mot{Déchiffrer}{retrouver le message clair \textbf{avec} la clé}{Bob lit le message d'Alice}
+\mot{Déchiffrer}{retrouver le message clair \textbf{avec} la clé}{Bilal lit le message d'Ali}
 \mot{Clé}{le secret qui règle le chiffrement}{le décalage 3, le mot « PFE »}
 \mot{Modulo (mod)}{le reste de la division entière}{$29 \bmod 26 = 3$}
 \mot{Bit}{un 0 ou un 1 ; une clé de 128 bits = 128 chiffres binaires}{$2^{128}$ clés possibles}
 \end{mots}
 \end{prerequis}
 
+\far{Prérequis : les bases du C}
+Les programmes de ce chapitre sont en \kalima{C}. Voici tout ce qu'il faut savoir pour les lire.
+
+\etapes{prune/{Écrire}/{le code dans \texttt{resume.c}}, rose/{Compiler}/{\texttt{gcc -o resume resume.c}}, menthe/{Lancer}/{\texttt{./resume}}}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{4.4cm}|L{6.3cm}|L{4.0cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} & \ras{Exemple} \\ \hline
+\textbf{\texttt{int n = 3;}} & un nombre entier (affiché avec \texttt{\%d}) & l'âge, la clé \\ \hline
+\textbf{\texttt{char c = 'A';}} & une seule lettre (affichée avec \texttt{\%c}) & \texttt{c} vaut A \\ \hline
+\textbf{\texttt{char m[] = "SALAM";}} & un texte : un tableau de lettres (\texttt{\%s}), fini par \texttt{'\textbackslash 0'} & \texttt{m[0]} est S \\ \hline
+\textbf{\texttt{29 \% 26}} & le reste de la division & $29 \bmod 26 = 3$ \\ \hline
+\textbf{\texttt{=\ \ ==}} & \texttt{=} range une valeur ; \texttt{==} compare & \texttt{if (n == 3)} \\ \hline
+\textbf{\texttt{m[i] - 'A'}} & une lettre est un nombre : A = 0, B = 1\dots & \texttt{'C' - 'A'} vaut 2 \\ \hline
+\textbf{\texttt{for (i = 0; ...; i++)}} & répéter pour chaque lettre du texte & lire tout le message \\ \hline
+\end{tabular}
+\end{center}
+
+Un petit programme qui utilise tout cela :
+
+\begin{ccode}
+#include <stdio.h>
+
+int decaler(int x, int k)               /* une fonction */
+{
+    return (x + k) % 26;                /* % : le reste de la division */
+}
+
+int main(void)
+{
+    char m[] = "PC 2027";               /* un texte = tableau de lettres */
+    int nb = 0;                         /* un compteur */
+    for (int i = 0; m[i] != '\0'; i++)  /* chaque lettre, jusqu'a la fin */
+        if (m[i] >= 'A' && m[i] <= 'Z') {
+            int n = m[i] - 'A';         /* lettre -> nombre (A = 0) */
+            printf("%c = %d, puis %d = %c\n", m[i], n,
+                   decaler(n, 3), 'A' + decaler(n, 3));
+            nb++;
+        }
+    printf("%d lettres majuscules\n", nb);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+P = 15, puis 18 = S
+C = 2, puis 5 = F
+2 lettres majuscules
+\end{sortie}
+
+\begin{intabih}[Attention]
+En C, \texttt{-3 \% 26} donne \texttt{-3}, pas 23. Pour reculer dans l'alphabet, on ajoute 26 avant : \texttt{(-3 + 26) \% 26} donne \texttt{23}.
+
+Tu débutes ? Fais d'abord le \textbf{TP 0} : six petits programmes, un par notion.
+\end{intabih}
+
+
 %================================================
 \qism{Vocabulaire et définitions}
 %================================================
 
 \begin{taarif}[Cryptologie]
-La \kalima{cryptologie} est la science du secret. Elle a deux branches :
+La \kalima{cryptologie} est la science du secret. Il y a deux camps :
 
-la \kalima{cryptographie} (protéger un message) et la \kalima{cryptanalyse} (casser cette protection \textbf{sans} connaître la clé).
+la \kalima{cryptographie} : deux amis cachent leur message ; la \kalima{cryptanalyse} : un curieux essaie de lire, \textbf{sans} la clé.
 \end{taarif}
 
 \cartearbre{La cryptologie : la science du secret}{prune/{Cryptographie}/{cacher : chiffrer et déchiffrer avec la clé}, corail/{Cryptanalyse}/{casser le secret \textbf{sans} la clé}}
@@ -39,52 +97,65 @@ la \kalima{cryptographie} (protéger un message) et la \kalima{cryptanalyse} (ca
 \textbf{Texte clair} & le message d'origine, lisible & \texttt{SALAM AMINE} \\ \hline
 \textbf{Cryptogramme} & le message chiffré (illisible) & \texttt{VDODP DPLQH} \\ \hline
 \textbf{Clé} & le secret qui règle l'algorithme & décalage $k = 3$ \\ \hline
-\textbf{Chiffrement} & clair $\rightarrow$ cryptogramme, avec la clé & Alice envoie \\ \hline
-\textbf{Déchiffrement} & cryptogramme $\rightarrow$ clair, \textbf{avec} la clé & Bob lit \\ \hline
+\textbf{Chiffrement} & clair $\rightarrow$ cryptogramme, avec la clé & Ali envoie \\ \hline
+\textbf{Déchiffrement} & cryptogramme $\rightarrow$ clair, \textbf{avec} la clé & Bilal lit \\ \hline
 \textbf{Décryptement} & retrouver le clair \textbf{sans} la clé & un attaquant casse le code \\ \hline
 \end{tabular}
 \end{center}
 
-Le schéma ci-dessous est la base de tout le chapitre. Alice écrit à Bob. Ève, l'attaquante, espionne le réseau.
+Imagine un petit papier en classe. Ali écrit à Bilal. Un voisin curieux regarde : c'est l'espion. (Dans les livres : A, B et E.)
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
-  \node[khatwa=prune, text width=20mm] (a) at (0,0) {Alice\\{\scriptsize\normalfont SALAM}};
+  \node[khatwa=prune, text width=20mm] (a) at (0,0) {Ali\\{\scriptsize\normalfont SALAM}};
   \node[khatwa=rose, text width=25mm] (c) at (38,0) {Chiffrement};
   \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=22mm, align=center] (m) at (76,0) {VDODP};
   \node[khatwa=rose, text width=25mm] (d) at (114,0) {Déchiffrement};
-  \node[khatwa=menthe, text width=20mm] (b) at (150,0) {Bob\\{\scriptsize\normalfont SALAM}};
+  \node[khatwa=menthe, text width=20mm] (b) at (150,0) {Bilal\\{\scriptsize\normalfont SALAM}};
   \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
   \node[font=\scriptsize\bfseries, text=soleil] (k1) at (38,13) {\faKey\ clé};
   \node[font=\scriptsize\bfseries, text=soleil] (k2) at (114,13) {\faKey\ clé};
   \draw[soleil, -{Stealth}, thick] (k1) -- (c); \draw[soleil, -{Stealth}, thick] (k2) -- (d);
-  \node[khatwa=corail, text width=32mm] (e) at (76,-20) {Ève, l'attaquante\\{\scriptsize\normalfont voit « VDODP »}};
+  \node[khatwa=corail, text width=32mm] (e) at (76,-20) {L'espion\\{\scriptsize\normalfont voit « VDODP »}};
   \draw[corail, dashed, thick, -{Stealth}] (m) -- (e);
 \end{tikzpicture}
 \end{center}
 
-\begin{nasiha}[Le principe de Kerckhoffs (1883)]
-L'algorithme peut être \textbf{public}. Seule la \textbf{clé} doit rester secrète.
+\histoire{espion}
 
-C'est pourquoi les algorithmes modernes (AES, RSA) sont publiés : des milliers de chercheurs les testent.
+\begin{nasiha}[Le principe de Kerckhoffs (1883)]
+Tout le monde sait comment marche une serrure. C'est ta \textbf{clé} qui est secrète.
+
+Ici, c'est pareil. La méthode (l'algorithme AES ou RSA) est \textbf{publique} : beaucoup de gens la testent. La clé reste secrète.
 \end{nasiha}
 
 \begin{mithal}[Ton WhatsApp]
-\sw{whatsapp}{WhatsApp} utilise le \textbf{chiffrement de bout en bout} : seul ton ami a la clé pour lire ton message.
+Sur \sw{whatsapp}{WhatsApp}, ton message est fermé à clé. Seul ton ami a la clé : c'est le \textbf{chiffrement de bout en bout}.
 
-Même \sw{whatsapp}{WhatsApp} ne peut pas le lire sur ses serveurs.
+Même \sw{whatsapp}{WhatsApp} ne peut pas lire ton message.
 \end{mithal}
+
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{Appli} & \ras{Chiffré de bout en bout ?} & \ras{Donc\dots} \\ \hline
+\textbf{WhatsApp, Signal} & \textcolor{menthe}{\textbf{oui}}, toujours & seul ton ami peut lire \\ \hline
+\textbf{Telegram} & seulement les «~échanges secrets~» & à activer toi-même \\ \hline
+\textbf{Instagram, TikTok} & \textcolor{corail}{\textbf{non}} (en 2026) & l'entreprise peut lire : rien de secret \\ \hline
+\end{tabular}
+\end{center}
 
 %================================================
 \qism{Histoire de la cryptographie}
 %================================================
 
-La cryptographie a plus de 3\,000 ans. Elle a d'abord servi aux armées et aux rois. Aujourd'hui, elle protège chaque message, chaque paiement.
+Cacher un message, c'est vieux de plus de 3\,000 ans. Avant : pour les rois et les soldats. Aujourd'hui : pour ton WhatsApp et ta carte Edahabia.
 
 \begin{center}
 \begin{tikzpicture}[x=1mm,y=1mm]
   \draw[gris, line width=2pt] (0,0) -- (144,0);
-  \foreach \x/\an/\t/\col/\p in {0/-1900/Hiéroglyphes\\modifiés (Égypte)/prune/1, 18/-500/Scytale\\(Sparte)/rose/-1, 36/-50/Chiffre\\de César/menthe/1, 54/850/Al-Kindi :\\fréquences/soleil/-1, 72/1586/Chiffre de\\Vigenère/corail/1, 90/1945/Enigma\\cassée (Turing)/prune/-1, 108/1977/DES et\\RSA/rose/1, 126/2001/AES/menthe/-1, 144/2015/Algérie :\\loi 15-04/soleil/1}{
+  \foreach \x/\an/\t/\col/\p in {0/-1900/Hiéroglyphes\\modifiés (Égypte)/prune/1, 18/-500/Scytale\\(Sparte)/rose/-1, 36/-50/Chiffre\\de César/menthe/1, 54/850/Al-Kindi :\\fréquences/soleil/-1, 72/1586/Chiffre de\\Vigenère/corail/1, 90/1945/Enigma\\cassée (Turing)/prune/-1, 108/1977/DES et\\RSA/rose/1, 126/2001/AES/menthe/-1, 144/2026/Algérie :\\loi 26-02/soleil/1}{
     \fill[\col] (\x,0) circle (2.4);
     \node[font=\scriptsize\bfseries, text=\col] at (\x,4.5*\p) {\an};
     \node[font=\scriptsize, text=encre, align=center, text width=20mm] at (\x,13*\p) {\t};}
@@ -92,7 +163,7 @@ La cryptographie a plus de 3\,000 ans. Elle a d'abord servi aux armées et aux r
 \end{center}
 
 \begin{mithal}[Un savant de chez nous : Al-Kindi]
-Au \textsc{ix}\textsuperscript{e} siècle, à Bagdad, Al-Kindi invente l'\kalima{analyse des fréquences} : la première méthode de cryptanalyse.
+À Bagdad, il y a 1\,200 ans, Al-Kindi a une idée simple : \textbf{compter les lettres}. C'est l'\kalima{analyse des fréquences}.
 \end{mithal}
 
 \etapes{prune/{Compter}/{combien de fois chaque lettre}, rose/{Repérer}/{la lettre la plus fréquente}, corail/{Deviner}/{elle cache souvent un E (en français)}}
@@ -101,12 +172,15 @@ Au \textsc{ix}\textsuperscript{e} siècle, à Bagdad, Al-Kindi invente l'\kalima
 \qism{Cryptographie classique}
 %================================================
 
-Les méthodes classiques travaillent sur les \textbf{lettres}. Il en existe deux familles.
+Avant, on cachait les \textbf{lettres}. Il y a deux idées. Pense aux élèves sur leurs chaises :
+
+\histoire{vie-familles}
+
 
 \cartechemins{Une méthode classique}{prune/{Substitution}/{on \textbf{remplace} chaque lettre par une autre (César, Vigenère)}, rose/{Transposition}/{on \textbf{déplace} les lettres, sans les changer (scytale)}}
 
 \far{Substitution : le chiffre de César}
-Jules César décale chaque lettre de $k$ places dans l'alphabet. Avec $k = 3$ : A devient D, B devient E\dots\ et X revient au début (X $\rightarrow$ A).
+Jules César avance chaque lettre de 3 places, comme 3 pas. A devient D, B devient E\dots\ À la fin, X revient au début : X devient A. Le nombre 3 est la clé $k$.
 
 \begin{center}
 {\footnotesize\ttfamily\setlength{\tabcolsep}{2.2pt}
@@ -159,13 +233,13 @@ Dechiffre: SALAM AMINE
 \end{sortie}
 
 \begin{intabih}[César est très faible]
-Il n'y a que \textbf{25 clés} possibles : un PC les essaie toutes en une fraction de seconde (\kalima{attaque par force brute}).
+C'est comme un cadenas avec \textbf{25 codes} seulement. Le PC les essaie tous, très vite : c'est la \kalima{force brute}.
 
-Et l'analyse des fréquences d'Al-Kindi le casse aussi, car chaque lettre est toujours remplacée par la même.
+Et A donne toujours D. On compte les lettres, comme Al-Kindi, et on devine.
 \end{intabih}
 
 \far{Substitution : le chiffre de Vigenère}
-Blaise de Vigenère (1586) utilise un \textbf{mot-clé} au lieu d'un seul décalage.
+Blaise de Vigenère (1586) a une meilleure idée : chaque lettre avance d'un nombre \textbf{différent}. Un \textbf{mot-clé} donne ces nombres.
 
 \etapes{prune/{Répéter la clé}/{sous le message}, rose/{Lettre de clé = décalage}/{A $= 0$, B $= 1$\dots}, menthe/{Décaler}/{chaque lettre, comme César}}
 
@@ -182,7 +256,17 @@ Exemple : message \texttt{EXAMEN DEMAIN}, clé \texttt{PFE} (P $= 15$, F $= 5$, 
 \end{tabular}}
 \end{center}
 
-Regardez : les deux \texttt{E} du début deviennent \texttt{T} puis \texttt{J}. Une même lettre n'est plus toujours chiffrée pareil : l'analyse des fréquences simple ne marche plus.
+Regarde les deux \texttt{E} du début : ils deviennent \texttt{T}, puis \texttt{J}. Compter les lettres ne suffit plus.
+
+\begin{mithal}[Trois lettres, pas à pas]
+\begin{enumerate}[leftmargin=*, align=left, itemsep=1pt]
+\item La clé \texttt{PFE} donne trois nombres : 15, 5, 4. (On compte : A = 0, B = 1\dots)
+\item \texttt{E} = 4. On avance de 15 : $4 + 15 = 19$, c'est \texttt{T}.
+\item \texttt{X} = 23. On avance de 5 : $23 + 5 = 28$. Trop grand ! On enlève 26 : $28 - 26 = 2$, c'est \texttt{C}.
+\item \texttt{A} = 0. On avance de 4 : $0 + 4 = 4$, c'est \texttt{E}. La clé est finie : on la recommence.
+\item Bilal recule. Pour \texttt{C} : $2 - 5 = -3$. Négatif ? Il ajoute 26 : $-3 + 26 = 23$, c'est \texttt{X}.
+\end{enumerate}
+\end{mithal}
 
 \begin{ccode}
 #include <stdio.h>
@@ -218,8 +302,21 @@ Chiffre  : TCEBJR SJQPNR
 Dechiffre: EXAMEN DEMAIN
 \end{sortie}
 
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{cle[j \% n]} & la clé est finie : on revient à sa première lettre \\ \hline
+\texttt{continue} & c'est un espace : on passe à la lettre suivante \\ \hline
+\texttt{+ 26} & pas de nombre négatif quand on recule \\ \hline
+\texttt{sens = +1, -1} & on avance (chiffrer), on recule (déchiffrer) \\ \hline
+\end{tabular}
+\end{center}
+
+
 \far{Transposition : la technique assyrienne (la scytale)}
-La \kalima{scytale} est un bâton. La clé, c'est son \textbf{diamètre} ; ici, le nombre de colonnes $L = 3$.
+La \kalima{scytale} est un bâton. On enroule une bande dessus et on écrit. La clé, c'est la \textbf{grosseur} du bâton : ici, 3 colonnes ($L = 3$).
 
 \etapes{prune/{Enrouler}/{une bande de cuir sur le bâton}, rose/{Écrire}/{le message en lignes}, soleil/{Dérouler}/{les lettres sont mélangées}, menthe/{Relire}/{avec un bâton de même diamètre}}
 
@@ -280,20 +377,23 @@ Chiffre : RDVSIHREEOANEENZUCQUS
 \qism{Cryptographie moderne}
 %================================================
 
-Aujourd'hui, on ne chiffre plus des lettres mais des \textbf{bits}. Les clés sont très longues : impossible de toutes les essayer.
+Dans un PC, tout est écrit avec des 0 et des 1 : les \textbf{bits}. On cache donc des bits. La clé est très longue : on ne peut pas tout essayer.
 
 \far{La cryptographie symétrique}
 \begin{taarif}[Chiffrement symétrique]
-Alice et Bob utilisent \textbf{la même clé} pour chiffrer et pour déchiffrer. C'est la clé \kalima{secrète}.
+Ali et Bilal ont \textbf{la même clé}, comme deux amis dans une chambre de la cité U. Elle ferme et elle ouvre. C'est la clé \kalima{secrète}.
 \end{taarif}
+
+\histoire{vie-symetrique}
+
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
-  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Alice};
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Ali};
   \node[khatwa=rose, text width=24mm] (c) at (38,0) {Chiffrer (AES)};
   \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=18mm, align=center] (m) at (74,0) {8f3a\dots};
   \node[khatwa=rose, text width=24mm] (d) at (110,0) {Déchiffrer (AES)};
-  \node[khatwa=menthe, text width=18mm] (b) at (146,0) {Bob};
+  \node[khatwa=menthe, text width=18mm] (b) at (146,0) {Bilal};
   \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
   \node[font=\small\bfseries, text=soleil] (k) at (74,16) {\faKey\ la même clé secrète K};
   \draw[soleil, -{Stealth}, thick] (k) -- (c); \draw[soleil, -{Stealth}, thick] (k) -- (d);
@@ -313,7 +413,7 @@ Alice et Bob utilisent \textbf{la même clé} pour chiffrer et pour déchiffrer.
 \end{tabular}
 \end{center}
 
-Le principe des deux : les idées classiques (substituer, mélanger), mais sur des \kalima{bits}, et répétées en \kalima{tours}.
+DES et AES font la même chose : remplacer et mélanger des \kalima{bits}, comme des cartes à jouer. Et on recommence : ce sont les \kalima{tours}.
 
 \etapes{prune/{Découper}/{le message en blocs}, rose/{Substituer}/{remplacer des bits}, soleil/{Mélanger}/{avec un morceau de la clé}, menthe/{Répéter}/{10 à 16 tours}}
 
@@ -332,11 +432,25 @@ Le principe des deux : les idées classiques (substituer, mélanger), mais sur d
 \end{tikzpicture}
 \end{center}
 
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{enc -aes-256-cbc} & chiffrer avec AES \\ \hline
+\texttt{-pbkdf2} & transforme le mot de passe en clé \\ \hline
+\texttt{-pass pass:...} & le mot de passe \\ \hline
+\texttt{-d} & déchiffrer : on ouvre \\ \hline
+\end{tabular}
+\end{center}
+
 \begin{shell}
-# chiffrer avec AES-256 (le mot de passe donne la clé)
+# 1. fermer : chiffrer avec AES
 echo "rendez-vous a 10h" | openssl enc -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 > msg.enc
-cat msg.enc          # U2FsdGVkX18v... (illisible, change à chaque fois)
-# déchiffrer avec le même mot de passe
+# 2. regarder : illisible
+cat msg.enc          # U2FsdGVkX18v...
+# 3. ouvrir : -d, avec le meme mot de passe
 openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:ensb2026 -base64 -in msg.enc
 \end{shell}
 \begin{sortie}
@@ -344,9 +458,9 @@ rendez-vous a 10h
 \end{sortie}
 
 \begin{intabih}[Le problème de la clé]
-Comment donner la clé secrète à Bob \textbf{sans} qu'Ève la voie ?
+Ali est à Annaba, Bilal est à Oran. Comment donner la clé \textbf{sans} que l'espion la voie ?
 
-Et pour une promo de 30 étudiants qui veulent tous se parler en secret, il faut $\frac{30 \times 29}{2} = 435$ clés différentes !
+Autre problème : 30 étudiants, une clé pour chaque paire d'amis. Il faut $\frac{30 \times 29}{2} = 435$ clés !
 \end{intabih}
 
 \Needspace*{13\baselineskip}Le nombre de clés grandit très vite avec le nombre de personnes :
@@ -367,46 +481,47 @@ Et pour une promo de 30 étudiants qui veulent tous se parler en secret, il faut
 
 \far{La cryptographie asymétrique}
 \begin{taarif}[Chiffrement asymétrique (à clé publique)]
-Chaque personne a \textbf{deux clés} liées : une \kalima{clé publique}, donnée à tout le monde, et une \kalima{clé privée}, gardée secrète.
+Pense à ta boîte aux lettres. Tout le monde peut mettre une lettre : c'est la \kalima{clé publique}. Toi seul as la petite clé pour ouvrir : c'est la \kalima{clé privée}.
 
-Ce que la clé publique chiffre, \textbf{seule} la clé privée peut le déchiffrer.
+La clé publique ferme. \textbf{Seule} la clé privée ouvre.
 \end{taarif}
 
 \Needspace*{9\baselineskip}C'est comme un \textbf{cadenas} :
 
-\cartes{menthe/\faLockOpen/{Cadenas ouvert}/{= clé publique : Bob en donne à tous}, prune/\faBox/{Boîte fermée}/{= message chiffré : tout le monde peut fermer}, corail/\faKey/{Clé du cadenas}/{= clé privée : seul Bob ouvre}}
+\histoire{cadenas}
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
-  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Alice};
-  \node[khatwa=rose, text width=26mm] (c) at (40,0) {Chiffrer avec la clé \textbf{publique} de Bob};
+  \node[khatwa=prune, text width=18mm] (a) at (0,0) {Ali};
+  \node[khatwa=rose, text width=26mm] (c) at (40,0) {Chiffrer avec la clé \textbf{publique} de Bilal};
   \node[draw=encre, fill=encre, text=white, rounded corners=3pt, font=\ttfamily\small, minimum height=10mm, text width=14mm, align=center] (m) at (76,0) {14};
-  \node[khatwa=rose, text width=26mm] (d) at (112,0) {Déchiffrer avec la clé \textbf{privée} de Bob};
-  \node[khatwa=menthe, text width=18mm] (b) at (150,0) {Bob};
+  \node[khatwa=rose, text width=26mm] (d) at (112,0) {Déchiffrer avec la clé \textbf{privée} de Bilal};
+  \node[khatwa=menthe, text width=18mm] (b) at (150,0) {Bilal};
   \draw[sahm, very thick] (a) -- (c); \draw[sahm, very thick] (c) -- (m); \draw[sahm, very thick] (m) -- (d); \draw[sahm, very thick] (d) -- (b);
   \node[font=\scriptsize\bfseries, text=menthe] (kp) at (40,15) {\faLockOpen\ publique : tout le monde};
-  \node[font=\scriptsize\bfseries, text=corail] (ks) at (112,15) {\faKey\ privée : Bob seul};
+  \node[font=\scriptsize\bfseries, text=corail] (ks) at (112,15) {\faKey\ privée : Bilal seul};
   \draw[menthe, -{Stealth}, thick] (kp) -- (c); \draw[corail, -{Stealth}, thick] (ks) -- (d);
 \end{tikzpicture}
 \end{center}
 
 \Needspace*{15\baselineskip}\far{L'algorithme RSA (1977)}
-RSA (Rivest, Shamir, Adleman) repose sur un fait simple :
+Mélanger du café et du lait, c'est facile. Les séparer, c'est très difficile. RSA fait pareil avec des nombres~:
 
 \cartes{menthe/\faCheck/{Facile}/{multiplier : $5 \times 11 = 55$}, corail/\faTimes/{Très difficile}/{factoriser : $55 = ? \times ?$ quand $n$ a 617 chiffres}, prune/\faKey/{Le secret}/{$p$ et $q$ donnent la clé privée}}
 
 \begin{mithal}[RSA à la main, avec de petits nombres]
 \begin{enumerate}[leftmargin=*, align=left, itemsep=1pt]
-\item On choisit deux nombres premiers : $p = 5$ et $q = 11$.
-\item $n = p \times q = 55$ et $\varphi(n) = (p-1)(q-1) = 4 \times 10 = 40$.
-\item On choisit $e = 3$ (premier avec 40). \textbf{Clé publique} : $(e, n) = (3, 55)$.
-\item On cherche $d$ tel que $e \times d \bmod 40 = 1$ : $d = 27$ car $3 \times 27 = 81 = 2 \times 40 + 1$. \textbf{Clé privée} : $(d, n) = (27, 55)$.
-\item Chiffrer $m = 9$ : $c = 9^3 \bmod 55 = 729 \bmod 55 = 14$.
-\item Déchiffrer : $14^{27} \bmod 55 = 9$. On retrouve le message.
+\item \textbf{Deux nombres.} Bilal choisit deux nombres premiers : $p = 5$ et $q = 11$.
+\item \textbf{Il multiplie.} $n = 5 \times 11 = 55$.
+\item \textbf{Il enlève 1 à chacun et il multiplie.} $\varphi(n) = 4 \times 10 = 40$.
+\item \textbf{Clé publique.} Il choisit $e = 3$. Aucun nombre (sauf 1) ne divise à la fois 3 et 40. La clé publique est $(3, 55)$.
+\item \textbf{Clé privée.} Il cherche $d$ : $3 \times d$ divisé par 40 doit laisser 1. $d = 13$ : 39, reste 39, non. $d = 27$ : $81 = 40 + 40 + 1$, reste 1, oui ! La clé privée est $(27, 55)$.
+\item \textbf{Ali ferme} le message 9. Il multiplie 3 fois par 9 et il garde le reste par 55 : 9, puis $81 - 55 = 26$, puis $234 - 220 = 14$. Il envoie 14.
+\item \textbf{Bilal ouvre.} Il multiplie 27 fois par 14 et il garde le reste par 55. Il trouve 9 : c'est le message !
 \end{enumerate}
 \end{mithal}
 
-Le calcul de $14^{27} \bmod 55$ à la main est long. Le programme suivant utilise l'\kalima{exponentiation rapide} : il élève au carré et réduit modulo $n$ à chaque étape.
+Multiplier 27 fois à la main, c'est long. Le PC le fait pour nous, avec une simple boucle \texttt{for} :
 
 \begin{ccode}
 #include <stdio.h>
@@ -415,12 +530,8 @@ Le calcul de $14^{27} \bmod 55$ à la main est long. Le programme suivant utilis
 long puissance_mod(long base, long exp, long mod)
 {
     long r = 1;
-    base %= mod;
-    while (exp > 0) {
-        if (exp % 2 == 1) r = (r * base) % mod;   /* bit à 1 : on multiplie */
-        base = (base * base) % mod;               /* on élève au carré */
-        exp /= 2;
-    }
+    for (long i = 0; i < exp; i++)   /* exp fois */
+        r = (r * base) % mod;        /* multiplier, garder le reste */
     return r;
 }
 
@@ -448,7 +559,7 @@ Dechiffre c^d mod n = 9
 \end{sortie}
 
 \begin{intabih}[Dans la vraie vie]
-Ève connaît $n = 55$ : elle trouve vite $5 \times 11$, donc la clé privée. Avec de vraies clés, $n$ a 2\,048 bits (environ 617 chiffres) : personne ne sait le factoriser.
+Ici, $n = 55$ est petit : l'espion trouve vite $5 \times 11$. Un vrai $n$ a environ 617 chiffres (2\,048 bits) : personne ne trouve.
 \end{intabih}
 
 \begin{center}
@@ -465,24 +576,39 @@ Dechiffre c^d mod n = 9
 \end{center}
 
 \begin{nasiha}[Le meilleur des deux : le chiffrement hybride]
-Quand tu ouvres un site en \texttt{https} : l'asymétrique sert à échanger une clé AES, puis AES chiffre toute la conversation, très vite.
+Tu ouvres un site \texttt{https} : RSA porte d'abord la petite clé AES. Puis AES porte tout le reste, très vite.
 \end{nasiha}
 
 \cartechemins{Ce que tu veux faire}{prune/{Beaucoup de données}/{\textbf{symétrique} (AES) : rapide}, rose/{Écrire à un inconnu}/{\textbf{asymétrique} (RSA) : rien à échanger en secret}, menthe/{Prouver que c'est toi}/{\textbf{signature} : ta clé privée}}
+
+\Needspace*{11\baselineskip}\textbf{Et demain ?} Un ordinateur très puissant arrive : l'ordinateur quantique. Il pourra casser RSA. On prépare la suite :
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.5cm}|L{5.6cm}|}
+\hline
+\ras{Algorithme} & \ras{Face au quantique} & \ras{Que fait-on ?} \\ \hline
+\textbf{RSA} & \textcolor{corail}{\textbf{menacé}} à l'avenir & on prépare son remplaçant \\ \hline
+\textbf{AES-256} & résiste bien & on le garde \\ \hline
+\textbf{ML-KEM (NIST, 2024)} & créé pour \textcolor{menthe}{\textbf{résister}} & déjà utilisé par Signal et iMessage \\ \hline
+\end{tabular}
+\end{center}
 
 %================================================
 \qism{Fonctions de hachage}
 %================================================
 
 \begin{taarif}[Fonction de hachage]
-Une \kalima{fonction de hachage} transforme un texte de n'importe quelle taille en une \kalima{empreinte} (\emph{hash}) de taille fixe.
+Une \kalima{fonction de hachage} prend un fichier, petit ou grand. Elle donne un petit code, toujours de la même taille : l'\kalima{empreinte} (\emph{hash}).
 
-C'est comme l'\textbf{empreinte digitale} d'un fichier : petite, unique, et on ne peut pas reconstruire la personne à partir de son empreinte.
+C'est comme la viande hachée : on ne peut pas refaire le steak. Et c'est comme ton \textbf{doigt} au passeport : petit, mais unique.
 \end{taarif}
+
+\histoire{vie-hachage}
+
 
 \carteetoile{Un bon hachage}{prune/{Taille fixe}/{toujours 128, 160 ou 256 bits}, rose/{Sens unique}/{impossible de revenir au texte}, menthe/{Effet avalanche}/{1 lettre change : tout change}, soleil/{Sans collision}/{2 textes, 2 empreintes}}
 
-On peut le voir dans le terminal de \sw{mint}{Linux Mint}. Une seule lettre change (\texttt{B} devient \texttt{b}), et l'empreinte n'a plus rien à voir :
+On essaie dans le terminal de \sw{mint}{Linux Mint}. Une lettre change (\texttt{B} devient \texttt{b}), et le résultat est tout différent~:
 
 \begin{shell}
 echo -n "ENSB" | md5sum
@@ -514,7 +640,7 @@ d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
 \cartes{prune/\faDownload/{Vérifier un téléchargement}/{ton \cc{sha256sum} = celui du site : fichier intact}, rose/\faUserLock/{Mots de passe}/{le site garde l'empreinte, pas le mot de passe}, menthe/\faFileSignature/{Signer}/{on signe l'empreinte, pas tout le fichier}}
 
 \begin{intabih}[Collision]
-Une \kalima{collision}, c'est deux textes différents qui ont la même empreinte. Pour MD5 et SHA-1, les chercheurs savent en fabriquer : on ne doit plus les utiliser pour la sécurité. Utilise \textbf{SHA-256}.
+Une \kalima{collision} : deux fichiers différents ont la même empreinte. C'est comme deux personnes avec la même carte d'identité. MD5 et SHA-1 ont ce problème. Utilise \textbf{SHA-256}.
 \end{intabih}
 
 %================================================
@@ -522,8 +648,11 @@ Une \kalima{collision}, c'est deux textes différents qui ont la même empreinte
 %================================================
 
 \begin{taarif}[Signature électronique]
-Le signataire calcule l'empreinte du document, puis la chiffre avec sa \textbf{clé privée}. Tout le monde peut la vérifier avec sa \textbf{clé publique}.
+C'est le cachet de l'APC, mais sur un fichier. Tu signes avec ta \textbf{clé privée}. Tout le monde vérifie avec ta \textbf{clé publique}. (On signe l'empreinte du fichier.)
 \end{taarif}
+
+\histoire{vie-signature}
+
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
@@ -547,14 +676,16 @@ Le signataire calcule l'empreinte du document, puis la chiffre avec sa \textbf{c
 
 \carteetoile{La signature garantit}{prune/{L'authentification}/{c'est bien l'université qui a signé}, menthe/{L'intégrité}/{personne n'a changé le document}, corail/{La non-répudiation}/{le signataire ne peut pas dire « ce n'est pas moi »}}
 
-\begin{mithal}[Un diplôme qu'on ne peut pas falsifier]
-L'université signe le diplôme de Sara avec sa clé privée. Sara change « mention Bien » en « mention Très Bien » : la vérification échoue.
-\end{mithal}
+\histoire{diplome}
 
 \begin{shell}
-openssl dgst -sha256 -sign cle.pem -out diplome.sig diplome.txt          # signer
+# 1. signer, avec la cle privee
+openssl dgst -sha256 -sign cle.pem -out diplome.sig diplome.txt
+# 2. controler, avec la cle publique
 openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
-# ... Sara modifie la mention dans diplome.txt, puis on vérifie encore :
+# 3. Samir change sa mention
+echo "Tres Bien" >> diplome.txt
+# 4. controler encore
 openssl dgst -sha256 -verify publique.pem -signature diplome.sig diplome.txt
 \end{shell}
 \begin{sortie}
@@ -563,17 +694,22 @@ Verification failure
 \end{sortie}
 
 \begin{nasiha}[En Algérie]
-La \textbf{loi n\textsuperscript{o} 15-04 du 1\textsuperscript{er} février 2015} donne à la signature électronique la même valeur que la signature à la main.
+La \textbf{loi n\textsuperscript{o} 26-02 du 17 février 2026} remplace la loi 15-04 de 2015.
+
+La signature \textbf{qualifiée} (avec un certificat d'un organisme autorisé) a la même valeur que ton stylo.
 \end{nasiha}
 
 %================================================
 \qism{Les certificats numériques}
 %================================================
 
-Un problème reste : comment savoir que cette clé publique est \textbf{vraiment} celle de Bob, et pas celle d'Ève qui se fait passer pour lui ?
+Quelqu'un te donne une clé et dit : « Je suis Bilal. » C'est \textbf{vrai} ? Tu demandes sa carte d'identité.
+
+\histoire{vie-certificat}
+
 
 \begin{taarif}[Certificat numérique]
-Un \kalima{certificat} est une carte d'identité numérique. Il relie une \textbf{identité} (une personne, un site) à sa \textbf{clé publique}. Il est signé par une autorité de confiance. Le format standard s'appelle \textbf{X.509}.
+Un \kalima{certificat} est une carte d'identité pour un site. Il dit : « cette \textbf{clé publique} est à ce site ». Une autorité le signe. Son format s'appelle \textbf{X.509}.
 \end{taarif}
 
 \begin{center}
@@ -591,8 +727,10 @@ Un \kalima{certificat} est une carte d'identité numérique. Il relie une \textb
 
 On peut créer un certificat avec \sw{openssl}{OpenSSL}, puis le lire :
 \begin{shell}
+# 1. creer le certificat
 openssl req -x509 -newkey rsa:2048 -nodes -keyout cle.pem -out cert.pem \
         -days 365 -subj "/C=DZ/O=ENSB/CN=pfe.ensb.dz"
+# 2. le lire
 openssl x509 -in cert.pem -noout -subject -issuer -dates
 \end{shell}
 \begin{sortie}
@@ -603,11 +741,11 @@ notAfter=Dec 22 16:47:27 2027 GMT
 \end{sortie}
 
 \begin{intabih}[Certificat autosigné]
-Ici, le \textbf{sujet} et l'\textbf{émetteur} sont les mêmes : le certificat est \kalima{autosigné}. Personne ne garantit l'identité. Le navigateur affiche « Connexion non sécurisée ».
+Ici, le \textbf{sujet} et l'\textbf{émetteur} sont les mêmes. C'est une carte d'identité faite à la maison : le certificat est \kalima{autosigné}. Le navigateur dit « Connexion non sécurisée ».
 \end{intabih}
 
 \begin{mithal}[Le cadenas du navigateur]
-Sur le site de ta banque ou de BaridiMob, clique sur le \faLock\ à côté de l'adresse : tu vois le certificat du site, son émetteur et ses dates.
+Ouvre un site \texttt{https}, puis clique sur le \faLock\ à côté de l'adresse. Tu vois sa carte d'identité : son nom, qui l'a signée, les dates.
 \end{mithal}
 
 %================================================
@@ -615,10 +753,13 @@ Sur le site de ta banque ou de BaridiMob, clique sur le \faLock\ à côté de l'
 %================================================
 
 \begin{taarif}[Autorité de certification (AC)]
-Une \kalima{autorité de certification} est un organisme de confiance. Elle vérifie l'identité du demandeur, puis signe son certificat.
+Une \kalima{autorité de certification} est comme la daïra. Elle vérifie qui tu es, puis elle signe ta carte.
 
-La \kalima{PKI} (infrastructure à clés publiques) est l'ensemble des acteurs, règles et outils qui créent, publient et annulent les certificats.
+La daïra, les agents, les règles, la liste des cartes perdues : tout cela ensemble, c'est la \kalima{PKI} (infrastructure à clés publiques).
 \end{taarif}
+
+\histoire{vie-pki}
+
 
 \Needspace*{8\baselineskip}Comment un site obtient son certificat :
 
@@ -626,7 +767,7 @@ La \kalima{PKI} (infrastructure à clés publiques) est l'ensemble des acteurs, 
 
 \cartearbre{La PKI}{prune/{AC}/{signe les certificats}, rose/{Autorité d'enregistrement}/{vérifie l'identité du demandeur}, menthe/{Annuaire}/{publie les certificats}, corail/{Liste de révocation}/{les certificats annulés (CRL)}}
 
-Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \textbf{racines}, déjà installées. C'est la \kalima{chaîne de confiance} :
+Tu crois la carte, car tu crois la daïra. Le navigateur fait pareil : il croit quelques AC \textbf{racines}, déjà dans ton PC. C'est la \kalima{chaîne de confiance} :
 
 \begin{center}
 \begin{tikzpicture}[x=0.88mm,y=1mm]
@@ -646,9 +787,9 @@ Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \
 \hline
 \ras{Exemple} & \ras{Rôle} \\ \hline
 \textbf{Let's Encrypt} & AC gratuite : des millions de sites \texttt{https} \\ \hline
-\textbf{ANCE} (Algérie) & Autorité nationale de certification électronique (loi 15-04) \\ \hline
-\textbf{AGCE} (Algérie) & Autorité gouvernementale : les certificats des administrations \\ \hline
-\textbf{AECE} (Algérie) & Autorité économique, rattachée à l'ARPCE : les certificats des entreprises \\ \hline
+\textbf{ANCE} (Algérie) & Autorité nationale unique de certification électronique, créée par la loi 26-02 \\ \hline
+\textbf{AGCE} (Algérie) & Autorité gouvernementale (administrations) : continue en attendant la nouvelle ANCE \\ \hline
+\textbf{AECE} (Algérie) & Autorité économique (entreprises) : continue en attendant la nouvelle ANCE \\ \hline
 \end{tabular}
 \end{center}
 
@@ -672,7 +813,7 @@ Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \
 \begin{enumerate}[leftmargin=*, itemsep=1pt]
 \item Chiffre le mot \texttt{ENSB} avec César, clé $k = 3$.
 \item RSA avec $p = 3$, $q = 11$, $e = 3$. Calcule $n$, $\varphi(n)$, $d$, puis chiffre $m = 4$.
-\item Sara veut signer son rapport de PFE. Quelle clé utilise-t-elle ? Et son encadreur, pour vérifier ?
+\item Samir veut signer son rapport de PFE. Quelle clé utilise-t-il ? Et son encadreur, pour vérifier ?
 \item Pourquoi ne faut-il plus utiliser MD5 pour vérifier un fichier ?
 \end{enumerate}
 \end{tamrin}
@@ -680,7 +821,7 @@ Le navigateur ne connaît pas tous les sites. Il fait confiance à quelques AC \
 \begin{enumerate}[leftmargin=*, itemsep=1pt]
 \item E $\rightarrow$ H, N $\rightarrow$ Q, S $\rightarrow$ V, B $\rightarrow$ E : \texttt{HQVE}.
 \item $n = 33$, $\varphi(n) = 2 \times 10 = 20$, $d = 7$ car $3 \times 7 = 21 = 20 + 1$. $c = 4^3 \bmod 33 = 64 \bmod 33 = 31$. Vérification : $31^7 \bmod 33 = 4$.
-\item Sara signe avec \textbf{sa clé privée}. L'encadreur vérifie avec \textbf{la clé publique de Sara}.
+\item Samir signe avec \textbf{sa clé privée}. L'encadreur vérifie avec \textbf{la clé publique de Samir}.
 \item On sait fabriquer des \textbf{collisions} : un fichier piraté peut avoir la même empreinte MD5 que le vrai. On utilise SHA-256.
 \end{enumerate}
 \end{hall}

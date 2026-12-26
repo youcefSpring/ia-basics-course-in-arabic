@@ -1,0 +1,303 @@
+%================================================
+% Lab 0: Warm-up, C basics
+%================================================
+\unwan{0}{Warm-up: C basics}{Compile, letters and numbers, modulo, texts, functions, keyboard}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif}: get the C basics needed for Lab 3 (Caesar, Vigenère, scytale).
+  \item \textbf{Prerequisites}: none. You only need to know how to open a terminal.
+  \item \textbf{Duration}: 1 h 30. \textbf{Equipment}: \texttt{gcc} and a text editor. Programs: \texttt{c\_examples\_en/bases} folder.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{The lab in 6 steps:} one small program per idea.
+\cartes{prune/\faPlay/{1. Compile}/{the first program}, rose/\faFont/{2. Letters}/{a letter is a number}, soleil/\faSync/{3. Modulo}/{back to the start}, menthe/\faAlignLeft/{4. Text}/{read letter by letter}, corail/\faCogs/{5. Function}/{a reusable computation}, prune/\faKeyboard/{6. Keyboard}/{read a word and a key}}
+
+Check that \texttt{gcc} is installed, then create a folder:
+\begin{shell}
+gcc --version                 # must print a version number
+sudo apt install gcc          # only if gcc is missing
+mkdir ~/lab0 && cd ~/lab0
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Compile and run a first program}
+
+\textbf{To do.} Write this program in \texttt{1\_first.c}, compile it, then run it.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int age = 20;
+    printf("Salam! I am %d.\n", age);
+    return 0;
+}
+\end{ccode}
+\Needspace*{10\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o first 1_first.c
+./first
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+Salam! I am 20.
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{\texttt{main}}/{the program starts here}, rose/{\texttt{int age = 20;}}/{a variable: a box with a name}, menthe/{\texttt{printf}}/{prints; \texttt{\%d} is replaced by \texttt{age}}}
+\texttt{\textbackslash n} goes to a new line. Each instruction ends with \texttt{;}.
+\end{hall}
+
+\begin{devoir}
+Add a variable \texttt{year} equal to 2027 and print: \texttt{I am 20 in 2027.}
+
+\textit{Hint: put two \texttt{\%d} in the \texttt{printf}, then \texttt{age, year}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{A letter is a number}
+
+\textbf{To do.} Turn the letter C into a number, move 3 places, then go back to a letter.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char c = 'C';
+    int n = c - 'A';           /* letter -> number */
+    printf("%c is worth %d\n", c, n);
+    c = 'A' + n + 3;           /* number -> letter */
+    printf("3 places further: %c\n", c);
+    printf("ASCII code of A: %d\n", 'A');
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o letters 2_letters.c
+./letters
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+C is worth 2
+3 places further: F
+ASCII code of A: 65
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.0cm}|L{5.2cm}|}
+\hline
+\ras{We write} & \ras{We get} & \ras{Why?} \\ \hline
+\textbf{\texttt{'C' - 'A'}} & 2 & C is 2 places after A \\ \hline
+\textbf{\texttt{'A' + 5}} & F & 5 places after A \\ \hline
+\textbf{\texttt{'A'} with \texttt{\%d}} & 65 & the ASCII code of A \\ \hline
+\end{tabular}
+\end{center}
+
+\end{hall}
+
+\begin{devoir}
+Write a program that prints the number of each letter of your first name (A = 0).
+
+\textit{Hint: start with a single letter, with \texttt{c - 'A'}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{The modulo: back to the start of the alphabet}
+
+\textbf{To do.} Compute a few remainders. Look carefully at the third line!
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    printf("29 %% 26 = %d\n", 29 % 26);
+    printf("Y + 3 = %c\n", 'A' + (24 + 3) % 26);
+    printf("-3 %% 26 = %d\n", -3 % 26);            /* trap! */
+    printf("(-3 + 26) %% 26 = %d\n", (-3 + 26) % 26);
+    return 0;
+}
+\end{ccode}
+\Needspace*{13\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o modulo 3_modulo.c
+./modulo
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+29 % 26 = 3
+Y + 3 = B
+-3 % 26 = -3
+(-3 + 26) % 26 = 23
+\end{sortie}
+
+\begin{hall}
+$27 = 1 \times 26 + 1$: the remainder is 1, so Y + 3 = B. The alphabet goes round like a clock.
+\begin{intabih}[The trap]
+In C, \texttt{-3 \% 26} gives \texttt{-3}. To go back, add 26 \textbf{before} the modulo.
+\end{intabih}
+\end{hall}
+
+\begin{devoir}
+It is 22:00. What time will it be in 5 hours? Compute it with \texttt{\%}.
+
+\textit{Hint: a day has 24 hours: \texttt{(22 + 5) \% 24}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Read a text letter by letter}
+
+\textbf{To do.} Print each letter of \texttt{EXAMEN} with its position, and count the E's.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char m[] = "EXAMEN";
+    int count = 0;
+    for (int i = 0; m[i] != '\0'; i++) {
+        printf("m[%d] = %c\n", i, m[i]);
+        if (m[i] == 'E')
+            count++;
+    }
+    printf("Number of E: %d\n", count);
+    return 0;
+}
+\end{ccode}
+\Needspace*{16\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o text 4_text.c
+./text
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+m[0] = E
+m[1] = X
+m[2] = A
+m[3] = M
+m[4] = E
+m[5] = N
+Number of E: 2
+\end{sortie}
+
+\begin{hall}
+\cartes{prune/\faTable/{\texttt{m[i]}}/{letter number \texttt{i}; the first is \texttt{m[0]}}, rose/\faStop/{\texttt{'\textbackslash 0'}}/{marks the end of the text: we stop}, menthe/\faPlus/{\texttt{count++}}/{adds 1 to the counter}}
+Counting letters: this is Al-Kindi's idea to break Caesar.
+\end{hall}
+
+\begin{devoir}
+Change the program to count all the vowels (A, E, I, O, U, Y).
+
+\textit{Hint: join the tests with \texttt{||} (“or”).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{5}{Write a function}
+
+\textbf{To do.} Write \texttt{shift}, which returns a number, and \texttt{hide}, which changes a text.
+\begin{ccode}
+#include <stdio.h>
+
+int shift(int x, int k)  /* returns a number */
+{
+    return (x + k + 26) % 26;
+}
+
+void hide(char t[])      /* changes the text itself */
+{
+    for (int i = 0; t[i] != '\0'; i++)
+        t[i] = '*';
+}
+
+int main(void)
+{
+    char pwd[] = "SALAM";
+    printf("shift(24, 3) = %d\n", shift(24, 3));
+    printf("shift(1, -3) = %d\n", shift(1, -3));
+    hide(pwd);
+    printf("pwd = %s\n", pwd);
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o function 5_function.c
+./function
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+shift(24, 3) = 1
+shift(1, -3) = 24
+pwd = *****
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.0cm}|L{5.2cm}|}
+\hline
+\ras{Function} & \ras{It receives} & \ras{It does} \\ \hline
+\textbf{\texttt{shift}} & two numbers & it \textbf{returns} the result (\texttt{return}) \\ \hline
+\textbf{\texttt{hide}} & a text & it \textbf{changes} the text itself \\ \hline
+\end{tabular}
+\end{center}
+
+A text given to a function is not copied: this is why \texttt{caesar(text, k)} changes the message.
+\end{hall}
+
+\begin{devoir}
+Write a function \texttt{int capital(char c)} that returns 1 if \texttt{c} is between A and Z, otherwise 0.
+
+\textit{Hint: \texttt{return c >= 'A' \&\& c <= 'Z';}}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{6}{Read the keyboard}
+
+\textbf{To do.} Ask for a word and a key, then print them. Here we type \texttt{SALAM}, then \texttt{3}.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char word[30];
+    int k;
+    printf("Word? ");
+    if (scanf("%29s", word) != 1) return 1;
+    printf("Key? ");
+    if (scanf("%d", &k) != 1) return 1;
+    printf("%s with the key %d\n", word, k);
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o keyboard 6_keyboard.c
+./keyboard
+\end{shell}
+\textbf{Output:}
+\begin{sortie}
+Word? SALAM
+Key? 3
+SALAM with the key 3
+\end{sortie}
+
+\begin{hall}
+\cartes{prune/\faKeyboard/{\texttt{\%29s}}/{29 letters at most: the array has 30 places}, rose/\faMapMarker*/{\texttt{\&k}}/{the address of \texttt{k}: where to store the number}, menthe/\faCheck/{\texttt{!= 1}}/{reading failed: we stop}}
+Without the limit of 29, a word that is too long writes outside the array: this is the \kalima{buffer overflow} of chapter I.
+\end{hall}
+
+\begin{devoir}
+Put it all together: read a word in capitals and a key, then print the shifted word. You have just written Caesar!
+
+\textit{Hint: the loop of step 4 + the function of step 5.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faFont/{Letter and number}/{\texttt{c - 'A'} then \texttt{'A' + n}}, rose/\faSync/{Modulo}/{\texttt{(x + k + 26) \% 26}}, menthe/\faAlignLeft/{Text}/{loop until \texttt{'\textbackslash 0'}}}
+Can you do these six programs? You are ready for Lab 3.
+\end{khulasa}

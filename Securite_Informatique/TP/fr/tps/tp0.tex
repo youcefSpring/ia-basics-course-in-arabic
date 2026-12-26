@@ -1,0 +1,303 @@
+%================================================
+% TP 0 : Mise à niveau, les bases du C
+%================================================
+\unwan{0}{Mise à niveau : les bases du C}{Compiler, lettres et nombres, modulo, textes, fonctions, clavier}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{\Tobjectif} : avoir les bases du langage C nécessaires au TP 3 (César, Vigenère, scytale).
+  \item \textbf{Prérequis} : aucun. Il faut seulement savoir ouvrir un terminal.
+  \item \textbf{Durée} : 1 h 30. \textbf{Matériel} : \texttt{gcc} et un éditeur de texte. Programmes : dossier \texttt{c\_examples/bases}.
+\end{itemize}
+\end{ahdaf}
+
+\textbf{Le TP en 6 étapes :} un petit programme par idée.
+\cartes{prune/\faPlay/{1. Compiler}/{le premier programme}, rose/\faFont/{2. Lettres}/{une lettre est un nombre}, soleil/\faSync/{3. Modulo}/{revenir au début}, menthe/\faAlignLeft/{4. Texte}/{lire lettre par lettre}, corail/\faCogs/{5. Fonction}/{un calcul réutilisable}, prune/\faKeyboard/{6. Clavier}/{lire un mot et une clé}}
+
+Vérifie que \texttt{gcc} est installé, puis crée un dossier :
+\begin{shell}
+gcc --version                 # doit afficher un numéro de version
+sudo apt install gcc          # seulement si gcc manque
+mkdir ~/tp0 && cd ~/tp0
+\end{shell}
+
+%------------------------------------------------
+\Etape{1}{Compiler et lancer un premier programme}
+
+\textbf{À faire.} Écris ce programme dans \texttt{1\_premier.c}, compile-le, puis lance-le.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    int age = 20;
+    printf("Salam ! J'ai %d ans.\n", age);
+    return 0;
+}
+\end{ccode}
+\Needspace*{10\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o premier 1_premier.c
+./premier
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Salam ! J'ai 20 ans.
+\end{sortie}
+
+\begin{hall}
+\etapes{prune/{\texttt{main}}/{le programme commence ici}, rose/{\texttt{int age = 20;}}/{une variable : une boîte avec un nom}, menthe/{\texttt{printf}}/{affiche ; \texttt{\%d} est remplacé par \texttt{age}}}
+\texttt{\textbackslash n} passe à la ligne. Chaque instruction finit par \texttt{;}.
+\end{hall}
+
+\begin{devoir}
+Ajoute une variable \texttt{annee} qui vaut 2027 et affiche : \texttt{J'ai 20 ans en 2027.}
+
+\textit{Indice : mets deux \texttt{\%d} dans le \texttt{printf}, puis \texttt{age, annee}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{2}{Une lettre est un nombre}
+
+\textbf{À faire.} Transforme la lettre C en nombre, avance de 3 places, puis reviens à une lettre.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char c = 'C';
+    int n = c - 'A';           /* lettre -> nombre */
+    printf("%c vaut %d\n", c, n);
+    c = 'A' + n + 3;           /* nombre -> lettre */
+    printf("3 places plus loin : %c\n", c);
+    printf("Code ASCII de A : %d\n", 'A');
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o lettres 2_lettres.c
+./lettres
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+C vaut 2
+3 places plus loin : F
+Code ASCII de A : 65
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.0cm}|L{5.2cm}|}
+\hline
+\ras{On écrit} & \ras{On obtient} & \ras{Pourquoi ?} \\ \hline
+\textbf{\texttt{'C' - 'A'}} & 2 & C est 2 places après A \\ \hline
+\textbf{\texttt{'A' + 5}} & F & 5 places après A \\ \hline
+\textbf{\texttt{'A'} avec \texttt{\%d}} & 65 & le code ASCII de A \\ \hline
+\end{tabular}
+\end{center}
+
+\end{hall}
+
+\begin{devoir}
+Écris un programme qui affiche le nombre de chaque lettre de ton prénom (A = 0).
+
+\textit{Indice : commence par une seule lettre, avec \texttt{c - 'A'}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{3}{Le modulo : revenir au début de l'alphabet}
+
+\textbf{À faire.} Calcule quelques restes. Regarde bien la troisième ligne !
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    printf("29 %% 26 = %d\n", 29 % 26);
+    printf("Y + 3 = %c\n", 'A' + (24 + 3) % 26);
+    printf("-3 %% 26 = %d\n", -3 % 26);            /* piege ! */
+    printf("(-3 + 26) %% 26 = %d\n", (-3 + 26) % 26);
+    return 0;
+}
+\end{ccode}
+\Needspace*{13\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o modulo 3_modulo.c
+./modulo
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+29 % 26 = 3
+Y + 3 = B
+-3 % 26 = -3
+(-3 + 26) % 26 = 23
+\end{sortie}
+
+\begin{hall}
+$27 = 1 \times 26 + 1$ : le reste est 1, donc Y + 3 = B. L'alphabet tourne comme une horloge.
+\begin{intabih}[Le piège]
+En C, \texttt{-3 \% 26} donne \texttt{-3}. Pour reculer, on ajoute 26 \textbf{avant} le modulo.
+\end{intabih}
+\end{hall}
+
+\begin{devoir}
+Il est 22 h. Quelle heure sera-t-il dans 5 heures ? Calcule-le avec \texttt{\%}.
+
+\textit{Indice : une journée a 24 heures : \texttt{(22 + 5) \% 24}.}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{4}{Lire un texte lettre par lettre}
+
+\textbf{À faire.} Affiche chaque lettre de \texttt{EXAMEN} avec sa position, et compte les E.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char m[] = "EXAMEN";
+    int nb = 0;
+    for (int i = 0; m[i] != '\0'; i++) {
+        printf("m[%d] = %c\n", i, m[i]);
+        if (m[i] == 'E')
+            nb++;
+    }
+    printf("Nombre de E : %d\n", nb);
+    return 0;
+}
+\end{ccode}
+\Needspace*{16\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o texte 4_texte.c
+./texte
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+m[0] = E
+m[1] = X
+m[2] = A
+m[3] = M
+m[4] = E
+m[5] = N
+Nombre de E : 2
+\end{sortie}
+
+\begin{hall}
+\cartes{prune/\faTable/{\texttt{m[i]}}/{la lettre numéro \texttt{i} ; la première est \texttt{m[0]}}, rose/\faStop/{\texttt{'\textbackslash 0'}}/{marque la fin du texte : on s'arrête}, menthe/\faPlus/{\texttt{nb++}}/{ajoute 1 au compteur}}
+Compter les lettres : c'est l'idée d'Al-Kindi pour casser César.
+\end{hall}
+
+\begin{devoir}
+Modifie le programme pour compter toutes les voyelles (A, E, I, O, U, Y).
+
+\textit{Indice : relie les tests avec \texttt{||} (« ou »).}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{5}{Écrire une fonction}
+
+\textbf{À faire.} Écris \texttt{decaler}, qui renvoie un nombre, et \texttt{effacer}, qui change un texte.
+\begin{ccode}
+#include <stdio.h>
+
+int decaler(int x, int k)          /* renvoie un nombre */
+{
+    return (x + k + 26) % 26;
+}
+
+void effacer(char t[])             /* modifie le texte lui-meme */
+{
+    for (int i = 0; t[i] != '\0'; i++)
+        t[i] = '*';
+}
+
+int main(void)
+{
+    char mdp[] = "SALAM";
+    printf("decaler(24, 3) = %d\n", decaler(24, 3));
+    printf("decaler(1, -3) = %d\n", decaler(1, -3));
+    effacer(mdp);
+    printf("mdp = %s\n", mdp);
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o fonction 5_fonction.c
+./fonction
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+decaler(24, 3) = 1
+decaler(1, -3) = 24
+mdp = *****
+\end{sortie}
+
+\begin{hall}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{3.6cm}|L{5.0cm}|L{5.2cm}|}
+\hline
+\ras{Fonction} & \ras{Elle reçoit} & \ras{Elle fait} \\ \hline
+\textbf{\texttt{decaler}} & deux nombres & elle \textbf{renvoie} le résultat (\texttt{return}) \\ \hline
+\textbf{\texttt{effacer}} & un texte & elle \textbf{modifie} le texte lui-même \\ \hline
+\end{tabular}
+\end{center}
+
+Un texte donné à une fonction n'est pas copié : c'est pourquoi \texttt{cesar(texte, k)} change le message.
+\end{hall}
+
+\begin{devoir}
+Écris une fonction \texttt{int majuscule(char c)} qui renvoie 1 si \texttt{c} est entre A et Z, sinon 0.
+
+\textit{Indice : \texttt{return c >= 'A' \&\& c <= 'Z';}}
+\end{devoir}
+
+%------------------------------------------------
+\Etape{6}{Lire au clavier}
+
+\textbf{À faire.} Demande un mot et une clé, puis affiche-les. On tape ici \texttt{SALAM}, puis \texttt{3}.
+\begin{ccode}
+#include <stdio.h>
+
+int main(void)
+{
+    char mot[30];
+    int k;
+    printf("Mot ? ");
+    if (scanf("%29s", mot) != 1) return 1;
+    printf("Cle ? ");
+    if (scanf("%d", &k) != 1) return 1;
+    printf("%s avec la cle %d\n", mot, k);
+    return 0;
+}
+\end{ccode}
+\Needspace*{12\baselineskip}
+\begin{shell}
+gcc -Wall -Wextra -o clavier 6_clavier.c
+./clavier
+\end{shell}
+\textbf{Résultat obtenu :}
+\begin{sortie}
+Mot ? SALAM
+Cle ? 3
+SALAM avec la cle 3
+\end{sortie}
+
+\begin{hall}
+\cartes{prune/\faKeyboard/{\texttt{\%29s}}/{29 lettres au plus : le tableau a 30 places}, rose/\faMapMarker*/{\texttt{\&k}}/{l'adresse de \texttt{k} : où ranger le nombre}, menthe/\faCheck/{\texttt{!= 1}}/{la lecture a échoué : on arrête}}
+Sans la limite 29, un mot trop long écrit hors du tableau : c'est le \kalima{dépassement de tampon} du chapitre I.
+\end{hall}
+
+\begin{devoir}
+Assemble tout : lis un mot en majuscules et une clé, puis affiche le mot décalé. Tu viens d'écrire César !
+
+\textit{Indice : boucle de l'étape 4 + fonction de l'étape 5.}
+\end{devoir}
+
+\begin{khulasa}
+\cartes{prune/\faFont/{Lettre et nombre}/{\texttt{c - 'A'} puis \texttt{'A' + n}}, rose/\faSync/{Modulo}/{\texttt{(x + k + 26) \% 26}}, menthe/\faAlignLeft/{Texte}/{boucle jusqu'à \texttt{'\textbackslash 0'}}}
+Tu sais faire ces six programmes ? Tu es prêt pour le TP 3.
+\end{khulasa}

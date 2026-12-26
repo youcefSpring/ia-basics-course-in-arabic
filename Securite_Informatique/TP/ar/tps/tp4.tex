@@ -5,11 +5,15 @@
 
 \begin{ahdaf}
 \begin{itemize}
-  \item \textbf{\Tobjectif}: استعمال الأدوات الحقيقية للفصل الثاني: التجزئة، التشفير المتناظر (\LR{AES})، غير المتناظر (\LR{RSA}) والتوقيع.
+  \item \textbf{\Tobjectif}: استعمال أدوات حقيقية: بصمة ملف، والتشفير (\LR{AES} و\LR{RSA})، والتوقيع.
   \item \textbf{المتطلبات}: الفصل الثاني، من \LR{II.4} إلى \LR{II.6}؛ العمل التطبيقي \LR{1} (الخطوة \LR{4}).
   \item \textbf{المدة}: ساعتان. \textbf{العتاد}: \tl{openssl} (مثبّت في \LR{Ubuntu} و\LR{Linux Mint}؛ تحقّق بـ\tl{openssl version}). المخرجات أُخذت بالإصدار \textenglish{OpenSSL 3.0.2}.
 \end{itemize}
 \end{ahdaf}
+
+\begin{nasiha}[في الحياة اليومية]
+البصمة هي إصبعك في جواز السفر. \LR{AES} هي نفس المفتاح لصديقين. \LR{RSA} هي صندوق البريد. والتوقيع هو ختم البلدية.
+\end{nasiha}
 
 \textbf{العمل التطبيقي في \LR{4} خطوات:}
 \etapes{soleil/{البصمات}/{\LR{MD5} و\LR{SHA-1} و\textenglish{SHA-256}}, prune/{\LR{AES}}/{مفتاح واحد}, rose/{\LR{RSA}}/{مفتاح عام ومفتاح خاص}, menthe/{التوقيع}/{وقّع ثم تحقّق}}
@@ -63,12 +67,30 @@ d084b0fa1713147273e660b29cc861a612ec36c7fc03fe0bc16fef0f5a5e7763  -
 \Etape{2}{تشفير ملف بـ\LR{AES-256} (متناظر)}
 
 \textbf{المطلوب.} شفّر \tl{pfe.txt} بكلمة مرور، ثم فكّ تشفيره وقارنه بالأصلي.
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{enc -aes-256-cbc}} & التشفير بـ\LR{AES} \\ \hline
+\textenglish{\texttt{-pbkdf2}} & يحوّل كلمة السر إلى مفتاح \\ \hline
+\textenglish{\texttt{-pass pass:...}} & كلمة السر \\ \hline
+\textenglish{\texttt{-in   -out}} & الملف الداخل، والملف الخارج \\ \hline
+\textenglish{\texttt{-d}} & فك التشفير: نفتح \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. lock the file
 openssl enc -aes-256-cbc -pbkdf2 -salt -in pfe.txt \
   -out pfe.txt.enc -pass pass:Club2025
+# 2. compare the sizes
 stat -c '%s %n' pfe.txt pfe.txt.enc
+# 3. open the file (-d)
 openssl enc -d -aes-256-cbc -pbkdf2 -in pfe.txt.enc \
   -out pfe_decrypted.txt -pass pass:Club2025
+# 4. is it the same file?
 cmp pfe.txt pfe_decrypted.txt && echo "identical"
 \end{shell}
 \textbf{النتيجة المتحصل عليها} (الأحجام بالبايت، ثم الاختبار):
@@ -104,12 +126,32 @@ bad decrypt
 \Etape{3}{إنشاء زوج مفاتيح \LR{RSA} وتشفير سرّ}
 
 \textbf{المطلوب.} أنشئ مفتاحك الخاص (\LR{2048} بت)، استخرج المفتاح العام، ثم شفّر سرًّا صغيرًا بالمفتاح العام.
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{genpkey -algorithm RSA}} & ينشئ المفتاح الخاص \\ \hline
+\textenglish{\texttt{pkey -pubout}} & يستخرج المفتاح العام من المفتاح الخاص \\ \hline
+\textenglish{\texttt{pkeyutl -encrypt -pubin}} & يغلق بالمفتاح العام \\ \hline
+\textenglish{\texttt{pkeyutl -decrypt}} & يفتح بالمفتاح الخاص \\ \hline
+\textenglish{\texttt{-inkey}} & المفتاح المستعمل \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. create the private key
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+# 2. take out the public key
 openssl pkey -in private.pem -pubout -out public.pem
+# 3. look at the two files
 stat -c '%A %s %n' private.pem public.pem
+# 4. write a small secret
 printf 'BaridiMob code: 1234' > secret.txt
+# 5. lock with the public key
 openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+# 6. open with the private key
 openssl pkeyutl -decrypt -inkey private.pem -in secret.bin
 \end{shell}
 \textbf{النتيجة المتحصل عليها} (الصلاحيات، الحجم، الاسم) ثم السرّ بعد فكّ تشفيره:
@@ -134,10 +176,26 @@ BaridiMob code: 1234
 \Etape{4}{توقيع ملف والتحقق من التوقيع}
 
 \textbf{المطلوب.} وقّع \tl{pfe.txt} بمفتاحك الخاص، تحقّق بمفتاحك العام، ثم عدّل الملف وتحقّق من جديد.
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{dgst -sha256}} & يحسب بصمة الملف \\ \hline
+\textenglish{\texttt{-sign}} & يضع الختم بالمفتاح الخاص \\ \hline
+\textenglish{\texttt{-verify}} & يراقب الختم بالمفتاح العام \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. sign
 openssl dgst -sha256 -sign private.pem -out pfe.sig pfe.txt
+# 2. check: all is well
 openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
-echo "Note: 20/20" >> pfe.txt                      # someone cheats
+# 3. someone cheats
+echo "Note: 20/20" >> pfe.txt
+# 4. check again: it fails
 openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
 \end{shell}
 \textbf{النتيجة المتحصل عليها:}

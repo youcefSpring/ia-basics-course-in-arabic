@@ -5,11 +5,15 @@
 
 \begin{ahdaf}
 \begin{itemize}
-  \item \textbf{\Tobjectif} : comprendre comment HTTPS sait qu'une clé publique appartient bien à un site, en créant soi-même une \kalima{autorité de certification} (AC) pour le club de l'école.
+  \item \textbf{\Tobjectif} : faire la « carte d'identité » d'un site. Tu crées une petite \kalima{autorité de certification} (AC) pour le club de l'école.
   \item \textbf{Prérequis} : chapitre II (PKI, certificats) ; TP 4 (clés RSA, signature).
   \item \textbf{Durée} : 2 h. \textbf{Matériel} : \texttt{openssl}. Tout reste sur ton PC : le nom \texttt{club.ensb.local} n'existe pas sur Internet.
 \end{itemize}
 \end{ahdaf}
+
+\begin{nasiha}[Dans la vie]
+À la daïra, tu demandes ta carte d'identité. L'agent vérifie, puis il signe. Tout le monde croit ta carte. Dans ce TP, la daïra, c'est toi.
+\end{nasiha}
 
 \begin{center}
 \begin{tikzpicture}[x=1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=10mm, text width=30mm, align=center, font=\scriptsize\bfseries}]
@@ -31,10 +35,27 @@ mkdir ~/tp5 && cd ~/tp5
 \Etape{1}{Créer l'autorité de certification du club}
 
 \textbf{À faire.} Une seule commande crée la clé privée de l'AC et son certificat \textbf{auto-signé}, valable 10 ans (3650 jours) :
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{req -x509} & fait une carte d'identité (un certificat) \\ \hline
+\texttt{-newkey rsa:2048} & crée aussi une clé RSA neuve \\ \hline
+\texttt{-keyout   -out} & le fichier de la clé ; le fichier du certificat \\ \hline
+\texttt{-days   -subj} & la durée en jours ; le nom sur la carte \\ \hline
+\texttt{-noout} & montre seulement ce qu'on demande \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. creer l'autorite (la daira)
 openssl req -x509 -newkey rsa:2048 -noenc -keyout ac.key -out ac.crt -days 3650 \
   -subj "/C=DZ/O=Club Securite ENSB/CN=AC du Club ENSB"
+# 2. lire son nom et ses dates
 openssl x509 -in ac.crt -noout -subject -issuer -dates
+# 3. a-t-elle le droit de signer ?
 openssl x509 -in ac.crt -noout -ext basicConstraints
 \end{shell}
 \textbf{Résultat obtenu :}
@@ -62,9 +83,23 @@ Ouvre Firefox, va dans \emph{Paramètres $\rightarrow$ Vie privée et sécurité
 \Etape{2}{Le serveur du club fait une demande de certificat (CSR)}
 
 \textbf{À faire.} Le serveur crée sa propre clé et une \kalima{demande de signature} (\emph{CSR}). La clé privée du serveur ne quitte jamais le serveur : seule la demande est envoyée à l'AC.
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{req -newkey} & remplit la demande, avec une clé neuve \\ \hline
+\texttt{-subj} & le nom du site \\ \hline
+\texttt{-verify} & contrôle la demande \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. remplir la demande
 openssl req -newkey rsa:2048 -noenc -keyout serveur.key -out serveur.csr \
   -subj "/C=DZ/O=Club Securite ENSB/CN=club.ensb.local"
+# 2. la relire
 openssl req -in serveur.csr -noout -subject -verify
 \end{shell}
 \textbf{Résultat obtenu :}
@@ -88,16 +123,32 @@ Affiche tout le contenu de la CSR avec \texttt{openssl req -in serveur.csr -noou
 \Etape{3}{L'AC signe le certificat du serveur}
 
 \textbf{À faire.} On écrit les « extensions » dans un petit fichier, puis l'AC signe la demande pour 1 an :
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{x509 -req} & transforme la demande en certificat \\ \hline
+\texttt{-CA   -CAkey} & la carte et la clé de l'autorité : c'est elle qui signe \\ \hline
+\texttt{-extfile} & le fichier avec les détails (le nom du site\dots) \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. ecrire les details
 cat > serveur.ext <<FIN
 subjectAltName=DNS:club.ensb.local
 basicConstraints=CA:FALSE
 keyUsage=digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
 FIN
+# 2. l'autorite signe
 openssl x509 -req -in serveur.csr -CA ac.crt -CAkey ac.key -CAcreateserial \
   -out serveur.crt -days 365 -extfile serveur.ext
+# 3. lire le nom et les dates
 openssl x509 -in serveur.crt -noout -subject -issuer -dates
+# 4. lire les details
 openssl x509 -in serveur.crt -noout -ext subjectAltName,basicConstraints,extendedKeyUsage
 \end{shell}
 \textbf{Résultat obtenu :}

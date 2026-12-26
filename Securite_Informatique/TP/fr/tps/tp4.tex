@@ -5,11 +5,15 @@
 
 \begin{ahdaf}
 \begin{itemize}
-  \item \textbf{\Tobjectif} : utiliser les vrais outils du chapitre II : hachage, chiffrement symétrique (AES), asymétrique (RSA) et signature.
+  \item \textbf{\Tobjectif} : utiliser de vrais outils : l'empreinte d'un fichier, le chiffrement (AES et RSA) et la signature.
   \item \textbf{Prérequis} : chapitre II.4 à II.6 ; TP 1 (étape 4).
   \item \textbf{Durée} : 2 h. \textbf{Matériel} : \texttt{openssl} (installé sur Ubuntu et Linux Mint ; vérifie avec \texttt{openssl version}). Les sorties ont été obtenues avec OpenSSL 3.0.2.
 \end{itemize}
 \end{ahdaf}
+
+\begin{nasiha}[Dans la vie]
+L'empreinte, c'est ton doigt au passeport. AES, c'est la même clé pour deux amis. RSA, c'est la boîte aux lettres. La signature, c'est le cachet de l'APC.
+\end{nasiha}
 
 \textbf{Le TP en 4 étapes :}
 \etapes{soleil/{Empreintes}/{MD5, SHA-1, SHA-256}, prune/{AES}/{une seule clé}, rose/{RSA}/{une clé publique, une privée}, menthe/{Signature}/{signer, puis vérifier}}
@@ -63,12 +67,30 @@ Calcule le SHA-256 de ton prénom avec et sans \texttt{-n}. Pourquoi les deux r�
 \Etape{2}{Chiffrer un fichier avec AES-256 (symétrique)}
 
 \textbf{À faire.} Chiffre \texttt{pfe.txt} avec un mot de passe, puis déchiffre-le et compare avec l'original.
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{enc -aes-256-cbc} & chiffrer avec AES \\ \hline
+\texttt{-pbkdf2} & transforme le mot de passe en clé \\ \hline
+\texttt{-pass pass:...} & le mot de passe \\ \hline
+\texttt{-in   -out} & le fichier qui entre, le fichier qui sort \\ \hline
+\texttt{-d} & déchiffrer : on ouvre \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. fermer le fichier
 openssl enc -aes-256-cbc -pbkdf2 -salt -in pfe.txt -out pfe.txt.enc \
   -pass pass:Club2025
+# 2. comparer les tailles
 ls -l pfe.txt pfe.txt.enc
+# 3. ouvrir le fichier (-d)
 openssl enc -d -aes-256-cbc -pbkdf2 -in pfe.txt.enc -out pfe_dechiffre.txt \
   -pass pass:Club2025
+# 4. est-ce le meme fichier ?
 cmp pfe.txt pfe_dechiffre.txt && echo "identiques"
 \end{shell}
 \textbf{Résultat obtenu} (tailles en octets, puis le test) :
@@ -104,12 +126,32 @@ Chiffre deux fois le même fichier avec le même mot de passe (\texttt{pfe1.enc}
 \Etape{3}{Créer une paire de clés RSA et chiffrer un secret}
 
 \textbf{À faire.} Crée ta clé privée (2048 bits), extrais la clé publique, puis chiffre un petit secret avec la clé publique.
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{genpkey -algorithm RSA} & crée la clé privée \\ \hline
+\texttt{pkey -pubout} & sort la clé publique de la clé privée \\ \hline
+\texttt{pkeyutl -encrypt -pubin} & ferme avec la clé publique \\ \hline
+\texttt{pkeyutl -decrypt} & ouvre avec la clé privée \\ \hline
+\texttt{-inkey} & la clé à utiliser \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. creer la cle privee
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out prive.pem
+# 2. sortir la cle publique
 openssl pkey -in prive.pem -pubout -out public.pem
+# 3. regarder les deux fichiers
 ls -l prive.pem public.pem
+# 4. ecrire un petit secret
 printf 'Code BaridiMob : 1234' > secret.txt
+# 5. fermer avec la cle publique
 openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+# 6. ouvrir avec la cle privee
 openssl pkeyutl -decrypt -inkey prive.pem -in secret.bin
 \end{shell}
 \textbf{Résultat obtenu} (droits, taille, nom) puis le secret déchiffré :
@@ -134,10 +176,26 @@ Code BaridiMob : 1234
 \Etape{4}{Signer un fichier et vérifier la signature}
 
 \textbf{À faire.} Signe \texttt{pfe.txt} avec ta clé privée, vérifie avec ta clé publique, puis modifie le fichier et vérifie de nouveau.
+
+\textbf{Lire la commande, morceau par morceau :}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{On écrit} & \ras{Ça veut dire\dots} \\ \hline
+\texttt{dgst -sha256} & calcule l'empreinte du fichier \\ \hline
+\texttt{-sign} & met le cachet, avec la clé privée \\ \hline
+\texttt{-verify} & contrôle le cachet, avec la clé publique \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. signer
 openssl dgst -sha256 -sign prive.pem -out pfe.sig pfe.txt
+# 2. controler : tout va bien
 openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
-echo "Note : 20/20" >> pfe.txt                     # quelqu'un triche
+# 3. quelqu'un triche
+echo "Note : 20/20" >> pfe.txt
+# 4. controler encore : echec
 openssl dgst -sha256 -verify public.pem -signature pfe.sig pfe.txt
 \end{shell}
 \textbf{Résultat obtenu :}

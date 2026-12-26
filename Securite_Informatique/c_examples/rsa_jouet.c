@@ -4,12 +4,8 @@
 long puissance_mod(long base, long exp, long mod)
 {
     long r = 1;
-    base %= mod;
-    while (exp > 0) {
-        if (exp % 2 == 1) r = (r * base) % mod;   /* bit à 1 : on multiplie */
-        base = (base * base) % mod;               /* on élève au carré */
-        exp /= 2;
-    }
+    for (long i = 0; i < exp; i++)   /* exp fois */
+        r = (r * base) % mod;        /* multiplier, garder le reste */
     return r;
 }
 

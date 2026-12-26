@@ -5,11 +5,15 @@
 
 \begin{ahdaf}
 \begin{itemize}
-  \item \textbf{\Tobjectif}: فهم كيف يعرف \LR{HTTPS} أن المفتاح العام ملك لموقع ما فعلًا، بإنشاء \kalima{سلطة تصديق} (\LR{CA}) بنفسك لنادي المدرسة.
+  \item \textbf{\Tobjectif}: صنع «بطاقة تعريف» لموقع. تنشئ \kalima{سلطة تصديق} (\LR{CA}) صغيرة لنادي المدرسة.
   \item \textbf{المتطلبات}: الفصل الثاني (\LR{PKI}، الشهادات)؛ العمل التطبيقي \LR{4} (مفاتيح \LR{RSA}، التوقيع).
   \item \textbf{المدة}: ساعتان. \textbf{العتاد}: \tl{openssl}. كل شيء يبقى في حاسوبك: الاسم \tl{club.ensb.local} غير موجود على الإنترنت.
 \end{itemize}
 \end{ahdaf}
+
+\begin{nasiha}[في الحياة اليومية]
+في الدائرة تطلب بطاقة التعريف. الموظف يتحقق ثم يوقّع. الجميع يثق ببطاقتك. في هذا العمل، أنت هو الدائرة.
+\end{nasiha}
 
 \begin{center}
 \begin{tikzpicture}[x=-1mm,y=1mm, b/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum height=10mm, text width=30mm, align=center, font=\scriptsize\bfseries}]
@@ -31,10 +35,27 @@ mkdir ~/tp5 && cd ~/tp5
 \Etape{1}{إنشاء سلطة التصديق للنادي}
 
 \textbf{المطلوب.} أمر واحد ينشئ المفتاح الخاص للسلطة وشهادتها \textbf{الموقَّعة ذاتيًّا}، الصالحة \LR{10} سنوات (\LR{3650} يومًا):
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{req -x509}} & يصنع بطاقة تعريف (شهادة) \\ \hline
+\textenglish{\texttt{-newkey rsa:2048}} & ينشئ أيضًا مفتاح \LR{RSA} جديدًا \\ \hline
+\textenglish{\texttt{-keyout   -out}} & ملف المفتاح؛ وملف الشهادة \\ \hline
+\textenglish{\texttt{-days   -subj}} & المدة بالأيام؛ والاسم على البطاقة \\ \hline
+\textenglish{\texttt{-noout}} & يعرض فقط ما نطلبه \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. create the authority (the office)
 openssl req -x509 -newkey rsa:2048 -noenc -keyout ca.key -out ca.crt -days 3650 \
   -subj "/C=DZ/O=Club Securite ENSB/CN=Club ENSB CA"
+# 2. read its name and its dates
 openssl x509 -in ca.crt -noout -subject -issuer -dates
+# 3. is it allowed to sign?
 openssl x509 -in ca.crt -noout -ext basicConstraints
 \end{shell}
 \textbf{النتيجة المتحصل عليها:}
@@ -62,9 +83,23 @@ X509v3 Basic Constraints: critical
 \Etape{2}{خادم النادي يطلب شهادة (\LR{CSR})}
 
 \textbf{المطلوب.} الخادم ينشئ مفتاحه الخاص و\kalima{طلب توقيع} (\LR{\emph{CSR}}). المفتاح الخاص للخادم لا يغادر الخادم أبدًا: الطلب وحده يُرسَل إلى السلطة.
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{req -newkey}} & يملأ الطلب بمفتاح جديد \\ \hline
+\textenglish{\texttt{-subj}} & اسم الموقع \\ \hline
+\textenglish{\texttt{-verify}} & يراقب الطلب \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. fill in the request
 openssl req -newkey rsa:2048 -noenc -keyout server.key -out server.csr \
   -subj "/C=DZ/O=Club Securite ENSB/CN=club.ensb.local"
+# 2. read it again
 openssl req -in server.csr -noout -subject -verify
 \end{shell}
 \textbf{النتيجة المتحصل عليها:}
@@ -88,16 +123,32 @@ subject=C = DZ, O = Club Securite ENSB, CN = club.ensb.local
 \Etape{3}{السلطة توقّع شهادة الخادم}
 
 \textbf{المطلوب.} نكتب «الامتدادات» في ملف صغير، ثم توقّع السلطة الطلب لمدة سنة:
+
+\textbf{نقرأ الأمر قطعة قطعة:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{نكتب} & \ras{معناها\dots} \\ \hline
+\textenglish{\texttt{x509 -req}} & يحوّل الطلب إلى شهادة \\ \hline
+\textenglish{\texttt{-CA   -CAkey}} & بطاقة السلطة ومفتاحها: هي التي توقّع \\ \hline
+\textenglish{\texttt{-extfile}} & ملف التفاصيل (اسم الموقع\dots) \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. write the details
 cat > server.ext <<END
 subjectAltName=DNS:club.ensb.local
 basicConstraints=CA:FALSE
 keyUsage=digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
 END
+# 2. the authority signs
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out server.crt -days 365 -extfile server.ext
+# 3. read the name and the dates
 openssl x509 -in server.crt -noout -subject -issuer -dates
+# 4. read the details
 openssl x509 -in server.crt -noout -ext subjectAltName,basicConstraints,extendedKeyUsage
 \end{shell}
 \textbf{النتيجة المتحصل عليها:}

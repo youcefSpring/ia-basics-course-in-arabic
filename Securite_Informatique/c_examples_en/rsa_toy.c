@@ -4,12 +4,8 @@
 long power_mod(long base, long exp, long mod)
 {
     long r = 1;
-    base %= mod;
-    while (exp > 0) {
-        if (exp % 2 == 1) r = (r * base) % mod;   /* bit is 1: multiply */
-        base = (base * base) % mod;               /* square */
-        exp /= 2;
-    }
+    for (long i = 0; i < exp; i++)   /* exp times */
+        r = (r * base) % mod;        /* multiply, keep the remainder */
     return r;
 }
 

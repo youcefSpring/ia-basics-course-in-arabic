@@ -5,11 +5,15 @@
 
 \begin{ahdaf}
 \begin{itemize}
-  \item \textbf{\Tobjectif}: use the real tools of chapter II: hashing, symmetric encryption (AES), asymmetric encryption (RSA) and signatures.
+  \item \textbf{\Tobjectif}: use real tools: the fingerprint of a file, encryption (AES and RSA) and the signature.
   \item \textbf{Prerequisites}: chapters II.4 to II.6; Lab 1 (step 4).
   \item \textbf{Duration}: 2 h. \textbf{Equipment}: \texttt{openssl} (installed on Ubuntu and Linux Mint; check with \texttt{openssl version}). The outputs were produced with OpenSSL 3.0.2.
 \end{itemize}
 \end{ahdaf}
+
+\begin{nasiha}[In daily life]
+The fingerprint is your finger for the passport. AES is the same key for two friends. RSA is the letter box. The signature is the town hall stamp.
+\end{nasiha}
 
 \textbf{The lab in 4 steps:}
 \etapes{soleil/{Fingerprints}/{MD5, SHA-1, SHA-256}, prune/{AES}/{one single key}, rose/{RSA}/{a public key, a private key}, menthe/{Signature}/{sign, then verify}}
@@ -63,12 +67,30 @@ Compute the SHA-256 of your first name with and without \texttt{-n}. Why are the
 \Etape{2}{Encrypt a file with AES-256 (symmetric)}
 
 \textbf{To do.} Encrypt \texttt{report.txt} with a password, then decrypt it and compare with the original.
+
+\textbf{Read the command, piece by piece:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{We write} & \ras{It means\dots} \\ \hline
+\texttt{enc -aes-256-cbc} & encrypt with AES \\ \hline
+\texttt{-pbkdf2} & turns the password into a key \\ \hline
+\texttt{-pass pass:...} & the password \\ \hline
+\texttt{-in   -out} & the file that goes in, the file that comes out \\ \hline
+\texttt{-d} & decrypt: we open \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. lock the file
 openssl enc -aes-256-cbc -pbkdf2 -salt \
   -in report.txt -out report.txt.enc -pass pass:Club2025
+# 2. compare the sizes
 ls -l report.txt report.txt.enc
+# 3. open the file (-d)
 openssl enc -d -aes-256-cbc -pbkdf2 \
   -in report.txt.enc -out report_decrypted.txt -pass pass:Club2025
+# 4. is it the same file?
 cmp report.txt report_decrypted.txt && echo "identical"
 \end{shell}
 \textbf{Output} (sizes in bytes, then the test):
@@ -104,12 +126,32 @@ Encrypt the same file twice with the same password (\texttt{report1.enc}, \textt
 \Etape{3}{Create an RSA key pair and encrypt a secret}
 
 \textbf{To do.} Create your private key (2048 bits), extract the public key, then encrypt a small secret with the public key.
+
+\textbf{Read the command, piece by piece:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{We write} & \ras{It means\dots} \\ \hline
+\texttt{genpkey -algorithm RSA} & creates the private key \\ \hline
+\texttt{pkey -pubout} & takes the public key out of the private key \\ \hline
+\texttt{pkeyutl -encrypt -pubin} & locks with the public key \\ \hline
+\texttt{pkeyutl -decrypt} & opens with the private key \\ \hline
+\texttt{-inkey} & the key to use \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. create the private key
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+# 2. take out the public key
 openssl pkey -in private.pem -pubout -out public.pem
+# 3. look at the two files
 ls -l private.pem public.pem
+# 4. write a small secret
 printf 'BaridiMob code: 1234' > secret.txt
+# 5. lock with the public key
 openssl pkeyutl -encrypt -pubin -inkey public.pem -in secret.txt -out secret.bin
+# 6. open with the private key
 openssl pkeyutl -decrypt -inkey private.pem -in secret.bin
 \end{shell}
 \textbf{Output} (permissions, size, name) then the decrypted secret:
@@ -134,10 +176,26 @@ Swap public keys with your lab partner (USB stick or e-mail). Each of you encryp
 \Etape{4}{Sign a file and verify the signature}
 
 \textbf{To do.} Sign \texttt{report.txt} with your private key, verify with your public key, then change the file and verify again.
+
+\textbf{Read the command, piece by piece:}
+\begin{center}
+\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{5.2cm}|L{9.5cm}|}
+\hline
+\ras{We write} & \ras{It means\dots} \\ \hline
+\texttt{dgst -sha256} & computes the fingerprint of the file \\ \hline
+\texttt{-sign} & puts the stamp, with the private key \\ \hline
+\texttt{-verify} & checks the stamp, with the public key \\ \hline
+\end{tabular}
+\end{center}
 \begin{shell}
+# 1. sign
 openssl dgst -sha256 -sign private.pem -out report.sig report.txt
+# 2. check: all is well
 openssl dgst -sha256 -verify public.pem -signature report.sig report.txt
-echo "Grade: 20/20" >> report.txt                     # someone cheats
+# 3. someone cheats
+echo "Grade: 20/20" >> report.txt
+# 4. check again: it fails
 openssl dgst -sha256 -verify public.pem -signature report.sig report.txt
 \end{shell}
 \textbf{Output:}
