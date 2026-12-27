@@ -1,0 +1,376 @@
+\unwan{8}{الآليات بمكدّس}{نضيف ذاكرة للعدّ وللتحقّق من الأقواس المتداخلة}
+
+\bd{ch8}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستعرف كيف:
+\begin{itemize}
+  \item تضع في المكدّس وتنزع منه؛
+  \item تعرّف آليًّا بمكدّس \ltr{(PDA)} وتقرأ انتقالاته؛
+  \item تكتب حسابًا، وضعية بوضعية؛
+  \item تستعمل معياري القبول؛
+  \item تقول هل الآلي بمكدّس حتمي.
+\end{itemize}
+\end{ahdaf}
+
+\qism{المكدّس}
+
+\begin{taarif}
+\kalima{المكدّس} ذاكرة نلمس فيها \textbf{القمّة} فقط:
+\begin{itemize}
+  \item \kalima{الدفع} \ltr{(push)}: نضع رمزًا فوق القمّة؛
+  \item \kalima{النزع} \ltr{(pop)}: نزيل الرمز الموجود في القمّة.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\LR{\begin{tikzpicture}[x=9mm,y=6.5mm, c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=6mm, font=\ttfamily}]
+  \foreach \x/\t/\l in {0/{المكدّس في البداية}/{Z}, -4/{دفع \ltr{A}}/{Z,A}, -8/{دفع \ltr{A}}/{Z,A,A}, -12/{نزع}/{Z,A}}{
+    \foreach \s [count=\i from 0] in \l {\node[c] at (\x,\i) {\s};}
+    \node[font=\small, text=gris] at (\x,-1) {\t};}
+  \foreach \x in {-1,-5,-9} \draw[sahm] (\x,.5) -- ++(-2,0);
+\end{tikzpicture}}
+\end{center}
+
+\begin{simple}
+كومة من الصحون. نضع الصحن الجديد فوق الكومة. ونأخذ دائمًا الصحن الذي في الأعلى.
+
+آخر من يدخل هو أوّل من يخرج.
+\end{simple}
+
+\begin{nasiha}[أنت تستعمله من قبل في لغة \ltr{C}]
+عندما تستدعي \cc{main} الدالّة \cc{f}، وتستدعي \cc{f} الدالّة \cc{g}، تضع الآلة في المكدّس \cc{main} ثم \cc{f} ثم \cc{g}. وتنهي \cc{g} أوّلًا.
+\end{nasiha}
+
+\far{التحقّق من الأقواس بلغة \ltr{C}}
+
+الفكرة: \textbf{الفتح = دفع}، و\textbf{الإغلاق = نزع}، ونتحقّق أنّ القوسين من النوع نفسه.
+
+@C ch8_parentheses@
+@OUT ch8_parentheses@
+
+\begin{mithal}[شرح الأجوبة الأربعة]
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{20mm}|L{94mm}|}\hline
+\ras{الكلمة} & \ras{الجواب} & \ras{لماذا} \\ \hline
+\m{\{()\}} & نعم & كل قوس إغلاق يجد قوس الفتح الخاصّ به، والمكدّس فارغ في النهاية \\ \hline
+\m{(()} & لا & في النهاية، يبقى \m{(} في المكدّس \\ \hline
+\m{(\{)\}} & لا & نقرأ \m{)}، لكن القمّة هي \m{\{}: القوسان غير متوافقين \\ \hline
+\m{())} & لا & آخر \m{)} يصل والمكدّس فارغ \\ \hline
+\end{tabular}
+\end{center}
+هذه كل كلمة، حرفًا بحرف. في المكدّس، \textbf{القمّة على اليسار}.
+
+\textbf{الكلمة \m{\{()\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{الخطوة} & \ras{أقرأ} & \ras{ماذا أفعل} & \ras{المكدّس} \\ \hline
+1 & \m{\{} & قوس فتح: أدفع \m{\{} & \m{\{} \\ \hline
+2 & \m{(} & قوس فتح: أدفع \m{(} فوقه & \m{(\{} \\ \hline
+3 & \m{)} & قوس إغلاق: أنزع القمّة، وهي \m{(}. القوسان \m{(} و\m{)} متوافقان & \m{\{} \\ \hline
+4 & \m{\}} & قوس إغلاق: أنزع القمّة، وهي \m{\{}. القوسان \m{\{} و\m{\}} متوافقان & فارغ \\ \hline
+\end{tabular}\end{center}
+قرأنا كل شيء والمكدّس فارغ: \oui.
+
+\textbf{الكلمة \m{(()}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{الخطوة} & \ras{أقرأ} & \ras{ماذا أفعل} & \ras{المكدّس} \\ \hline
+1 & \m{(} & قوس فتح: أدفع \m{(} & \m{(} \\ \hline
+2 & \m{(} & قوس فتح: أدفع \m{(} & \m{((} \\ \hline
+3 & \m{)} & قوس إغلاق: أنزع القمّة، وهي \m{(}. القوسان متوافقان & \m{(} \\ \hline
+\end{tabular}\end{center}
+قرأنا كل شيء، لكن بقي \m{(} في المكدّس: يوجد قوس لم يُغلَق: \non.
+
+\textbf{الكلمة \m{(\{)\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{الخطوة} & \ras{أقرأ} & \ras{ماذا أفعل} & \ras{المكدّس} \\ \hline
+1 & \m{(} & قوس فتح: أدفع \m{(} & \m{(} \\ \hline
+2 & \m{\{} & قوس فتح: أدفع \m{\{} فوقه & \m{\{(} \\ \hline
+3 & \m{)} & قوس إغلاق: أنزع القمّة، وهي \m{\{}. القوسان \m{\{} و\m{)} \textbf{غير} متوافقين & \m{(} \\ \hline
+\end{tabular}\end{center}
+القوسان غير متوافقين: يتوقّف البرنامج فورًا: \non.
+
+\textbf{الكلمة \m{())}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{الخطوة} & \ras{أقرأ} & \ras{ماذا أفعل} & \ras{المكدّس} \\ \hline
+1 & \m{(} & قوس فتح: أدفع \m{(} & \m{(} \\ \hline
+2 & \m{)} & قوس إغلاق: أنزع القمّة، وهي \m{(}. القوسان متوافقان & فارغ \\ \hline
+3 & \m{)} & قوس إغلاق، لكن المكدّس فارغ: لا شيء ننزعه & فارغ \\ \hline
+\end{tabular}\end{center}
+لا يوجد شيء نغلقه: \non.
+\end{mithal}
+
+\qism{تعريف}
+
+\begin{taarif}[الآلي بمكدّس]
+\kalima{الآلي بمكدّس} \ltr{(PDA)} هو $M=(Q,\Sigma,\Gamma,\delta,q_0,Z,F)$:
+\begin{itemize}
+  \item $Q$ و$\Sigma$ و$q_0$ و$F$: مثل الآلي المنتهي؛
+  \item $\Gamma$: \kalima{أبجدية المكدّس}، أي الرموز التي يمكن أن نضعها فيه؛
+  \item $Z\in\Gamma$: \kalima{قاع المكدّس}، وهو وحده في المكدّس في البداية؛
+  \item $\delta$: الانتقالات.
+\end{itemize}
+\end{taarif}
+
+\far{قراءة انتقال}
+
+نكتب الانتقال هكذا: $\delta(p,\ x,\ X)\ni(q,\ \gamma)$. وعلى الرسم: \quad $x,\ X\ /\ \gamma$.
+
+\begin{center}
+\LR{\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat] (p) at (0,0) {$p$}; \node[etat] (q) at (6,0) {$q$};
+  \draw[fleche] (p) edge node[above, font=\large\ttfamily] {\LR{a, X / $\gamma$}} (q);
+  \node[font=\small, text=prune, align=center] (l) at (.7,1.7) {الحرف المقروء\\(أو $\eps$)}; \node[font=\small, text=corail, align=center] (s) at (3.1,1.7) {قمّة المكدّس،\\ننزعها}; \node[font=\small, text=menthe, align=center] (g) at (5.4,1.7) {ما نضعه\\مكانها};
+  \draw[prune, thin] (l) -- (2.35,.6); \draw[corail, thin] (s) -- (3,.6); \draw[menthe, thin] (g) -- (3.75,.6);
+\end{tikzpicture}}
+\end{center}
+
+نكتب المكدّس و\textbf{القمّة على اليسار}. هذه هي الحالات الثلاث المفيدة:
+
+\begin{center}\small
+\begin{tabular}{|C{30mm}|L{36mm}|L{36mm}|C{34mm}|}\hline
+\ras{الكتابة على السهم} & \ras{الفعل} & \ras{لماذا} & \ras{المكدّس: قبل ثم بعد} \\ \hline
+\m{a, X / AX} & \textbf{دفع} \m{A} & نعيد \m{X}، ثم نضع \m{A} فوقه & \ltr{\m{XZ} $\to$ \m{AXZ}} \\ \hline
+\ltr{\m{a, X /} $\eps$} & \textbf{نزع} & لا نعيد شيئًا & \ltr{\m{XZ} $\to$ \m{Z}} \\ \hline
+\m{a, X / X} & \textbf{لا نغيّر شيئًا} & نعيد الرمز نفسه & \ltr{\m{XZ} $\to$ \m{XZ}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+القمّة تُنزَع \textbf{دائمًا} أوّلًا. للاحتفاظ بها، يجب أن نعيدها: \m{AX}، وليس \m{A} فقط.
+\end{intabih}
+
+\begin{mithal}[آلي بمكدّس للّغة $\{a^nb^n\mid n\ge1\}$]
+\begin{pasapas}
+  \item لكل \m{a} نقرؤه، ندفع \m{A}. المكدّس \textbf{يعدّ} حروف \m{a}.
+  \item عند أوّل \m{b}، ننتقل إلى $q_1$. بعد ذلك لا يمكن أن نقرأ \m{a}.
+  \item لكل \m{b} نقرؤه، ننزع \m{A}.
+  \item إذا رأينا القاع \m{Z} من جديد، فعدد \m{a} يساوي عدد \m{b}: نذهب إلى $q_2$، وهي نهائية.
+\end{pasapas}
+\fig{ap_anbn}
+\textbf{كل كتابة على الرسم، بالعربية:}
+\begin{center}\small
+\begin{tabular}{|c|c|L{98mm}|}\hline
+\ras{السهم} & \ras{الكتابة} & \ras{ماذا تعني} \\ \hline
+$q_0\to q_0$ & \m{a, Z / AZ} & أوّل \m{a}: القمّة هي \m{Z}. أعيد \m{Z}، ثم أضع \m{A} فوقه \\ \hline
+$q_0\to q_0$ & \m{a, A / AA} & حرف \m{a} آخر: القمّة هي \m{A}. أعيده، ثم أضع \m{A} جديدًا فوقه \\ \hline
+$q_0\to q_1$ & \ltr{\m{b, A /} $\eps$} & أوّل \m{b}: أنزع \m{A} واحدًا. أغيّر الحالة \\ \hline
+$q_1\to q_1$ & \ltr{\m{b, A /} $\eps$} & حرف \m{b} آخر: أنزع \m{A} واحدًا \\ \hline
+$q_1\to q_2$ & \ltr{$\eps$, \m{Z / Z}} & لا أقرأ شيئًا. أرى القاع \m{Z}: ذهبت كل رموز \m{A}. ربحت \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{الوضعية والانتقال والحساب}
+
+\begin{taarif}[الوضعية]
+\kalima{الوضعية} \ltr{(configuration)} هي صورة للآلة في لحظة ما: $(q,\ w,\ \gamma)$.
+\begin{itemize}
+  \item $q$: الحالة الحالية؛ \quad $w$: ما \textbf{بقي للقراءة}؛ \quad $\gamma$: المكدّس، والقمّة على اليسار.
+\end{itemize}
+وضعية البداية هي $(q_0,\ w,\ Z)$.
+\end{taarif}
+
+نكتب خطوة الحساب بالرمز $\vdash$. و\kalima{الحساب} هو سلسلة من الخطوات.
+
+\begin{mithal}[الحساب الكامل للكلمة \m{aabb}]
+@AP ap_anbn aabb@
+\begin{itemize}
+  \item الخطوات من 0 إلى 2: قرأنا \m{a} مرّتين، ودفعنا \m{A} مرّتين.
+  \item الخطوتان 3 و4: قرأنا \m{b} مرّتين، ونزعنا \m{A} مرّتين.
+  \item الخطوة 5: نرى القاع \m{Z}. انتقال $\eps$ إلى $q_2$، دون قراءة أي شيء.
+\end{itemize}
+\end{mithal}
+
+\begin{mithal}[كلمة مرفوضة: \m{aab}]
+@AP ap_anbn aab@
+قرأنا كل شيء، لكن بقي \m{A} في المكدّس. لا يوجد أي انتقال ممكن، و$q_1$ ليست نهائية.
+\end{mithal}
+
+\begin{mithal}[رفض آخر: \m{abb}]
+@AP ap_anbn abb@
+تصل الآلة إلى $q_2$، لكن بقي \m{b} للقراءة. يجب أن \textbf{نقرأ كل شيء} لكي نقبل.
+\end{mithal}
+
+\qism{معايير القبول}
+
+\cartechemins{قرأنا الكلمة كلها}{prune/{حالة نهائية}/{\textbf{المعيار 1}: نحن في حالة من $F$. يمكن أن يحتوي المكدّس على أي شيء.}, rose/{مكدّس فارغ}/{\textbf{المعيار 2}: المكدّس فارغ تمامًا، حتى بدون \m{Z}. الحالة غير مهمّة.}}
+
+\begin{taarif}[نظرية]
+للمعيارين \textbf{القوّة نفسها}: يمكن تحويل آلي بمكدّس يستعمل أحد المعيارين إلى آلي بمكدّس يستعمل الآخر.
+\end{taarif}
+
+\begin{mithal}[$\{a^nb^n\mid n\ge1\}$ مع معيار «المكدّس الفارغ»]
+\fig{ap_vide}
+لم تعد هناك حالة نهائية. الانتقال الأخير ينزع القاع \m{Z} بدل تغيير الحالة.
+@AP ap_vide aabb@
+\end{mithal}
+
+\begin{nasiha}[الانتقال من معيار إلى آخر]
+\begin{itemize}
+  \item من حالة نهائية إلى مكدّس فارغ: من كل حالة نهائية، انتقالات $\eps$ تُفرغ المكدّس.
+  \item من مكدّس فارغ إلى حالة نهائية: نضع \textbf{قاعًا جديدًا} تحت \m{Z}. عندما نراه، نذهب إلى حالة نهائية.
+\end{itemize}
+في الحالة الأولى أيضًا، القاع الجديد يمنع إفراغ المكدّس بالخطأ.
+\end{nasiha}
+
+\qism{النحو والآلي بمكدّس}
+
+\begin{taarif}[نظرية]
+تكون اللغة مستقلّة عن السياق \textbf{إذا وفقط إذا} تعرّف عليها آلي بمكدّس.
+\end{taarif}
+
+البناء بسيط جدًّا: \textbf{حالة واحدة فقط}، والنحو داخل المكدّس.
+
+\begin{algo}[من النحو إلى الآلي بمكدّس، بمعيار المكدّس الفارغ]
+\begin{enumerate}
+  \item في البداية، يحتوي المكدّس على رمز البداية $S$.
+  \item إذا كانت القمّة رمزًا غير نهائي $A$: نستبدله بقاعدة، $\eps,\ A\ /\ \gamma$ لكل $A\fl\gamma$.
+  \item إذا كانت القمّة حرفًا $a$: نقرأ الحرف نفسه في الكلمة وننزعه، $a,\ a\ /\ \eps$.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[مع $S\fl aSb\mid\eps$]
+\fig{ap_gram}
+@AP ap_gram aabb@
+عندما نستبدل $S$، فهذه خطوة من \textbf{اشتقاق أيسر}. وعندما نقرأ حرفًا، فهذا \textbf{تحقّق}.
+\end{mithal}
+
+\begin{pont}
+هذا بالضبط المحلّل النحوي \textbf{\ltr{LL(1)}} من الفصل 5 في مقياس الترجمة \ltr{(Compilation)}.
+
+الفرق الوحيد: المحلّل ينظر إلى الحرف التالي \textbf{ليختار القاعدة الصحيحة}، دون تخمين.
+\end{pont}
+
+\qism{الآليات بمكدّس الحتمية}
+
+\begin{taarif}
+يكون الآلي بمكدّس \kalima{حتميًّا} \ltr{(DPDA)} إذا لم يكن له \textbf{أبدًا} اختياران:
+\begin{itemize}
+  \item لحالة وحرف وقمّة مكدّس: انتقال واحد على الأكثر؛
+  \item إذا كان انتقال $\eps$ ممكنًا مع $(q,X)$، فلا يوجد أي حرف ممكن مع $(q,X)$.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[حتمي: الكلمات $w\,c\,w^R$]
+\m{abcba}: كلمة، ثم \m{c} في الوسط، ثم مقلوب الكلمة.
+\begin{center}\input{\figs/ap_wcw}\end{center}
+\begin{pasapas}
+  \item في $q_0$، ندفع كل حرف نقرؤه: \m{A} للحرف \m{a}، و\m{B} للحرف \m{b}. الكتابات على السهم تعالج كل القمم الممكنة.
+  \item الحرف \m{c} يقول: «الوسط هنا». ننتقل إلى $q_1$ دون تغيير المكدّس.
+  \item في $q_1$، يجب أن \textbf{يوافق كل حرف القمّة}: \m{a} مع \m{A}، و\m{b} مع \m{B}. المكدّس يعيد الكلمة معكوسة: إنّه المقلوب!
+\end{pasapas}
+@AP ap_wcw abcba@
+\end{mithal}
+
+\begin{mithal}[غير حتمي: الكلمات $w\,w^R$]
+بدون \m{c}، أين وسط \m{abba}؟ الآلة لا تراه. يجب أن \textbf{تخمّن}.
+
+نستبدل الحرف \m{c} بـ $\eps$: في كل خطوة، يمكن للآلة أن تواصل الدفع، أو أن تقرّر «هذا هو الوسط».
+@AP ap_ww abba@
+\textbf{وإذا أخطأت في التخمين؟} تقول مثلًا «هذا هو الوسط» بعد أوّل \m{a}. المكدّس هو \m{AZ}. الحرف التالي هو \m{b}، لكن القمّة هي \m{A}: تتوقّف الآلة. هذا الحساب يفشل.
+
+الحساب الموجود في الجدول هو الاختيار الجيّد، من بين عدّة اختيارات. ومثل الآلي غير الحتمي، يكفي حساب \textbf{واحد} ناجح.
+\end{mithal}
+
+\begin{taarif}[فرق كبير مع الآليات المنتهية]
+\ltr{NFA = DFA}. لكن الآليات \ltr{DPDA} \textbf{أقلّ قوّة} من الآليات \ltr{PDA}.
+
+اللغة $\{ww^R\}$ مستقلّة عن السياق، ولا يتعرّف عليها أي \ltr{DPDA}.
+\end{taarif}
+
+\begin{center}
+\LR{\begin{tikzpicture}
+  \draw[fill=rose!10, draw=rose, thick] (0,0) ellipse (6.4 and 2);
+  \draw[fill=soleil!12, draw=soleil, thick] (0,-.4) ellipse (4.7 and 1.35);
+  \draw[fill=prune!15, draw=prune, thick] (0,-.85) ellipse (2.9 and .65);
+  \node[font=\small, text=rose!80!black] at (0,1.45) {\textbf{مستقلّة عن السياق} \ltr{(PDA)}: $ww^R$}; \node[font=\small, text=soleil!80!black] at (0,.35) {\textbf{حتمية} \ltr{(DPDA)}: $a^nb^n$، $wcw^R$}; \node[font=\small, text=prune] at (0,-.85) {\textbf{نمطية} \ltr{(DFA)}: $a^*b^*$};
+\end{tikzpicture}}
+\end{center}
+
+\begin{pont}
+صُمّمت لغات البرمجة لكي نحلّلها بطريقة \textbf{حتمية}.
+
+\ltr{LL(1)} و\ltr{LR(1)} طريقتان لبناء آلي \ltr{DPDA} انطلاقًا من نحو.
+\end{pont}
+
+\far{ما لا يستطيع المكدّس أن يفعله}
+
+اللغة $\{a^nb^nc^n\}$ \textbf{ليست} مستقلّة عن السياق. المكدّس يعدّ حروف \m{a}، ثم يفرغ مع حروف \m{b}.
+
+عندما تصل حروف \m{c}، تكون المعلومة قد \textbf{ضاعت}. نحتاج إلى ذاكرة أكثر حرّية: الفصل 9.
+
+\qism{تمارين}
+
+\begin{tamrin}[قراءة حساب]
+هذا آلي بمكدّس للأقواس. أعطِ حساب \m{(())}، ثم حساب \m{())}.
+\fig{ap_paren}
+\end{tamrin}
+\begin{hall}
+الرمز \m{P} في المكدّس يمثّل قوسًا مفتوحًا.
+@AP ap_paren (())@
+من أجل \m{())}:
+@AP ap_paren ())@
+بقي قوس للقراءة، ولم يبقَ أي \m{P} ننزعه: تتوقّف الآلة.
+\end{hall}
+
+\begin{tamrin}[البناء]
+أعطِ آليًّا بمكدّس للّغة $\{a^nb^{2n}\mid n\ge1\}$ وحساب \m{abb}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item كل \m{a} يجب أن يأتي بعده، لاحقًا، \m{b} \textbf{مرّتين}.
+  \item كل \m{b} ينزع \m{A} واحدًا فقط. لكي أنتظر \m{b} مرّتين، أضع \m{A} \textbf{مرّتين} لكل \m{a}.
+  \item أوّل \m{a}، القمّة هي \m{Z}: \m{a, Z / AAZ}. حرف \m{a} آخر، القمّة هي \m{A}: \m{a, A / AAA}. أعيد \m{A} المنزوع وأضيف اثنين.
+  \item كل \m{b} ينزع \m{A} واحدًا. عندما أرى \m{Z} من جديد، يكون العدد صحيحًا.
+\end{pasapas}
+\fig{ap_a2b}
+@AP ap_a2b abb@
+\end{hall}
+
+\begin{tamrin}[هل هو حتمي؟]
+هل الآلي بمكدّس للّغة $\{a^nb^n\}$ بحالة نهائية حتمي؟ وماذا عن الآلي الذي نحصل عليه من $S\fl aSb\mid\eps$؟
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{الأوّل: نعم.} أفحص كل حالة.\\
+        $q_0$ مع \m{Z}: الحرف \m{a} فقط. $q_0$ مع \m{A}: \m{a} أو \m{b}، سهم واحد لكل حرف.\\
+        $q_1$ مع \m{A}: \m{b} فقط. $q_1$ مع \m{Z}: $\eps$ فقط، ولا أي حرف. لا يوجد أبدًا اختياران.
+  \item \textbf{الثاني: لا.} عندما تكون $S$ في القمّة، يمكن أن أستبدلها بـ $aSb$، أو أن أنزعها. نفعل الاثنين دون قراءة حرف: يوجد اختياران.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[من النحو إلى الآلي بمكدّس]
+أعطِ انتقالات الآلي بمكدّس للنحو $E\fl{+}EE\mid n$ (كتابة بادئة: الإشارة تأتي أوّلًا). اكتب حساب \m{+nn}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item حالة واحدة $q$. في البداية، يحتوي المكدّس على رمز البداية $E$.
+  \item انتقال $\eps$ لكل قاعدة. القاعدة $E\fl{+}EE$ تعطي: استبدال $E$ بـ \m{+EE}. والقاعدة $E\fl n$ تعطي: استبدال $E$ بـ \m{n}.
+  \item انتقال لكل حرف. أقرأ \m{+} وأنزع \m{+}. أقرأ \m{n} وأنزع \m{n}.
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{استبدال} & \ras{استبدال} & \ras{قراءة \ltr{+}} & \ras{قراءة \ltr{n}} \\ \hline
+\ltr{$\eps$, \m{E / +EE}} & \ltr{$\eps$, \m{E / n}} & \ltr{\m{+, + /} $\eps$} & \ltr{\m{n, n /} $\eps$} \\ \hline
+\end{tabular}
+\end{center}
+@AP ap_prefixe +nn@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ماذا تعني \m{a, X / AX}؟ & قراءة \m{a}، والقمّة \m{X}، ودفع \m{A}. \\ \hline
+2 & على ماذا تحتوي الوضعية؟ & الحالة، والباقي للقراءة، والمكدّس. \\ \hline
+3 & ما هما المعياران؟ & حالة نهائية، أو مكدّس فارغ. \\ \hline
+4 & هل للآليات \ltr{DPDA} و\ltr{PDA} القوّة نفسها؟ & لا، \ltr{DPDA} أضعف. \\ \hline
+5 & $\{a^nb^nc^n\}$ بمكدّس واحد؟ & مستحيل. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item آلي منتهٍ + \textbf{مكدّس} = آلي بمكدّس = لغة مستقلّة عن السياق.
+  \item ندفع لكي \textbf{نتذكّر}، وننزع لكي \textbf{نتحقّق}.
+  \item يمكن وضع النحو مباشرة في المكدّس: هذا أساس التحليل \textbf{\ltr{LL}}.
+  \item هنا، عدم الحتمية يعطي قوّة \textbf{أكبر}.
+\end{itemize}
+\end{khulasa}

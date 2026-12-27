@@ -1,0 +1,649 @@
+\unwan{5}{Expressions régulières}{Décrire un langage régulier en une seule ligne}
+
+\bd{ch5}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item lire et écrire une expression régulière~;
+  \item passer d'une expression à un automate, et d'un automate à une expression~;
+  \item prouver qu'un langage n'est \textbf{pas} régulier, avec le lemme de l'étoile.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Définitions}
+
+\begin{taarif}[Expression régulière]
+Sur un alphabet $\Sigma$, les \kalima{expressions régulières} sont construites ainsi~:
+\begin{itemize}
+  \item \textbf{de base}~: $\emptyset$, $\eps$, et chaque lettre $x\in\Sigma$~;
+  \item \textbf{composées}~: si $r$ et $s$ sont des expressions, alors $(r\mid s)$, $(r\,s)$ et $(r^*)$ aussi.
+\end{itemize}
+\end{taarif}
+
+Chaque expression $r$ décrit un langage, noté $L(r)$.
+
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{40mm}|L{42mm}|L{42mm}|}\hline
+\ras{Écriture} & \ras{Se lit} & \ras{Langage} & \ras{Exemple} \\ \hline
+$x$ & la lettre $x$ & $\{x\}$ & \m{a} \\ \hline
+$r\mid s$ & $r$ \textbf{ou} $s$ & $L(r)\cup L(s)$ & $a\mid b$~: \m{a}, \m{b} \\ \hline
+$r\,s$ & $r$ \textbf{puis} $s$ & $L(r).L(s)$ & $ab$~: \m{ab} \\ \hline
+$r^*$ & $r$ répété, 0 fois ou plus & $L(r)^*$ & $a^*$~: $\eps$, \m{a}, \m{aa} \\ \hline
+$r^+$ & $r$ répété, 1 fois ou plus & $L(r\,r^*)$ & $a^+$~: \m{a}, \m{aa} \\ \hline
+$r?$ & $r$ ou rien & $L(r\mid\eps)$ & $a?$~: $\eps$, \m{a} \\ \hline
+\end{tabular}
+\end{center}
+
+Dans certains livres, le «~ou~» s'écrit $r+s$. Ici, comme en Compilation, on écrit $r\mid s$.
+
+\far{Les priorités}
+
+Comme en calcul~: $\times$ passe avant $+$. Ici~: \textbf{l'étoile}, puis \textbf{la suite}, puis \textbf{le ou}.
+
+\begin{mithal}[Trois expressions proches, trois langages différents]
+\begin{center}\small
+\begin{tabular}{|C{20mm}|C{26mm}|L{48mm}|L{46mm}|}\hline
+\ras{Expression} & \ras{Se lit comme} & \ras{En mots simples} & \ras{Exemples} \\ \hline
+$ab^*$ & $a(b^*)$ & un \m{a}, puis des \m{b} & \m{a}, \m{ab}, \m{abb} \\ \hline
+$(ab)^*$ & $(ab)^*$ & des blocs \m{ab} & $\eps$, \m{ab}, \m{abab} \\ \hline
+$a\mid b^*$ & $a\mid(b^*)$ & un seul \m{a}, ou des \m{b} & \m{a}, $\eps$, \m{b}, \m{bb} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[Tester des mots sur ces trois expressions]
+\begin{itemize}
+  \item \textbf{\m{abb} avec $ab^*$~?} Je lis le \m{a} obligatoire. Il reste \m{bb}. $b^*$ accepte deux \m{b}. Il ne reste rien~: \textbf{oui}.
+  \item \textbf{\m{abab} avec $ab^*$~?} Je lis \m{a}. $b^*$ prend un \m{b}. Il reste \m{ab}. L'expression est finie, mais pas le mot~: \textbf{non}.
+  \item \textbf{\m{abab} avec $(ab)^*$~?} Premier bloc \m{ab}, il reste \m{ab}. Deuxième bloc \m{ab}, il ne reste rien~: \textbf{oui}.
+  \item \textbf{\m{ab} avec $a\mid b^*$~?} Il faut choisir. Choix $a$~: seulement \m{a}. Choix $b^*$~: seulement des \m{b}. Aucun ne donne \m{ab}~: \textbf{non}.
+\end{itemize}
+\end{mithal}
+
+\far{Méthode~: lire une expression}
+
+\begin{mithal}[Que décrit $(a\mid b)^*ab$ ?]
+\begin{pasapas}
+  \item Couper en morceaux~: $(a\mid b)^*$, puis $a$, puis $b$.
+  \item $(a\mid b)$~: une lettre au choix, \m{a} ou \m{b}.
+  \item $(a\mid b)^*$~: je répète ce choix autant que je veux. Zéro fois~: $\eps$. Une fois~: \m{a}, \m{b}. Deux fois~: \m{aa}, \m{ab}, \m{ba}, \m{bb}. C'est donc \textbf{n'importe quel mot}.
+  \item Ensuite \m{ab} est obligatoire.
+  \item Réponse~: \textbf{les mots qui finissent par \m{ab}}. C'est l'automate du chapitre 4~!
+\end{pasapas}
+\textbf{Test avec \m{bbab}.} Les deux dernières lettres sont \m{ab}~: elles vont avec la fin de l'expression. Il reste \m{bb} au début~: je fais deux fois le choix \m{b} dans $(a\mid b)^*$. Le mot est accepté.
+\end{mithal}
+
+\far{Méthode~: écrire une expression}
+
+Dire la phrase en français, avec «~puis~», «~ou~», «~répété~». Ensuite traduire.
+
+\begin{center}\small
+\begin{tabular}{|L{54mm}|L{44mm}|L{48mm}|}\hline
+\ras{Langage sur $\{a,b\}$} & \ras{Expression} & \ras{Explication} \\ \hline
+commence par \m{a} & $a(a\mid b)^*$ & un \m{a}, puis n'importe quoi \\ \hline
+contient \m{aa} & $(a\mid b)^*aa(a\mid b)^*$ & avant, \m{aa}, après \\ \hline
+longueur exactement 2 & $(a\mid b)(a\mid b)$ & un choix, puis un choix \\ \hline
+longueur paire & $((a\mid b)(a\mid b))^*$ & des blocs de 2 lettres \\ \hline
+exactement un \m{b} & $a^*ba^*$ & des \m{a}, le \m{b}, des \m{a} \\ \hline
+nombre pair de \m{a} & $(b\mid ab^*a)^*$ & un \m{b}, ou deux \m{a} avec des \m{b} entre \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Comprendre la dernière ligne~: nombre pair de \m{a}]
+\begin{pasapas}
+  \item Un nombre pair de \m{a}, cela veut dire que les \m{a} vont \textbf{par deux}.
+  \item Entre les deux \m{a} d'une paire, il peut y avoir des \m{b}, autant qu'on veut~: $a\,b^*\,a$.
+  \item En dehors des paires, il y a des \m{b} tout seuls~: $b$.
+  \item Le mot est donc une suite de morceaux. Chaque morceau est $b$ \textbf{ou} $ab^*a$~: $(b\mid ab^*a)$.
+  \item On répète les morceaux~: $(b\mid ab^*a)^*$.
+\end{pasapas}
+Exemple~: \m{babba} se coupe en \m{b}\,|\,\m{abba}. Le premier morceau est $b$. Le second est $ab^*a$ avec deux \m{b}.
+\end{mithal}
+
+\begin{mithal}[Le téléphone mobile]
+\begin{pasapas}
+  \item Le premier chiffre est toujours \m{0}~: j'écris $0$.
+  \item Le deuxième est \m{5}, \m{6} ou \m{7}~: j'écris $(5\mid6\mid7)$.
+  \item Les autres sont n'importe quel chiffre. Je donne un nom court à «~un chiffre~»~: $c=(0\mid1\mid2\mid3\mid4\mid5\mid6\mid7\mid8\mid9)$.
+  \item Il en faut exactement 8~: $c\,c\,c\,c\,c\,c\,c\,c$, qu'on écrit $c^8$. Pas d'étoile ici, car le nombre est fixe.
+\end{pasapas}
+Résultat~: $0(5\mid6\mid7)c^8$. Longueur~: $1+1+8=10$ chiffres.
+\end{mithal}
+
+\far{Expressions équivalentes}
+
+\begin{taarif}
+$r$ et $s$ sont \kalima{équivalentes}, noté $r=s$, si $L(r)=L(s)$.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{92mm}|}\hline
+\ras{Égalité} & \ras{Pourquoi} \\ \hline
+$r\mid s=s\mid r$ & l'ordre du choix ne compte pas \\ \hline
+$r(s\mid t)=rs\mid rt$ & on distribue, comme $2(3+4)$ \\ \hline
+$r\eps=\eps r=r$ \quad et \quad $r\emptyset=\emptyset$ & $\eps$ joue le rôle de 1, $\emptyset$ celui de 0 \\ \hline
+$r\mid\emptyset=r$ & ajouter un choix impossible ne change rien \\ \hline
+$(r^*)^*=r^*$ & répéter une répétition ne donne rien de nouveau \\ \hline
+$rr^*=r^*r=r^+$ & une fois, puis zéro ou plus \\ \hline
+$(r\mid s)^*=(r^*s^*)^*$ & deux façons d'écrire «~un mélange de $r$ et $s$~» \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+$rs\neq sr$ en général, et $(rs)^*\neq r^*s^*$~: \m{abab} est dans $(ab)^*$ mais pas dans $a^*b^*$.
+\end{intabih}
+
+\far{Essayer dans le terminal}
+
+La commande \m{grep} cherche les lignes qui suivent une expression. Elle est déjà installée sous Linux.
+
+\begin{commande}
+printf 'ab\naab\naba\n' > mots.txt       # crée un fichier avec 3 mots, un par ligne
+grep -E '^(a|b)*ab$' mots.txt           # ^ = début de ligne, $ = fin de ligne
+\end{commande}
+\begin{sortie}
+ab
+aab
+\end{sortie}
+\m{ab} finit par \m{ab}~: la ligne est affichée. \m{aab} aussi. \m{aba} finit par \m{ba}~: la ligne n'est pas affichée.
+
+\begin{nasiha}[Raccourcis des outils]
+\m{[0-9]} veut dire «~un chiffre~». \m{[a-z]} veut dire «~une minuscule~». \m{\{8\}} veut dire «~8 fois~».
+
+Le téléphone s'écrit donc \m{0[567][0-9]\{8\}}.
+\end{nasiha}
+
+\qism{Théorème de Kleene}
+
+\begin{taarif}[Théorème de Kleene]
+Un langage est décrit par une expression régulière \textbf{si et seulement si} il est reconnu par un automate fini.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=34mm]
+  \node[khatwa=prune, text width=28mm] (e) {Expression régulière}; \node[khatwa=rose, right=of e, text width=24mm] (n) {AFN}; \node[khatwa=menthe, right=of n, text width=24mm] (d) {AFD};
+  \draw[sahm] (e) -- node[above, font=\scriptsize] {Thompson} (n); \draw[sahm] (n) -- node[above, font=\scriptsize] {déterminisation} (d);
+  \draw[sahm] (d.south) -- ++(0,-.8) -| node[pos=.25, below, font=\scriptsize] {équations et lemme d'Arden} (e.south);
+\end{tikzpicture}
+\end{center}
+
+\far{Sens 1~: de l'expression à l'automate (Thompson)}
+
+On construit un petit automate pour chaque morceau. Puis on les colle avec des flèches $\eps$.
+
+Chaque morceau a \textbf{un} départ $i$ et \textbf{une} fin $f$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{118mm}|}\hline
+\ras{Morceau} & \ras{Automate} \\ \hline
+$x$ & \rule{0pt}{7mm}\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[noeud,double](f) at (2.4,0){$f$};\draw[fleche](i) edge node[above]{x} (f);\path (0,-.5) (0,.6);\end{tikzpicture} \\ \hline
+$r\,s$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (2,0){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (5,0){$s$};\node[noeud,double](f) at (7,0){$f$};\draw[fleche](i) edge (r) (r) edge node[above]{$\eps$} (s) (s) edge (f);\path (0,-.6) (0,.6);\end{tikzpicture} \\ \hline
+$r\mid s$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,.6){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (3,-.6){$s$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (i) edge node[below]{$\eps$} (s) (r) edge node[above]{$\eps$} (f) (s) edge node[below]{$\eps$} (f);\path (0,-1.2) (0,1.2);\end{tikzpicture} \\ \hline
+$r^*$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,0){$r$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (r) edge node[above]{$\eps$} (f) (r) edge[loop above, looseness=4] node{$\eps$ (recommencer)} (r) (i) edge[bend right=22] node[below]{$\eps$ (zéro fois)} (f);\path (0,-1.4) (0,1.5);\end{tikzpicture} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$a(b\mid c)^*$, du début à la fin]
+\begin{pasapas}
+  \item Le morceau $a$~: de l'état 0 à l'état 1. Une flèche $\eps$ mène à l'état 2.
+  \item L'état 2 est le \textbf{carrefour} de l'étoile. Il propose \m{b}, \m{c}, ou sortir vers 7.
+  \item Après \m{b} ou \m{c}, une flèche $\eps$ ramène au carrefour. On peut recommencer.
+\end{pasapas}
+\fig{thompson}
+Quelques $\eps$ sont regroupés pour garder un dessin lisible.
+
+\textbf{Suivons les flèches $\eps$ depuis 1.} De 1, je vais gratuitement à 2. De 2, je vais gratuitement à 3, à 5 et à 7. De 3, 5 et 7, aucune flèche $\eps$. L'$\eps$-fermeture de 1 est donc $\{1,2,3,5,7\}$.
+
+\textbf{On déterminise}, avec la méthode du chapitre 4.
+
+\textbf{Départ.} L'état initial est $0$. J'ajoute les états atteints par $\eps$~: le premier ensemble est $\{0\}$.
+\par\smallskip\textbf{Je traite $\{0\}$.}
+\begin{itemize}
+  \item Avec \m{a}~: $0$ va vers $\{1\}$. Total~: $\{1\}$. Avec les flèches $\eps$~: $\{1,2,3,5,7\}$. $\{1,2,3,5,7\}$ est \textbf{nouveau}~: je l'ajoute à ma liste.
+\begin{calcul} \delta(\{0\},\m{a}) &= \{1\} \\ \fermeture(\{1\}) &= \{1,2,3,5,7\} \end{calcul}
+  \item Avec \m{b}~: $0$ n'a pas de flèche \m{b}. Total~: $\emptyset$. $\emptyset$ est \textbf{nouveau}~: je l'ajoute à ma liste.
+\begin{calcul} \delta(\{0\},\m{b}) &= \emptyset \end{calcul}
+  \item Avec \m{c}~: $0$ n'a pas de flèche \m{c}. Total~: $\emptyset$. $\emptyset$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{0\},\m{c}) &= \emptyset \end{calcul}
+  \item Final~? Non, il ne contient aucun état final.
+\end{itemize}
+\par\smallskip\textbf{Je traite $\{1,2,3,5,7\}$.}
+\begin{itemize}
+  \item Avec \m{a}~: $1$ n'a pas de flèche \m{a}~; $2$ n'a pas de flèche \m{a}~; $3$ n'a pas de flèche \m{a}~; $5$ n'a pas de flèche \m{a}~; $7$ n'a pas de flèche \m{a}. Total~: $\emptyset$. $\emptyset$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{a}) &= \delta(1,\m{a})\cup \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item Avec \m{b}~: $1$ n'a pas de flèche \m{b}~; $2$ n'a pas de flèche \m{b}~; $3$ va vers $\{4\}$~; $5$ n'a pas de flèche \m{b}~; $7$ n'a pas de flèche \m{b}. Total~: $\{4\}$. Avec les flèches $\eps$~: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ est \textbf{nouveau}~: je l'ajoute à ma liste.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{b}) &= \delta(1,\m{b})\cup \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \emptyset\cup \{4\}\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item Avec \m{c}~: $1$ n'a pas de flèche \m{c}~; $2$ n'a pas de flèche \m{c}~; $3$ n'a pas de flèche \m{c}~; $5$ va vers $\{6\}$~; $7$ n'a pas de flèche \m{c}. Total~: $\{6\}$. Avec les flèches $\eps$~: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ est \textbf{nouveau}~: je l'ajoute à ma liste.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{c}) &= \delta(1,\m{c})\cup \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final~? Oui, il contient $7$.
+\end{itemize}
+\par\smallskip\textbf{Je traite $\emptyset$.}
+Il n'y a aucun état dedans. Donc, avec n'importe quelle lettre, on obtient encore $\emptyset$. C'est un \textbf{puits}.
+\par\smallskip\textbf{Je traite $\{2,3,4,5,7\}$.}
+\begin{itemize}
+  \item Avec \m{a}~: $2$ n'a pas de flèche \m{a}~; $3$ n'a pas de flèche \m{a}~; $4$ n'a pas de flèche \m{a}~; $5$ n'a pas de flèche \m{a}~; $7$ n'a pas de flèche \m{a}. Total~: $\emptyset$. $\emptyset$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(4,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item Avec \m{b}~: $2$ n'a pas de flèche \m{b}~; $3$ va vers $\{4\}$~; $4$ n'a pas de flèche \m{b}~; $5$ n'a pas de flèche \m{b}~; $7$ n'a pas de flèche \m{b}. Total~: $\{4\}$. Avec les flèches $\eps$~: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(4,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item Avec \m{c}~: $2$ n'a pas de flèche \m{c}~; $3$ n'a pas de flèche \m{c}~; $4$ n'a pas de flèche \m{c}~; $5$ va vers $\{6\}$~; $7$ n'a pas de flèche \m{c}. Total~: $\{6\}$. Avec les flèches $\eps$~: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(4,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final~? Oui, il contient $7$.
+\end{itemize}
+\par\smallskip\textbf{Je traite $\{2,3,5,6,7\}$.}
+\begin{itemize}
+  \item Avec \m{a}~: $2$ n'a pas de flèche \m{a}~; $3$ n'a pas de flèche \m{a}~; $5$ n'a pas de flèche \m{a}~; $6$ n'a pas de flèche \m{a}~; $7$ n'a pas de flèche \m{a}. Total~: $\emptyset$. $\emptyset$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(6,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item Avec \m{b}~: $2$ n'a pas de flèche \m{b}~; $3$ va vers $\{4\}$~; $5$ n'a pas de flèche \m{b}~; $6$ n'a pas de flèche \m{b}~; $7$ n'a pas de flèche \m{b}. Total~: $\{4\}$. Avec les flèches $\eps$~: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(6,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item Avec \m{c}~: $2$ n'a pas de flèche \m{c}~; $3$ n'a pas de flèche \m{c}~; $5$ va vers $\{6\}$~; $6$ n'a pas de flèche \m{c}~; $7$ n'a pas de flèche \m{c}. Total~: $\{6\}$. Avec les flèches $\eps$~: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ est \textbf{déjà} dans ma liste.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(6,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \{6\}\cup \emptyset\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final~? Oui, il contient $7$.
+\end{itemize}
+Ma liste est vide~: tout est traité. \textbf{Fini.} Voici le résumé dans une table~:
+
+\fig{thompson_d}
+Trois ensembles contiennent 7~: ils sont finaux.
+
+On renomme $A=\{0\}$, $B=\{1,2,3,5,7\}$, $C=\{2,3,4,5,7\}$, $D=\{2,3,5,6,7\}$. Le puits $\emptyset$ n'est pas dessiné.
+\fig{thompson_afd}
+$B$, $C$ et $D$ se comportent pareil. Les trois sont finaux. Avec \m{b}, les trois vont dans $C$. Avec \m{c}, les trois vont dans $D$. Avec \m{a}, les trois sont bloqués. Le chapitre 6 les réunit~:
+\fig{thompson_min}
+\textbf{Lecture de \m{abcb}, lettre par lettre.} Je pars de l'état initial, $A$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{je suis dans} & \ras{je lis} & \ras{je calcule} & \ras{j'arrive dans} \\ \hline
+1 & $A$ & \m{a} & $\delta(A,\m{a})=B$ & $B$ \\ \hline
+2 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (boucle) & $B$ \\ \hline
+3 & $B$ & \m{c} & $\delta(B,\m{c})=B$ (boucle) & $B$ \\ \hline
+4 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (boucle) & $B$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de lettre. Je suis dans $B$. C'est un état final (double cercle)~: $B\in F$, donc \m{abcb} $\in L$. \oui
+
+\end{mithal}
+
+\begin{nasiha}
+Pour une petite expression, on peut dessiner l'automate directement. Thompson sert surtout aux \textbf{programmes}~: il marche toujours, sans réfléchir.
+\end{nasiha}
+
+\far{Sens 2~: de l'automate à l'expression (équations)}
+
+Pour chaque état $q$, on note $X_q$ les mots qui mènent \textbf{de $q$ à un état final}.
+
+\begin{itemize}
+  \item Une flèche $q\xrightarrow{x}p$ donne le morceau $x\,X_p$.
+  \item Si $q$ est final, on ajoute $\eps$~: on peut s'arrêter ici.
+  \item La réponse cherchée est $X_{q_0}$.
+\end{itemize}
+
+\begin{taarif}[Lemme d'Arden]
+Si $\eps\notin L(r)$, l'équation $X=rX\mid s$ a \textbf{une seule} solution~: $X=r^*s$.
+\end{taarif}
+
+\begin{simple}
+$X=rX\mid s$ se lit~: «~soit je fais $r$ et je recommence, soit je fais $s$ et je m'arrête~».
+
+Je déroule~: je m'arrête tout de suite~: $s$. Je fais $r$ une fois, puis je m'arrête~: $rs$. Deux fois~: $rrs$. Trois fois~: $rrrs$\dots
+
+Donc je fais $r$ zéro, une ou plusieurs fois, puis $s$ une fois. C'est $r^*s$.
+\end{simple}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Un exemple simple]
+\fig{arden2}
+\begin{pasapas}
+  \item \textbf{Équation de $q_0$.} Je regarde les flèches qui partent de $q_0$. La boucle \m{a} revient sur $q_0$~: j'écris $aX_0$. La flèche \m{b} va vers $q_1$~: j'écris $bX_1$. $q_0$ n'est pas final~: pas de $\eps$. Donc $X_0=aX_0\mid bX_1$.
+  \item \textbf{Équation de $q_1$.} La boucle \m{a} revient sur $q_1$~: $aX_1$. $q_1$ est final~: j'ajoute $\eps$. Donc $X_1=aX_1\mid\eps$.
+  \item \textbf{Par où commencer~?} Par l'équation avec une seule inconnue~: celle de $X_1$.
+  \item \textbf{Je compare avec le modèle} $X=rX\mid s$. Devant $X_1$, il y a $a$~: donc $r=a$. L'autre morceau est $\eps$~: donc $s=\eps$. $\eps$ n'est pas dans $L(a)$~: j'ai le droit d'utiliser Arden.
+  \item \textbf{Arden} donne $X_1=r^*s=a^*\eps$. Coller $\eps$ ne change rien~: $X_1=a^*$.
+  \item \textbf{Je remplace $X_1$ par $a^*$} dans la première équation~: $bX_1$ devient $ba^*$. Donc $X_0=aX_0\mid ba^*$.
+  \item \textbf{Arden encore.} Devant $X_0$, il y a $a$~: $r=a$. L'autre morceau est $s=ba^*$. Donc $X_0=r^*s=a^*ba^*$.
+  \item $q_0$ est l'état initial~: la réponse est $X_0$. Tout le calcul, en maths~:
+\begin{calcul}
+X_1 &= aX_1\mid\eps \why{équation de $q_1$}\\
+X_1 &= a^*\eps = a^* \why{Arden, $r=a$, $s=\eps$}\\[1mm]
+X_0 &= aX_0\mid bX_1 \why{équation de $q_0$}\\
+X_0 &= aX_0\mid ba^* \why{je remplace $X_1$ par $a^*$}\\
+X_0 &= a^*ba^* \why{Arden, $r=a$, $s=ba^*$}
+\end{calcul}
+\end{pasapas}
+C'est «~exactement un \m{b}~». On retrouve la ligne du tableau d'avant.
+\end{mithal}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Avec un aller-retour~: nombre pair de \m{a}]
+\fig{pair_a}
+\begin{pasapas}
+  \item \textbf{Équation de $q_0$.} Boucle \m{b}~: $bX_0$. Flèche \m{a} vers $q_1$~: $aX_1$. $q_0$ est final~: $\eps$. Donc $X_0=bX_0\mid aX_1\mid\eps$.
+  \item \textbf{Équation de $q_1$.} Boucle \m{b}~: $bX_1$. Flèche \m{a} vers $q_0$~: $aX_0$. $q_1$ n'est pas final~: pas de $\eps$. Donc $X_1=bX_1\mid aX_0$.
+  \item \textbf{Je commence par $X_1$.} Devant $X_1$, il y a $b$~: $r=b$. Tout le reste est $s=aX_0$. Pour Arden, $s$ peut contenir une autre inconnue.
+  \item \textbf{Arden}~: $X_1=r^*s=b^*aX_0$.
+  \item \textbf{Je remplace $X_1$} dans la première équation. $aX_1$ devient $a\,b^*aX_0$. Donc $X_0=bX_0\mid ab^*aX_0\mid\eps$.
+  \item \textbf{$X_0$ est présent deux fois.} Je le mets en facteur, comme $2x+3x=(2+3)x$~: $bX_0\mid ab^*aX_0=(b\mid ab^*a)X_0$.
+  \item J'obtiens $X_0=(b\mid ab^*a)X_0\mid\eps$. Le modèle est clair~: $r=(b\mid ab^*a)$ et $s=\eps$.
+  \item \textbf{Arden}~: $X_0=r^*s=(b\mid ab^*a)^*\eps=(b\mid ab^*a)^*$.
+\end{pasapas}
+Tout le calcul, en maths~:
+\begin{calcul}
+X_1 &= bX_1\mid aX_0 \why{équation de $q_1$}\\
+X_1 &= b^*aX_0 \why{Arden, $r=b$, $s=aX_0$}\\[1mm]
+X_0 &= bX_0\mid aX_1\mid\eps \why{équation de $q_0$}\\
+&= bX_0\mid a\,b^*aX_0\mid\eps \why{je remplace $X_1$}\\
+&= (b\mid ab^*a)X_0\mid\eps \why{$X_0$ en facteur}\\
+&= (b\mid ab^*a)^* \why{Arden, $r=(b\mid ab^*a)$, $s=\eps$}
+\end{calcul}
+\textbf{Vérifions avec \m{abba}.} Je commence par \m{a}~: j'utilise le morceau $ab^*a$. Je prends \m{a}, puis $b^*$ prend \m{bb}, puis \m{a}. Il ne reste rien~: accepté. Le mot a deux \m{a}~: c'est pair, donc correct.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item Ne pas oublier $\eps$ pour \textbf{chaque} état final.
+  \item La lettre est à \textbf{gauche}~: $aX_1$, jamais $X_1a$.
+\end{itemize}
+\end{intabih}
+
+\qism{Lemme de l'étoile}
+
+\far{Le problème}
+
+$\{a^nb^n\}$ demande de \textbf{compter} les \m{a}. Un automate n'a qu'un nombre fini d'états.
+
+On sent que c'est impossible. Le lemme de l'étoile permet de le \textbf{prouver}.
+
+\far{L'idée~: les tiroirs du chapitre 1}
+
+Un automate a $N$ états. S'il lit $N$ lettres, il passe par $N+1$ états, départ compris.
+
+Exemple avec $N=3$ états et 3 lettres. J'ai l'état de départ, puis un état après chaque lettre~: $1+3=4$ états dans ma liste. Mais il existe seulement 3 états différents. Un état est donc écrit deux fois.
+
+Donc un état est visité \textbf{deux fois}. Entre les deux passages, il y a une \textbf{boucle}.
+
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat, depart] (a) at (0,0) {$q_0$}; \node[etat] (b) at (4,0) {$q$}; \node[etat, final] (c) at (8,0) {$q_f$};
+  \draw[fleche] (a) edge node[above] {$x$} (b) (b) edge node[above] {$z$} (c) (b) edge[loop above, looseness=9] node {$y$ (la boucle)} (b);
+\end{tikzpicture}
+\end{center}
+
+On peut faire la boucle 0 fois, 1 fois, 10 fois. Le mot est \textbf{toujours} accepté.
+
+\begin{taarif}[Lemme de l'étoile (ou lemme de pompage)]
+Si $L$ est régulier, il existe un entier $N\ge1$ tel que tout mot $w\in L$ avec $|w|\ge N$ s'écrit $w=xyz$, où~:
+\begin{enumerate}
+  \item $|xy|\le N$~: la boucle arrive tôt~;
+  \item $|y|\ge1$~: la boucle n'est pas vide~;
+  \item $xy^kz\in L$ pour \textbf{tout} $k\ge0$~: on peut répéter $y$, ou l'enlever.
+\end{enumerate}
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Voir le lemme sur un vrai automate]
+\fig{etoile}
+Cet automate a $N=4$ états. Prenons $w=\m{ababc}$. Il a 5 lettres, et $5\ge4$~: le lemme s'applique.
+
+\textbf{Lecture de \m{ababc}, lettre par lettre.} Je pars de l'état initial, $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{je suis dans} & \ras{je lis} & \ras{je calcule} & \ras{j'arrive dans} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+3 & $q_2$ & \m{a} & $\delta(q_2,\m{a})=q_1$ & $q_1$ \\ \hline
+4 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+5 & $q_2$ & \m{c} & $\delta(q_2,\m{c})=q_3$ & $q_3$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de lettre. Je suis dans $q_3$. C'est un état final (double cercle)~: $q_3\in F$, donc \m{ababc} $\in L$. \oui
+
+
+\begin{pasapas}
+  \item J'écris la liste des états visités~: $q_0$, $q_1$, $q_2$, $q_1$, $q_2$, $q_3$.
+  \item Je cherche le premier état qui revient~: c'est $q_1$. Il est là après 1 lettre, puis après 3 lettres.
+  \item $x$ est ce qui est lu \textbf{avant} la première visite de $q_1$~: la lettre 1, \m{a}.
+  \item $y$ est ce qui est lu \textbf{entre} les deux visites~: les lettres 2 et 3, \m{ba}. C'est la boucle.
+  \item $z$ est \textbf{le reste}~: les lettres 4 et 5, \m{bc}.
+  \item Je vérifie les conditions. $|xy|=|\m{aba}|=3\le4$~: oui. $|y|=2\ge1$~: oui.
+\end{pasapas}
+Maintenant, je répète $y$ autant de fois que je veux~:
+\begin{center}\small
+\begin{tabular}{|C{14mm}|C{40mm}|C{44mm}|}\hline
+\ras{$k$} & \ras{$xy^kz$} & \ras{Accepté~?} \\ \hline
+0 & \m{a}\,\m{bc} = \m{abc} & \oui \\ \hline
+1 & \m{a}\,\m{ba}\,\m{bc} = \m{ababc} & \oui \\ \hline
+2 & \m{a}\,\m{baba}\,\m{bc} = \m{abababc} & \oui \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Méthode~: prouver qu'un langage n'est pas régulier}
+
+C'est une preuve par l'absurde. On la voit comme un \textbf{jeu} contre un adversaire.
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|C{24mm}|L{58mm}|L{52mm}|}\hline
+\ras{Tour} & \ras{Qui joue~?} & \ras{Ce qu'il choisit} & \ras{Pour $\{a^nb^n\}$} \\ \hline
+1 & l'adversaire & l'entier $N$ & $N$ quelconque \\ \hline
+2 & \textbf{vous} & un mot $w\in L$, avec $|w|\ge N$ & $w=a^Nb^N$ \\ \hline
+3 & l'adversaire & le découpage $w=xyz$ & $y=a^j$, avec $j\ge1$ \\ \hline
+4 & \textbf{vous} & un $k$ qui fait sortir de $L$ & $k=2$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$L=\{a^nb^n\mid n\ge0\}$ n'est pas régulier]
+\begin{pasapas}
+  \item \textbf{Supposons} que $L$ est régulier. Le lemme donne un entier $N$.
+  \item \textbf{Je choisis un mot.} $w=a^Nb^N$~: $N$ fois \m{a}, puis $N$ fois \m{b}. Il est dans $L$, car il y a autant de \m{a} que de \m{b}.
+  \item \textbf{Est-il assez long~?} Sa longueur est $N+N=2N$. C'est plus grand que $N$~: le lemme s'applique.
+  \item \textbf{L'adversaire coupe} $w=xyz$, avec $|xy|\le N$. Les morceaux $x$ et $y$ sont donc dans les $N$ premières lettres.
+  \item \textbf{Que contient $y$~?} Les $N$ premières lettres de $w$ sont toutes des \m{a}. Donc $y$ contient seulement des \m{a}. J'appelle $j$ leur nombre~: $y=a^j$.
+  \item $y$ n'est pas vide, donc $j\ge1$.
+  \item \textbf{Je répète $y$ une fois de plus}, avec $k=2$. J'ajoute $j$ lettres \m{a}. Je n'ajoute aucun \m{b}.
+  \item En maths, $x=a^i$, $y=a^j$ et $z=a^{N-i-j}b^N$~:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b^N \why{$y$ écrit deux fois}\\
+&= a^{\,i+j+j+N-i-j}\,b^N \why{les puissances s'ajoutent}\\
+&= a^{N+j}\,b^N \why{$i-i=0$ et $j+j-j=j$}
+\end{calcul}
+  \item Le nouveau mot a $N+j$ lettres \m{a} et $N$ lettres \m{b}. Comme $j\ge1$, il y a \textbf{plus de \m{a} que de \m{b}}. Il n'est pas dans $L$.
+  \item Mais le lemme dit~: «~ce mot est dans $L$~». Les deux phrases sont opposées~: \textbf{contradiction}.
+  \item La supposition du début est donc fausse~: $L$ n'est \textbf{pas} régulier.
+\end{pasapas}
+\begin{center}
+\begin{tikzpicture}[x=9mm,y=8mm]
+  \foreach \i in {0,...,3} \node[draw=rose, fill=blush, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {a};
+  \foreach \i in {4,...,7} \node[draw=prune, fill=lavande, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {b};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, corail] (-.5,.6) -- (3.5,.6) node[midway, above=4pt, font=\small] {$xy$ est ici~: que des \m{a}};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, gris] (-.5,-.6) -- (7.5,-.6) node[midway, below=4pt, font=\small] {$w=a^Nb^N$, dessiné avec $N=4$};
+\end{tikzpicture}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[La même preuve, avec de vrais nombres]
+Disons que l'adversaire dit $N=4$. Mon mot est \m{aaaabbbb}.
+
+Il doit couper avec $|xy|\le4$. Il choisit par exemple $x=\m{a}$, $y=\m{aa}$, $z=\m{abbbb}$.
+
+Je répète $y$ deux fois~:
+\begin{calcul}
+xy^2z &= \m{a}\cdot\m{aa}\cdot\m{aa}\cdot\m{abbbb} \why{$x$, $y$, $y$, $z$}\\
+&= \m{aaaaaabbbb} \why{j'enlève les points}\\
+&= a^6b^4 \why{je compte~: six \m{a}, quatre \m{b}}
+\end{calcul}
+$6\neq4$. Ce n'est pas dans $L$~: j'ai gagné.
+
+S'il choisit une autre coupe, $y$ contient encore seulement des \m{a}~: je gagne \textbf{toujours}.
+\end{mithal}
+
+\begin{intabih}[Trois erreurs classiques]
+\begin{itemize}
+  \item Choisir $N=5$~: non, $N$ est choisi par l'adversaire. Gardez la lettre $N$.
+  \item Choisir vous-même le découpage~: non, il faut battre \textbf{tous} les découpages.
+  \item Utiliser le lemme pour prouver qu'un langage \textbf{est} régulier~: impossible. Pour cela, donnez un automate ou une expression.
+\end{itemize}
+\end{intabih}
+
+\qism{Lien avec le langage C}
+
+Les mots du C suivent des expressions régulières~: \textbf{noms}, \textbf{nombres}, \textbf{symboles}.
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{66mm}|L{46mm}|}\hline
+\ras{Sorte de mot} & \ras{Expression} & \ras{Exemples} \\ \hline
+nom de variable & \m{[a-zA-Z\_][a-zA-Z0-9\_]*} & \m{age}, \m{x1}, \m{\_total} \\ \hline
+nombre entier simple & \m{[0-9]+} & \m{7}, \m{2026} \\ \hline
+nombre à virgule simple & \m{[0-9]+\textbackslash.[0-9]+} \quad (\m{\textbackslash.} = un vrai point) & \m{3.14} \\ \hline
+\end{tabular}
+\end{center}
+
+Ce programme découpe une ligne de C. Chaque \cc{while} joue le rôle d'une \textbf{étoile}.
+
+\begin{ccode}
+#include <stdio.h>                                      // printf
+#include <ctype.h>                                      // isalpha, isdigit, isspace
+
+int main(void) {                                        // début du programme
+    const char *texte = "age = age + 12;";              // une ligne de C
+    int i = 0;                                          // position de lecture
+    while (texte[i] != '\0') {                          // jusqu'à la fin du texte
+        if (isspace(texte[i])) {                        // un espace
+            i++;                                        // on le saute
+        } else if (isalpha(texte[i])) {                 // lettre(lettre|chiffre)*
+            printf("nom     : ");                       // c'est un nom
+            while (isalnum(texte[i]))                   // tant que lettre ou chiffre
+                printf("%c", texte[i++]);               // écrit et avance
+            printf("\n");                               // fin du nom
+        } else if (isdigit(texte[i])) {                 // chiffre chiffre*
+            printf("nombre  : ");                       // c'est un nombre
+            while (isdigit(texte[i]))                   // tant que chiffre
+                printf("%c", texte[i++]);               // écrit et avance
+            printf("\n");                               // fin du nombre
+        } else {                                        // tout le reste
+            printf("symbole : %c\n", texte[i++]);       // un seul caractère
+        }                                               // fin du choix
+    }                                                   // fin du texte
+    return 0;                                           // fin normale
+}                                                       // fin du programme
+\end{ccode}
+\begin{sortie}
+nom     : age
+symbole : =
+nom     : age
+symbole : +
+nombre  : 12
+symbole : ;
+\end{sortie}
+
+\begin{mithal}[Le programme, pas à pas]
+Le texte est \m{age = age + 12;}. \cc{i} est la position de lecture.
+\begin{center}\small
+\begin{tabular}{|c|c|L{40mm}|L{62mm}|}\hline
+\ras{i} & \ras{lettre} & \ras{quel cas~?} & \ras{ce que fait le programme} \\ \hline
+0 & \m{a} & c'est une lettre & il lit \m{a}, \m{g}, \m{e} et s'arrête à l'espace~: nom \m{age} \\ \hline
+3 & espace & c'est un espace & il saute \\ \hline
+4 & \m{=} & ni lettre, ni chiffre & il affiche le symbole \m{=} \\ \hline
+5 & espace & c'est un espace & il saute \\ \hline
+6 & \m{a} & c'est une lettre & il lit \m{a}, \m{g}, \m{e}~: nom \m{age} \\ \hline
+9 & espace & c'est un espace & il saute \\ \hline
+10 & \m{+} & ni lettre, ni chiffre & il affiche le symbole \m{+} \\ \hline
+11 & espace & c'est un espace & il saute \\ \hline
+12 & \m{1} & c'est un chiffre & il lit \m{1}, \m{2} et s'arrête au \m{;}~: nombre \m{12} \\ \hline
+14 & \m{;} & ni lettre, ni chiffre & il affiche le symbole \m{;} \\ \hline
+15 & \m{\textbackslash 0} & fin du texte & la boucle s'arrête \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{pont}
+C'est déjà un petit \textbf{analyseur lexical}. Le chapitre 3 de Compilation le complète~: mots-clés, commentaires, erreurs.
+
+Avec l'outil \textbf{Lex}, on écrit seulement les expressions. Lex fait~: expression $\to$ AFN $\to$ AFD $\to$ table en C.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[lire]
+Décrivez avec des mots simples~: a) $b^*ab^*$ \quad b) $(a\mid b)^*a(a\mid b)$ \quad c) $a^*b^*$ \quad d) $(aa)^*$
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) $b^*$~: des \m{b}. $a$~: un \m{a}. $b^*$~: des \m{b}. Il y a un seul \m{a}, obligatoire. Réponse~: \textbf{exactement un \m{a}}.
+  \item b) $(a\mid b)^*$~: n'importe quoi. $a$~: un \m{a}. $(a\mid b)$~: une dernière lettre. Réponse~: \textbf{l'avant-dernière lettre est un \m{a}}.
+  \item c) $a^*$~: des \m{a}. $b^*$~: des \m{b}. Réponse~: \textbf{des \m{a}, puis des \m{b}}. Jamais un \m{a} après un \m{b}.
+  \item d) $aa$~: un bloc de deux \m{a}. On répète le bloc~: 0, 2, 4, 6 lettres. Réponse~: \textbf{un nombre pair de \m{a}}, et rien d'autre.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[écrire]
+Donnez une expression pour~: a) les mots qui commencent et finissent par \m{a}~; b) les mots avec au moins deux \m{b}~; c) les mots sans \m{aa}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) Un \m{a}, n'importe quoi, un \m{a}~: $a(a\mid b)^*a$. Mais ce mot a au moins 2 lettres. Le mot \m{a} tout seul commence et finit aussi par \m{a}~: je l'ajoute avec un «~ou~». Réponse~: $a\mid a(a\mid b)^*a$.
+  \item b) Les deux \m{b} sont obligatoires. Avant, entre et après~: n'importe quoi. Réponse~: $(a\mid b)^*b(a\mid b)^*b(a\mid b)^*$.
+  \item c) Deux \m{a} ne se touchent jamais. Donc, après un \m{a}, il y a un \m{b}~: je fais un bloc $ab$. Les autres \m{b} sont libres~: $b$. Je répète ces blocs~: $(b\mid ab)^*$.\\
+        Un seul \m{a} n'a pas besoin de \m{b} derrière lui~: le dernier du mot. J'ajoute donc $(a\mid\eps)$ à la fin. Réponse~: $(b\mid ab)^*(a\mid\eps)$.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[Arden]
+Trouvez l'expression de cet automate.
+\fig{ex5_kleene}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item De $q_0$, une seule flèche~: \m{a} vers $q_1$, donc $aX_1$. $q_0$ est final, donc $\eps$. J'écris $X_0=aX_1\mid\eps$.
+  \item De $q_1$, une seule flèche~: \m{b} vers $q_0$. $q_1$ n'est pas final. J'écris $X_1=bX_0$.
+  \item $X_1$ est déjà calculé. Je le remplace par $bX_0$~: $aX_1$ devient $abX_0$. Donc $X_0=abX_0\mid\eps$.
+  \item Je compare avec $X=rX\mid s$~: $r=ab$ et $s=\eps$. Arden donne $X_0=(ab)^*\eps=(ab)^*$.
+\end{pasapas}
+\begin{calcul}
+X_1 &= bX_0 \why{équation de $q_1$}\\
+X_0 &= aX_1\mid\eps \why{équation de $q_0$}\\
+&= a\,bX_0\mid\eps \why{je remplace $X_1$ par $bX_0$}\\
+&= (ab)^*\eps \why{Arden, $r=ab$, $s=\eps$}\\
+&= (ab)^* \why{coller $\eps$ ne change rien}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[lemme de l'étoile]
+Montrez que le langage des palindromes sur $\{a,b\}$ n'est pas régulier.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Supposons qu'il est régulier. Soit $N$ l'entier du lemme.
+  \item On choisit $w=a^Nba^N$. C'est un palindrome, de longueur $2N+1\ge N$.
+  \item $|xy|\le N$, et les $N$ premières lettres sont des \m{a}. Donc $y$ contient seulement des \m{a}~: $y=a^j$, avec $j\ge1$.
+  \item Je prends $k=2$~: j'ajoute $j$ lettres \m{a} \textbf{avant} le \m{b}, et rien après. En maths, avec $x=a^i$~:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b\,a^N = a^{N+j}\,b\,a^N
+\end{calcul}
+  \item Je lis ce mot à l'envers~: $a^Nba^{N+j}$. Le \m{b} n'est pas à la même place~: ce n'est pas un palindrome.
+  \item Exemple avec $N=2$ et $j=1$~: \m{aaabaa}. À l'envers~: \m{aabaaa}. Ce n'est pas le même mot.
+  \item Le lemme disait qu'il était dans le langage. Contradiction. Le langage n'est pas régulier.
+\end{pasapas}
+\end{hall}
+
+\begin{tamrin}[régulier ou non ?]
+a) $\{a^nb^m\mid n,m\ge0\}$ \quad b) $\{a^nb^n\mid n\le 100\}$ \quad c) les parenthèses bien fermées
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) Régulier~: $a^*b^*$. Les nombres sont libres, rien à compter.
+  \item b) Régulier~: seulement 101 mots. \textbf{Tout langage fini est régulier.}
+  \item c) Non régulier. Même preuve que $a^nb^n$, avec $w=\m{(}^N\m{)}^N$. Il faudra une \textbf{pile}~: chapitre 8.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & $ab^*$ accepte-t-elle \m{abab}~? & Non~: l'étoile porte seulement sur \m{b}. \\ \hline
+2 & Que dit le théorème de Kleene~? & Expressions régulières = automates finis. \\ \hline
+3 & Solution de $X=aX\mid b$~? & $a^*b$ \\ \hline
+4 & Dans le lemme, qui choisit $N$~? & L'adversaire. \\ \hline
+5 & Le lemme prouve-t-il qu'un langage est régulier~? & Non, jamais. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Trois opérations~: \textbf{ou}, \textbf{puis}, \textbf{étoile}.
+  \item Kleene~: expression $\leftrightarrow$ automate. Thompson dans un sens, Arden dans l'autre.
+  \item Lemme de l'étoile~: un mot long passe par une boucle. Il sert à prouver «~\textbf{pas} régulier~».
+\end{itemize}
+\end{khulasa}

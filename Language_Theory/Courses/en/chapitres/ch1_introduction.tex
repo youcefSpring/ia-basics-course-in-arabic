@@ -1,0 +1,476 @@
+\unwan{1}{Introduction}{Why a machine needs rules to understand a text}
+
+\bd{ch1}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item say what the theory of languages is for;
+  \item compile and run a C program on your machine;
+  \item read a word letter by letter in C;
+  \item use sets and two ways to prove something.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The problem: a machine does not understand, it checks}
+
+You write \cc{int age = 20;} in a file.
+
+For you, it is a clear sentence. For the machine, it is a sequence of characters.
+
+It sees \m{i}, then \m{n}, then \m{t}, then a space\dots{} and nothing else.
+
+So we need \textbf{exact rules} to go from characters to meaning.
+
+\etapes{gris/{Characters}/{\m{i n t \textvisiblespace\ a g e}}, prune/{Words}/{\m{int} and \m{age}: chapters 2, 4, 5, 6}, rose/{Sentences}/{\m{int age;} is correct: chapters 3, 7, 8}, menthe/{Computing}/{what can a machine do? chapter 9}}
+
+\begin{taarif}[The theory of languages]
+It is the study of \kalima{formal languages}: sets of words defined by exact rules.
+
+It also gives the \kalima{machines} that can check these rules.
+\end{taarif}
+
+\begin{simple}
+A \textbf{formal language} is not English or Arabic.
+
+It is a list of allowed words. A word is in it, or it is not. Never “maybe”.
+\end{simple}
+
+\far{Two questions, all through the course}
+
+\cartearbre{A language}{prune/{How do we describe it?}/{with a \textbf{grammar} or a \textbf{regular expression}}, rose/{How do we recognize it?}/{with a \textbf{machine} that answers yes or no}}
+
+\begin{mithal}[You already use formal languages]
+\begin{itemize}
+  \item A mobile phone number: \m{0}, then \m{5}, \m{6} or \m{7}, then 8 digits.
+  \item A date: \m{26/12/2026} is well written, \m{26//12} is not.
+  \item A C program: \m{x = 3;} is allowed, \m{= x 3;} is not.
+\end{itemize}
+\end{mithal}
+
+\qism{The path of the course, and what comes next in Compilation}
+
+A \textbf{compiler} translates a C program into instructions for the machine.
+
+It uses almost all the ideas of this course. Here is where.
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{8mm}|L{45mm}|L{48mm}|L{50mm}|}\hline
+\ras{Ch.} & \ras{What you learn} & \ras{The question} & \ras{Used in Compilation} \\ \hline
+2 & Alphabets, words, languages & What are we talking about? & everywhere \\ \hline
+3 & Grammars & How do we build the words? & chapter 4: syntax analysis \\ \hline
+4 & Finite automata & How do we recognize fast? & chapter 3: lexical analysis \\ \hline
+5 & Regular expressions & How do we describe in one line? & chapter 3: the Lex tool \\ \hline
+6 & Minimization & What is the smallest automaton? & chapter 3: smaller tables \\ \hline
+7 & Context-free languages & How do we prepare a grammar? & chapter 5: LL(1) analysis \\ \hline
+8 & Pushdown automata & How do we check nesting? & chapters 5 and 6: LL and LR \\ \hline
+9 & Turing machine & What can we compute? & general knowledge: the limits \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Read the chapters \textbf{in order}. Each one uses the one before.
+
+Do each example again with a pencil, before you read the solution.
+\end{nasiha}
+
+\qism{Prepare your computer}
+
+The examples of this course are in C. You need a \textbf{compiler}: \m{gcc}.
+
+Choose \textbf{only one} of the three ways below.
+
+\cartes{prune/\faLinux/{Linux (Ubuntu, Mint)}/{two commands in the terminal}, rose/\faWindows/{Windows}/{install Code::Blocks, the version with MinGW}, menthe/\faGlobe/{Nothing to install}/{an online C compiler, in the browser}}
+
+\far{On Linux}
+Open the terminal with \m{Ctrl + Alt + T}, then type these lines one by one.
+
+\begin{commande}
+sudo apt update            # updates the list of software
+sudo apt install gcc       # installs the C compiler
+gcc --version              # check: a version number is displayed
+\end{commande}
+
+\far{On Windows}
+\begin{pasapas}
+  \item Go to the site \m{codeblocks.org}, page \emph{Downloads}, then \emph{binary release}.
+  \item Take the file whose name ends with \m{mingw-setup.exe}. It already contains \m{gcc}.
+  \item Run it and click \emph{Next} until the end.
+  \item Open Code::Blocks, then \emph{File}, \emph{New}, \emph{Empty file}. Save with a name that ends with \m{.c}.
+  \item Press \m{F9}: the program is compiled, then run.
+\end{pasapas}
+
+\Needspace*{22\baselineskip}\far{The first program}
+Write these lines in a file named \m{hello.c}.
+
+The part after \m{//} is a \textbf{comment}: it explains, and the machine ignores it.
+
+\begin{ccode}
+#include <stdio.h>                  // gives us printf (display)
+
+int main(void) {                    // the program starts here
+    printf("Hello, languages!\n");  // displays a sentence
+    return 0;                       // 0 = everything went well
+}                                   // end of the program
+\end{ccode}
+
+Compile, then run:
+
+\begin{commande}
+gcc -Wall hello.c -o hello    # translates hello.c ; -Wall shows the warnings
+./hello                       # runs the program we got
+\end{commande}
+\begin{sortie}
+Hello, languages!
+\end{sortie}
+
+\begin{intabih}[If it does not work]
+\begin{itemize}
+  \item \m{gcc: command not found}: \m{gcc} is not installed.
+  \item \m{No such file or directory}: you are not in the right folder. Type \m{ls} to see the files.
+  \item \m{expected ';'}: a semicolon is missing, often on the line before.
+\end{itemize}
+\end{intabih}
+
+\qism{C reminder: read a word letter by letter}
+
+In C, a word is an \textbf{array of characters}.
+
+The last cell contains a special character, \cc{'\textbackslash 0'}. It means: “end of the word”.
+
+\begin{center}
+\begin{tikzpicture}[x=12mm,y=10mm]
+  \foreach \x/\l in {0/a,1/b,2/b,3/a,4/\textbackslash 0}{
+    \node[draw=prune, fill=lavande, minimum width=12mm, minimum height=9mm, font=\ttfamily] at (\x,0) {\l};
+    \node[font=\scriptsize, text=gris] at (\x,-.75) {cell \x};}
+  \draw[-{Stealth}, rose, thick] (0,1.1) -- (0,.55); \node[font=\small, text=rose, anchor=west] at (.1,.95) {we start here, then we move on};
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>                            // gives us printf
+
+int main(void) {                              // start of the program
+    char word[] = "abba";                     // the word to read, letter by letter
+    int count_a = 0;                          // how many 'a' seen so far
+    for (int i = 0; word[i] != '\0'; i++) {   // moves on until the end of the word
+        printf("cell %d: %c\n", i, word[i]);  // shows the letter read
+        if (word[i] == 'a') count_a++;        // one more 'a'
+    }                                         // end of the loop
+    printf("number of a: %d\n", count_a);     // displays the total
+    return 0;                                 // normal end
+}                                             // end of the program
+\end{ccode}
+\begin{sortie}
+cell 0: a
+cell 1: b
+cell 2: b
+cell 3: a
+number of a: 2
+\end{sortie}
+
+\begin{mithal}[The program, round by round]
+\cc{i} is the number of the cell. \cc{count\_a} counts the \m{a}'s. At the start, both are 0.
+\begin{center}\small
+\begin{tabular}{|c|c|c|L{52mm}|c|}\hline
+\ras{i} & \ras{word[i]} & \ras{end of the word?} & \ras{is it an a?} & \ras{count\_a} \\ \hline
+0 & \m{a} & no, we continue & yes: we add 1 & $0+1=1$ \\ \hline
+1 & \m{b} & no, we continue & no: we change nothing & 1 \\ \hline
+2 & \m{b} & no, we continue & no: we change nothing & 1 \\ \hline
+3 & \m{a} & no, we continue & yes: we add 1 & $1+1=2$ \\ \hline
+4 & \m{\textbackslash 0} & \textbf{yes, we leave} & we do not ask the question & 2 \\ \hline
+\end{tabular}
+\end{center}
+After the loop, the program displays 2.
+\end{mithal}
+
+\begin{nasiha}[Remember this loop]
+Read from left to right, one letter at a time, without going back.
+
+This is exactly what an \textbf{automaton} will do in chapter 4.
+\end{nasiha}
+
+\qism{Maths reminder: sets}
+
+\begin{taarif}[Set]
+A \kalima{set} is a collection of objects, without order and without repetition.
+
+We write it between braces: $\mathit{Types}=\{\tok{int},\tok{float},\tok{char}\}$.
+\end{taarif}
+
+Two C files use these types:
+\[\mathit{File1}=\{\tok{int},\tok{float},\tok{char}\}\qquad \mathit{File2}=\{\tok{char},\tok{double}\}\]
+
+To go faster, we write $E$ for $\mathit{File1}$ and $F$ for $\mathit{File2}$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|L{52mm}|L{48mm}|L{32mm}|}\hline
+\ras{We write} & \ras{We read} & \ras{Example} & \ras{Idea in C} \\ \hline
+$x\in E$ & $x$ is in $E$ & $\tok{int}\in E$, \ $\tok{double}\notin E$ & search in an array \\ \hline
+$\emptyset$ & the empty set & a file with no type at all & array with 0 cells \\ \hline
+$E\cup F$ & union: in $E$ \textbf{or} in $F$ & $\{\tok{int},\tok{float},\tok{char},\tok{double}\}$ & \cc{||} \\ \hline
+$E\cap F$ & intersection: in $E$ \textbf{and} in $F$ & $\{\tok{char}\}$ & \cc{\&\&} \\ \hline
+$E\setminus F$ & in $E$ but \textbf{not} in $F$ & $\{\tok{int},\tok{float}\}$ & \cc{\&\& !} \\ \hline
+$F\subseteq E$ & every object of $F$ is in $E$ & false here: $\tok{double}\notin E$ & a \cc{for} loop \\ \hline
+$E\times F$ & all the pairs (one from $E$, one from $F$) & $(\tok{int},\tok{char})$, $(\tok{int},\tok{double})\dots$: 6 & two loops \\ \hline
+$2^E$ & all the subsets of $E$ & $\emptyset$, $\{\tok{int}\}$, $\{\tok{int},\tok{char}\}\dots$: 8 & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[How do we find each result of the table?]
+\begin{pasapas}
+  \item \textbf{Union: which types are in at least one file?} I write all of $E$: \tok{int}, \tok{float}, \tok{char}. I add $F$: \tok{char} is already written, I do not repeat it. \tok{double} is new, I write it. So:
+\begin{calcul}
+E\cup F &= \{\tok{int},\tok{float},\tok{char}\}\cup\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float},\tok{char},\tok{double}\}
+\end{calcul}
+  \item \textbf{Intersection: which types are in both files?} I take each type of $E$. Is \tok{int} in $F$? No. \tok{float}? No. \tok{char}? Yes. So:
+\begin{calcul}
+\tok{int}\notin F,\quad \tok{float}\notin F,\quad \tok{char}\in F \quad\Rightarrow\quad E\cap F=\{\tok{char}\}
+\end{calcul}
+  \item \textbf{Difference: which types are only in file 1?} \tok{int} is not in $F$: I keep it. \tok{float} is not in $F$: I keep it. \tok{char} is in $F$: I remove it. So:
+\begin{calcul}
+E\setminus F &= \{\tok{int},\tok{float},\tok{char}\}\setminus\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float}\}
+\end{calcul}
+  \item \textbf{Subsets of $E$.} With 0 types: $\emptyset$. \ With 1 type: $\{\tok{int}\}$, $\{\tok{float}\}$, $\{\tok{char}\}$.\\
+        With 2 types: $\{\tok{int},\tok{float}\}$, $\{\tok{int},\tok{char}\}$, $\{\tok{float},\tok{char}\}$. \ With 3 types: $E$ itself.\\
+\begin{calcul}
+|2^E| &= 1+3+3+1 \why{0 types, 1 type, 2 types, 3 types}\\
+&= 8\\
+&= 2^3 \why{because $E$ has 3 elements}
+\end{calcul}
+\end{pasapas}
+\end{mithal}
+
+\begin{mithal}[The product: build declarations]
+Take $\mathit{Types}=\{\tok{int},\tok{float}\}$ and $\mathit{Names}=\{\tok{age},\tok{mark},\tok{price}\}$.
+
+$\mathit{Types}\times\mathit{Names}$ contains all the pairs (a type, a name). I make a table:
+\begin{center}
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{type $\backslash$ name} & \ras{\m{age}} & \ras{\m{mark}} & \ras{\m{price}} \\ \hline
+\tok{int} & (\tok{int}, \tok{age}) & (\tok{int}, \tok{mark}) & (\tok{int}, \tok{price}) \\ \hline
+\tok{float} & (\tok{float}, \tok{age}) & (\tok{float}, \tok{mark}) & (\tok{float}, \tok{price}) \\ \hline
+\end{tabular}
+\end{center}
+The number of pairs:
+\begin{calcul}
+|\mathit{Types}\times\mathit{Names}| &= |\mathit{Types}|\times|\mathit{Names}| \why{rows times columns}\\
+&= 2\times3\\
+&= 6
+\end{calcul} The pair (\tok{float}, \tok{price}) looks like \cc{float price;}.
+
+The order matters: (\tok{price}, \tok{float}) is \textbf{not} in the set. In C too, \cc{price float;} is an error.
+\end{mithal}
+
+\begin{mithal}[Read a definition by property]
+We declare an array: \cc{int marks[4];}. Which indexes $i$ are allowed?
+
+$\{\,i\in\mathbb{N} \mid i<4\,\}$ is read: “the integers $i$ \textbf{such that} $i$ is smaller than 4”.
+
+The bar $\mid$ means “such that”. I test the integers one by one:
+
+$0<4$: yes, I take it. $1<4$: yes. $2<4$: yes. $3<4$: yes. $4<4$: \textbf{no}, I leave it. After that, it is always no.
+
+We get $\{0,1,2,3\}$. So the cells are \cc{marks[0]} to \cc{marks[3]}. \cc{marks[4]} does not exist!
+\end{mithal}
+
+\begin{taarif}[Function]
+A \kalima{function} $f:E\to F$ gives, for each $x$ of $E$, \textbf{only one} result $f(x)$ in $F$.
+\end{taarif}
+
+Example: $\mathit{size}$ gives the number of bytes of a type, like \cc{sizeof} in C. On most computers:
+
+$\mathit{size}(\tok{char})=1$, \quad $\mathit{size}(\tok{int})=4$, \quad $\mathit{size}(\tok{float})=4$.
+
+Each type has \textbf{only one} size. Two types can have the same size: it is allowed.
+
+It is like a C function: same inputs, one result. In chapter 4, the function $\delta$ will give the next state.
+
+\qism{Two ways to prove}
+
+\far{Induction: the dominoes}
+
+To prove a sentence that is true \textbf{for every} $n$, two things are enough.
+
+\etapes{prune/{The first domino falls}/{the sentence is true for $n=0$}, rose/{Each one makes the next one fall}/{if it is true for $n$, it is true for $n+1$}, menthe/{They all fall}/{it is true for every $n$}}
+
+\begin{mithal}[How many words of $n$ letters with \m{a} and \m{b}?]
+We want to prove: there are $2^n$ of them.
+\begin{pasapas}
+  \item \textbf{I look at the small cases.} With 1 letter: \m{a}, \m{b}. That makes 2 words.
+  \item \textbf{From 1 to 2 letters.} I take \m{a} and I add a letter: \m{aa}, \m{ab}. I take \m{b} and I add a letter: \m{ba}, \m{bb}. Each word gives 2 of them. That makes $2\times2=4$ words.
+  \item \textbf{From 2 to 3 letters.} Each of the 4 words gives 2 again. That makes $4\times2=8$ words. I see the rule: we \textbf{double} each time.
+  \item \textbf{First domino, $n=0$.} There is only one word without letters: the empty word. And $2^0=1$. The sentence is true.
+  \item \textbf{Next domino.} I suppose that there are $2^n$ words of $n$ letters. Each one gives 2 words of $n+1$ letters. We write $M(n)$ for the number of words of $n$ letters:
+\begin{calcul}
+M(n+1) &= 2\times M(n) \why{each word gives two}\\
+&= 2\times 2^n \why{by the hypothesis}\\
+&= 2\times\underbrace{2\times2\times\dots\times2}_{n\text{ times}} \why{I write out the power}\\
+&= 2^{n+1} \why{the 2 is there $n+1$ times}
+\end{calcul}
+  \item This is exactly the sentence, with $n+1$ in the place of $n$.
+  \item \textbf{Conclusion.} The first domino falls, and each one makes the next one fall. The sentence is true for every $n$.
+\end{pasapas}
+\end{mithal}
+
+\far{Contradiction: suppose the opposite}
+
+We suppose that the sentence is \textbf{false}. We arrive at something impossible. So it is true.
+
+\begin{mithal}[There is no largest integer]
+\begin{pasapas}
+  \item Suppose the opposite: there is a largest integer, $N$.
+  \item I add 1. The number $N+1$ is also an integer.
+  \item $N+1$ is larger than $N$. Here is why:
+\begin{calcul}
+1 &> 0\\
+N+1 &> N+0 \why{I add $N$ on both sides}\\
+N+1 &> N
+\end{calcul}
+  \item But we said that $N$ is the \textbf{largest} of all. The two sentences cannot be true together.
+  \item So the mistake comes from what we supposed. There is no largest integer.
+\end{pasapas}
+\end{mithal}
+
+\begin{simple}
+“If Karim was at the market at 10:00, then Karim was not in class at 10:00. But people saw Karim in class. So Karim was not at the market.”
+
+This is a proof by contradiction. We will use it for the \textbf{pumping lemma}, in chapter 5.
+\end{simple}
+
+\far{The pigeonhole principle (the drawers)}
+
+We put 4 socks in 3 drawers. Then one drawer contains \textbf{at least two} socks.
+
+\begin{center}
+\begin{tikzpicture}[x=22mm,y=10mm]
+  \foreach \x/\c in {0/2,1/1,2/1}{
+    \draw[prune, thick, fill=lavande, rounded corners=1mm] (\x-.4,0) rectangle (\x+.4,1);
+    \foreach \k in {1,...,\c} {\fill[rose] (\x+\k*.3-\c*.15-.15,.5) circle (1.6mm);}}
+  \node[font=\small, text=gris, anchor=west] at (2.6,.5) {4 socks, 3 drawers};
+\end{tikzpicture}
+\end{center}
+
+Why? I put one sock in each drawer: 3 socks are put away. One is left.
+
+All the drawers already have a sock. The last sock must go \textbf{with another one}.
+
+For us, the drawers will be the \textbf{states} and the socks will be the \textbf{letters we read}.
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[sets]
+Two programs use these keywords: $\mathit{Prog1}=\{\tok{if},\tok{while},\tok{return}\}$ and $\mathit{Prog2}=\{\tok{while},\tok{for}\}$.
+
+Give the union, the intersection, the difference $\mathit{Prog1}\setminus\mathit{Prog2}$ and the pairs of $\mathit{Prog1}\times\mathit{Prog2}$.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{Union.} I write everything, and \tok{while} only once.
+\begin{calcul}
+\mathit{Prog1}\cup\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\cup\{\tok{while},\tok{for}\}\\
+&= \{\tok{if},\tok{while},\tok{return},\tok{for}\}
+\end{calcul}
+  \item \textbf{Intersection.} I test each word of $\mathit{Prog1}$.
+\begin{calcul}
+\tok{if}&\notin\mathit{Prog2}, \qquad \tok{while}\in\mathit{Prog2}, \qquad \tok{return}\notin\mathit{Prog2}\\
+\mathit{Prog1}\cap\mathit{Prog2}&=\{\tok{while}\}
+\end{calcul}
+  \item \textbf{Difference.} I start from $\mathit{Prog1}$ and I remove \tok{while}.
+\begin{calcul}
+\mathit{Prog1}\setminus\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\setminus\{\tok{while},\tok{for}\} = \{\tok{if},\tok{return}\}
+\end{calcul}
+  \item \textbf{Product.} I take each word of $\mathit{Prog1}$ with each word of $\mathit{Prog2}$.
+\begin{calcul}
+\mathit{Prog1}\times\mathit{Prog2} = \{\,&(\tok{if},\tok{while}),\ (\tok{if},\tok{for}),\\
+&(\tok{while},\tok{while}),\ (\tok{while},\tok{for}),\\
+&(\tok{return},\tok{while}),\ (\tok{return},\tok{for})\,\}\\
+|\mathit{Prog1}\times\mathit{Prog2}| = {}& 3\times2 = 6
+\end{calcul}
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[read a definition]
+Write the five smallest elements of $\{\,3n+1 \mid n\in\mathbb{N}\,\}$.
+\end{tamrin}
+\begin{hall}
+I replace $n$ by each integer, in order. $3n$ means $3\times n$.
+\begin{calcul}
+n=0 &: & 3\times0+1 &= 0+1 = 1\\
+n=1 &: & 3\times1+1 &= 3+1 = 4\\
+n=2 &: & 3\times2+1 &= 6+1 = 7\\
+n=3 &: & 3\times3+1 &= 9+1 = 10\\
+n=4 &: & 3\times4+1 &= 12+1 = 13
+\end{calcul}
+So $\{\,3n+1\mid n\in\mathbb{N}\,\}=\{1,4,7,10,13,\dots\}$.
+\end{hall}
+
+\begin{tamrin}[C]
+In the program \m{ch1\_letters.c}, what do we change to count the \m{b}'s? And to find the length of the word?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item For the \m{b}'s: replace \cc{'a'} by \cc{'b'} in the \cc{if}. Then the program displays 2.
+  \item For the length: remove the \cc{if} and keep only \cc{count\_a++;}. Then we count all the cells before \cc{'\textbackslash 0'}.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[induction]
+Prove that $1+2+\dots+n=\dfrac{n(n+1)}{2}$ for every $n\ge 1$.
+\end{tamrin}
+\begin{hall}
+We write $S(n)=1+2+\dots+n$. We want to prove $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{Step 1: the first domino, $n=1$.}
+\begin{calcul}
+S(1) &= 1 \why{the sum has only one number}\\
+\frac{1\times(1+1)}{2} &= \frac{1\times2}{2}=\frac{2}{2}=1 \why{I replace $n$ by 1}
+\end{calcul}
+Both sides are 1: the formula is true for $n=1$.
+
+\textbf{Step 2: a test to understand, $n=3$ then $n=4$.}
+\begin{calcul}
+S(3) &= 1+2+3 = 6 & \frac{3\times4}{2} &= \frac{12}{2} = 6\\
+S(4) &= S(3)+4 = 6+4 = 10 & \frac{4\times5}{2} &= \frac{20}{2} = 10
+\end{calcul}
+We see the idea: to go from $S(3)$ to $S(4)$, we only add 4.
+
+\textbf{Step 3: the hypothesis.} We suppose that the formula is true for $n$: \quad $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{Step 4: the next domino, $n+1$.}
+\begin{calcul}
+S(n+1) &= \underbrace{1+2+\dots+n}_{S(n)}+(n+1) \why{one more number in the sum}\\
+&= \frac{n(n+1)}{2}+(n+1) \why{I replace $S(n)$: hypothesis}\\
+&= \frac{n(n+1)}{2}+\frac{2(n+1)}{2} \why{because $\frac{2}{2}=1$: same denominator}\\
+&= \frac{n(n+1)+2(n+1)}{2} \why{I add the fractions}\\
+&= \frac{(n+1)(n+2)}{2} \why{$(n+1)$ is a common factor}
+\end{calcul}
+
+\textbf{Step 5: is it the right formula?} I take $\dfrac{n(n+1)}{2}$ and I replace $n$ by $n+1$:
+\begin{calcul}
+\frac{(n+1)\bigl((n+1)+1\bigr)}{2} &= \frac{(n+1)(n+2)}{2} \why{because $n+1+1=n+2$}
+\end{calcul}
+It is the same result as in step 4.
+
+\textbf{Conclusion.} True for 1, and if it is true for $n$, it is true for $n+1$. So $S(n)=\dfrac{n(n+1)}{2}$ for every $n\ge1$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What is a formal language? & A set of words defined by exact rules. \\ \hline
+2 & What are the two big questions of the course? & How do we describe a language? How do we recognize it? \\ \hline
+3 & What does the last cell of a word contain in C? & The character \cc{'\textbackslash 0'}. \\ \hline
+4 & $\{\tok{int},\tok{float}\}\cap\{\tok{char}\}$? & $\emptyset$: nothing in common. \\ \hline
+5 & 10 letters read with 4 states: what can we say? & One state is seen at least twice (drawers). \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A machine does not guess: it \textbf{checks rules}.
+  \item We \textbf{describe} a language (grammar, expression) or we \textbf{recognize} it (machine).
+  \item In C, we read a word cell by cell, until \cc{'\textbackslash 0'}.
+  \item Two proof tools: \textbf{induction} and \textbf{contradiction}.
+\end{itemize}
+\end{khulasa}

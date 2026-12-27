@@ -1,0 +1,844 @@
+\unwan{7}{Langages algébriques}{Préparer une grammaire pour qu'une machine puisse l'utiliser}
+
+\bd{ch7}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item reconnaître une grammaire régulière et une grammaire algébrique~;
+  \item enlever les symboles inutiles (grammaire réduite)~;
+  \item enlever les règles $\eps$ et les règles $A\fl B$ (grammaire propre)~;
+  \item éliminer la récursivité à gauche, directe et indirecte~;
+  \item mettre une grammaire en forme normale de Chomsky et de Greibach.
+\end{itemize}
+\end{ahdaf}
+
+\begin{taarif}[Langage algébrique]
+Un langage est \kalima{algébrique} (ou hors contexte) s'il est engendré par une grammaire de type 2.
+
+Toutes les règles ont \textbf{un seul} non-terminal à gauche~: $A\fl\gamma$.
+\end{taarif}
+
+Exemples~: $\{a^nb^n\}$, les palindromes, les parenthèses, les expressions $E$, $T$, $F$ du chapitre 3.
+
+\qism{Propriétés d'une grammaire régulière}
+
+\begin{taarif}[Linéaire à droite, linéaire à gauche]
+\begin{itemize}
+  \item \kalima{Linéaire à droite}~: $A\fl xB$ ou $A\fl x$. Le non-terminal est \textbf{à la fin}.
+  \item \kalima{Linéaire à gauche}~: $A\fl Bx$ ou $A\fl x$. Le non-terminal est \textbf{au début}.
+\end{itemize}
+Ici, $x$ est un mot de terminaux, peut-être vide. Une grammaire est \kalima{régulière} si elle est entièrement d'\textbf{un seul} côté.
+\end{taarif}
+
+\begin{mithal}[Le même langage $ba^*$ des deux côtés]
+\begin{center}\small
+\begin{tabular}{|L{24mm}|L{48mm}|L{66mm}|}\hline
+\ras{Côté} & \ras{Règles} & \ras{Dérivation de \m{baa}} \\ \hline
+droite & $S\fl bA$, \ $A\fl aA\mid\eps$ & $S\der bA\der baA\der baaA\der baa$ \\ \hline
+gauche & $S\fl Sa\mid b$ & $S\der Sa\der Saa\der baa$ \\ \hline
+\end{tabular}
+\end{center}
+\textbf{Grammaire droite, pas à pas~:}
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $bA$ $\der$ $baA$ $\der$ $baaA$ $\der$ $baa$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl bA$ & j'efface $S$, j'écris $bA$ à la place & $bA$ \\ \hline
+2 & $b\underline{A}$ & $A\fl aA$ & j'efface $A$, j'écris $aA$ à la place & $baA$ \\ \hline
+3 & $ba\underline{A}$ & $A\fl aA$ & j'efface $A$, j'écris $aA$ à la place & $baaA$ \\ \hline
+4 & $baa\underline{A}$ & $A\fl \eps$ & j'efface $A$, je n'écris rien & $baa$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{baa}.
+
+\textbf{Grammaire gauche, pas à pas~:}
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $Sa$ $\der$ $Saa$ $\der$ $baa$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl Sa$ & j'efface $S$, j'écris $Sa$ à la place & $Sa$ \\ \hline
+2 & $\underline{S}a$ & $S\fl Sa$ & j'efface $S$, j'écris $Sa$ à la place & $Saa$ \\ \hline
+3 & $\underline{S}aa$ & $S\fl b$ & j'efface $S$, j'écris $b$ à la place & $baa$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{baa}.
+
+À droite, le mot pousse vers la droite. À gauche, il pousse vers la gauche. Le résultat est le même.
+\end{mithal}
+
+\begin{intabih}[Ne pas mélanger]
+$S\fl aT\mid\eps$ (droite) avec $T\fl Sb$ (gauche) donne $S\der aT\der aSb$.
+
+$S$ est revenu au milieu, avec un \m{a} devant et un \m{b} derrière. On recommence~: $aSb\der aaTb\der aaSbb$. À la fin, $S\fl\eps$ donne \m{aabb}.
+
+On obtient $\{a^nb^n\}$, qui n'est \textbf{pas} régulier~!
+\end{intabih}
+
+\begin{center}\small
+\begin{tabular}{|L{66mm}|C{34mm}|C{38mm}|}\hline
+\ras{Question} & \ras{Réguliers} & \ras{Algébriques} \\ \hline
+Union, concaténation, étoile restent dans la famille~? & \vrai & \vrai \\ \hline
+Intersection de deux langages~? & \vrai & \faux \\ \hline
+Complémentaire~? & \vrai & \faux \\ \hline
+Intersection avec un langage régulier~? & \vrai & \vrai \\ \hline
+Machine & automate fini & automate à pile \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Tout langage régulier est algébrique.} L'inverse est faux~: $\{a^nb^n\}$ est algébrique, mais pas régulier.
+
+\begin{mithal}[Union, concaténation, étoile~: une règle suffit]
+Soit $S_1$ l'axiome de $L$ et $S_2$ celui de $M$, avec des non-terminaux différents.
+\begin{itemize}
+  \item $L\cup M$~: un mot de $L$ \textbf{ou} un mot de $M$. Je choisis~: $S\fl S_1\mid S_2$.
+  \item $L.M$~: un mot de $L$, \textbf{puis} un mot de $M$. Je mets l'un après l'autre~: $S\fl S_1S_2$.
+  \item $L^*$~: un mot de $L$, puis je recommence, \textbf{ou} je m'arrête~: $S\fl S_1S\mid\eps$.
+\end{itemize}
+Exemple avec $L=\{\m{a}\}$, donc $S_1\fl a$. Pour $L^*$ et le mot \m{aa}~:
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $S_1S$ $\der$ $aS$ $\der$ $aS_1S$ $\der$ $aaS$ $\der$ $aa$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl S_1S$ & j'efface $S$, j'écris $S_1S$ à la place & $S_1S$ \\ \hline
+2 & $\underline{S_1}S$ & $S_1\fl a$ & j'efface $S_1$, j'écris $a$ à la place & $aS$ \\ \hline
+3 & $a\underline{S}$ & $S\fl S_1S$ & j'efface $S$, j'écris $S_1S$ à la place & $aS_1S$ \\ \hline
+4 & $a\underline{S_1}S$ & $S_1\fl a$ & j'efface $S_1$, j'écris $a$ à la place & $aaS$ \\ \hline
+5 & $aa\underline{S}$ & $S\fl \eps$ & j'efface $S$, je n'écris rien & $aa$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aa}.
+
+\end{mithal}
+
+\qism{Transformer une grammaire~: pourquoi, et dans quel ordre}
+
+Transformer une grammaire, c'est changer ses règles \textbf{sans changer le langage}.
+
+\etapes{gris/{Enlever $\eps$}/{règles vides}, soleil/{Enlever $A\fl B$}/{règles unités}, corail/{Réduire}/{symboles inutiles}, prune/{Récursivité}/{à gauche}, menthe/{Forme normale}/{deux formes}}
+
+\begin{simple}
+C'est comme nettoyer un programme C. On enlève les fonctions jamais appelées et les appels qui ne font rien.
+
+Le programme affiche toujours la même chose, mais il est plus simple.
+\end{simple}
+
+\qism{Grammaire réduite}
+
+\begin{taarif}
+Un non-terminal $A$ est~:
+\begin{itemize}
+  \item \kalima{productif} s'il peut donner un mot \textbf{sans majuscule}~;
+  \item \kalima{accessible} si on peut l'atteindre depuis l'axiome.
+\end{itemize}
+Une grammaire est \kalima{réduite} si tous ses non-terminaux sont productifs \textbf{et} accessibles.
+\end{taarif}
+
+\begin{simple}
+Non productif = une fonction qui ne se termine jamais. Non accessible = une fonction jamais appelée.
+\end{simple}
+
+\begin{mithal}[Réduire une grammaire d'instructions C]
+\begin{grammaire}
+INSTRUCTION $\fl$ TYPE NOM ; | APPEL ;
+TYPE     $\fl$ int | float
+NOM      $\fl$ age
+APPEL    $\fl$ NOM ( ARGUMENT APPEL )
+ARGUMENT $\fl$ 20
+BOUCLE   $\fl$ while
+\end{grammaire}
+\textbf{D'abord les productifs.} On remplit une liste $U$, tour par tour.
+\begin{pasapas}
+  \item \textbf{Tour 1.} Qui a une règle \textbf{sans aucun} nom en majuscules à droite~? Je regarde chacun.\\
+        \NT{TYPE}~: oui, \tok{int}. \ \NT{NOM}~: oui, \tok{age}. \ \NT{ARGUMENT}~: oui, \tok{20}. \ \NT{BOUCLE}~: oui, \tok{while}.\\
+        \NT{INSTRUCTION} et \NT{APPEL}~: non. Donc $U$ contient \NT{TYPE}, \NT{NOM}, \NT{ARGUMENT}, \NT{BOUCLE}.
+  \item \textbf{Tour 2.} Il reste deux noms à tester.\\
+        \NT{INSTRUCTION}~: la règle \NT{TYPE} \NT{NOM} \tok{;} contient \NT{TYPE} et \NT{NOM}. Les deux sont dans $U$~: \textbf{oui}, je l'ajoute.\\
+        \NT{APPEL}~: sa règle contient \NT{APPEL}, qui n'est pas dans $U$~: non.
+  \item \textbf{Tour 3.} Il reste \NT{APPEL}. Sa seule règle demande encore \NT{APPEL}~: toujours non. Rien n'a changé, la liste est finie.
+  \item \NT{APPEL} n'est pas productif~: pour finir un appel, il faut d'abord finir un autre appel, et ainsi de suite. On ne finit jamais.
+  \item J'enlève \textbf{toutes} les règles qui contiennent \NT{APPEL}~: sa propre règle, et \NT{INSTRUCTION} $\fl$ \NT{APPEL} \tok{;}.
+\end{pasapas}
+\textbf{Ensuite les accessibles.} Je pars de l'axiome.
+\begin{pasapas}
+  \item \NT{INSTRUCTION} est l'axiome~: il est accessible.
+  \item Sa règle est maintenant seulement \NT{TYPE} \NT{NOM} \tok{;}. J'ajoute \NT{TYPE} et \NT{NOM}.
+  \item Les règles de \NT{TYPE} et de \NT{NOM} ne contiennent aucun nom en majuscules~: c'est fini.
+  \item \NT{ARGUMENT} et \NT{BOUCLE} ne sont pas dans la liste~: je les enlève.
+\end{pasapas}
+Résultat, la grammaire réduite~:
+\begin{grammaire}
+INSTRUCTION $\fl$ TYPE NOM ;
+TYPE     $\fl$ int | float
+NOM      $\fl$ age
+\end{grammaire}
+Elle fabrique toujours les deux mêmes lignes~: \cc{int age;} et \cc{float age;}.
+\end{mithal}
+
+\begin{intabih}[L'ordre est important]
+Il faut faire \textbf{productifs, puis accessibles}. Essayons à l'envers sur le même exemple~:
+\begin{itemize}
+  \item accessibles d'abord~: \NT{ARGUMENT} est atteint, grâce à \NT{APPEL}. On enlève seulement \NT{BOUCLE}~;
+  \item productifs ensuite~: on enlève \NT{APPEL}. Il reste \NT{ARGUMENT} $\fl$ \tok{20}, que plus personne n'utilise~!
+\end{itemize}
+\end{intabih}
+
+\qism{Grammaire propre}
+
+\begin{taarif}
+Une grammaire est \kalima{propre} si elle est réduite et si elle n'a~:
+\begin{itemize}
+  \item aucune \kalima{$\eps$-règle}~: $A\fl\eps$~;
+  \item aucune \kalima{règle unité}~: $A\fl B$, avec $B$ un non-terminal.
+\end{itemize}
+\end{taarif}
+
+Si $\eps\in L(G)$, on ajoute un nouvel axiome $S'$ avec $S'\fl S\mid\eps$. C'est la seule exception.
+
+\far{Enlever les $\eps$-règles}
+
+\begin{algo}[enlever les règles vides]
+\begin{enumerate}
+  \item Chercher les \textbf{annulables}~: les non-terminaux qui peuvent donner $\eps$.
+  \item Pour chaque règle qui contient des annulables, écrire \textbf{toutes} les versions~: avec et sans chacun.
+  \item Supprimer toutes les règles $A\fl\eps$.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[Toutes les versions d'une règle~: les types entiers]
+En C, on peut écrire \tok{const} et \tok{unsigned} devant \tok{int}, ou ne pas les écrire.
+\begin{grammaire}
+TYPE      $\fl$ CONSTANTE SIGNE int
+CONSTANTE $\fl$ const | $\eps$
+SIGNE     $\fl$ unsigned | $\eps$
+\end{grammaire}
+\begin{pasapas}
+  \item \textbf{Annulables.} \NT{CONSTANTE}~: oui, à cause de $\eps$. \NT{SIGNE}~: oui, à cause de $\eps$. \NT{TYPE}~: non, il écrit toujours \tok{int}.
+  \item La règle de \NT{TYPE} contient deux annulables. Chacun est là ou absent, donc $2\times2=4$ versions~:
+  \begin{center}\small
+  \begin{tabular}{|c|c|c|l|}\hline
+  \ras{CONSTANTE~?} & \ras{SIGNE~?} & \ras{droite de la règle} & \ras{en C} \\ \hline
+  avec & avec & \NT{CONSTANTE} \NT{SIGNE} \tok{int} & \cc{const unsigned int} \\ \hline
+  avec & sans & \NT{CONSTANTE} \tok{int} & \cc{const int} \\ \hline
+  sans & avec & \NT{SIGNE} \tok{int} & \cc{unsigned int} \\ \hline
+  sans & sans & \tok{int} & \cc{int} \\ \hline
+  \end{tabular}
+  \end{center}
+  \item Je supprime \NT{CONSTANTE} $\fl\eps$ et \NT{SIGNE} $\fl\eps$. Elles ne servent plus~: les versions «~sans~» font leur travail.
+\end{pasapas}
+\begin{grammaire}
+TYPE      $\fl$ CONSTANTE SIGNE int | CONSTANTE int | SIGNE int | int
+CONSTANTE $\fl$ const
+SIGNE     $\fl$ unsigned
+\end{grammaire}
+\textbf{Avant et après, pour \cc{int} tout seul.} Avant, 3 pas~:
+\par En une ligne~: \nopagebreak\suite{\NT{TYPE} $\der$ \NT{CONSTANTE} \NT{SIGNE} \tok{int} $\der$ \NT{SIGNE} \tok{int} $\der$ \tok{int}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{TYPE}}} & \cell{\NT{TYPE} $\fl$ \NT{CONSTANTE} \NT{SIGNE} \tok{int}} & \cell{\NT{CONSTANTE} \NT{SIGNE} \tok{int}} \\ \hline
+2 & \cell{\underline{\NT{CONSTANTE}} \NT{SIGNE} \tok{int}} & \cell{\NT{CONSTANTE} $\fl$ $\eps$} & \cell{\NT{SIGNE} \tok{int}} \\ \hline
+3 & \cell{\underline{\NT{SIGNE}} \tok{int}} & \cell{\NT{SIGNE} $\fl$ $\eps$} & \cell{\tok{int}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int}}.
+
+Après, 1 pas~:
+\par En une ligne~: \nopagebreak\suite{\NT{TYPE} $\der$ \tok{int}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{TYPE}}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int}}.
+
+\end{mithal}
+
+\far{Enlever les règles unités}
+
+Une règle $A\fl B$ ne fait que passer la main. On \textbf{copie} les règles de $B$ dans $A$, puis on la supprime.
+
+\begin{mithal}[Une valeur en C~: copier au lieu de passer la main]
+\begin{grammaire}
+VALEUR $\fl$ NOMBRE | NOM
+NOMBRE $\fl$ 10 | 20
+NOM    $\fl$ age
+\end{grammaire}
+\begin{pasapas}
+  \item Je cherche les règles avec \textbf{un seul} nom en majuscules à droite, et rien d'autre~: \NT{VALEUR} $\fl$ \NT{NOMBRE} et \NT{VALEUR} $\fl$ \NT{NOM}.
+  \item \NT{NOMBRE} peut devenir \tok{10} ou \tok{20}. Je copie~: \NT{VALEUR} $\fl$ \tok{10} $\mid$ \tok{20}. Je supprime \NT{VALEUR} $\fl$ \NT{NOMBRE}.
+  \item \NT{NOM} peut devenir \tok{age}. Je copie~: \NT{VALEUR} $\fl$ \tok{age}. Je supprime \NT{VALEUR} $\fl$ \NT{NOM}.
+  \item \NT{NOMBRE} et \NT{NOM} ne sont plus utilisés par personne~: ils sont inaccessibles, je les enlève.
+\end{pasapas}
+Résultat~: \NT{VALEUR} $\fl$ \tok{10} $\mid$ \tok{20} $\mid$ \tok{age}.
+\end{mithal}
+
+\begin{mithal}[Une grammaire à rendre propre~: les deux étapes ensemble]
+\begin{grammaire}
+S $\fl$ a S b | A
+A $\fl$ c A | $\eps$
+\end{grammaire}
+\begin{pasapas}
+  \item \textbf{Annulables, tour 1.} $A$, à cause de $A\fl\eps$.
+  \item \textbf{Annulables, tour 2.} $S\fl A$ contient seulement $A$, et $A$ peut disparaître. Donc $S$ aussi~: $S\der A\der\eps$.
+  \item \textbf{Versions de $S\fl aSb$.} Avec $S$~: $aSb$. Sans $S$~: $ab$.
+  \item \textbf{Versions de $S\fl A$.} Avec $A$~: $A$. Sans $A$~: $\eps$, que je n'écris pas.
+  \item \textbf{Versions de $A\fl cA$.} Avec $A$~: $cA$. Sans $A$~: $c$.
+  \item \textbf{Je supprime $A\fl\eps$.} J'ai maintenant $S\fl aSb\mid ab\mid A$ et $A\fl cA\mid c$.
+  \item \textbf{Règle unité.} Je cherche une règle avec une seule majuscule à droite~: c'est $S\fl A$. Les autres écrivent une lettre.
+  \item \textbf{Je copie.} Les règles de $A$ sont $cA$ et $c$. Je les ajoute à $S$. Puis je supprime $S\fl A$.
+\end{pasapas}
+\begin{grammaire}
+S $\fl$ a S b | a b | c A | c
+A $\fl$ c A | c
+\end{grammaire}
+Le langage $\{a^nc^mb^n\}$ contenait $\eps$. Pour le garder, on ajoute $S'\fl S\mid\eps$.
+\end{mithal}
+
+\begin{nasiha}
+Après ces deux étapes, refaites la \textbf{réduction}. Une copie peut rendre un non-terminal inaccessible.
+\end{nasiha}
+
+\qism{Élimination des récursivités à gauche}
+
+\far{Le problème, vu en C}
+
+La règle $A\fl Aa\mid b$ devient une fonction. Elle commence par\dots{} s'appeler elle-même~!
+
+\begin{ccode}
+int A(void) {       // fonction pour la règle A -> A a | b
+    return A()      // appelle A sans avoir lu une seule lettre
+        && lire('a');  // cette ligne n'est jamais atteinte
+}                   // le programme s'arrête : pile pleine
+\end{ccode}
+
+Suivons le programme~: \cc{A} appelle \cc{A}, qui appelle \cc{A}, qui appelle \cc{A}\dots{} La première lettre n'est \textbf{jamais lue}.
+
+\begin{taarif}
+$A$ est \kalima{récursif à gauche} s'il peut se retrouver \textbf{en première position}~:
+\begin{itemize}
+  \item \textbf{directement}~: une règle $A\fl A\alpha$~;
+  \item \textbf{indirectement}~: après plusieurs pas, $A\der\dots\der A\alpha$.
+\end{itemize}
+\end{taarif}
+
+\far{Récursivité directe}
+
+\begin{formule}[La règle à connaître]
+$A\fl A\alpha\mid\beta$ \qquad devient \qquad $A\fl\beta A'$ \quad et \quad $A'\fl\alpha A'\mid\eps$
+\end{formule}
+
+\textbf{Comment lire cette formule~?} $\alpha$ est ce qui vient \textbf{après} le $A$ de tête. $\beta$ est une règle qui \textbf{ne commence pas} par $A$. $A'$ est un nouveau nom.
+
+\textbf{Pourquoi est-ce juste~?} Déroulons $A\fl A\alpha\mid\beta$~:
+\begin{itemize}
+  \item je m'arrête tout de suite~: $A\der\beta$~;
+  \item un tour, puis je m'arrête~: $A\der A\alpha\der\beta\alpha$~;
+  \item deux tours, puis je m'arrête~: $A\der A\alpha\der A\alpha\alpha\der\beta\alpha\alpha$.
+\end{itemize}
+On obtient toujours un $\beta$, puis des $\alpha$. C'est $\beta\alpha^*$.
+
+On écrit donc $\beta$ \textbf{d'abord}, puis $A'$ répète $\alpha$.
+
+\begin{mithal}[$A\fl Aa\mid b$]
+\begin{pasapas}
+  \item Je cherche la règle qui commence par $A$~: c'est $Aa$. J'enlève le $A$ de tête, il reste $a$~: $\alpha=a$.
+  \item Je cherche la règle qui ne commence pas par $A$~: c'est $b$. Donc $\beta=b$.
+  \item J'écris $A\fl\beta A'$ avec $\beta=b$~: $A\fl bA'$.
+  \item J'écris $A'\fl\alpha A'\mid\eps$ avec $\alpha=a$~: $A'\fl aA'\mid\eps$.
+\end{pasapas}
+Fabriquons \m{baa} avec l'ancienne grammaire~:
+\par En une ligne~: \nopagebreak\suite{$A$ $\der$ $Aa$ $\der$ $Aaa$ $\der$ $baa$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{A}$ & $A\fl Aa$ & j'efface $A$, j'écris $Aa$ à la place & $Aa$ \\ \hline
+2 & $\underline{A}a$ & $A\fl Aa$ & j'efface $A$, j'écris $Aa$ à la place & $Aaa$ \\ \hline
+3 & $\underline{A}aa$ & $A\fl b$ & j'efface $A$, j'écris $b$ à la place & $baa$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{baa}.
+
+Puis avec la nouvelle~:
+\par En une ligne~: \nopagebreak\suite{$A$ $\der$ $bA'$ $\der$ $baA'$ $\der$ $baaA'$ $\der$ $baa$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{A}$ & $A\fl bA'$ & j'efface $A$, j'écris $bA'$ à la place & $bA'$ \\ \hline
+2 & $b\underline{A'}$ & $A'\fl aA'$ & j'efface $A'$, j'écris $aA'$ à la place & $baA'$ \\ \hline
+3 & $ba\underline{A'}$ & $A'\fl aA'$ & j'efface $A'$, j'écris $aA'$ à la place & $baaA'$ \\ \hline
+4 & $baa\underline{A'}$ & $A'\fl \eps$ & j'efface $A'$, je n'écris rien & $baa$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{baa}.
+
+\begin{center}
+\begin{tabular}{|c|c|}\hline
+\ras{Avant~: l'arbre penche à gauche} & \ras{Après~: il penche à droite} \\ \hline
+\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-3.15) {b};
+\node[noeud] (n2) at (0.00,-2.10) {A};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-2.10) {a};
+\node[noeud] (n4) at (0.47,-1.05) {A};
+\draw[gris, thick] (n4) -- (n2);
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (1.90,-1.05) {a};
+\node[noeud] (n6) at (1.19,0.00) {A};
+\draw[gris, thick] (n6) -- (n4);
+\draw[gris, thick] (n6) -- (n5);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-4.70);
+\node[feuillet] (n1) at (0.00,-1.05) {b};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-3.15) {a};
+\node[feuillet] (n4) at (2.85,-4.20) {$\eps$};
+\node[noeud] (n5) at (2.85,-3.15) {A'};
+\draw[gris, thick] (n5) -- (n4);
+\node[noeud] (n6) at (2.38,-2.10) {A'};
+\draw[gris, thick] (n6) -- (n3);
+\draw[gris, thick] (n6) -- (n5);
+\node[noeud] (n7) at (1.66,-1.05) {A'};
+\draw[gris, thick] (n7) -- (n2);
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (0.83,0.00) {A};
+\draw[gris, thick] (n8) -- (n1);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture} \\ \hline
+\end{tabular}
+\end{center}
+Les deux donnent \m{baa}. Mais à droite, la lettre \m{b} est lue \textbf{tout de suite}.
+\end{mithal}
+
+\begin{mithal}[Les expressions arithmétiques]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | n
+\end{grammaire}
+\begin{pasapas}
+  \item \textbf{$E$, trouver $\alpha$.} La règle $E+T$ commence par $E$. J'enlève ce $E$~: il reste ${+}\,T$. Donc $\alpha={+}\,T$.
+  \item \textbf{$E$, trouver $\beta$.} L'autre règle est $T$. Elle ne commence pas par $E$. Donc $\beta=T$.
+  \item \textbf{$E$, écrire.} $E\fl\beta E'$ devient $E\fl TE'$. Et $E'\fl\alpha E'\mid\eps$ devient $E'\fl{+}\,TE'\mid\eps$.
+  \item \textbf{$T$, trouver $\alpha$ et $\beta$.} La règle $T*F$ commence par $T$. J'enlève ce $T$~: $\alpha={*}\,F$. L'autre règle est $F$~: $\beta=F$.
+  \item \textbf{$T$, écrire.} $T\fl FT'$ et $T'\fl{*}\,FT'\mid\eps$.
+  \item \textbf{$F$.} Ses règles commencent par \m{(} et par \m{n}, pas par $F$. Il n'y a pas de récursivité~: je recopie sans changer.
+\end{pasapas}
+\begin{grammaire}
+E  $\fl$ T E'
+E' $\fl$ + T E' | $\eps$
+T  $\fl$ F T'
+T' $\fl$ * F T' | $\eps$
+F  $\fl$ ( E ) | n
+\end{grammaire}
+Vérifions que \m{n + n * n} est toujours fabriqué. Dérivation gauche complète~:
+\par En une ligne~: \nopagebreak\suite{$E$ $\der$ $TE'$ $\der$ $FT'E'$ $\der$ $nT'E'$ $\der$ $nE'$ $\der$ $n{+}TE'$ $\der$ $n{+}FT'E'$ $\der$ $n{+}nT'E'$ $\der$ $n{+}n{*}FT'E'$ $\der$ $n{+}n{*}nT'E'$ $\der$ $n{+}n{*}nE'$ $\der$ $n{+}n{*}n$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{E}$ & $E\fl TE'$ & j'efface $E$, j'écris $TE'$ à la place & $TE'$ \\ \hline
+2 & $\underline{T}E'$ & $T\fl FT'$ & j'efface $T$, j'écris $FT'$ à la place & $FT'E'$ \\ \hline
+3 & $\underline{F}T'E'$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $nT'E'$ \\ \hline
+4 & $n\underline{T'}E'$ & $T'\fl \eps$ & j'efface $T'$, je n'écris rien & $nE'$ \\ \hline
+5 & $n\underline{E'}$ & $E'\fl {+}TE'$ & j'efface $E'$, j'écris ${+}TE'$ à la place & $n{+}TE'$ \\ \hline
+6 & $n{+}\underline{T}E'$ & $T\fl FT'$ & j'efface $T$, j'écris $FT'$ à la place & $n{+}FT'E'$ \\ \hline
+7 & $n{+}\underline{F}T'E'$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $n{+}nT'E'$ \\ \hline
+8 & $n{+}n\underline{T'}E'$ & $T'\fl {*}FT'$ & j'efface $T'$, j'écris ${*}FT'$ à la place & $n{+}n{*}FT'E'$ \\ \hline
+9 & $n{+}n{*}\underline{F}T'E'$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $n{+}n{*}nT'E'$ \\ \hline
+10 & $n{+}n{*}n\underline{T'}E'$ & $T'\fl \eps$ & j'efface $T'$, je n'écris rien & $n{+}n{*}nE'$ \\ \hline
+11 & $n{+}n{*}n\underline{E'}$ & $E'\fl \eps$ & j'efface $E'$, je n'écris rien & $n{+}n{*}n$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{n+n*n}.
+
+\end{mithal}
+
+\begin{nasiha}[Avec plusieurs règles]
+$A\fl A\alpha_1\mid A\alpha_2\mid\beta_1\mid\beta_2$ devient $A\fl\beta_1A'\mid\beta_2A'$ et $A'\fl\alpha_1A'\mid\alpha_2A'\mid\eps$.
+\end{nasiha}
+
+\far{Récursivité indirecte}
+
+\begin{mithal}[$S\fl Aa\mid b$ et $A\fl Sc\mid d$]
+Je vérifie d'abord les règles directes. $S\fl Aa$ commence par $A$, pas par $S$. $A\fl Sc$ commence par $S$, pas par $A$. Aucune n'est récursive directement.
+
+Pourtant, en deux pas~: $\underline{S}\der\underline{A}a\der Sca$. $S$ revient en tête~!
+\begin{pasapas}
+  \item On choisit un \textbf{ordre}~: $S$, puis $A$.
+  \item $S$ n'a pas de récursivité directe. On ne change rien.
+  \item Dans $A$, la règle $A\fl Sc$ commence par $S$, qui est \textbf{avant} $A$. Je remplace ce $S$ par chacune de ses règles, et je garde le $c$ derrière :\\
+        $S\fl Aa$~: $Sc$ devient $\textcolor{rose}{Aa}c$. \quad $S\fl b$~: $Sc$ devient $\textcolor{rose}{b}c$.
+  \item J'ajoute la règle $d$, qui n'a pas changé. J'obtiens $A\fl Aac\mid bc\mid d$. La récursivité est maintenant \textbf{directe}.
+  \item La règle $Aac$ commence par $A$. J'enlève ce $A$~: $\alpha=ac$. Les autres règles sont $\beta_1=bc$ et $\beta_2=d$.
+  \item J'écris chaque $\beta$ suivi de $A'$~: $A\fl bcA'\mid dA'$. Puis $A'\fl acA'\mid\eps$.
+\end{pasapas}
+\begin{grammaire}
+S  $\fl$ A a | b
+A  $\fl$ b c A' | d A'
+A' $\fl$ a c A' | $\eps$
+\end{grammaire}
+\end{mithal}
+
+\begin{algo}[cas général, pour une grammaire propre]
+Ranger les non-terminaux~: $A_1,A_2,\dots,A_n$. Pour $i$ de 1 à $n$~:
+\begin{enumerate}
+  \item pour chaque $j<i$, remplacer $A_i\fl A_j\gamma$ en mettant les règles de $A_j$ à la place de $A_j$~;
+  \item éliminer la récursivité directe de $A_i$.
+\end{enumerate}
+\end{algo}
+
+\Needspace*{22\baselineskip}\far{Le résultat en C}
+
+Avec $A\fl bX$ et $X\fl aX\mid\eps$ (le nom $X$ remplace $A'$), chaque fonction lit une lettre avant d'en appeler une autre.
+
+\begin{ccode}
+#include <stdio.h>                         // printf
+
+const char *lu;                            // pointe la prochaine lettre à lire
+
+int A(void);                               // annonce : A est écrite plus bas
+
+int X(void) {                              // règle X -> aX | mot vide
+    if (*lu == 'a') {                      // la lettre est a : on prend X -> aX
+        lu++;                              // avale le a
+        return X();                        // puis lit encore un X
+    }                                      // sinon
+    return 1;                              // X -> mot vide : rien à lire
+}                                          // fin de X
+
+int A(void) {                              // règle A -> bX
+    if (*lu != 'b') return 0;              // il faut un b au début
+    lu++;                                  // avale le b
+    return X();                            // puis lit un X
+}                                          // fin de A
+
+int main(void) {                           // début du programme
+    const char *mots[] = {"baa", "b", "ab", "bab"};   // les mots à tester
+    for (int i = 0; i < 4; i++) {          // pour chaque mot
+        lu = mots[i];                      // on se place au début
+        int bon = A() && *lu == '\0';      // A réussit ET tout est lu
+        printf("%-4s %s\n", mots[i], bon ? "oui" : "non");   // affiche la réponse
+    }                                      // fin des tests
+    return 0;                              // fin normale
+}                                          // fin du programme
+\end{ccode}
+\begin{sortie}
+baa  oui
+b    oui
+ab   non
+bab  non
+\end{sortie}
+
+\begin{mithal}[Le programme sur \m{baa}, appel par appel]
+\begin{center}\small
+\begin{tabular}{|c|c|C{26mm}|L{80mm}|}\hline
+\ras{pas} & \ras{fonction} & \ras{prochaine lettre} & \ras{ce qui se passe} \\ \hline
+1 & \cc{A} & \m{b} & il faut un \m{b}~: c'est bon. J'avale \m{b} et j'appelle \cc{X} \\ \hline
+2 & \cc{X} & \m{a} & c'est un \m{a}~: je l'avale et j'appelle encore \cc{X} \\ \hline
+3 & \cc{X} & \m{a} & c'est un \m{a}~: je l'avale et j'appelle encore \cc{X} \\ \hline
+4 & \cc{X} & fin du mot & ce n'est pas un \m{a}~: je choisis $\eps$ et je réponds 1 \\ \hline
+5 & \cc{main} & fin du mot & \cc{A} a répondu 1 et tout est lu~: \textbf{oui} \\ \hline
+\end{tabular}
+\end{center}
+\textbf{Et \m{ab}~?} \cc{A} veut un \m{b} mais voit \m{a}~: il répond 0. C'est \textbf{non}.
+
+\textbf{Et \m{bab}~?} \cc{A} avale \m{b}, \cc{X} avale \m{a}, puis \cc{X} voit \m{b} et répond 1. Mais il reste un \m{b} non lu~: \textbf{non}.
+\end{mithal}
+
+\begin{pont}
+C'est un vrai \textbf{analyseur descendant récursif}. Le chapitre 5 de Compilation fait pareil avec $E$, $E'$, $T$, $T'$, $F$.
+
+L'analyse \textbf{LL} refuse la récursivité à gauche. L'analyse \textbf{LR} (chapitre 6) l'accepte.
+\end{pont}
+
+\far{Un bonus utile~: la factorisation à gauche}
+
+En C, deux instructions peuvent commencer par un nom~: \cc{age = 20;} et \cc{afficher(20);}.
+\begin{grammaire}
+INSTR  $\fl$ NOM = VALEUR ; | NOM ( VALEUR ) ;
+NOM    $\fl$ age | afficher
+VALEUR $\fl$ 20
+\end{grammaire}
+Je lis un nom. Quelle règle prendre~? Impossible à savoir~: les deux commencent par \NT{NOM}.
+\begin{pasapas}
+  \item Je cherche le début commun des deux règles~: c'est \NT{NOM}.
+  \item J'enlève ce \NT{NOM} de chaque règle. Il reste \tok{=} \NT{VALEUR} \tok{;} et \tok{(} \NT{VALEUR} \tok{)} \tok{;}.
+  \item J'écris le début commun, puis un nouveau nom~: \NT{INSTR} $\fl$ \NT{NOM} \NT{SUITE}.
+  \item \NT{SUITE} contient les deux restes.
+\end{pasapas}
+\begin{grammaire}
+INSTR  $\fl$ NOM SUITE
+SUITE  $\fl$ = VALEUR ; | ( VALEUR ) ;
+NOM    $\fl$ age | afficher
+VALEUR $\fl$ 20
+\end{grammaire}
+Je lis le nom. Puis je regarde le symbole suivant. Si c'est \tok{=}, c'est une affectation. Si c'est \tok{(}, c'est un appel.
+\par En une ligne~: \nopagebreak\suite{\NT{INSTR} $\der$ \NT{NOM} \NT{SUITE} $\der$ \tok{age} \NT{SUITE} $\der$ \tok{age} \tok{=} \NT{VALEUR} \tok{;} $\der$ \tok{age} \tok{=} \tok{20} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{INSTR}}} & \cell{\NT{INSTR} $\fl$ \NT{NOM} \NT{SUITE}} & \cell{\NT{NOM} \NT{SUITE}} \\ \hline
+2 & \cell{\underline{\NT{NOM}} \NT{SUITE}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\tok{age} \NT{SUITE}} \\ \hline
+3 & \cell{\tok{age} \underline{\NT{SUITE}}} & \cell{\NT{SUITE} $\fl$ \tok{=} \NT{VALEUR} \tok{;}} & \cell{\tok{age} \tok{=} \NT{VALEUR} \tok{;}} \\ \hline
+4 & \cell{\tok{age} \tok{=} \underline{\NT{VALEUR}} \tok{;}} & \cell{\NT{VALEUR} $\fl$ \tok{20}} & \cell{\tok{age} \tok{=} \tok{20} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{age} \tok{=} \tok{20} \tok{;}}.
+
+Le choix se fait \textbf{un symbole plus tard}, quand on a l'information.
+
+\qism{Formes normales}
+
+Une \textbf{forme normale} impose une forme très simple à toutes les règles.
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{46mm}|L{66mm}|}\hline
+\ras{Forme} & \ras{Règles permises} & \ras{Intérêt} \\ \hline
+\textbf{Chomsky} (FNC) & $A\fl BC$ \ ou \ $A\fl a$ & l'arbre est binaire~: bon pour les algorithmes \\ \hline
+\textbf{Greibach} (FNG) & $A\fl aB_1\dots B_k$, avec $k\ge0$ & chaque pas écrit exactement une lettre \\ \hline
+\end{tabular}
+\end{center}
+
+On part d'une grammaire \textbf{propre}. Si $\eps\in L$, on garde seulement $S'\fl\eps$ pour le nouvel axiome.
+
+\far{Forme normale de Chomsky}
+
+\begin{algo}[vers Chomsky]
+\begin{enumerate}
+  \item Dans les règles de longueur 2 ou plus, remplacer chaque lettre $a$ par un nouveau $N_a$, avec $N_a\fl a$.
+  \item Couper les règles de longueur 3 ou plus en morceaux de 2, avec de nouveaux non-terminaux.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[$S\fl aSb\mid ab$ en forme de Chomsky]
+\begin{pasapas}
+  \item La grammaire est-elle propre~? Pas de $\eps$, pas de règle unité, $S$ est utile. Oui~: je peux commencer.
+  \item Les minuscules sont mélangées avec d'autres symboles. Je crée un nom pour chacune~: $A\fl a$ et $B\fl b$.
+  \item Dans $aSb$, je remplace $a$ par $A$ et $b$ par $B$~: $ASB$. Dans $ab$, je fais pareil~: $AB$. J'ai $S\fl ASB\mid AB$.
+  \item Je compte les symboles. $AB$~: 2, c'est permis. $ASB$~: 3, c'est trop.
+  \item Dans $ASB$, je garde le premier, $A$. Je donne un nom au reste $SB$~: $T\fl SB$.
+  \item $ASB$ devient $AT$~: 2 symboles, c'est permis. $T\fl SB$ aussi. C'est fini.
+\end{pasapas}
+\begin{grammaire}
+S $\fl$ A T | A B
+T $\fl$ S B
+A $\fl$ a
+B $\fl$ b
+\end{grammaire}
+Vérification avec \m{aabb}~: chaque nœud a deux fils, ou une seule lettre.
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-4.70);
+\node[feuillet] (n1) at (0.00,-2.10) {a};
+\node[noeud] (n2) at (0.00,-1.05) {A};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-4.20) {a};
+\node[noeud] (n4) at (0.95,-3.15) {A};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (1.90,-4.20) {b};
+\node[noeud] (n6) at (1.90,-3.15) {B};
+\draw[gris, thick] (n6) -- (n5);
+\node[noeud] (n7) at (1.42,-2.10) {S};
+\draw[gris, thick] (n7) -- (n4);
+\draw[gris, thick] (n7) -- (n6);
+\node[feuillet] (n8) at (2.85,-3.15) {b};
+\node[noeud] (n9) at (2.85,-2.10) {B};
+\draw[gris, thick] (n9) -- (n8);
+\node[noeud] (n10) at (2.14,-1.05) {T};
+\draw[gris, thick] (n10) -- (n7);
+\draw[gris, thick] (n10) -- (n9);
+\node[noeud] (n11) at (1.07,0.00) {S};
+\draw[gris, thick] (n11) -- (n2);
+\draw[gris, thick] (n11) -- (n10);
+\end{tikzpicture}\end{center}
+La dérivation gauche complète~:
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $AT$ $\der$ $aT$ $\der$ $aSB$ $\der$ $aABB$ $\der$ $aaBB$ $\der$ $aabB$ $\der$ $aabb$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl AT$ & j'efface $S$, j'écris $AT$ à la place & $AT$ \\ \hline
+2 & $\underline{A}T$ & $A\fl a$ & j'efface $A$, j'écris $a$ à la place & $aT$ \\ \hline
+3 & $a\underline{T}$ & $T\fl SB$ & j'efface $T$, j'écris $SB$ à la place & $aSB$ \\ \hline
+4 & $a\underline{S}B$ & $S\fl AB$ & j'efface $S$, j'écris $AB$ à la place & $aABB$ \\ \hline
+5 & $a\underline{A}BB$ & $A\fl a$ & j'efface $A$, j'écris $a$ à la place & $aaBB$ \\ \hline
+6 & $aa\underline{B}B$ & $B\fl b$ & j'efface $B$, j'écris $b$ à la place & $aabB$ \\ \hline
+7 & $aab\underline{B}$ & $B\fl b$ & j'efface $B$, j'écris $b$ à la place & $aabb$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aabb}.
+
+\end{mithal}
+
+\begin{nasiha}
+En forme de Chomsky, un mot de longueur $n\ge1$ demande toujours $2n-1$ pas. Ici $n=4$~: 7 pas, comme les 7 ronds de l'arbre.
+\end{nasiha}
+
+\far{Forme normale de Greibach}
+
+\begin{algo}[vers Greibach]
+\begin{enumerate}
+  \item Éliminer la récursivité à gauche (et garder une grammaire sans $\eps$).
+  \item Si une règle commence par un non-terminal, le remplacer par ses règles, jusqu'à avoir une \textbf{lettre en tête}.
+  \item Après la première lettre, remplacer chaque lettre $b$ par un non-terminal $B\fl b$.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[Deux exemples]
+\textbf{1.} $S\fl aSb\mid ab$.
+\begin{pasapas}
+  \item Je regarde le premier symbole. $aSb$ commence par \m{a}~: bon. $ab$ commence par \m{a}~: bon.
+  \item Après la première lettre, il faut seulement des majuscules. Dans $aSb$, le \m{b} de la fin est interdit. Dans $ab$ aussi.
+  \item Je crée $B\fl b$ et je remplace~: $S\fl aSB\mid aB$. C'est fini.
+\end{pasapas}
+
+\textbf{2.} $S\fl AB$, $A\fl aA\mid a$, $B\fl bB\mid b$.
+\begin{pasapas}
+  \item Les règles de $A$ commencent par \m{a}, celles de $B$ par \m{b}~: elles sont déjà bonnes.
+  \item $S\fl AB$ commence par une majuscule, $A$~: ce n'est pas permis.
+  \item Je remplace ce $A$ par sa règle $aA$~: $AB$ devient $aAB$.
+  \item Je remplace ce $A$ par sa règle $a$~: $AB$ devient $aB$.
+  \item J'obtiens $S\fl aAB\mid aB$. Les deux commencent par une lettre~: c'est fini.
+\end{pasapas}
+Dérivation de \m{aab}~:
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aAB$ $\der$ $aaB$ $\der$ $aab$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aAB$ & j'efface $S$, j'écris $aAB$ à la place & $aAB$ \\ \hline
+2 & $a\underline{A}B$ & $A\fl a$ & j'efface $A$, j'écris $a$ à la place & $aaB$ \\ \hline
+3 & $aa\underline{B}$ & $B\fl b$ & j'efface $B$, j'écris $b$ à la place & $aab$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aab}.
+
+\textbf{Trois lettres, trois pas.}
+\end{mithal}
+
+\begin{pont}
+En forme de Greibach, la lettre lue aide à choisir la règle. C'est l'idée de l'analyse \textbf{LL(1)}~: regarder une lettre, puis décider.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[réduire]
+Réduisez~: $S\fl aA\mid bB$, \ $A\fl aA\mid a$, \ $B\fl bB$, \ $C\fl a$.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item \textbf{Productifs, tour 1.} $A$~: oui, $A\fl a$. $C$~: oui, $C\fl a$. $S$ et $B$ n'ont pas de règle avec seulement des minuscules. $U=\{A,C\}$.
+  \item \textbf{Tour 2.} $S\fl aA$~: \m{a} est une minuscule et $A$ est dans $U$. Donc $S$ est productif. $B\fl bB$ demande $B$~: non. $U=\{A,C,S\}$.
+  \item \textbf{Tour 3.} Il reste $B$. Sa seule règle demande encore $B$~: non. Rien ne change, c'est fini.
+  \item J'enlève toutes les règles avec $B$~: $S\fl bB$ et $B\fl bB$. Il reste $S\fl aA$, $A\fl aA\mid a$, $C\fl a$.
+  \item \textbf{Accessibles.} Je pars de $S$. Sa règle $aA$ contient $A$~: j'ajoute $A$. Les règles de $A$ contiennent seulement $A$~: fini. La liste est $\{S,A\}$.
+  \item $C$ n'est pas dans la liste~: j'enlève $C\fl a$.
+\end{pasapas}
+Résultat~: $S\fl aA$, $A\fl aA\mid a$. $S$ écrit un \m{a}, puis $A$ en écrit au moins un autre. Le langage est $\{a^n\mid n\ge2\}$.
+\end{hall}
+
+\begin{tamrin}[rendre propre]
+Rendez propre~: $S\fl aSa\mid T$, \ $T\fl bT\mid b$. Puis~: $S\fl aXb$, \ $X\fl cX\mid\eps$.
+\end{tamrin}
+\begin{hall}
+\textbf{Première grammaire.}
+\begin{pasapas}
+  \item Je cherche une règle $\eps$~: il n'y en a pas.
+  \item Je cherche une règle avec une seule majuscule à droite~: $S\fl T$. C'est une règle unité.
+  \item Les règles de $T$ sont $bT$ et $b$. Je les copie dans $S$, puis je supprime $S\fl T$.
+  \item Résultat~: $S\fl aSa\mid bT\mid b$ et $T\fl bT\mid b$.
+  \item Je vérifie la réduction~: $S$ et $T$ peuvent donner \m{b}, donc ils sont productifs. $T$ est atteint par $S\fl bT$. C'est propre.
+\end{pasapas}
+\textbf{Deuxième grammaire.}
+\begin{pasapas}
+  \item $X$ est annulable, à cause de $X\fl\eps$. $S$ ne l'est pas~: il écrit toujours \m{a} et \m{b}.
+  \item $S\fl aXb$, 2 versions. Avec $X$~: $aXb$. Sans $X$~: $ab$.
+  \item $X\fl cX$, 2 versions. Avec $X$~: $cX$. Sans $X$~: $c$.
+  \item Je supprime $X\fl\eps$. Résultat~: $S\fl aXb\mid ab$ et $X\fl cX\mid c$.
+  \item Aucune règle n'a une seule majuscule à droite~: pas de règle unité. $S$ et $X$ sont utiles. C'est propre.
+\end{pasapas}
+\end{hall}
+
+\begin{tamrin}[récursivité à gauche]
+Voici les noms d'une déclaration comme \cc{int age, note;}. Éliminez la récursivité à gauche.
+\begin{grammaire}
+LISTE $\fl$ LISTE , NOM | NOM
+NOM   $\fl$ age | note
+\end{grammaire}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item La règle \NT{LISTE} \tok{,} \NT{NOM} commence par \NT{LISTE}~: c'est une récursivité à gauche directe.
+  \item J'enlève le \NT{LISTE} de tête. Il reste \tok{,} \NT{NOM}. C'est $\alpha$.
+  \item L'autre règle est \NT{NOM}. C'est $\beta$.
+  \item J'écris $\beta$, puis un nouveau nom~: \NT{LISTE} $\fl$ \NT{NOM} \NT{SUITE}. \NT{SUITE} joue le rôle de $A'$.
+  \item J'écris $\alpha$, puis \NT{SUITE}, ou rien~: \NT{SUITE} $\fl$ \tok{,} \NT{NOM} \NT{SUITE} $\mid\eps$.
+  \item Les règles de \NT{NOM} ne commencent pas par \NT{NOM}~: je ne change rien.
+\end{pasapas}
+\begin{grammaire}
+LISTE $\fl$ NOM SUITE
+SUITE $\fl$ , NOM SUITE | $\eps$
+NOM   $\fl$ age | note
+\end{grammaire}
+Vérifions avec \m{age, note}~:
+\par En une ligne~: \nopagebreak\suite{\NT{LISTE} $\der$ \NT{NOM} \NT{SUITE} $\der$ \tok{age} \NT{SUITE} $\der$ \tok{age} \tok{,} \NT{NOM} \NT{SUITE} $\der$ \tok{age} \tok{,} \tok{note} \NT{SUITE} $\der$ \tok{age} \tok{,} \tok{note}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{LISTE}}} & \cell{\NT{LISTE} $\fl$ \NT{NOM} \NT{SUITE}} & \cell{\NT{NOM} \NT{SUITE}} \\ \hline
+2 & \cell{\underline{\NT{NOM}} \NT{SUITE}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\tok{age} \NT{SUITE}} \\ \hline
+3 & \cell{\tok{age} \underline{\NT{SUITE}}} & \cell{\NT{SUITE} $\fl$ \tok{,} \NT{NOM} \NT{SUITE}} & \cell{\tok{age} \tok{,} \NT{NOM} \NT{SUITE}} \\ \hline
+4 & \cell{\tok{age} \tok{,} \underline{\NT{NOM}} \NT{SUITE}} & \cell{\NT{NOM} $\fl$ \tok{note}} & \cell{\tok{age} \tok{,} \tok{note} \NT{SUITE}} \\ \hline
+5 & \cell{\tok{age} \tok{,} \tok{note} \underline{\NT{SUITE}}} & \cell{\NT{SUITE} $\fl$ $\eps$} & \cell{\tok{age} \tok{,} \tok{note}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{age} \tok{,} \tok{note}}.
+
+\end{hall}
+
+\begin{tamrin}[formes normales]
+Mettez $S\fl aSa\mid bSb\mid c$ en forme de Chomsky, puis en forme de Greibach.
+\end{tamrin}
+\begin{hall}
+\textbf{Chomsky.}
+\begin{pasapas}
+  \item La règle $S\fl c$ est une seule lettre~: elle est déjà permise.
+  \item Je crée $A\fl a$ et $B\fl b$. $aSa$ devient $ASA$. $bSb$ devient $BSB$.
+  \item $ASA$ a 3 symboles. Je garde $A$ et je nomme le reste~: $X\fl SA$. Donc $S\fl AX$.
+  \item $BSB$ a 3 symboles. Je garde $B$ et je nomme le reste~: $Y\fl SB$. Donc $S\fl BY$.
+\end{pasapas}
+\begin{grammaire}
+S $\fl$ A X | B Y | c
+X $\fl$ S A
+Y $\fl$ S B
+A $\fl$ a
+B $\fl$ b
+\end{grammaire}
+\textbf{Greibach.}
+\begin{pasapas}
+  \item Je regarde le premier symbole de chaque règle~: \m{a}, \m{b}, \m{c}. Ce sont des lettres~: bon.
+  \item Dans $aSa$, le dernier \m{a} doit devenir une majuscule. Je crée $A\fl a$~: $aSA$.
+  \item Dans $bSb$, le dernier \m{b} doit devenir une majuscule. Je crée $B\fl b$~: $bSB$.
+  \item La règle $c$ est une lettre toute seule~: elle est permise.
+\end{pasapas}
+Résultat~:
+
+$S\fl aSA\mid bSB\mid c$, \ $A\fl a$, \ $B\fl b$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Dans quel ordre réduire~? & Productifs, puis accessibles. \\ \hline
+2 & $A\fl BC$ avec $B$ et $C$ annulables~: combien de versions utiles~? & Trois~: $BC$, $B$, $C$ (on n'écrit pas $\eps$). \\ \hline
+3 & Que devient $A\fl Aa\mid b$~? & $A\fl bA'$, $A'\fl aA'\mid\eps$. \\ \hline
+4 & Règles permises en Chomsky~? & $A\fl BC$ et $A\fl a$. \\ \hline
+5 & $\{a^nb^n\}$ est-il régulier~? algébrique~? & Non. Oui. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Réduite}~: que des symboles utiles. \textbf{Propre}~: en plus, sans $\eps$ et sans $A\fl B$.
+  \item $A\fl A\alpha\mid\beta$ devient $A\fl\beta A'$, $A'\fl\alpha A'\mid\eps$.
+  \item \textbf{Chomsky}~: deux non-terminaux ou une lettre. \textbf{Greibach}~: une lettre d'abord.
+  \item On change les règles, \textbf{jamais} le langage.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,376 @@
+\unwan{8}{Pushdown automata}{Adding a memory to count and to check nested symbols}
+
+\bd{ch8}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item push and pop;
+  \item define a pushdown automaton (PDA) and read its transitions;
+  \item write a computation, configuration by configuration;
+  \item use the two acceptance criteria;
+  \item say if a pushdown automaton is deterministic.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The stack}
+
+\begin{taarif}
+A \kalima{stack} is a memory where we only touch the \textbf{top}:
+\begin{itemize}
+  \item \kalima{push}: put a symbol on the top;
+  \item \kalima{pop}: remove the symbol from the top.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=9mm,y=6.5mm, c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=6mm, font=\ttfamily}]
+  \foreach \x/\t/\l in {0/{stack at the start}/{Z}, 4/{push A}/{Z,A}, 8/{push A}/{Z,A,A}, 12/{pop}/{Z,A}}{
+    \foreach \s [count=\i from 0] in \l {\node[c] at (\x,\i) {\s};}
+    \node[font=\small, text=gris] at (\x,-1) {\t};}
+  \foreach \x in {1,5,9} \draw[sahm] (\x,.5) -- ++(2,0);
+\end{tikzpicture}
+\end{center}
+
+\begin{simple}
+A pile of plates. We put the new plate on top. We always take the one on top.
+
+The last one in is the first one out.
+\end{simple}
+
+\begin{nasiha}[You already use it in C]
+When \cc{main} calls \cc{f}, and \cc{f} calls \cc{g}, the machine pushes \cc{main}, \cc{f}, \cc{g}. It finishes \cc{g} first.
+\end{nasiha}
+
+\far{Checking parentheses in C}
+
+The idea: \textbf{open = push}, \textbf{close = pop}, and check that the two go together.
+
+@C ch8_parentheses@
+@OUT ch8_parentheses@
+
+\begin{mithal}[The four answers, explained]
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{20mm}|L{94mm}|}\hline
+\ras{Word} & \ras{Answer} & \ras{Why} \\ \hline
+\m{\{()\}} & yes & each closing symbol finds its opening symbol, and the stack is empty at the end \\ \hline
+\m{(()} & no & at the end, there is still a \m{(} in the stack \\ \hline
+\m{(\{)\}} & no & we read \m{)}, but the top is \m{\{}: wrong pair \\ \hline
+\m{())} & no & the last \m{)} arrives when the stack is empty \\ \hline
+\end{tabular}
+\end{center}
+Here is each word, letter by letter. In the stack, the \textbf{top is on the left}.
+
+\textbf{The word \m{\{()\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{step} & \ras{I read} & \ras{what I do} & \ras{stack} \\ \hline
+1 & \m{\{} & it opens: I push \m{\{} & \m{\{} \\ \hline
+2 & \m{(} & it opens: I push \m{(} on top & \m{(\{} \\ \hline
+3 & \m{)} & it closes: I remove the top, \m{(}. \m{(} and \m{)} go together & \m{\{} \\ \hline
+4 & \m{\}} & it closes: I remove the top, \m{\{}. \m{\{} and \m{\}} go together & empty \\ \hline
+\end{tabular}\end{center}
+Everything is read and the stack is empty: \oui.
+
+\textbf{The word \m{(()}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{step} & \ras{I read} & \ras{what I do} & \ras{stack} \\ \hline
+1 & \m{(} & it opens: I push \m{(} & \m{(} \\ \hline
+2 & \m{(} & it opens: I push \m{(} & \m{((} \\ \hline
+3 & \m{)} & it closes: I remove the top, \m{(}. They go together & \m{(} \\ \hline
+\end{tabular}\end{center}
+Everything is read, but there is still \m{(} in the stack: one parenthesis is not closed: \non.
+
+\textbf{The word \m{(\{)\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{step} & \ras{I read} & \ras{what I do} & \ras{stack} \\ \hline
+1 & \m{(} & it opens: I push \m{(} & \m{(} \\ \hline
+2 & \m{\{} & it opens: I push \m{\{} on top & \m{\{(} \\ \hline
+3 & \m{)} & it closes: I remove the top, \m{\{}. \m{\{} and \m{)} do \textbf{not} go together & \m{(} \\ \hline
+\end{tabular}\end{center}
+Wrong pair: the program stops at once: \non.
+
+\textbf{The word \m{())}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{step} & \ras{I read} & \ras{what I do} & \ras{stack} \\ \hline
+1 & \m{(} & it opens: I push \m{(} & \m{(} \\ \hline
+2 & \m{)} & it closes: I remove the top, \m{(}. They go together & empty \\ \hline
+3 & \m{)} & it closes, but the stack is empty: nothing to remove & empty \\ \hline
+\end{tabular}\end{center}
+There is nothing to close: \non.
+\end{mithal}
+
+\qism{Definition}
+
+\begin{taarif}[Pushdown automaton]
+A \kalima{PDA} is $M=(Q,\Sigma,\Gamma,\delta,q_0,Z,F)$:
+\begin{itemize}
+  \item $Q$, $\Sigma$, $q_0$, $F$: the same as for a finite automaton;
+  \item $\Gamma$: the \kalima{stack alphabet}, the symbols that we can push;
+  \item $Z\in\Gamma$: the \kalima{bottom of the stack}, alone in the stack at the start;
+  \item $\delta$: the transitions.
+\end{itemize}
+\end{taarif}
+
+\far{Reading a transition}
+
+We write a transition $\delta(p,\ x,\ X)\ni(q,\ \gamma)$. On the drawing: \quad $x,\ X\ /\ \gamma$.
+
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat] (p) at (0,0) {$p$}; \node[etat] (q) at (6,0) {$q$};
+  \draw[fleche] (p) edge node[above, font=\large\ttfamily] {a, X / $\gamma$} (q);
+  \node[font=\small, text=prune, align=center] (l) at (.6,1.7) {letter read\\(or $\eps$)}; \node[font=\small, text=corail, align=center] (s) at (3.1,1.7) {top of the stack,\\it is removed}; \node[font=\small, text=menthe, align=center] (g) at (5.6,1.7) {what we put\\instead};
+  \draw[prune, thin] (l) -- (2.35,.6); \draw[corail, thin] (s) -- (3,.6); \draw[menthe, thin] (g) -- (3.75,.6);
+\end{tikzpicture}
+\end{center}
+
+We write the stack with the \textbf{top on the left}. Here are the three useful cases:
+
+\begin{center}\small
+\begin{tabular}{|C{30mm}|L{36mm}|L{36mm}|C{34mm}|}\hline
+\ras{Label} & \ras{Action} & \ras{Why} & \ras{Stack: before $\to$ after} \\ \hline
+\m{a, X / AX} & \textbf{push} \m{A} & we put \m{X} back, then \m{A} on top & \m{XZ} $\to$ \m{AXZ} \\ \hline
+\m{a, X /} $\eps$ & \textbf{pop} & we put nothing back & \m{XZ} $\to$ \m{Z} \\ \hline
+\m{a, X / X} & \textbf{change nothing} & we put the same one back & \m{XZ} $\to$ \m{XZ} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+The top is \textbf{always} removed first. To keep it, we must put it back: \m{AX}, not only \m{A}.
+\end{intabih}
+
+\begin{mithal}[A PDA for $\{a^nb^n\mid n\ge1\}$]
+\begin{pasapas}
+  \item For each \m{a} that we read, we push an \m{A}. The stack \textbf{counts} the \m{a}.
+  \item At the first \m{b}, we go to $q_1$. After that, we cannot read any \m{a}.
+  \item For each \m{b} that we read, we pop an \m{A}.
+  \item If we see the bottom \m{Z} again, there were as many \m{a} as \m{b}: we go to $q_2$, final.
+\end{pasapas}
+\fig{ap_anbn}
+\textbf{Each label of the drawing, in English:}
+\begin{center}\small
+\begin{tabular}{|c|c|L{98mm}|}\hline
+\ras{arrow} & \ras{label} & \ras{what it means} \\ \hline
+$q_0\to q_0$ & \m{a, Z / AZ} & first \m{a}: the top is \m{Z}. I put \m{Z} back, then I put \m{A} on top \\ \hline
+$q_0\to q_0$ & \m{a, A / AA} & another \m{a}: the top is \m{A}. I put it back, then I put a new \m{A} on top \\ \hline
+$q_0\to q_1$ & \m{b, A /} $\eps$ & first \m{b}: I remove an \m{A}. I change state \\ \hline
+$q_1\to q_1$ & \m{b, A /} $\eps$ & another \m{b}: I remove an \m{A} \\ \hline
+$q_1\to q_2$ & $\eps$, \m{Z / Z} & I read nothing. I see the bottom \m{Z}: all the \m{A} are gone. I have won \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{Configuration, transition and computation}
+
+\begin{taarif}[Configuration]
+A \kalima{configuration} is a photo of the machine: $(q,\ w,\ \gamma)$.
+\begin{itemize}
+  \item $q$: the current state; \quad $w$: what is \textbf{still to read}; \quad $\gamma$: the stack, top on the left.
+\end{itemize}
+The start configuration is $(q_0,\ w,\ Z)$.
+\end{taarif}
+
+We write one computation step $\vdash$. A \kalima{computation} is a sequence of steps.
+
+\begin{mithal}[The full computation of \m{aabb}]
+@AP ap_anbn aabb@
+\begin{itemize}
+  \item Steps 0 to 2: two \m{a} read, two \m{A} pushed.
+  \item Steps 3 and 4: two \m{b} read, two \m{A} popped.
+  \item Step 5: we can see the bottom \m{Z}. Transition $\eps$ to $q_2$, without reading anything.
+\end{itemize}
+\end{mithal}
+
+\begin{mithal}[A rejected word: \m{aab}]
+@AP ap_anbn aab@
+Everything is read, but there is still an \m{A} in the stack. No transition is possible, and $q_1$ is not final.
+\end{mithal}
+
+\begin{mithal}[Another rejection: \m{abb}]
+@AP ap_anbn abb@
+The machine arrives in $q_2$, but there is still a \m{b} to read. We must \textbf{read everything} to accept.
+\end{mithal}
+
+\qism{Acceptance criteria}
+
+\cartechemins{The whole word is read}{prune/{final state}/{\textbf{Criterion 1}: we are in a state of $F$. The stack can contain anything.}, rose/{empty stack}/{\textbf{Criterion 2}: the stack is completely empty, even without \m{Z}. The state is not important.}}
+
+\begin{taarif}[Theorem]
+The two criteria have the \textbf{same power}: a PDA with one criterion can be turned into a PDA with the other one.
+\end{taarif}
+
+\begin{mithal}[$\{a^nb^n\mid n\ge1\}$ with the “empty stack” criterion]
+\fig{ap_vide}
+There is no final state any more. The last transition removes the bottom \m{Z} and does not change the state.
+@AP ap_vide aabb@
+\end{mithal}
+
+\begin{nasiha}[Going from one criterion to the other]
+\begin{itemize}
+  \item Final state $\to$ empty stack: from each final state, $\eps$ transitions empty the stack.
+  \item Empty stack $\to$ final state: we put a \textbf{new bottom} under \m{Z}. When we see it, we go to a final state.
+\end{itemize}
+In the first case too, we use a new bottom: then the stack cannot become empty by accident.
+\end{nasiha}
+
+\qism{Grammar and pushdown automaton}
+
+\begin{taarif}[Theorem]
+A language is context-free \textbf{if and only if} it is recognized by a pushdown automaton.
+\end{taarif}
+
+The construction is very simple: \textbf{only one state}, and the grammar in the stack.
+
+\begin{algo}[from the grammar to the PDA, empty stack criterion]
+\begin{enumerate}
+  \item The stack contains the axiom (start symbol) $S$ at the start.
+  \item If the top is a non-terminal $A$: replace it with a rule, $\eps,\ A\ /\ \gamma$ for each $A\fl\gamma$.
+  \item If the top is a letter $a$: read the same letter in the word and pop it, $a,\ a\ /\ \eps$.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[With $S\fl aSb\mid\eps$]
+\fig{ap_gram}
+@AP ap_gram aabb@
+When $S$ is replaced, it is one step of a \textbf{leftmost derivation}. When we read a letter, it is a \textbf{check}.
+\end{mithal}
+
+\begin{pont}
+It is exactly the \textbf{LL(1)} parser of chapter 5 of Compilation.
+
+The only difference: the parser looks at the next letter to \textbf{choose the right rule}, without guessing.
+\end{pont}
+
+\qism{Deterministic pushdown automata}
+
+\begin{taarif}
+A PDA is \kalima{deterministic} (DPDA) if it \textbf{never} has two choices:
+\begin{itemize}
+  \item for one state, one letter and one top of the stack: at most one transition;
+  \item if an $\eps$ transition is possible for $(q,X)$, then no letter is possible for $(q,X)$.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Deterministic: the words $w\,c\,w^R$]
+\m{abcba}: a word, a \m{c} in the middle, then the mirror of the word.
+\begin{center}\input{\figs/ap_wcw}\end{center}
+\begin{pasapas}
+  \item In $q_0$, we push each letter that we read: \m{A} for \m{a}, \m{B} for \m{b}. The labels cover all the possible tops.
+  \item The \m{c} says: “the middle is here”. We go to $q_1$ and we do not change the stack.
+  \item In $q_1$, each letter must \textbf{go with the top}: \m{a} with \m{A}, \m{b} with \m{B}. The stack gives the word back in reverse order: it is the mirror!
+\end{pasapas}
+@AP ap_wcw abcba@
+\end{mithal}
+
+\begin{mithal}[Non-deterministic: the words $w\,w^R$]
+Without the \m{c}, where is the middle of \m{abba}? The machine cannot see it. It must \textbf{guess}.
+
+We replace the letter \m{c} with $\eps$: at each step, the machine can go on pushing, or decide “this is the middle”.
+@AP ap_ww abba@
+\textbf{And if it guesses wrong?} For example, it says “this is the middle” after the first \m{a}. The stack is \m{AZ}. The next letter is \m{b}, but the top is \m{A}: it is stuck. This computation fails.
+
+The computation in the table is the right choice, among several. As for an NFA, \textbf{one} successful computation is enough.
+\end{mithal}
+
+\begin{taarif}[A big difference with finite automata]
+NFA = DFA. But DPDAs are \textbf{less powerful} than PDAs.
+
+$\{ww^R\}$ is context-free, and no DPDA recognizes it.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[fill=rose!10, draw=rose, thick] (0,0) ellipse (6.4 and 2);
+  \draw[fill=soleil!12, draw=soleil, thick] (0,-.4) ellipse (4.7 and 1.35);
+  \draw[fill=prune!15, draw=prune, thick] (0,-.85) ellipse (2.9 and .65);
+  \node[font=\small, text=rose!80!black] at (0,1.45) {\textbf{context-free} (PDA): $ww^R$}; \node[font=\small, text=soleil!80!black] at (0,.35) {\textbf{deterministic} (DPDA): $a^nb^n$, $wcw^R$}; \node[font=\small, text=prune] at (0,-.85) {\textbf{regular} (DFA): $a^*b^*$};
+\end{tikzpicture}
+\end{center}
+
+\begin{pont}
+Programming languages are designed to be analyzed in a \textbf{deterministic} way.
+
+LL(1) and LR(1) are two ways to build a DPDA from a grammar.
+\end{pont}
+
+\far{What a stack cannot do}
+
+$\{a^nb^nc^n\}$ is \textbf{not} context-free. The stack counts the \m{a}, and becomes empty with the \m{b}.
+
+When the \m{c} arrive, the information is \textbf{lost}. We need a freer memory: chapter 9.
+
+\qism{Exercises}
+
+\begin{tamrin}[read a computation]
+Here is a PDA for parentheses. Give the computation of \m{(())}, then the one of \m{())}.
+\fig{ap_paren}
+\end{tamrin}
+\begin{hall}
+A \m{P} in the stack stands for an open parenthesis.
+@AP ap_paren (())@
+For \m{())}:
+@AP ap_paren ())@
+There is still one parenthesis to read, and no \m{P} left to pop: the machine is stuck.
+\end{hall}
+
+\begin{tamrin}[build]
+Give a PDA for $\{a^nb^{2n}\mid n\ge1\}$ and the computation of \m{abb}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item One \m{a} must be followed, later, by \textbf{two} \m{b}.
+  \item Each \m{b} removes only one \m{A}. To wait for two \m{b}, I put \textbf{two} \m{A} for each \m{a}.
+  \item First \m{a}, the top is \m{Z}: \m{a, Z / AAZ}. Another \m{a}, the top is \m{A}: \m{a, A / AAA}. I put back the \m{A} that was removed and I add two more.
+  \item Each \m{b} pops one \m{A}. When I see \m{Z} again, the count is right.
+\end{pasapas}
+\fig{ap_a2b}
+@AP ap_a2b abb@
+\end{hall}
+
+\begin{tamrin}[deterministic?]
+Is the PDA of $\{a^nb^n\}$ with a final state deterministic? And the PDA that we get from $S\fl aSb\mid\eps$?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{The first one: yes.} I check each state.\\
+        $q_0$ with \m{Z}: only the letter \m{a}. $q_0$ with \m{A}: \m{a} or \m{b}, one arrow for each letter.\\
+        $q_1$ with \m{A}: only \m{b}. $q_1$ with \m{Z}: only $\eps$, and no letter. Never two choices.
+  \item \textbf{The second one: no.} With $S$ on top, I can replace it with $aSb$, or remove it. We do both without reading a letter: there are two choices.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[from the grammar to the PDA]
+Give the transitions of the PDA for $E\fl{+}EE\mid n$ (prefix notation: the sign comes first). Do the computation of \m{+nn}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Only one state $q$. At the start, the stack contains the axiom $E$.
+  \item One $\eps$ transition for each rule. $E\fl{+}EE$ gives: replace $E$ with \m{+EE}. $E\fl n$ gives: replace $E$ with \m{n}.
+  \item One transition for each letter. I read \m{+} and I remove \m{+}. I read \m{n} and I remove \m{n}.
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{replace} & \ras{replace} & \ras{read +} & \ras{read n} \\ \hline
+$\eps$, \m{E / +EE} & $\eps$, \m{E / n} & \m{+, + /} $\eps$ & \m{n, n /} $\eps$ \\ \hline
+\end{tabular}
+\end{center}
+@AP ap_prefixe +nn@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What does \m{a, X / AX} mean? & Read \m{a}, with \m{X} on top, and push \m{A}. \\ \hline
+2 & What does a configuration contain? & The state, what is still to read, the stack. \\ \hline
+3 & What are the two criteria? & Final state, or empty stack. \\ \hline
+4 & Do DPDAs and PDAs have the same power? & No, the DPDA is weaker. \\ \hline
+5 & $\{a^nb^nc^n\}$ with one stack? & Impossible. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Finite automaton + \textbf{stack} = pushdown automaton = context-free language.
+  \item Push to \textbf{remember}, pop to \textbf{check}.
+  \item We can put a grammar directly in the stack: it is the base of \textbf{LL} parsing.
+  \item Here, non-determinism gives \textbf{more} power.
+\end{itemize}
+\end{khulasa}

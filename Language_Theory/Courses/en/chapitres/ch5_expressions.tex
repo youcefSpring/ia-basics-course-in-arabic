@@ -1,0 +1,649 @@
+\unwan{5}{Regular expressions}{Describe a regular language in one single line}
+
+\bd{ch5}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item read and write a regular expression;
+  \item go from an expression to an automaton, and from an automaton to an expression;
+  \item prove that a language is \textbf{not} regular, with the pumping lemma.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Definitions}
+
+\begin{taarif}[Regular expression]
+On an alphabet $\Sigma$, the \kalima{regular expressions} are built like this:
+\begin{itemize}
+  \item \textbf{basic}: $\emptyset$, $\eps$, and each letter $x\in\Sigma$;
+  \item \textbf{compound}: if $r$ and $s$ are expressions, then $(r\mid s)$, $(r\,s)$ and $(r^*)$ are expressions too.
+\end{itemize}
+\end{taarif}
+
+Each expression $r$ describes a language, written $L(r)$.
+
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{40mm}|L{42mm}|L{42mm}|}\hline
+\ras{We write} & \ras{We read} & \ras{Language} & \ras{Example} \\ \hline
+$x$ & the letter $x$ & $\{x\}$ & \m{a} \\ \hline
+$r\mid s$ & $r$ \textbf{or} $s$ & $L(r)\cup L(s)$ & $a\mid b$: \m{a}, \m{b} \\ \hline
+$r\,s$ & $r$ \textbf{then} $s$ & $L(r).L(s)$ & $ab$: \m{ab} \\ \hline
+$r^*$ & $r$ repeated, 0 times or more & $L(r)^*$ & $a^*$: $\eps$, \m{a}, \m{aa} \\ \hline
+$r^+$ & $r$ repeated, 1 time or more & $L(r\,r^*)$ & $a^+$: \m{a}, \m{aa} \\ \hline
+$r?$ & $r$ or nothing & $L(r\mid\eps)$ & $a?$: $\eps$, \m{a} \\ \hline
+\end{tabular}
+\end{center}
+
+In some books, “or” is written $r+s$. Here, as in Compilation, we write $r\mid s$.
+
+\far{Priorities}
+
+As in arithmetic: $\times$ goes before $+$. Here: \textbf{the star}, then \textbf{the sequence}, then \textbf{the or}.
+
+\begin{mithal}[Three similar expressions, three different languages]
+\begin{center}\small
+\begin{tabular}{|C{20mm}|C{26mm}|L{48mm}|L{46mm}|}\hline
+\ras{Expression} & \ras{We read it as} & \ras{In simple words} & \ras{Examples} \\ \hline
+$ab^*$ & $a(b^*)$ & one \m{a}, then some \m{b} & \m{a}, \m{ab}, \m{abb} \\ \hline
+$(ab)^*$ & $(ab)^*$ & blocks \m{ab} & $\eps$, \m{ab}, \m{abab} \\ \hline
+$a\mid b^*$ & $a\mid(b^*)$ & one single \m{a}, or some \m{b} & \m{a}, $\eps$, \m{b}, \m{bb} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[Test words on these three expressions]
+\begin{itemize}
+  \item \textbf{\m{abb} with $ab^*$?} I read the required \m{a}. \m{bb} is left. $b^*$ accepts two \m{b}. Nothing is left: \textbf{yes}.
+  \item \textbf{\m{abab} with $ab^*$?} I read \m{a}. $b^*$ takes one \m{b}. \m{ab} is left. The expression is finished, but the word is not: \textbf{no}.
+  \item \textbf{\m{abab} with $(ab)^*$?} First block \m{ab}, \m{ab} is left. Second block \m{ab}, nothing is left: \textbf{yes}.
+  \item \textbf{\m{ab} with $a\mid b^*$?} We must choose. Choice $a$: only \m{a}. Choice $b^*$: only some \m{b}. None of them gives \m{ab}: \textbf{no}.
+\end{itemize}
+\end{mithal}
+
+\far{Method: read an expression}
+
+\begin{mithal}[What does $(a\mid b)^*ab$ describe?]
+\begin{pasapas}
+  \item Cut into pieces: $(a\mid b)^*$, then $a$, then $b$.
+  \item $(a\mid b)$: one letter of my choice, \m{a} or \m{b}.
+  \item $(a\mid b)^*$: I repeat this choice as many times as I want. Zero times: $\eps$. Once: \m{a}, \m{b}. Twice: \m{aa}, \m{ab}, \m{ba}, \m{bb}. So it is \textbf{any word}.
+  \item After that, \m{ab} is required.
+  \item Answer: \textbf{the words that end with \m{ab}}. It is the automaton of chapter 4!
+\end{pasapas}
+\textbf{Test with \m{bbab}.} The last two letters are \m{ab}: they go with the end of the expression. \m{bb} is left at the start: I make the choice \m{b} twice in $(a\mid b)^*$. The word is accepted.
+\end{mithal}
+
+\far{Method: write an expression}
+
+Say the sentence in English, with “then”, “or”, “repeated”. After that, translate.
+
+\begin{center}\small
+\begin{tabular}{|L{54mm}|L{44mm}|L{48mm}|}\hline
+\ras{Language on $\{a,b\}$} & \ras{Expression} & \ras{Explanation} \\ \hline
+starts with \m{a} & $a(a\mid b)^*$ & one \m{a}, then anything \\ \hline
+contains \m{aa} & $(a\mid b)^*aa(a\mid b)^*$ & before, \m{aa}, after \\ \hline
+length exactly 2 & $(a\mid b)(a\mid b)$ & one choice, then one choice \\ \hline
+even length & $((a\mid b)(a\mid b))^*$ & blocks of 2 letters \\ \hline
+exactly one \m{b} & $a^*ba^*$ & some \m{a}, the \m{b}, some \m{a} \\ \hline
+even number of \m{a} & $(b\mid ab^*a)^*$ & one \m{b}, or two \m{a} with some \m{b} between them \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Understand the last line: even number of \m{a}]
+\begin{pasapas}
+  \item An even number of \m{a} means that the \m{a} go \textbf{two by two}.
+  \item Between the two \m{a} of a pair, there can be some \m{b}, as many as we want: $a\,b^*\,a$.
+  \item Outside the pairs, there are some \m{b} alone: $b$.
+  \item So the word is a sequence of pieces. Each piece is $b$ \textbf{or} $ab^*a$: $(b\mid ab^*a)$.
+  \item We repeat the pieces: $(b\mid ab^*a)^*$.
+\end{pasapas}
+Example: \m{babba} is cut into \m{b}\,|\,\m{abba}. The first piece is $b$. The second one is $ab^*a$ with two \m{b}.
+\end{mithal}
+
+\begin{mithal}[The mobile phone number]
+\begin{pasapas}
+  \item The first digit is always \m{0}: I write $0$.
+  \item The second one is \m{5}, \m{6} or \m{7}: I write $(5\mid6\mid7)$.
+  \item The others are any digit. I give a short name to “one digit”: $c=(0\mid1\mid2\mid3\mid4\mid5\mid6\mid7\mid8\mid9)$.
+  \item We need exactly 8 of them: $c\,c\,c\,c\,c\,c\,c\,c$, which we write $c^8$. No star here, because the number is fixed.
+\end{pasapas}
+Result: $0(5\mid6\mid7)c^8$. Length: $1+1+8=10$ digits.
+\end{mithal}
+
+\far{Equivalent expressions}
+
+\begin{taarif}
+$r$ and $s$ are \kalima{equivalent}, written $r=s$, if $L(r)=L(s)$.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{92mm}|}\hline
+\ras{Equality} & \ras{Why} \\ \hline
+$r\mid s=s\mid r$ & the order of the choice does not matter \\ \hline
+$r(s\mid t)=rs\mid rt$ & we distribute, like $2(3+4)$ \\ \hline
+$r\eps=\eps r=r$ \quad and \quad $r\emptyset=\emptyset$ & $\eps$ plays the role of 1, $\emptyset$ plays the role of 0 \\ \hline
+$r\mid\emptyset=r$ & adding an impossible choice changes nothing \\ \hline
+$(r^*)^*=r^*$ & repeating a repetition gives nothing new \\ \hline
+$rr^*=r^*r=r^+$ & once, then zero or more \\ \hline
+$(r\mid s)^*=(r^*s^*)^*$ & two ways to write “a mix of $r$ and $s$” \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+$rs\neq sr$ in general, and $(rs)^*\neq r^*s^*$: \m{abab} is in $(ab)^*$ but not in $a^*b^*$.
+\end{intabih}
+
+\far{Try it in the terminal}
+
+The command \m{grep} searches for the lines that follow an expression. It is already installed on Linux.
+
+\begin{commande}
+printf 'ab\naab\naba\n' > words.txt      # creates a file with 3 words, one per line
+grep -E '^(a|b)*ab$' words.txt          # ^ = start of the line, $ = end of the line
+\end{commande}
+\begin{sortie}
+ab
+aab
+\end{sortie}
+\m{ab} ends with \m{ab}: the line is displayed. \m{aab} too. \m{aba} ends with \m{ba}: the line is not displayed.
+
+\begin{nasiha}[Shortcuts of the tools]
+\m{[0-9]} means “one digit”. \m{[a-z]} means “one small letter”. \m{\{8\}} means “8 times”.
+
+So the phone number is written \m{0[567][0-9]\{8\}}.
+\end{nasiha}
+
+\qism{Kleene's theorem}
+
+\begin{taarif}[Kleene's theorem]
+A language is described by a regular expression \textbf{if and only if} it is recognized by a finite automaton.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[node distance=34mm]
+  \node[khatwa=prune, text width=28mm] (e) {Regular\\expression}; \node[khatwa=rose, right=of e, text width=24mm] (n) {NFA}; \node[khatwa=menthe, right=of n, text width=24mm] (d) {DFA};
+  \draw[sahm] (e) -- node[above, font=\scriptsize] {Thompson} (n); \draw[sahm] (n) -- node[above, font=\scriptsize] {determinization} (d);
+  \draw[sahm] (d.south) -- ++(0,-.8) -| node[pos=.25, below, font=\scriptsize] {equations and Arden's lemma} (e.south);
+\end{tikzpicture}
+\end{center}
+
+\far{Direction 1: from the expression to the automaton (Thompson)}
+
+We build a small automaton for each piece. Then we join them with $\eps$ arrows.
+
+Each piece has \textbf{one} start $i$ and \textbf{one} end $f$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{118mm}|}\hline
+\ras{Piece} & \ras{Automaton} \\ \hline
+$x$ & \rule{0pt}{7mm}\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[noeud,double](f) at (2.4,0){$f$};\draw[fleche](i) edge node[above]{x} (f);\path (0,-.5) (0,.6);\end{tikzpicture} \\ \hline
+$r\,s$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (2,0){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (5,0){$s$};\node[noeud,double](f) at (7,0){$f$};\draw[fleche](i) edge (r) (r) edge node[above]{$\eps$} (s) (s) edge (f);\path (0,-.6) (0,.6);\end{tikzpicture} \\ \hline
+$r\mid s$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,.6){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (3,-.6){$s$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (i) edge node[below]{$\eps$} (s) (r) edge node[above]{$\eps$} (f) (s) edge node[below]{$\eps$} (f);\path (0,-1.2) (0,1.2);\end{tikzpicture} \\ \hline
+$r^*$ & \begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,0){$r$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (r) edge node[above]{$\eps$} (f) (r) edge[loop above, looseness=4] node{$\eps$ (start again)} (r) (i) edge[bend right=22] node[below]{$\eps$ (zero times)} (f);\path (0,-1.4) (0,1.5);\end{tikzpicture} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$a(b\mid c)^*$, from start to finish]
+\begin{pasapas}
+  \item The piece $a$: from state 0 to state 1. An $\eps$ arrow leads to state 2.
+  \item State 2 is the \textbf{crossroads} of the star. It offers \m{b}, \m{c}, or going out to 7.
+  \item After \m{b} or \m{c}, an $\eps$ arrow brings us back to the crossroads. We can start again.
+\end{pasapas}
+\fig{thompson}
+Some $\eps$ are grouped to keep the drawing easy to read.
+
+\textbf{Let us follow the $\eps$ arrows from 1.} From 1, I go to 2 for free. From 2, I go to 3, to 5 and to 7 for free. From 3, 5 and 7, there is no $\eps$ arrow. So the $\eps$-closure of 1 is $\{1,2,3,5,7\}$.
+
+\textbf{We determinize}, with the method of chapter 4.
+
+\textbf{Start.} The initial state is $0$. I add the states reached by $\eps$: the first set is $\{0\}$.
+\par\smallskip\textbf{I process $\{0\}$.}
+\begin{itemize}
+  \item With \m{a}: $0$ goes to $\{1\}$. Total: $\{1\}$. With the $\eps$ arrows: $\{1,2,3,5,7\}$. $\{1,2,3,5,7\}$ is \textbf{new}: I add it to my list.
+\begin{calcul} \delta(\{0\},\m{a}) &= \{1\} \\ \fermeture(\{1\}) &= \{1,2,3,5,7\} \end{calcul}
+  \item With \m{b}: $0$ has no \m{b} arrow. Total: $\emptyset$. $\emptyset$ is \textbf{new}: I add it to my list.
+\begin{calcul} \delta(\{0\},\m{b}) &= \emptyset \end{calcul}
+  \item With \m{c}: $0$ has no \m{c} arrow. Total: $\emptyset$. $\emptyset$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{0\},\m{c}) &= \emptyset \end{calcul}
+  \item Final? No, it contains no final state.
+\end{itemize}
+\par\smallskip\textbf{I process $\{1,2,3,5,7\}$.}
+\begin{itemize}
+  \item With \m{a}: $1$ has no \m{a} arrow; $2$ has no \m{a} arrow; $3$ has no \m{a} arrow; $5$ has no \m{a} arrow; $7$ has no \m{a} arrow. Total: $\emptyset$. $\emptyset$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{a}) &= \delta(1,\m{a})\cup \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item With \m{b}: $1$ has no \m{b} arrow; $2$ has no \m{b} arrow; $3$ goes to $\{4\}$; $5$ has no \m{b} arrow; $7$ has no \m{b} arrow. Total: $\{4\}$. With the $\eps$ arrows: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ is \textbf{new}: I add it to my list.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{b}) &= \delta(1,\m{b})\cup \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \emptyset\cup \{4\}\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item With \m{c}: $1$ has no \m{c} arrow; $2$ has no \m{c} arrow; $3$ has no \m{c} arrow; $5$ goes to $\{6\}$; $7$ has no \m{c} arrow. Total: $\{6\}$. With the $\eps$ arrows: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ is \textbf{new}: I add it to my list.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{c}) &= \delta(1,\m{c})\cup \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final? Yes, it contains $7$.
+\end{itemize}
+\par\smallskip\textbf{I process $\emptyset$.}
+There is no state inside. So, with any letter, we get $\emptyset$ again. It is a \textbf{trap state}.
+\par\smallskip\textbf{I process $\{2,3,4,5,7\}$.}
+\begin{itemize}
+  \item With \m{a}: $2$ has no \m{a} arrow; $3$ has no \m{a} arrow; $4$ has no \m{a} arrow; $5$ has no \m{a} arrow; $7$ has no \m{a} arrow. Total: $\emptyset$. $\emptyset$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(4,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item With \m{b}: $2$ has no \m{b} arrow; $3$ goes to $\{4\}$; $4$ has no \m{b} arrow; $5$ has no \m{b} arrow; $7$ has no \m{b} arrow. Total: $\{4\}$. With the $\eps$ arrows: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(4,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item With \m{c}: $2$ has no \m{c} arrow; $3$ has no \m{c} arrow; $4$ has no \m{c} arrow; $5$ goes to $\{6\}$; $7$ has no \m{c} arrow. Total: $\{6\}$. With the $\eps$ arrows: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(4,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final? Yes, it contains $7$.
+\end{itemize}
+\par\smallskip\textbf{I process $\{2,3,5,6,7\}$.}
+\begin{itemize}
+  \item With \m{a}: $2$ has no \m{a} arrow; $3$ has no \m{a} arrow; $5$ has no \m{a} arrow; $6$ has no \m{a} arrow; $7$ has no \m{a} arrow. Total: $\emptyset$. $\emptyset$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(6,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item With \m{b}: $2$ has no \m{b} arrow; $3$ goes to $\{4\}$; $5$ has no \m{b} arrow; $6$ has no \m{b} arrow; $7$ has no \m{b} arrow. Total: $\{4\}$. With the $\eps$ arrows: $\{2,3,4,5,7\}$. $\{2,3,4,5,7\}$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(6,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item With \m{c}: $2$ has no \m{c} arrow; $3$ has no \m{c} arrow; $5$ goes to $\{6\}$; $6$ has no \m{c} arrow; $7$ has no \m{c} arrow. Total: $\{6\}$. With the $\eps$ arrows: $\{2,3,5,6,7\}$. $\{2,3,5,6,7\}$ is \textbf{already} in my list.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(6,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \{6\}\cup \emptyset\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item Final? Yes, it contains $7$.
+\end{itemize}
+My list is empty: everything is processed. \textbf{Finished.} Here is the summary in a table:
+
+\fig{thompson_d}
+Three sets contain 7: they are final.
+
+We rename $A=\{0\}$, $B=\{1,2,3,5,7\}$, $C=\{2,3,4,5,7\}$, $D=\{2,3,5,6,7\}$. The trap state $\emptyset$ is not drawn.
+\fig{thompson_afd}
+$B$, $C$ and $D$ behave in the same way. All three are final. With \m{b}, all three go to $C$. With \m{c}, all three go to $D$. With \m{a}, all three are stuck. Chapter 6 joins them:
+\fig{thompson_min}
+\textbf{Reading \m{abcb}, letter by letter.} I start from the initial state, $A$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{step} & \ras{I am in} & \ras{I read} & \ras{I compute} & \ras{I arrive in} \\ \hline
+1 & $A$ & \m{a} & $\delta(A,\m{a})=B$ & $B$ \\ \hline
+2 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (loop) & $B$ \\ \hline
+3 & $B$ & \m{c} & $\delta(B,\m{c})=B$ (loop) & $B$ \\ \hline
+4 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (loop) & $B$ \\ \hline
+\end{tabular}\end{center}
+There are no more letters. I am in $B$. It is a final state (double circle): $B\in F$, so \m{abcb} $\in L$. \oui
+
+\end{mithal}
+
+\begin{nasiha}
+For a small expression, we can draw the automaton directly. Thompson is mostly useful for \textbf{programs}: it always works, without thinking.
+\end{nasiha}
+
+\far{Direction 2: from the automaton to the expression (equations)}
+
+For each state $q$, we write $X_q$ for the words that lead \textbf{from $q$ to a final state}.
+
+\begin{itemize}
+  \item An arrow $q\xrightarrow{x}p$ gives the piece $x\,X_p$.
+  \item If $q$ is final, we add $\eps$: we can stop here.
+  \item The answer we want is $X_{q_0}$.
+\end{itemize}
+
+\begin{taarif}[Arden's lemma]
+If $\eps\notin L(r)$, the equation $X=rX\mid s$ has \textbf{one single} solution: $X=r^*s$.
+\end{taarif}
+
+\begin{simple}
+We read $X=rX\mid s$ like this: “either I do $r$ and I start again, or I do $s$ and I stop”.
+
+I unroll: I stop right away: $s$. I do $r$ once, then I stop: $rs$. Twice: $rrs$. Three times: $rrrs$\dots
+
+So I do $r$ zero, one or many times, then $s$ once. It is $r^*s$.
+\end{simple}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[A simple example]
+\fig{arden2}
+\begin{pasapas}
+  \item \textbf{Equation of $q_0$.} I look at the arrows that leave $q_0$. The loop \m{a} comes back to $q_0$: I write $aX_0$. The arrow \m{b} goes to $q_1$: I write $bX_1$. $q_0$ is not final: no $\eps$. So $X_0=aX_0\mid bX_1$.
+  \item \textbf{Equation of $q_1$.} The loop \m{a} comes back to $q_1$: $aX_1$. $q_1$ is final: I add $\eps$. So $X_1=aX_1\mid\eps$.
+  \item \textbf{Where do we start?} With the equation that has one single unknown: the one of $X_1$.
+  \item \textbf{I compare with the model} $X=rX\mid s$. In front of $X_1$, there is $a$: so $r=a$. The other piece is $\eps$: so $s=\eps$. $\eps$ is not in $L(a)$: I am allowed to use Arden.
+  \item \textbf{Arden} gives $X_1=r^*s=a^*\eps$. Joining $\eps$ changes nothing: $X_1=a^*$.
+  \item \textbf{I replace $X_1$ with $a^*$} in the first equation: $bX_1$ becomes $ba^*$. So $X_0=aX_0\mid ba^*$.
+  \item \textbf{Arden again.} In front of $X_0$, there is $a$: $r=a$. The other piece is $s=ba^*$. So $X_0=r^*s=a^*ba^*$.
+  \item $q_0$ is the initial state: the answer is $X_0$. The whole calculation, in maths:
+\begin{calcul}
+X_1 &= aX_1\mid\eps \why{equation of $q_1$}\\
+X_1 &= a^*\eps = a^* \why{Arden, $r=a$, $s=\eps$}\\[1mm]
+X_0 &= aX_0\mid bX_1 \why{equation of $q_0$}\\
+X_0 &= aX_0\mid ba^* \why{I replace $X_1$ with $a^*$}\\
+X_0 &= a^*ba^* \why{Arden, $r=a$, $s=ba^*$}
+\end{calcul}
+\end{pasapas}
+It is “exactly one \m{b}”. We find again the line of the table above.
+\end{mithal}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[With a round trip: even number of \m{a}]
+\fig{pair_a}
+\begin{pasapas}
+  \item \textbf{Equation of $q_0$.} Loop \m{b}: $bX_0$. Arrow \m{a} to $q_1$: $aX_1$. $q_0$ is final: $\eps$. So $X_0=bX_0\mid aX_1\mid\eps$.
+  \item \textbf{Equation of $q_1$.} Loop \m{b}: $bX_1$. Arrow \m{a} to $q_0$: $aX_0$. $q_1$ is not final: no $\eps$. So $X_1=bX_1\mid aX_0$.
+  \item \textbf{I start with $X_1$.} In front of $X_1$, there is $b$: $r=b$. All the rest is $s=aX_0$. For Arden, $s$ can contain another unknown.
+  \item \textbf{Arden}: $X_1=r^*s=b^*aX_0$.
+  \item \textbf{I replace $X_1$} in the first equation. $aX_1$ becomes $a\,b^*aX_0$. So $X_0=bX_0\mid ab^*aX_0\mid\eps$.
+  \item \textbf{$X_0$ is there twice.} I factor it out, like $2x+3x=(2+3)x$: $bX_0\mid ab^*aX_0=(b\mid ab^*a)X_0$.
+  \item I get $X_0=(b\mid ab^*a)X_0\mid\eps$. The model is clear: $r=(b\mid ab^*a)$ and $s=\eps$.
+  \item \textbf{Arden}: $X_0=r^*s=(b\mid ab^*a)^*\eps=(b\mid ab^*a)^*$.
+\end{pasapas}
+The whole calculation, in maths:
+\begin{calcul}
+X_1 &= bX_1\mid aX_0 \why{equation of $q_1$}\\
+X_1 &= b^*aX_0 \why{Arden, $r=b$, $s=aX_0$}\\[1mm]
+X_0 &= bX_0\mid aX_1\mid\eps \why{equation of $q_0$}\\
+&= bX_0\mid a\,b^*aX_0\mid\eps \why{I replace $X_1$}\\
+&= (b\mid ab^*a)X_0\mid\eps \why{I factor out $X_0$}\\
+&= (b\mid ab^*a)^* \why{Arden, $r=(b\mid ab^*a)$, $s=\eps$}
+\end{calcul}
+\textbf{Let us check with \m{abba}.} I start with \m{a}: I use the piece $ab^*a$. I take \m{a}, then $b^*$ takes \m{bb}, then \m{a}. Nothing is left: accepted. The word has two \m{a}: it is even, so it is correct.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item Do not forget $\eps$ for \textbf{each} final state.
+  \item The letter is on the \textbf{left}: $aX_1$, never $X_1a$.
+\end{itemize}
+\end{intabih}
+
+\qism{Pumping lemma}
+
+\far{The problem}
+
+$\{a^nb^n\}$ asks us to \textbf{count} the \m{a}. An automaton has only a finite number of states.
+
+We feel that it is impossible. The pumping lemma lets us \textbf{prove} it.
+
+\far{The idea: the pigeonhole principle of chapter 1}
+
+An automaton has $N$ states. If it reads $N$ letters, it goes through $N+1$ states, with the start.
+
+Example with $N=3$ states and 3 letters. I have the start state, then one state after each letter: $1+3=4$ states in my list. But there are only 3 different states. So one state is written twice.
+
+So one state is visited \textbf{twice}. Between the two visits, there is a \textbf{loop}.
+
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat, depart] (a) at (0,0) {$q_0$}; \node[etat] (b) at (4,0) {$q$}; \node[etat, final] (c) at (8,0) {$q_f$};
+  \draw[fleche] (a) edge node[above] {$x$} (b) (b) edge node[above] {$z$} (c) (b) edge[loop above, looseness=9] node {$y$ (the loop)} (b);
+\end{tikzpicture}
+\end{center}
+
+We can do the loop 0 times, 1 time, 10 times. The word is \textbf{always} accepted.
+
+\begin{taarif}[Pumping lemma]
+If $L$ is regular, there is an integer $N\ge1$ such that every word $w\in L$ with $|w|\ge N$ can be written $w=xyz$, where:
+\begin{enumerate}
+  \item $|xy|\le N$: the loop comes early;
+  \item $|y|\ge1$: the loop is not empty;
+  \item $xy^kz\in L$ for \textbf{every} $k\ge0$: we can repeat $y$, or remove it.
+\end{enumerate}
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[See the lemma on a real automaton]
+\fig{etoile}
+This automaton has $N=4$ states. Let us take $w=\m{ababc}$. It has 5 letters, and $5\ge4$: the lemma applies.
+
+\textbf{Reading \m{ababc}, letter by letter.} I start from the initial state, $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{step} & \ras{I am in} & \ras{I read} & \ras{I compute} & \ras{I arrive in} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+3 & $q_2$ & \m{a} & $\delta(q_2,\m{a})=q_1$ & $q_1$ \\ \hline
+4 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+5 & $q_2$ & \m{c} & $\delta(q_2,\m{c})=q_3$ & $q_3$ \\ \hline
+\end{tabular}\end{center}
+There are no more letters. I am in $q_3$. It is a final state (double circle): $q_3\in F$, so \m{ababc} $\in L$. \oui
+
+
+\begin{pasapas}
+  \item I write the list of the visited states: $q_0$, $q_1$, $q_2$, $q_1$, $q_2$, $q_3$.
+  \item I look for the first state that comes back: it is $q_1$. It is there after 1 letter, then after 3 letters.
+  \item $x$ is what we read \textbf{before} the first visit of $q_1$: letter 1, \m{a}.
+  \item $y$ is what we read \textbf{between} the two visits: letters 2 and 3, \m{ba}. It is the loop.
+  \item $z$ is \textbf{the rest}: letters 4 and 5, \m{bc}.
+  \item I check the conditions. $|xy|=|\m{aba}|=3\le4$: yes. $|y|=2\ge1$: yes.
+\end{pasapas}
+Now, I repeat $y$ as many times as I want:
+\begin{center}\small
+\begin{tabular}{|C{14mm}|C{40mm}|C{44mm}|}\hline
+\ras{$k$} & \ras{$xy^kz$} & \ras{Accepted?} \\ \hline
+0 & \m{a}\,\m{bc} = \m{abc} & \oui \\ \hline
+1 & \m{a}\,\m{ba}\,\m{bc} = \m{ababc} & \oui \\ \hline
+2 & \m{a}\,\m{baba}\,\m{bc} = \m{abababc} & \oui \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{Method: prove that a language is not regular}
+
+It is a proof by contradiction. We see it as a \textbf{game} against an opponent.
+
+\begin{center}\small
+\begin{tabular}{|C{12mm}|C{24mm}|L{57mm}|L{51mm}|}\hline
+\ras{Round} & \ras{Who plays?} & \ras{What they choose} & \ras{For $\{a^nb^n\}$} \\ \hline
+1 & the opponent & the integer $N$ & any $N$ \\ \hline
+2 & \textbf{you} & a word $w\in L$, with $|w|\ge N$ & $w=a^Nb^N$ \\ \hline
+3 & the opponent & the cut $w=xyz$ & $y=a^j$, with $j\ge1$ \\ \hline
+4 & \textbf{you} & a $k$ that takes us out of $L$ & $k=2$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$L=\{a^nb^n\mid n\ge0\}$ is not regular]
+\begin{pasapas}
+  \item \textbf{Suppose} that $L$ is regular. The lemma gives an integer $N$.
+  \item \textbf{I choose a word.} $w=a^Nb^N$: $N$ times \m{a}, then $N$ times \m{b}. It is in $L$, because there are as many \m{a} as \m{b}.
+  \item \textbf{Is it long enough?} Its length is $N+N=2N$. It is greater than $N$: the lemma applies.
+  \item \textbf{The opponent cuts} $w=xyz$, with $|xy|\le N$. So the pieces $x$ and $y$ are in the first $N$ letters.
+  \item \textbf{What does $y$ contain?} The first $N$ letters of $w$ are all \m{a}. So $y$ contains only \m{a}. I call $j$ their number: $y=a^j$.
+  \item $y$ is not empty, so $j\ge1$.
+  \item \textbf{I repeat $y$ one more time}, with $k=2$. I add $j$ letters \m{a}. I add no \m{b}.
+  \item In maths, $x=a^i$, $y=a^j$ and $z=a^{N-i-j}b^N$:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b^N \why{$y$ is written twice}\\
+&= a^{\,i+j+j+N-i-j}\,b^N \why{the powers are added}\\
+&= a^{N+j}\,b^N \why{$i-i=0$ and $j+j-j=j$}
+\end{calcul}
+  \item The new word has $N+j$ letters \m{a} and $N$ letters \m{b}. Because $j\ge1$, there are \textbf{more \m{a} than \m{b}}. It is not in $L$.
+  \item But the lemma says: “this word is in $L$”. The two sentences are opposite: \textbf{contradiction}.
+  \item So what we supposed at the start is false: $L$ is \textbf{not} regular.
+\end{pasapas}
+\begin{center}
+\begin{tikzpicture}[x=9mm,y=8mm]
+  \foreach \i in {0,...,3} \node[draw=rose, fill=blush, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {a};
+  \foreach \i in {4,...,7} \node[draw=prune, fill=lavande, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {b};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, corail] (-.5,.6) -- (3.5,.6) node[midway, above=4pt, font=\small] {$xy$ is here: only \m{a}};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, gris] (-.5,-.6) -- (7.5,-.6) node[midway, below=4pt, font=\small] {$w=a^Nb^N$, drawn with $N=4$};
+\end{tikzpicture}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[The same proof, with real numbers]
+Let us say that the opponent says $N=4$. My word is \m{aaaabbbb}.
+
+The opponent must cut with $|xy|\le4$. For example, they choose $x=\m{a}$, $y=\m{aa}$, $z=\m{abbbb}$.
+
+I repeat $y$ twice:
+\begin{calcul}
+xy^2z &= \m{a}\cdot\m{aa}\cdot\m{aa}\cdot\m{abbbb} \why{$x$, $y$, $y$, $z$}\\
+&= \m{aaaaaabbbb} \why{I remove the dots}\\
+&= a^6b^4 \why{I count: six \m{a}, four \m{b}}
+\end{calcul}
+$6\neq4$. It is not in $L$: I win.
+
+If the opponent chooses another cut, $y$ still contains only \m{a}: I \textbf{always} win.
+\end{mithal}
+
+\begin{intabih}[Three classic mistakes]
+\begin{itemize}
+  \item Choose $N=5$: no, $N$ is chosen by the opponent. Keep the letter $N$.
+  \item Choose the cut yourself: no, you must beat \textbf{all} the cuts.
+  \item Use the lemma to prove that a language \textbf{is} regular: impossible. For that, give an automaton or an expression.
+\end{itemize}
+\end{intabih}
+
+\qism{Link with the C language}
+
+The words of C follow regular expressions: \textbf{names}, \textbf{numbers}, \textbf{symbols}.
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{66mm}|L{46mm}|}\hline
+\ras{Kind of word} & \ras{Expression} & \ras{Examples} \\ \hline
+variable name & \m{[a-zA-Z\_][a-zA-Z0-9\_]*} & \m{age}, \m{x1}, \m{\_total} \\ \hline
+simple integer & \m{[0-9]+} & \m{7}, \m{2026} \\ \hline
+simple decimal number & \m{[0-9]+\textbackslash.[0-9]+} \quad (\m{\textbackslash.} = a real dot) & \m{3.14} \\ \hline
+\end{tabular}
+\end{center}
+
+This program cuts a line of C. Each \cc{while} plays the role of a \textbf{star}.
+
+\begin{ccode}
+#include <stdio.h>                               // printf
+#include <ctype.h>                               // isalpha, isdigit, isspace
+
+int main(void) {                                 // start of the program
+    const char *text = "age = age + 12;";        // one line of C
+    int i = 0;                                   // reading position
+    while (text[i] != '\0') {                    // until the end of the text
+        if (isspace(text[i])) {                  // a space
+            i++;                                 // we skip it
+        } else if (isalpha(text[i])) {           // letter(letter|digit)*
+            printf("name   : ");                 // it is a name
+            while (isalnum(text[i]))             // while letter or digit
+                printf("%c", text[i++]);         // writes and moves on
+            printf("\n");                        // end of the name
+        } else if (isdigit(text[i])) {           // digit digit*
+            printf("number : ");                 // it is a number
+            while (isdigit(text[i]))             // while digit
+                printf("%c", text[i++]);         // writes and moves on
+            printf("\n");                        // end of the number
+        } else {                                 // everything else
+            printf("symbol : %c\n", text[i++]);  // one single character
+        }                                        // end of the choice
+    }                                            // end of the text
+    return 0;                                    // normal end
+}                                                // end of the program
+\end{ccode}
+\begin{sortie}
+name   : age
+symbol : =
+name   : age
+symbol : +
+number : 12
+symbol : ;
+\end{sortie}
+
+\begin{mithal}[The program, step by step]
+The text is \m{age = age + 12;}. \cc{i} is the reading position.
+\begin{center}\small
+\begin{tabular}{|c|c|L{40mm}|L{62mm}|}\hline
+\ras{i} & \ras{letter} & \ras{which case?} & \ras{what the program does} \\ \hline
+0 & \m{a} & it is a letter & it reads \m{a}, \m{g}, \m{e} and stops at the space: name \m{age} \\ \hline
+3 & space & it is a space & it skips it \\ \hline
+4 & \m{=} & not a letter, not a digit & it displays the symbol \m{=} \\ \hline
+5 & space & it is a space & it skips it \\ \hline
+6 & \m{a} & it is a letter & it reads \m{a}, \m{g}, \m{e}: name \m{age} \\ \hline
+9 & space & it is a space & it skips it \\ \hline
+10 & \m{+} & not a letter, not a digit & it displays the symbol \m{+} \\ \hline
+11 & space & it is a space & it skips it \\ \hline
+12 & \m{1} & it is a digit & it reads \m{1}, \m{2} and stops at the \m{;}: number \m{12} \\ \hline
+14 & \m{;} & not a letter, not a digit & it displays the symbol \m{;} \\ \hline
+15 & \m{\textbackslash 0} & end of the text & the loop stops \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{pont}
+This is already a small \textbf{lexical analyzer} (lexer). Chapter 3 of Compilation completes it: keywords, comments, errors.
+
+With the tool \textbf{Lex}, we write only the expressions. Lex does: expression $\to$ NFA $\to$ DFA $\to$ table in C.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[read]
+Describe with simple words: a) $b^*ab^*$ \quad b) $(a\mid b)^*a(a\mid b)$ \quad c) $a^*b^*$ \quad d) $(aa)^*$
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) $b^*$: some \m{b}. $a$: one \m{a}. $b^*$: some \m{b}. There is one single \m{a}, and it is required. Answer: \textbf{exactly one \m{a}}.
+  \item b) $(a\mid b)^*$: anything. $a$: one \m{a}. $(a\mid b)$: one last letter. Answer: \textbf{the letter before the last one is an \m{a}}.
+  \item c) $a^*$: some \m{a}. $b^*$: some \m{b}. Answer: \textbf{some \m{a}, then some \m{b}}. Never an \m{a} after a \m{b}.
+  \item d) $aa$: a block of two \m{a}. We repeat the block: 0, 2, 4, 6 letters. Answer: \textbf{an even number of \m{a}}, and nothing else.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[write]
+Give an expression for: a) the words that start and end with \m{a}; b) the words with at least two \m{b}; c) the words without \m{aa}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) One \m{a}, anything, one \m{a}: $a(a\mid b)^*a$. But this word has at least 2 letters. The word \m{a} alone also starts and ends with \m{a}: I add it with an “or”. Answer: $a\mid a(a\mid b)^*a$.
+  \item b) The two \m{b} are required. Before, between and after: anything. Answer: $(a\mid b)^*b(a\mid b)^*b(a\mid b)^*$.
+  \item c) Two \m{a} never touch each other. So, after an \m{a}, there is a \m{b}: I make a block $ab$. The other \m{b} are free: $b$. I repeat these blocks: $(b\mid ab)^*$.\\
+        Only one \m{a} does not need a \m{b} behind it: the last one of the word. So I add $(a\mid\eps)$ at the end. Answer: $(b\mid ab)^*(a\mid\eps)$.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[Arden]
+Find the expression of this automaton.
+\fig{ex5_kleene}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item From $q_0$, one single arrow: \m{a} to $q_1$, so $aX_1$. $q_0$ is final, so $\eps$. I write $X_0=aX_1\mid\eps$.
+  \item From $q_1$, one single arrow: \m{b} to $q_0$. $q_1$ is not final. I write $X_1=bX_0$.
+  \item $X_1$ is already computed. I replace it with $bX_0$: $aX_1$ becomes $abX_0$. So $X_0=abX_0\mid\eps$.
+  \item I compare with $X=rX\mid s$: $r=ab$ and $s=\eps$. Arden gives $X_0=(ab)^*\eps=(ab)^*$.
+\end{pasapas}
+\begin{calcul}
+X_1 &= bX_0 \why{equation of $q_1$}\\
+X_0 &= aX_1\mid\eps \why{equation of $q_0$}\\
+&= a\,bX_0\mid\eps \why{I replace $X_1$ with $bX_0$}\\
+&= (ab)^*\eps \why{Arden, $r=ab$, $s=\eps$}\\
+&= (ab)^* \why{joining $\eps$ changes nothing}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[pumping lemma]
+Show that the language of palindromes on $\{a,b\}$ is not regular.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Suppose that it is regular. Let $N$ be the integer of the lemma.
+  \item We choose $w=a^Nba^N$. It is a palindrome, of length $2N+1\ge N$.
+  \item $|xy|\le N$, and the first $N$ letters are \m{a}. So $y$ contains only \m{a}: $y=a^j$, with $j\ge1$.
+  \item I take $k=2$: I add $j$ letters \m{a} \textbf{before} the \m{b}, and nothing after. In maths, with $x=a^i$:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b\,a^N = a^{N+j}\,b\,a^N
+\end{calcul}
+  \item I read this word backwards: $a^Nba^{N+j}$. The \m{b} is not at the same place: it is not a palindrome.
+  \item Example with $N=2$ and $j=1$: \m{aaabaa}. Backwards: \m{aabaaa}. It is not the same word.
+  \item The lemma said that it was in the language. Contradiction. The language is not regular.
+\end{pasapas}
+\end{hall}
+
+\begin{tamrin}[regular or not?]
+a) $\{a^nb^m\mid n,m\ge0\}$ \quad b) $\{a^nb^n\mid n\le 100\}$ \quad c) the well-closed parentheses
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) Regular: $a^*b^*$. The numbers are free, nothing to count.
+  \item b) Regular: only 101 words. \textbf{Every finite language is regular.}
+  \item c) Not regular. Same proof as $a^nb^n$, with $w=\m{(}^N\m{)}^N$. We will need a \textbf{stack}: chapter 8.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Does $ab^*$ accept \m{abab}? & No: the star applies only to \m{b}. \\ \hline
+2 & What does Kleene's theorem say? & Regular expressions = finite automata. \\ \hline
+3 & Solution of $X=aX\mid b$? & $a^*b$ \\ \hline
+4 & In the lemma, who chooses $N$? & The opponent. \\ \hline
+5 & Does the lemma prove that a language is regular? & No, never. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Three operations: \textbf{or}, \textbf{then}, \textbf{star}.
+  \item Kleene: expression $\leftrightarrow$ automaton. Thompson in one direction, Arden in the other one.
+  \item Pumping lemma: a long word goes through a loop. We use it to prove “\textbf{not} regular”.
+\end{itemize}
+\end{khulasa}

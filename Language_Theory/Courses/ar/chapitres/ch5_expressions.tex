@@ -1,0 +1,651 @@
+\unwan{5}{التعابير النمطية}{وصف لغة نمطية في سطر واحد فقط}
+
+\bd{ch5}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تقرأ وتكتب تعبيرًا نمطيًا؛
+  \item تنتقل من تعبير إلى آلي، ومن آلي إلى تعبير؛
+  \item تبرهن أن لغة ما \textbf{ليست} نمطية، باستعمال لمة الضخّ.
+\end{itemize}
+\end{ahdaf}
+
+\qism{تعاريف}
+
+\begin{taarif}[التعبير النمطي]
+على أبجدية $\Sigma$، نبني \kalima{التعابير النمطية} هكذا:
+\begin{itemize}
+  \item \textbf{الأساسية}: $\emptyset$ و $\eps$ وكل حرف $x\in\Sigma$؛
+  \item \textbf{المركّبة}: إذا كان $r$ و $s$ تعبيرين، فإن $(r\mid s)$ و $(r\,s)$ و $(r^*)$ تعابير أيضًا.
+\end{itemize}
+\end{taarif}
+
+كل تعبير $r$ يصف لغة، نرمز لها بـ $L(r)$.
+
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{40mm}|L{42mm}|L{42mm}|}\hline
+\ras{نكتب} & \ras{نقرأ} & \ras{اللغة} & \ras{مثال} \\ \hline
+$x$ & الحرف $x$ & $\{x\}$ & \m{a} \\ \hline
+$r\mid s$ & $r$ \textbf{أو} $s$ & $L(r)\cup L(s)$ & $a\mid b$: \m{a}، \m{b} \\ \hline
+$r\,s$ & $r$ \textbf{ثم} $s$ & $L(r).L(s)$ & $ab$: \m{ab} \\ \hline
+$r^*$ & $r$ مكرّر، 0 مرّة أو أكثر & $L(r)^*$ & $a^*$: $\eps$، \m{a}، \m{aa} \\ \hline
+$r^+$ & $r$ مكرّر، مرّة واحدة أو أكثر & $L(r\,r^*)$ & $a^+$: \m{a}، \m{aa} \\ \hline
+$r?$ & $r$ أو لا شيء & $L(r\mid\eps)$ & $a?$: $\eps$، \m{a} \\ \hline
+\end{tabular}
+\end{center}
+
+في بعض الكتب، نكتب «أو» هكذا: $r+s$. هنا، كما في مقياس الترجمة، نكتب $r\mid s$.
+
+\far{الأولويات}
+
+كما في الحساب: $\times$ قبل $+$. هنا: \textbf{النجمة}، ثم \textbf{التتابع}، ثم \textbf{«أو»}.
+
+\begin{mithal}[ثلاثة تعابير متقاربة، ثلاث لغات مختلفة]
+\begin{center}\small
+\begin{tabular}{|C{20mm}|C{26mm}|L{48mm}|L{46mm}|}\hline
+\ras{التعبير} & \ras{نقرؤه هكذا} & \ras{بكلمات بسيطة} & \ras{أمثلة} \\ \hline
+$ab^*$ & $a(b^*)$ & حرف \m{a} واحد، ثم حروف \m{b} & \m{a}، \m{ab}، \m{abb} \\ \hline
+$(ab)^*$ & $(ab)^*$ & كتل \m{ab} & $\eps$، \m{ab}، \m{abab} \\ \hline
+$a\mid b^*$ & $a\mid(b^*)$ & حرف \m{a} واحد فقط، أو حروف \m{b} & \m{a}، $\eps$، \m{b}، \m{bb} \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[اختبار كلمات على هذه التعابير الثلاثة]
+\begin{itemize}
+  \item \textbf{\m{abb} مع $ab^*$؟} أقرأ الحرف \m{a} الإجباري. يبقى \m{bb}. التعبير $b^*$ يقبل حرفَي \m{b}. لا يبقى شيء: \textbf{نعم}.
+  \item \textbf{\m{abab} مع $ab^*$؟} أقرأ \m{a}. التعبير $b^*$ يأخذ حرف \m{b} واحدًا. يبقى \m{ab}. انتهى التعبير، لكن الكلمة لم تنتهِ: \textbf{لا}.
+  \item \textbf{\m{abab} مع $(ab)^*$؟} الكتلة الأولى \m{ab}، يبقى \m{ab}. الكتلة الثانية \m{ab}، لا يبقى شيء: \textbf{نعم}.
+  \item \textbf{\m{ab} مع $a\mid b^*$؟} يجب أن نختار. الاختيار $a$: حرف \m{a} فقط. الاختيار $b^*$: حروف \m{b} فقط. لا أحد منهما يعطي \m{ab}: \textbf{لا}.
+\end{itemize}
+\end{mithal}
+
+\far{الطريقة: قراءة تعبير}
+
+\begin{mithal}[ماذا يصف $(a\mid b)^*ab$؟]
+\begin{pasapas}
+  \item نقطّع إلى أجزاء: $(a\mid b)^*$، ثم $a$، ثم $b$.
+  \item $(a\mid b)$: حرف واحد نختاره، \m{a} أو \m{b}.
+  \item $(a\mid b)^*$: أكرّر هذا الاختيار كما أريد. صفر مرّة: $\eps$. مرّة واحدة: \m{a}، \m{b}. مرّتان: \m{aa}، \m{ab}، \m{ba}، \m{bb}. إذن هي \textbf{أيّ كلمة}.
+  \item بعد ذلك، \m{ab} إجبارية.
+  \item الجواب: \textbf{الكلمات التي تنتهي بـ \m{ab}}. إنه الآلي الذي رأيناه في الفصل 4!
+\end{pasapas}
+\textbf{اختبار مع \m{bbab}.} الحرفان الأخيران هما \m{ab}: يذهبان مع نهاية التعبير. يبقى \m{bb} في البداية: أختار \m{b} مرّتين في $(a\mid b)^*$. الكلمة مقبولة.
+\end{mithal}
+
+\far{الطريقة: كتابة تعبير}
+
+نقول الجملة بالعربية، مع «ثم» و«أو» و«مكرّر». بعد ذلك نترجمها.
+
+\begin{center}\small
+\begin{tabular}{|L{54mm}|L{44mm}|L{48mm}|}\hline
+\ras{اللغة على $\{a,b\}$} & \ras{التعبير} & \ras{الشرح} \\ \hline
+تبدأ بـ \m{a} & $a(a\mid b)^*$ & حرف \m{a}، ثم أيّ شيء \\ \hline
+تحتوي على \m{aa} & $(a\mid b)^*aa(a\mid b)^*$ & ما قبلها، \m{aa}، ما بعدها \\ \hline
+طولها 2 بالضبط & $(a\mid b)(a\mid b)$ & اختيار، ثم اختيار \\ \hline
+طولها زوجي & $((a\mid b)(a\mid b))^*$ & كتل من حرفين \\ \hline
+فيها حرف \m{b} واحد بالضبط & $a^*ba^*$ & حروف \m{a}، ثم \m{b}، ثم حروف \m{a} \\ \hline
+عدد حروف \m{a} زوجي & $(b\mid ab^*a)^*$ & حرف \m{b}، أو حرفا \m{a} بينهما حروف \m{b} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[فهم السطر الأخير: عدد زوجي من \m{a}]
+\begin{pasapas}
+  \item عدد زوجي من \m{a} يعني أن حروف \m{a} تأتي \textbf{اثنين اثنين}.
+  \item بين حرفَي \m{a} في كل زوج، يمكن أن توجد حروف \m{b}، بأيّ عدد نريد: $a\,b^*\,a$.
+  \item خارج الأزواج، توجد حروف \m{b} وحدها: $b$.
+  \item إذن الكلمة تتابع من الأجزاء. كل جزء هو $b$ \textbf{أو} $ab^*a$: $(b\mid ab^*a)$.
+  \item نكرّر الأجزاء: $(b\mid ab^*a)^*$.
+\end{pasapas}
+مثال: نقطّع \m{babba} إلى \ltr{\m{b}\,|\,\m{abba}}. الجزء الأول هو $b$. الجزء الثاني هو $ab^*a$ مع حرفَي \m{b}.
+\end{mithal}
+
+\begin{mithal}[رقم الهاتف المحمول]
+\begin{pasapas}
+  \item الرقم الأول هو دائمًا \m{0}: أكتب $0$.
+  \item الرقم الثاني هو \m{5} أو \m{6} أو \m{7}: أكتب $(5\mid6\mid7)$.
+  \item الأرقام الأخرى هي أيّ رقم. أعطي اسمًا قصيرًا لـ«رقم واحد»: $c=(0\mid1\mid2\mid3\mid4\mid5\mid6\mid7\mid8\mid9)$.
+  \item نحتاج إلى 8 منها بالضبط: $c\,c\,c\,c\,c\,c\,c\,c$، ونكتبها $c^8$. لا توجد نجمة هنا، لأن العدد ثابت.
+\end{pasapas}
+النتيجة: $0(5\mid6\mid7)c^8$. الطول: $1+1+8=10$ أرقام.
+\end{mithal}
+
+\far{التعابير المتكافئة}
+
+\begin{taarif}
+$r$ و $s$ \kalima{متكافئان}، ونكتب $r=s$، إذا كان $L(r)=L(s)$.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{92mm}|}\hline
+\ras{المساواة} & \ras{لماذا} \\ \hline
+$r\mid s=s\mid r$ & ترتيب الاختيار لا يهمّ \\ \hline
+$r(s\mid t)=rs\mid rt$ & نوزّع، مثل $2(3+4)$ \\ \hline
+$r\eps=\eps r=r$ \quad و \quad $r\emptyset=\emptyset$ & $\eps$ يلعب دور 1، و $\emptyset$ يلعب دور 0 \\ \hline
+$r\mid\emptyset=r$ & إضافة اختيار مستحيل لا تغيّر شيئًا \\ \hline
+$(r^*)^*=r^*$ & تكرار التكرار لا يعطي شيئًا جديدًا \\ \hline
+$rr^*=r^*r=r^+$ & مرّة واحدة، ثم صفر أو أكثر \\ \hline
+$(r\mid s)^*=(r^*s^*)^*$ & طريقتان لكتابة «خليط من $r$ و $s$» \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+$rs\neq sr$ في الحالة العامّة، و $(rs)^*\neq r^*s^*$: الكلمة \m{abab} موجودة في $(ab)^*$ لكنها ليست في $a^*b^*$.
+\end{intabih}
+
+\far{التجربة في الطرفية}
+
+الأمر \m{grep} يبحث عن الأسطر التي تتبع تعبيرًا. وهو مثبّت من قبل في \ltr{Linux}.
+
+{\codeLTR
+\begin{commande}
+printf 'ab\naab\naba\n' > words.txt      # creates a file with 3 words, one per line
+grep -E '^(a|b)*ab$' words.txt          # ^ = start of the line, $ = end of the line
+\end{commande}
+}
+\begin{sortie}
+ab
+aab
+\end{sortie}
+الكلمة \m{ab} تنتهي بـ \m{ab}: يظهر السطر. وكذلك \m{aab}. أما \m{aba} فتنتهي بـ \m{ba}: لا يظهر السطر.
+
+\begin{nasiha}[اختصارات الأدوات]
+\m{[0-9]} يعني «رقم واحد». \m{[a-z]} يعني «حرف صغير واحد». \m{\{8\}} يعني «8 مرّات».
+
+إذن نكتب رقم الهاتف هكذا: \m{0[567][0-9]\{8\}}.
+\end{nasiha}
+
+\qism{مبرهنة كلين}
+
+\begin{taarif}[مبرهنة كلين \ltr{(Kleene)}]
+يصف تعبيرٌ نمطيٌّ لغةً \textbf{إذا وفقط إذا} كان آلي منتهٍ يتعرّف عليها.
+\end{taarif}
+
+\begin{center}
+\LR{\begin{tikzpicture}[node distance=34mm]
+  \node[khatwa=prune, text width=28mm] (e) {تعبير نمطي}; \node[khatwa=rose, left=of e, text width=24mm] (n) {\ltr{NFA}}; \node[khatwa=menthe, left=of n, text width=24mm] (d) {\ltr{DFA}};
+  \draw[sahm] (e) -- node[above, font=\scriptsize, lawn=gris] {تومسون} (n); \draw[sahm] (n) -- node[above, font=\scriptsize, lawn=gris] {تحويل إلى آلي حتمي} (d);
+  \draw[sahm] (d.south) -- ++(0,-.8) -| node[pos=.25, below, font=\scriptsize, lawn=gris] {معادلات ولمة أردن} (e.south);
+\end{tikzpicture}}
+\end{center}
+
+\far{الاتجاه 1: من التعبير إلى الآلي (تومسون \ltr{Thompson})}
+
+نبني آليًا صغيرًا لكل جزء. ثم نلصق هذه الآليات بأسهم $\eps$.
+
+كل جزء له بداية \textbf{واحدة} $i$ ونهاية \textbf{واحدة} $f$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{118mm}|}\hline
+\ras{الجزء} & \ras{الآلي} \\ \hline
+$x$ & \rule{0pt}{7mm}\LR{\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[noeud,double](f) at (2.4,0){$f$};\draw[fleche](i) edge node[above]{x} (f);\path (0,-.5) (0,.6);\end{tikzpicture}} \\ \hline
+$r\,s$ & \LR{\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (2,0){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (5,0){$s$};\node[noeud,double](f) at (7,0){$f$};\draw[fleche](i) edge (r) (r) edge node[above]{$\eps$} (s) (s) edge (f);\path (0,-.6) (0,.6);\end{tikzpicture}} \\ \hline
+$r\mid s$ & \LR{\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,.6){$r$};\node[khatwa=rose, minimum height=7mm, text width=10mm](s) at (3,-.6){$s$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (i) edge node[below]{$\eps$} (s) (r) edge node[above]{$\eps$} (f) (s) edge node[below]{$\eps$} (f);\path (0,-1.2) (0,1.2);\end{tikzpicture}} \\ \hline
+$r^*$ & \LR{\begin{tikzpicture}[>={Stealth[length=2mm]}, baseline=-1mm]\node[noeud](i) at (0,0){$i$};\node[khatwa, minimum height=7mm, text width=10mm](r) at (3,0){$r$};\node[noeud,double](f) at (6,0){$f$};\draw[fleche](i) edge node[above]{$\eps$} (r) (r) edge node[above]{$\eps$} (f) (r) edge[loop above, looseness=4] node[font=\small]{\RL{$\eps$ (نبدأ من جديد)}} (r) (i) edge[bend right=22] node[below, font=\small]{\RL{$\eps$ (صفر مرّة)}} (f);\path (0,-1.4) (0,1.5);\end{tikzpicture}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$a(b\mid c)^*$، من البداية إلى النهاية]
+\begin{pasapas}
+  \item الجزء $a$: من الحالة 0 إلى الحالة 1. ثم سهم $\eps$ يؤدّي إلى الحالة 2.
+  \item الحالة 2 هي \textbf{مفترق الطرق} للنجمة. تقترح \m{b} أو \m{c} أو الخروج نحو 7.
+  \item بعد \m{b} أو \m{c}، سهم $\eps$ يعيدنا إلى مفترق الطرق. يمكن أن نبدأ من جديد.
+\end{pasapas}
+\fig{thompson}
+جمعنا بعض أسهم $\eps$ ليبقى الرسم سهل القراءة.
+
+\textbf{لنتبع أسهم $\eps$ انطلاقًا من 1.} من 1، أذهب مجّانًا إلى 2. من 2، أذهب مجّانًا إلى 3 وإلى 5 وإلى 7. من 3 و5 و7، لا يوجد أيّ سهم $\eps$. إذن إغلاق-$\eps$ للحالة 1 هو $\{1,2,3,5,7\}$.
+
+\textbf{نحوّل إلى آلي حتمي}، بطريقة الفصل 4.
+
+\textbf{البداية.} الحالة الابتدائية هي $0$. أضيف الحالات التي أصل إليها بالسهم $\eps$: المجموعة الأولى هي $\{0\}$.
+\par\smallskip\textbf{أعالج $\{0\}$.}
+\begin{itemize}
+  \item مع \m{a}: $0$ تذهب إلى $\{1\}$. المجموع: $\{1\}$. مع أسهم $\eps$: $\{1,2,3,5,7\}$. المجموعة $\{1,2,3,5,7\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{0\},\m{a}) &= \{1\} \\ \fermeture(\{1\}) &= \{1,2,3,5,7\} \end{calcul}
+  \item مع \m{b}: $0$ ليس لها سهم \m{b}. المجموع: $\emptyset$. المجموعة $\emptyset$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{0\},\m{b}) &= \emptyset \end{calcul}
+  \item مع \m{c}: $0$ ليس لها سهم \m{c}. المجموع: $\emptyset$. المجموعة $\emptyset$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{0\},\m{c}) &= \emptyset \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{1,2,3,5,7\}$.}
+\begin{itemize}
+  \item مع \m{a}: $1$ ليس لها سهم \m{a}؛ $2$ ليس لها سهم \m{a}؛ $3$ ليس لها سهم \m{a}؛ $5$ ليس لها سهم \m{a}؛ $7$ ليس لها سهم \m{a}. المجموع: $\emptyset$. المجموعة $\emptyset$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{a}) &= \delta(1,\m{a})\cup \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item مع \m{b}: $1$ ليس لها سهم \m{b}؛ $2$ ليس لها سهم \m{b}؛ $3$ تذهب إلى $\{4\}$؛ $5$ ليس لها سهم \m{b}؛ $7$ ليس لها سهم \m{b}. المجموع: $\{4\}$. مع أسهم $\eps$: $\{2,3,4,5,7\}$. المجموعة $\{2,3,4,5,7\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{b}) &= \delta(1,\m{b})\cup \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \emptyset\cup \{4\}\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item مع \m{c}: $1$ ليس لها سهم \m{c}؛ $2$ ليس لها سهم \m{c}؛ $3$ ليس لها سهم \m{c}؛ $5$ تذهب إلى $\{6\}$؛ $7$ ليس لها سهم \m{c}. المجموع: $\{6\}$. مع أسهم $\eps$: $\{2,3,5,6,7\}$. المجموعة $\{2,3,5,6,7\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{1,2,3,5,7\},\m{c}) &= \delta(1,\m{c})\cup \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $7$.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\emptyset$.}
+لا توجد أي حالة بداخلها. إذن مع أي حرف نحصل على $\emptyset$ من جديد. هذه \textbf{حالة بئر}.
+\par\smallskip\textbf{أعالج $\{2,3,4,5,7\}$.}
+\begin{itemize}
+  \item مع \m{a}: $2$ ليس لها سهم \m{a}؛ $3$ ليس لها سهم \m{a}؛ $4$ ليس لها سهم \m{a}؛ $5$ ليس لها سهم \m{a}؛ $7$ ليس لها سهم \m{a}. المجموع: $\emptyset$. المجموعة $\emptyset$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(4,\m{a})\cup \delta(5,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item مع \m{b}: $2$ ليس لها سهم \m{b}؛ $3$ تذهب إلى $\{4\}$؛ $4$ ليس لها سهم \m{b}؛ $5$ ليس لها سهم \m{b}؛ $7$ ليس لها سهم \m{b}. المجموع: $\{4\}$. مع أسهم $\eps$: $\{2,3,4,5,7\}$. المجموعة $\{2,3,4,5,7\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(4,\m{b})\cup \delta(5,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item مع \m{c}: $2$ ليس لها سهم \m{c}؛ $3$ ليس لها سهم \m{c}؛ $4$ ليس لها سهم \m{c}؛ $5$ تذهب إلى $\{6\}$؛ $7$ ليس لها سهم \m{c}. المجموع: $\{6\}$. مع أسهم $\eps$: $\{2,3,5,6,7\}$. المجموعة $\{2,3,5,6,7\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,4,5,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(4,\m{c})\cup \delta(5,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \{6\}\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $7$.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{2,3,5,6,7\}$.}
+\begin{itemize}
+  \item مع \m{a}: $2$ ليس لها سهم \m{a}؛ $3$ ليس لها سهم \m{a}؛ $5$ ليس لها سهم \m{a}؛ $6$ ليس لها سهم \m{a}؛ $7$ ليس لها سهم \m{a}. المجموع: $\emptyset$. المجموعة $\emptyset$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{a}) &= \delta(2,\m{a})\cup \delta(3,\m{a})\cup \delta(5,\m{a})\cup \delta(6,\m{a})\cup \delta(7,\m{a}) \\ &= \emptyset\cup \emptyset\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item مع \m{b}: $2$ ليس لها سهم \m{b}؛ $3$ تذهب إلى $\{4\}$؛ $5$ ليس لها سهم \m{b}؛ $6$ ليس لها سهم \m{b}؛ $7$ ليس لها سهم \m{b}. المجموع: $\{4\}$. مع أسهم $\eps$: $\{2,3,4,5,7\}$. المجموعة $\{2,3,4,5,7\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{b}) &= \delta(2,\m{b})\cup \delta(3,\m{b})\cup \delta(5,\m{b})\cup \delta(6,\m{b})\cup \delta(7,\m{b}) \\ &= \emptyset\cup \{4\}\cup \emptyset\cup \emptyset\cup \emptyset \\ &= \{4\} \\ \fermeture(\{4\}) &= \{2,3,4,5,7\} \end{calcul}
+  \item مع \m{c}: $2$ ليس لها سهم \m{c}؛ $3$ ليس لها سهم \m{c}؛ $5$ تذهب إلى $\{6\}$؛ $6$ ليس لها سهم \m{c}؛ $7$ ليس لها سهم \m{c}. المجموع: $\{6\}$. مع أسهم $\eps$: $\{2,3,5,6,7\}$. المجموعة $\{2,3,5,6,7\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{2,3,5,6,7\},\m{c}) &= \delta(2,\m{c})\cup \delta(3,\m{c})\cup \delta(5,\m{c})\cup \delta(6,\m{c})\cup \delta(7,\m{c}) \\ &= \emptyset\cup \emptyset\cup \{6\}\cup \emptyset\cup \emptyset \\ &= \{6\} \\ \fermeture(\{6\}) &= \{2,3,5,6,7\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $7$.
+\end{itemize}
+قائمتي فارغة: عالجت كل شيء. \textbf{انتهينا.} هذا هو الملخّص في جدول:
+
+\fig{thompson_d}
+ثلاث مجموعات تحتوي على 7: إذن هي نهائية.
+
+نعيد التسمية: $A=\{0\}$، $B=\{1,2,3,5,7\}$، $C=\{2,3,4,5,7\}$، $D=\{2,3,5,6,7\}$. لم نرسم حالة البئر $\emptyset$.
+\fig{thompson_afd}
+$B$ و $C$ و $D$ تتصرّف بنفس الطريقة. الثلاث نهائية. مع \m{b}، تذهب الثلاث إلى $C$. مع \m{c}، تذهب الثلاث إلى $D$. مع \m{a}، تتوقّف الثلاث. الفصل 6 يجمعها:
+\fig{thompson_min}
+\textbf{قراءة \m{abcb} حرفًا بحرف.} أبدأ من الحالة الابتدائية $A$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $A$ & \m{a} & $\delta(A,\m{a})=B$ & $B$ \\ \hline
+2 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (حلقة) & $B$ \\ \hline
+3 & $B$ & \m{c} & $\delta(B,\m{c})=B$ (حلقة) & $B$ \\ \hline
+4 & $B$ & \m{b} & $\delta(B,\m{b})=B$ (حلقة) & $B$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $B$. هذه حالة نهائية (دائرتان): $B\in F$، إذن \ltr{\m{abcb} $\in L$}. \oui
+
+\end{mithal}
+
+\begin{nasiha}
+من أجل تعبير صغير، يمكن أن نرسم الآلي مباشرة. طريقة تومسون تفيد \textbf{البرامج} خاصّة: هي تنجح دائمًا، دون تفكير.
+\end{nasiha}
+
+\far{الاتجاه 2: من الآلي إلى التعبير (المعادلات)}
+
+لكل حالة $q$، نرمز بـ $X_q$ للكلمات التي تؤدّي \textbf{من $q$ إلى حالة نهائية}.
+
+\begin{itemize}
+  \item السهم $q\xrightarrow{x}p$ يعطي الجزء $x\,X_p$.
+  \item إذا كانت $q$ نهائية، نضيف $\eps$: يمكن أن نتوقّف هنا.
+  \item الجواب الذي نبحث عنه هو $X_{q_0}$.
+\end{itemize}
+
+\begin{taarif}[لمة أردن \ltr{(Arden)}]
+إذا كان $\eps\notin L(r)$، فإن المعادلة $X=rX\mid s$ لها حلّ \textbf{واحد فقط}: $X=r^*s$.
+\end{taarif}
+
+\begin{simple}
+نقرأ $X=rX\mid s$ هكذا: «إمّا أن أفعل $r$ وأبدأ من جديد، وإمّا أن أفعل $s$ وأتوقّف».
+
+أنشر المعادلة: أتوقّف فورًا: $s$. أفعل $r$ مرّة، ثم أتوقّف: $rs$. مرّتين: $rrs$. ثلاث مرّات: $rrrs$\dots
+
+إذن أفعل $r$ صفر مرّة أو مرّة أو عدّة مرّات، ثم $s$ مرّة واحدة. هذا هو $r^*s$.
+\end{simple}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[مثال بسيط]
+\fig{arden2}
+\begin{pasapas}
+  \item \textbf{معادلة $q_0$.} أنظر إلى الأسهم التي تخرج من $q_0$. الحلقة \m{a} ترجع إلى $q_0$: أكتب $aX_0$. السهم \m{b} يذهب إلى $q_1$: أكتب $bX_1$. الحالة $q_0$ ليست نهائية: لا نضع $\eps$. إذن $X_0=aX_0\mid bX_1$.
+  \item \textbf{معادلة $q_1$.} الحلقة \m{a} ترجع إلى $q_1$: $aX_1$. الحالة $q_1$ نهائية: أضيف $\eps$. إذن $X_1=aX_1\mid\eps$.
+  \item \textbf{من أين نبدأ؟} من المعادلة التي فيها مجهول واحد فقط: معادلة $X_1$.
+  \item \textbf{أقارن مع النموذج} $X=rX\mid s$. أمام $X_1$ يوجد $a$: إذن $r=a$. الجزء الآخر هو $\eps$: إذن $s=\eps$. الكلمة $\eps$ ليست في $L(a)$: يحقّ لي أن أستعمل لمة أردن.
+  \item \textbf{لمة أردن} تعطي $X_1=r^*s=a^*\eps$. لصق $\eps$ لا يغيّر شيئًا: $X_1=a^*$.
+  \item \textbf{أعوّض $X_1$ بـ $a^*$} في المعادلة الأولى: $bX_1$ يصبح $ba^*$. إذن $X_0=aX_0\mid ba^*$.
+  \item \textbf{لمة أردن مرّة أخرى.} أمام $X_0$ يوجد $a$: $r=a$. الجزء الآخر هو $s=ba^*$. إذن $X_0=r^*s=a^*ba^*$.
+  \item $q_0$ هي الحالة الابتدائية: الجواب هو $X_0$. الحساب كلّه، بالرياضيات:
+\begin{calcul}
+X_1 &= aX_1\mid\eps \why{معادلة $q_1$}\\
+X_1 &= a^*\eps = a^* \why{أردن، $r=a$، $s=\eps$}\\[1mm]
+X_0 &= aX_0\mid bX_1 \why{معادلة $q_0$}\\
+X_0 &= aX_0\mid ba^* \why{أعوّض $X_1$ بـ $a^*$}\\
+X_0 &= a^*ba^* \why{أردن، $r=a$، $s=ba^*$}
+\end{calcul}
+\end{pasapas}
+هذا يعني «حرف \m{b} واحد بالضبط». نجد من جديد سطر الجدول السابق.
+\end{mithal}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[مع ذهاب وإياب: عدد زوجي من \m{a}]
+\fig{pair_a}
+\begin{pasapas}
+  \item \textbf{معادلة $q_0$.} الحلقة \m{b}: $bX_0$. السهم \m{a} نحو $q_1$: $aX_1$. الحالة $q_0$ نهائية: $\eps$. إذن $X_0=bX_0\mid aX_1\mid\eps$.
+  \item \textbf{معادلة $q_1$.} الحلقة \m{b}: $bX_1$. السهم \m{a} نحو $q_0$: $aX_0$. الحالة $q_1$ ليست نهائية: لا نضع $\eps$. إذن $X_1=bX_1\mid aX_0$.
+  \item \textbf{أبدأ بـ $X_1$.} أمام $X_1$ يوجد $b$: $r=b$. كل الباقي هو $s=aX_0$. في لمة أردن، يمكن أن يحتوي $s$ على مجهول آخر.
+  \item \textbf{لمة أردن}: $X_1=r^*s=b^*aX_0$.
+  \item \textbf{أعوّض $X_1$} في المعادلة الأولى. $aX_1$ يصبح $a\,b^*aX_0$. إذن $X_0=bX_0\mid ab^*aX_0\mid\eps$.
+  \item \textbf{$X_0$ موجود مرّتين.} أخرجه كعامل مشترك، مثل $2x+3x=(2+3)x$: $bX_0\mid ab^*aX_0=(b\mid ab^*a)X_0$.
+  \item أحصل على $X_0=(b\mid ab^*a)X_0\mid\eps$. النموذج واضح: $r=(b\mid ab^*a)$ و $s=\eps$.
+  \item \textbf{لمة أردن}: $X_0=r^*s=(b\mid ab^*a)^*\eps=(b\mid ab^*a)^*$.
+\end{pasapas}
+الحساب كلّه، بالرياضيات:
+\begin{calcul}
+X_1 &= bX_1\mid aX_0 \why{معادلة $q_1$}\\
+X_1 &= b^*aX_0 \why{أردن، $r=b$، $s=aX_0$}\\[1mm]
+X_0 &= bX_0\mid aX_1\mid\eps \why{معادلة $q_0$}\\
+&= bX_0\mid a\,b^*aX_0\mid\eps \why{أعوّض $X_1$}\\
+&= (b\mid ab^*a)X_0\mid\eps \why{$X_0$ عامل مشترك}\\
+&= (b\mid ab^*a)^* \why{أردن، $r=(b\mid ab^*a)$، $s=\eps$}
+\end{calcul}
+\textbf{لنتحقّق مع \m{abba}.} أبدأ بـ \m{a}: أستعمل الجزء $ab^*a$. آخذ \m{a}، ثم $b^*$ يأخذ \m{bb}، ثم \m{a}. لا يبقى شيء: مقبولة. في الكلمة حرفا \m{a}: العدد زوجي، إذن هذا صحيح.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item لا تنسَ $\eps$ من أجل \textbf{كل} حالة نهائية.
+  \item الحرف يكون على \textbf{اليسار}: $aX_1$، وليس أبدًا $X_1a$.
+\end{itemize}
+\end{intabih}
+
+\qism{لمة الضخّ}
+
+\far{المشكلة}
+
+اللغة $\{a^nb^n\}$ تتطلّب \textbf{عدّ} حروف \m{a}. لكن الآلي له عدد منتهٍ فقط من الحالات.
+
+نشعر أن هذا مستحيل. لمة الضخّ تسمح لنا بأن \textbf{نبرهن} ذلك.
+
+\far{الفكرة: مبدأ الأدراج من الفصل 1}
+
+آلي له $N$ حالة. إذا قرأ $N$ حرفًا، فإنه يمرّ بـ $N+1$ حالة، مع حساب البداية.
+
+مثال مع $N=3$ حالات و3 حروف. عندي حالة البداية، ثم حالة بعد كل حرف: $1+3=4$ حالات في قائمتي. لكن توجد 3 حالات مختلفة فقط. إذن توجد حالة مكتوبة مرّتين.
+
+إذن نزور حالة ما \textbf{مرّتين}. بين الزيارتين توجد \textbf{حلقة}.
+
+\begin{center}
+\LR{\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat, depart] (a) at (0,0) {$q_0$}; \node[etat] (b) at (4,0) {$q$}; \node[etat, final] (c) at (8,0) {$q_f$};
+  \draw[fleche] (a) edge node[above] {$x$} (b) (b) edge node[above] {$z$} (c) (b) edge[loop above, looseness=9] node[font=\small] {\RL{$y$ (الحلقة)}} (b);
+\end{tikzpicture}}
+\end{center}
+
+يمكن أن ندور في الحلقة 0 مرّة، أو مرّة واحدة، أو 10 مرّات. الكلمة مقبولة \textbf{دائمًا}.
+
+\begin{taarif}[لمة الضخّ (أو لمة النجمة)]
+إذا كانت $L$ نمطية، فإنه يوجد عدد طبيعي $N\ge1$ حيث كل كلمة $w\in L$ مع $|w|\ge N$ تُكتب $w=xyz$، و:
+\begin{enumerate}
+  \item $|xy|\le N$: الحلقة تأتي مبكّرًا؛
+  \item $|y|\ge1$: الحلقة ليست فارغة؛
+  \item $xy^kz\in L$ من أجل \textbf{كل} $k\ge0$: يمكن أن نكرّر $y$ أو نحذفه.
+\end{enumerate}
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[رؤية اللمة على آلي حقيقي]
+\fig{etoile}
+هذا الآلي له $N=4$ حالات. لنأخذ $w=\m{ababc}$. فيها 5 حروف، و $5\ge4$: يمكن تطبيق اللمة.
+
+\textbf{قراءة \m{ababc} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+3 & $q_2$ & \m{a} & $\delta(q_2,\m{a})=q_1$ & $q_1$ \\ \hline
+4 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+5 & $q_2$ & \m{c} & $\delta(q_2,\m{c})=q_3$ & $q_3$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_3$. هذه حالة نهائية (دائرتان): $q_3\in F$، إذن \ltr{\m{ababc} $\in L$}. \oui
+
+
+\begin{pasapas}
+  \item أكتب قائمة الحالات التي زرتها: \ltr{$q_0$, $q_1$, $q_2$, $q_1$, $q_2$, $q_3$}.
+  \item أبحث عن أول حالة تتكرّر: هي $q_1$. نجدها بعد حرف واحد، ثم بعد 3 حروف.
+  \item $x$ هو ما قرأناه \textbf{قبل} الزيارة الأولى لـ $q_1$: الحرف 1، \m{a}.
+  \item $y$ هو ما قرأناه \textbf{بين} الزيارتين: الحرفان 2 و3، \m{ba}. هذه هي الحلقة.
+  \item $z$ هو \textbf{الباقي}: الحرفان 4 و5، \m{bc}.
+  \item أتحقّق من الشروط. $|xy|=|\m{aba}|=3\le4$: نعم. $|y|=2\ge1$: نعم.
+\end{pasapas}
+الآن، أكرّر $y$ كما أريد:
+\begin{center}\small
+\begin{tabular}{|C{14mm}|C{40mm}|C{44mm}|}\hline
+\ras{$k$} & \ras{$xy^kz$} & \ras{مقبولة؟} \\ \hline
+0 & \ltr{\m{a}\,\m{bc} = \m{abc}} & \oui \\ \hline
+1 & \ltr{\m{a}\,\m{ba}\,\m{bc} = \m{ababc}} & \oui \\ \hline
+2 & \ltr{\m{a}\,\m{baba}\,\m{bc} = \m{abababc}} & \oui \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\far{الطريقة: البرهان على أن لغة ليست نمطية}
+
+هذا برهان بالخلف. نراه مثل \textbf{لعبة} ضدّ خصم.
+
+\begin{center}\small
+\begin{tabular}{|C{12mm}|C{24mm}|L{57mm}|L{51mm}|}\hline
+\ras{الدور} & \ras{من يلعب؟} & \ras{ماذا يختار} & \ras{من أجل $\{a^nb^n\}$} \\ \hline
+1 & الخصم & العدد $N$ & $N$ كيفي \\ \hline
+2 & \textbf{أنت} & كلمة $w\in L$، مع $|w|\ge N$ & $w=a^Nb^N$ \\ \hline
+3 & الخصم & التقطيع $w=xyz$ & $y=a^j$، مع $j\ge1$ \\ \hline
+4 & \textbf{أنت} & عدد $k$ يُخرجنا من $L$ & $k=2$ \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[$L=\{a^nb^n\mid n\ge0\}$ ليست نمطية]
+\begin{pasapas}
+  \item \textbf{لنفرض} أن $L$ نمطية. اللمة تعطي عددًا طبيعيًا $N$.
+  \item \textbf{أختار كلمة.} $w=a^Nb^N$: الحرف \m{a} مكرّر $N$ مرّة، ثم الحرف \m{b} مكرّر $N$ مرّة. هي في $L$، لأن عدد \m{a} يساوي عدد \m{b}.
+  \item \textbf{هل هي طويلة بما يكفي؟} طولها $N+N=2N$. هذا أكبر من $N$: يمكن تطبيق اللمة.
+  \item \textbf{الخصم يقطّع} $w=xyz$، مع $|xy|\le N$. إذن الجزآن $x$ و $y$ موجودان في الحروف الأولى التي عددها $N$.
+  \item \textbf{على ماذا يحتوي $y$؟} الحروف الأولى من $w$، وعددها $N$، كلّها \m{a}. إذن $y$ يحتوي على \m{a} فقط. أسمّي عددها $j$: $y=a^j$.
+  \item $y$ ليس فارغًا، إذن $j\ge1$.
+  \item \textbf{أكرّر $y$ مرّة إضافية}، مع $k=2$. أضيف $j$ حرفًا \m{a}. لا أضيف أيّ حرف \m{b}.
+  \item بالرياضيات، $x=a^i$ و $y=a^j$ و $z=a^{N-i-j}b^N$:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b^N \why{$y$ مكتوب مرّتين}\\
+&= a^{\,i+j+j+N-i-j}\,b^N \why{نجمع القوى}\\
+&= a^{N+j}\,b^N \why{$i-i=0$ و $j+j-j=j$}
+\end{calcul}
+  \item الكلمة الجديدة فيها $N+j$ حرف \m{a} و $N$ حرف \m{b}. بما أن $j\ge1$، فإن \textbf{عدد \m{a} أكبر من عدد \m{b}}. إذن هي ليست في $L$.
+  \item لكن اللمة تقول: «هذه الكلمة في $L$». الجملتان متعاكستان: \textbf{تناقض}.
+  \item إذن ما فرضناه في البداية خاطئ: $L$ \textbf{ليست} نمطية.
+\end{pasapas}
+\begin{center}
+\LR{\begin{tikzpicture}[x=9mm,y=8mm]
+  \foreach \i in {0,...,3} \node[draw=rose, fill=blush, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {a};
+  \foreach \i in {4,...,7} \node[draw=prune, fill=lavande, minimum width=9mm, minimum height=7mm, font=\ttfamily] at (\i,0) {b};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, corail] (-.5,.6) -- (3.5,.6) node[midway, above=4pt, font=\small, lawn=corail] {\RL{$xy$ هنا: حروف \m{a} فقط}};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, gris] (-.5,-.6) -- (7.5,-.6) node[midway, below=4pt, font=\small, lawn=gris] {\RL{$w=a^Nb^N$، مرسومة مع $N=4$}};
+\end{tikzpicture}}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[البرهان نفسه، مع أعداد حقيقية]
+لنقل إن الخصم اختار $N=4$. كلمتي هي \m{aaaabbbb}.
+
+يجب أن يقطّع مع $|xy|\le4$. يختار مثلًا $x=\m{a}$ و $y=\m{aa}$ و $z=\m{abbbb}$.
+
+أكرّر $y$ مرّتين:
+\begin{calcul}
+xy^2z &= \m{a}\cdot\m{aa}\cdot\m{aa}\cdot\m{abbbb} \why{$x$، $y$، $y$، $z$}\\
+&= \m{aaaaaabbbb} \why{أحذف النقاط}\\
+&= a^6b^4 \why{أعدّ: ستّة \m{a}، أربعة \m{b}}
+\end{calcul}
+$6\neq4$. هذه الكلمة ليست في $L$: لقد ربحت.
+
+إذا اختار تقطيعًا آخر، يبقى $y$ يحتوي على \m{a} فقط: أربح \textbf{دائمًا}.
+\end{mithal}
+
+\begin{intabih}[ثلاثة أخطاء شائعة]
+\begin{itemize}
+  \item اختيار $N=5$: لا، الخصم هو الذي يختار $N$. احتفظ بالحرف $N$.
+  \item اختيار التقطيع بنفسك: لا، يجب أن تهزم \textbf{كل} التقطيعات.
+  \item استعمال اللمة للبرهان على أن لغة \textbf{نمطية}: مستحيل. من أجل ذلك، أعطِ آليًا أو تعبيرًا.
+\end{itemize}
+\end{intabih}
+
+\qism{العلاقة مع لغة \ltr{C}}
+
+كلمات لغة \ltr{C} تتبع تعابير نمطية: \textbf{أسماء}، \textbf{أعداد}، \textbf{رموز}.
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{66mm}|L{46mm}|}\hline
+\ras{نوع الكلمة} & \ras{التعبير} & \ras{أمثلة} \\ \hline
+اسم متغيّر & \m{[a-zA-Z\_][a-zA-Z0-9\_]*} & \m{age}، \m{x1}، \m{\_total} \\ \hline
+عدد صحيح بسيط & \m{[0-9]+} & \m{7}، \m{2026} \\ \hline
+عدد عشري بسيط & \m{[0-9]+\textbackslash.[0-9]+} \quad (\m{\textbackslash.} تعني نقطة حقيقية) & \m{3.14} \\ \hline
+\end{tabular}
+\end{center}
+
+هذا البرنامج يقطّع سطرًا من لغة \ltr{C}. كل \cc{while} تلعب دور \textbf{نجمة}.
+
+\begin{ccode}
+#include <stdio.h>                               // printf
+#include <ctype.h>                               // isalpha, isdigit, isspace
+
+int main(void) {                                 // start of the program
+    const char *text = "age = age + 12;";        // one line of C
+    int i = 0;                                   // reading position
+    while (text[i] != '\0') {                    // until the end of the text
+        if (isspace(text[i])) {                  // a space
+            i++;                                 // we skip it
+        } else if (isalpha(text[i])) {           // letter(letter|digit)*
+            printf("name   : ");                 // it is a name
+            while (isalnum(text[i]))             // while letter or digit
+                printf("%c", text[i++]);         // writes and moves on
+            printf("\n");                        // end of the name
+        } else if (isdigit(text[i])) {           // digit digit*
+            printf("number : ");                 // it is a number
+            while (isdigit(text[i]))             // while digit
+                printf("%c", text[i++]);         // writes and moves on
+            printf("\n");                        // end of the number
+        } else {                                 // everything else
+            printf("symbol : %c\n", text[i++]);  // one single character
+        }                                        // end of the choice
+    }                                            // end of the text
+    return 0;                                    // normal end
+}                                                // end of the program
+\end{ccode}
+\begin{sortie}
+name   : age
+symbol : =
+name   : age
+symbol : +
+number : 12
+symbol : ;
+\end{sortie}
+
+\begin{mithal}[البرنامج، خطوة بخطوة]
+النصّ هو \m{age = age + 12;}. المتغيّر \cc{i} هو موضع القراءة.
+\begin{center}\small
+\begin{tabular}{|c|c|L{40mm}|L{62mm}|}\hline
+\ras{\ltr{i}} & \ras{الحرف} & \ras{أيّ حالة؟} & \ras{ماذا يفعل البرنامج} \\ \hline
+0 & \m{a} & هذا حرف & يقرأ \m{a}، \m{g}، \m{e} ويتوقّف عند الفراغ: الاسم \m{age} \\ \hline
+3 & فراغ & هذا فراغ & يقفز فوقه \\ \hline
+4 & \m{=} & ليس حرفًا ولا رقمًا & يعرض الرمز \m{=} \\ \hline
+5 & فراغ & هذا فراغ & يقفز فوقه \\ \hline
+6 & \m{a} & هذا حرف & يقرأ \m{a}، \m{g}، \m{e}: الاسم \m{age} \\ \hline
+9 & فراغ & هذا فراغ & يقفز فوقه \\ \hline
+10 & \m{+} & ليس حرفًا ولا رقمًا & يعرض الرمز \m{+} \\ \hline
+11 & فراغ & هذا فراغ & يقفز فوقه \\ \hline
+12 & \m{1} & هذا رقم & يقرأ \m{1}، \m{2} ويتوقّف عند \m{;}: العدد \m{12} \\ \hline
+14 & \m{;} & ليس حرفًا ولا رقمًا & يعرض الرمز \m{;} \\ \hline
+15 & \m{\textbackslash 0} & نهاية النصّ & تتوقّف الحلقة \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{pont}
+هذا من الآن \textbf{محلّل معجمي} صغير \ltr{(lexer)}. الفصل 3 من مقياس الترجمة يكمّله: كلمات مفتاحية، تعليقات، أخطاء.
+
+مع الأداة \textbf{\ltr{Lex}}، نكتب التعابير فقط. ثم تقوم \ltr{Lex} بهذا: تعبير، ثم \ltr{NFA}، ثم \ltr{DFA}، ثم جدول بلغة \ltr{C}.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[القراءة]
+صِف بكلمات بسيطة: \ltr{a)} $b^*ab^*$ \quad \ltr{b)} $(a\mid b)^*a(a\mid b)$ \quad \ltr{c)} $a^*b^*$ \quad \ltr{d)} $(aa)^*$
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \ltr{a)} $b^*$: حروف \m{b}. $a$: حرف \m{a} واحد. $b^*$: حروف \m{b}. يوجد حرف \m{a} واحد فقط، وهو إجباري. الجواب: \textbf{حرف \m{a} واحد بالضبط}.
+  \item \ltr{b)} $(a\mid b)^*$: أيّ شيء. $a$: حرف \m{a}. $(a\mid b)$: حرف أخير. الجواب: \textbf{الحرف قبل الأخير هو \m{a}}.
+  \item \ltr{c)} $a^*$: حروف \m{a}. $b^*$: حروف \m{b}. الجواب: \textbf{حروف \m{a}، ثم حروف \m{b}}. لا يأتي \m{a} أبدًا بعد \m{b}.
+  \item \ltr{d)} $aa$: كتلة من حرفَي \m{a}. نكرّر الكتلة: 0، 2، 4، 6 حروف. الجواب: \textbf{عدد زوجي من \m{a}}، ولا شيء آخر.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[الكتابة]
+أعطِ تعبيرًا من أجل: \ltr{a)} الكلمات التي تبدأ وتنتهي بـ \m{a}؛ \ltr{b)} الكلمات التي فيها حرفا \m{b} على الأقلّ؛ \ltr{c)} الكلمات التي ليس فيها \m{aa}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \ltr{a)} حرف \m{a}، ثم أيّ شيء، ثم حرف \m{a}: $a(a\mid b)^*a$. لكن هذه الكلمة فيها حرفان على الأقلّ. الكلمة \m{a} وحدها تبدأ وتنتهي أيضًا بـ \m{a}: أضيفها بواسطة «أو». الجواب: $a\mid a(a\mid b)^*a$.
+  \item \ltr{b)} حرفا \m{b} إجباريان. قبلهما وبينهما وبعدهما: أيّ شيء. الجواب: $(a\mid b)^*b(a\mid b)^*b(a\mid b)^*$.
+  \item \ltr{c)} لا يتلامس حرفا \m{a} أبدًا. إذن، بعد كل \m{a} يوجد \m{b}: أصنع الكتلة $ab$. حروف \m{b} الأخرى حرّة: $b$. أكرّر هذه الكتل: $(b\mid ab)^*$.\\
+        حرف \m{a} واحد فقط لا يحتاج إلى \m{b} بعده: الحرف الأخير في الكلمة. إذن أضيف $(a\mid\eps)$ في النهاية. الجواب: $(b\mid ab)^*(a\mid\eps)$.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[لمة أردن]
+جِد تعبير هذا الآلي.
+\fig{ex5_kleene}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item من $q_0$، سهم واحد فقط: \m{a} نحو $q_1$، إذن $aX_1$. الحالة $q_0$ نهائية، إذن $\eps$. أكتب $X_0=aX_1\mid\eps$.
+  \item من $q_1$، سهم واحد فقط: \m{b} نحو $q_0$. الحالة $q_1$ ليست نهائية. أكتب $X_1=bX_0$.
+  \item $X_1$ محسوب من قبل. أعوّضه بـ $bX_0$: $aX_1$ يصبح $abX_0$. إذن $X_0=abX_0\mid\eps$.
+  \item أقارن مع $X=rX\mid s$: $r=ab$ و $s=\eps$. لمة أردن تعطي $X_0=(ab)^*\eps=(ab)^*$.
+\end{pasapas}
+\begin{calcul}
+X_1 &= bX_0 \why{معادلة $q_1$}\\
+X_0 &= aX_1\mid\eps \why{معادلة $q_0$}\\
+&= a\,bX_0\mid\eps \why{أعوّض $X_1$ بـ $bX_0$}\\
+&= (ab)^*\eps \why{أردن، $r=ab$، $s=\eps$}\\
+&= (ab)^* \why{لصق $\eps$ لا يغيّر شيئًا}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[لمة الضخّ]
+بيّن أن لغة الكلمات المتناظرة (التي تُقرأ بنفس الشكل في الاتجاهين) على $\{a,b\}$ ليست نمطية.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item لنفرض أنها نمطية. ليكن $N$ العدد الذي تعطيه اللمة.
+  \item نختار $w=a^Nba^N$. هي كلمة متناظرة، طولها $2N+1\ge N$.
+  \item $|xy|\le N$، والحروف الأولى التي عددها $N$ كلّها \m{a}. إذن $y$ يحتوي على \m{a} فقط: $y=a^j$، مع $j\ge1$.
+  \item آخذ $k=2$: أضيف $j$ حرفًا \m{a} \textbf{قبل} الحرف \m{b}، ولا شيء بعده. بالرياضيات، مع $x=a^i$:
+\begin{calcul}
+xy^2z &= a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b\,a^N = a^{N+j}\,b\,a^N
+\end{calcul}
+  \item أقرأ هذه الكلمة بالمقلوب: $a^Nba^{N+j}$. الحرف \m{b} ليس في المكان نفسه: هذه ليست كلمة متناظرة.
+  \item مثال مع $N=2$ و $j=1$: \m{aaabaa}. بالمقلوب: \m{aabaaa}. ليست الكلمة نفسها.
+  \item اللمة قالت إنها في اللغة. تناقض. اللغة ليست نمطية.
+\end{pasapas}
+\end{hall}
+
+\begin{tamrin}[نمطية أم لا؟]
+\ltr{a)} $\{a^nb^m\mid n,m\ge0\}$ \quad \ltr{b)} $\{a^nb^n\mid n\le 100\}$ \quad \ltr{c)} الأقواس المغلقة جيّدًا
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \ltr{a)} نمطية: $a^*b^*$. الأعداد حرّة، لا شيء نعدّه.
+  \item \ltr{b)} نمطية: 101 كلمة فقط. \textbf{كل لغة منتهية هي لغة نمطية.}
+  \item \ltr{c)} ليست نمطية. نفس برهان $a^nb^n$، مع $w=\m{(}^N\m{)}^N$. سنحتاج إلى \textbf{مكدّس}: الفصل 8.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & هل يقبل $ab^*$ الكلمة \m{abab}؟ & لا: النجمة تخصّ \m{b} فقط. \\ \hline
+2 & ماذا تقول مبرهنة كلين؟ & التعابير النمطية تكافئ الآليات المنتهية. \\ \hline
+3 & ما هو حلّ $X=aX\mid b$؟ & $a^*b$ \\ \hline
+4 & في اللمة، من يختار $N$؟ & الخصم. \\ \hline
+5 & هل تبرهن اللمة أن لغة ما نمطية؟ & لا، أبدًا. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item ثلاث عمليات: \textbf{أو}، \textbf{ثم}، \textbf{النجمة}.
+  \item كلين: تعبير $\leftrightarrow$ آلي. تومسون في اتجاه، وأردن في الاتجاه الآخر.
+  \item لمة الضخّ: الكلمة الطويلة تمرّ بحلقة. نستعملها لنبرهن أن لغة «\textbf{ليست} نمطية».
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,421 @@
+\unwan{6}{Minimisation d'un automate fini}{Garder le plus petit nombre d'états}
+
+\bd{ch6}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item enlever les états inutiles~;
+  \item dire quand deux états sont équivalents~;
+  \item minimiser un AFD avec l'algorithme de Moore~;
+  \item vérifier si deux automates reconnaissent le même langage.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Pourquoi minimiser~?}
+
+La déterminisation donne souvent \textbf{trop d'états}. Certains font exactement le même travail.
+
+Moins d'états, c'est une table plus petite, donc moins de mémoire.
+
+\cartearbre{Minimiser un AFD}{corail/{1. Nettoyer}/{enlever les états qu'on n'atteint jamais}, prune/{2. Séparer}/{trouver les états qui se comportent différemment}, menthe/{3. Fusionner}/{un seul état par groupe}}
+
+\begin{taarif}[Théorème]
+Tout langage régulier a \textbf{un seul} AFD complet avec le nombre minimum d'états.
+
+«~Un seul~»~: aux noms des états près. On l'appelle l'\kalima{automate minimal}.
+\end{taarif}
+
+\begin{intabih}
+L'algorithme demande un automate \textbf{déterministe} et \textbf{complet}. Sinon~: déterminiser, puis compléter.
+\end{intabih}
+
+\qism{Étape 1~: enlever les états inaccessibles}
+
+\begin{taarif}
+Un état est \kalima{accessible} s'il existe un chemin depuis l'état initial jusqu'à lui.
+\end{taarif}
+
+Voici l'automate de travail. On va le minimiser du début à la fin.
+
+\fig{min6}
+
+\begin{mithal}[Chercher les états accessibles]
+On part de 0 et on suit les flèches, comme on visite les pièces d'une maison.
+\begin{pasapas}
+  \item Je suis dans 0. Avec \m{a}, je vais dans 1. Avec \m{b}, je vais dans 2. J'ai visité $\{0,1,2\}$.
+  \item Je suis dans 1. Avec \m{a}, je reste dans 1. Avec \m{b}, je vais dans 3~: nouveau. J'ai visité $\{0,1,2,3\}$.
+  \item Je suis dans 2. Avec \m{a}, je vais dans 1. Avec \m{b}, je reste dans 2. Rien de nouveau.
+  \item Je suis dans 3. Avec \m{a}, je vais dans 1. Avec \m{b}, je vais dans 4~: nouveau.
+  \item Je suis dans 4. Avec \m{a}, je vais dans 1. Avec \m{b}, je vais dans 2. Rien de nouveau~: c'est fini.
+  \item Visités~: $\{0,1,2,3,4\}$. L'état \textbf{5} n'est jamais atteint~: on l'enlève.
+\end{pasapas}
+\end{mithal}
+
+\begin{nasiha}
+Attention au sens~: 5 a des flèches qui \textbf{sortent}. Mais aucune flèche n'\textbf{arrive} sur lui.
+\end{nasiha}
+
+\qism{Étape 2~: les états équivalents}
+
+\begin{taarif}
+Deux états $p$ et $q$ sont \kalima{équivalents} si, pour \textbf{tout} mot $w$~:
+
+lire $w$ depuis $p$ et lire $w$ depuis $q$ donnent la \textbf{même réponse}, oui ou non.
+
+Un mot qui donne deux réponses différentes \kalima{sépare} $p$ et $q$.
+\end{taarif}
+
+\begin{simple}
+Deux distributeurs de boissons sont cachés derrière un mur. Vous appuyez sur les mêmes boutons.
+
+S'ils répondent toujours pareil, vous ne pouvez pas les distinguer~: un seul suffit.
+\end{simple}
+
+\begin{mithal}[Séparer deux états avec un mot]
+Dans notre automate, comparons 1 et 2. Essayons le mot \m{bb}.
+\begin{itemize}
+  \item Depuis 1~: $1\xrightarrow{b}3\xrightarrow{b}4$, final~: \textbf{oui}.
+  \item Depuis 2~: $2\xrightarrow{b}2\xrightarrow{b}2$, non final~: \textbf{non}.
+\end{itemize}
+\m{bb} sépare 1 et 2. Ils ne sont \textbf{pas} équivalents.
+\end{mithal}
+
+On ne peut pas essayer tous les mots~: il y en a une infinité. L'algorithme de Moore évite ce problème.
+
+\qism{L'algorithme de Moore}
+
+L'idée~: au début, on met \textbf{ensemble} tout ce qui se ressemble. Puis on \textbf{sépare} quand on voit une différence.
+
+\begin{algo}[Moore]
+\begin{enumerate}
+  \item Faire deux groupes~: les états \textbf{non finaux} et les états \textbf{finaux}.
+  \item Pour chaque état, noter le \textbf{groupe d'arrivée} avec chaque lettre.
+  \item Dans un même groupe, séparer les états qui n'ont pas les mêmes groupes d'arrivée.
+  \item Recommencer l'étape 2. S'arrêter quand \textbf{rien ne change}.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[Moore sur notre automate, tour par tour]
+La table, sans l'état 5~:
+\begin{center}\small
+\begin{tabular}{|c|c|c|}\hline
+\ras{état} & \ras{a} & \ras{b} \\ \hline
+$\to$ 0 & 1 & 2 \\ \hline
+1 & 1 & 3 \\ \hline
+2 & 1 & 2 \\ \hline
+3 & 1 & 4 \\ \hline
+$*$ 4 & 1 & 2 \\ \hline
+\end{tabular}
+\end{center}
+
+La \textbf{signature} d'un état est la liste des groupes où il va~: d'abord avec \m{a}, puis avec \m{b}. Deux états restent ensemble seulement s'ils ont le même groupe et la même signature.
+
+\textbf{Départ.} Je regarde seulement~: final ou pas final~? Non finaux~: $\{0,1,2,3\}$. Finaux~: $\{4\}$.
+\par\smallskip\textbf{Tour 1.} Je donne un nom à chaque groupe~: $G_{1}=\{0,1,2,3\}$, $G_{2}=\{4\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{1}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=1\in G_{1}$ & $\delta(1,\m{b})=3\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{1}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$3$ & $G_{1}$ & $\delta(3,\m{a})=1\in G_{1}$ & $\delta(3,\m{b})=4\in G_{2}$ & $(G_{1}, G_{2})$ \\ \hline
+$4$ & $G_{2}$ & $\delta(4,\m{a})=1\in G_{1}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$~: les signatures sont \textbf{différentes}. Je coupe en $\{0,1,2\}$ et $\{3\}$.
+  \item $G_{2}$ a un seul état, $4$~: il n'y a rien à séparer.
+\end{itemize}
+Un groupe a été coupé~: je dois faire \textbf{un autre tour}.
+\par\smallskip\textbf{Tour 2.} Je donne un nom à chaque groupe~: $G_{1}=\{0,1,2\}$, $G_{2}=\{3\}$, $G_{3}=\{4\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{1}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=1\in G_{1}$ & $\delta(1,\m{b})=3\in G_{2}$ & $(G_{1}, G_{2})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{1}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$3$ & $G_{2}$ & $\delta(3,\m{a})=1\in G_{1}$ & $\delta(3,\m{b})=4\in G_{3}$ & $(G_{1}, G_{3})$ \\ \hline
+$4$ & $G_{3}$ & $\delta(4,\m{a})=1\in G_{1}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$~: les signatures sont \textbf{différentes}. Je coupe en $\{0,2\}$ et $\{1\}$.
+  \item $G_{2}$ a un seul état, $3$~: il n'y a rien à séparer.
+  \item $G_{3}$ a un seul état, $4$~: il n'y a rien à séparer.
+\end{itemize}
+Un groupe a été coupé~: je dois faire \textbf{un autre tour}.
+\par\smallskip\textbf{Tour 3.} Je donne un nom à chaque groupe~: $G_{1}=\{0,2\}$, $G_{2}=\{1\}$, $G_{3}=\{3\}$, $G_{4}=\{4\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{2}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{2}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$1$ & $G_{2}$ & $\delta(1,\m{a})=1\in G_{2}$ & $\delta(1,\m{b})=3\in G_{3}$ & $(G_{2}, G_{3})$ \\ \hline
+$3$ & $G_{3}$ & $\delta(3,\m{a})=1\in G_{2}$ & $\delta(3,\m{b})=4\in G_{4}$ & $(G_{2}, G_{4})$ \\ \hline
+$4$ & $G_{4}$ & $\delta(4,\m{a})=1\in G_{2}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$~: les signatures sont toutes pareilles. $\{0,2\}$ \textbf{reste ensemble}.
+  \item $G_{2}$ a un seul état, $1$~: il n'y a rien à séparer.
+  \item $G_{3}$ a un seul état, $3$~: il n'y a rien à séparer.
+  \item $G_{4}$ a un seul état, $4$~: il n'y a rien à séparer.
+\end{itemize}
+Aucun groupe n'a été coupé pendant ce tour~: \textbf{c'est fini}.
+Groupes à la fin~: $\{0,2\}$, $\{1\}$, $\{3\}$, $\{4\}$.
+
+\end{mithal}
+
+On peut voir les groupes se couper, de haut en bas~:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, g/.style={draw=#1, fill=#1!10, thick, rounded corners=2mm, minimum height=8mm, inner xsep=3mm, font=\small}]
+  \node[font=\small, text=gris, anchor=east] at (-6,0) {départ}; \node[font=\small, text=gris, anchor=east] at (-6,-17) {tour 1}; \node[font=\small, text=gris, anchor=east] at (-6,-34) {tour 2};
+  \node[g=prune] (a) at (35,0) {0, 1, 2, 3}; \node[g=rose] (z) at (95,0) {4};
+  \node[g=prune] (b) at (22,-17) {0, 1, 2}; \node[g=soleil] (c) at (60,-17) {3}; \node[g=rose] (z1) at (95,-17) {4};
+  \node[g=prune] (d) at (10,-34) {0, 2}; \node[g=menthe] (e) at (36,-34) {1}; \node[g=soleil] (c1) at (60,-34) {3}; \node[g=rose] (z2) at (95,-34) {4};
+  \draw[sahm] (a) -- (b); \draw[sahm] (a) -- (c); \draw[sahm] (z) -- (z1); \draw[sahm] (b) -- (d); \draw[sahm] (b) -- (e); \draw[sahm] (c) -- (c1); \draw[sahm] (z1) -- (z2);
+\end{tikzpicture}
+\end{center}
+
+\qism{Étape 3~: fusionner}
+
+\begin{pasapas}
+  \item Un groupe devient \textbf{un} état. Le groupe $\{0,2\}$ devient l'état $0{,}2$.
+  \item Le groupe qui contient l'ancien départ est le nouveau départ.
+  \item Un groupe d'états finaux est final.
+  \item Pour les flèches, on regarde \textbf{un seul} état du groupe~: les autres donnent la même chose.
+\end{pasapas}
+
+\begin{mithal}[Le résultat]
+Les groupes sont $\{0,2\}$, $\{1\}$, $\{3\}$ et $\{4\}$. Je trouve les flèches une par une~:
+\begin{center}\small
+\begin{tabular}{|c|c|L{58mm}|L{58mm}|}\hline
+\ras{groupe} & \ras{je regarde} & \ras{avec a} & \ras{avec b} \\ \hline
+$\{0,2\}$ & l'état 0 & 0 va dans 1~: groupe $\{1\}$ & 0 va dans 2~: groupe $\{0,2\}$, une boucle \\ \hline
+$\{1\}$ & l'état 1 & 1 va dans 1~: une boucle & 1 va dans 3~: groupe $\{3\}$ \\ \hline
+$\{3\}$ & l'état 3 & 3 va dans 1~: groupe $\{1\}$ & 3 va dans 4~: groupe $\{4\}$ \\ \hline
+$\{4\}$ & l'état 4 & 4 va dans 1~: groupe $\{1\}$ & 4 va dans 2~: groupe $\{0,2\}$ \\ \hline
+\end{tabular}
+\end{center}
+0 était l'état initial, donc $\{0,2\}$ est initial. 4 était final, donc $\{4\}$ est final.
+\fig{min6_ok}
+De 6 états, on passe à \textbf{4}. Le langage est «~finit par \m{abb}~».
+
+\textbf{Lecture de \m{babb}, lettre par lettre.} Je pars de l'état initial, $0,2$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{je suis dans} & \ras{je lis} & \ras{je calcule} & \ras{j'arrive dans} \\ \hline
+1 & $0,2$ & \m{b} & $\delta(0,2,\m{b})=0,2$ (boucle) & $0,2$ \\ \hline
+2 & $0,2$ & \m{a} & $\delta(0,2,\m{a})=1$ & $1$ \\ \hline
+3 & $1$ & \m{b} & $\delta(1,\m{b})=3$ & $3$ \\ \hline
+4 & $3$ & \m{b} & $\delta(3,\m{b})=4$ & $4$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de lettre. Je suis dans $4$. C'est un état final (double cercle)~: $4\in F$, donc \m{babb} $\in L$. \oui
+
+\end{mithal}
+
+\begin{intabih}[Trois erreurs classiques]
+\begin{itemize}
+  \item Oublier d'enlever les états inaccessibles au début.
+  \item Comparer les \textbf{états} d'arrivée au lieu des \textbf{groupes} d'arrivée.
+  \item S'arrêter après le premier tour. Il faut un tour complet sans changement.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{22\baselineskip}\far{En C}
+Un seul tableau suffit~: \cc{groupe[e]} donne le numéro du groupe de l'état \cc{e}.
+
+\begin{ccode}
+#include <stdio.h>                                         // printf
+#define ETATS 5                                            // états 0 à 4
+
+int suivant[ETATS][2] = {{1,2}, {1,3}, {1,2}, {1,4}, {1,2}}; // la table
+int groupe[ETATS] = {0, 0, 0, 0, 1};                       // 1 = état final
+
+int pareils(int un, int deux) {                            // restent-ils ensemble ?
+    return groupe[un] == groupe[deux]                      // même groupe maintenant
+        && groupe[suivant[un][0]] == groupe[suivant[deux][0]]  // même groupe après a
+        && groupe[suivant[un][1]] == groupe[suivant[deux][1]]; // même groupe après b
+}                                                          // fin de pareils
+
+int main(void) {                                           // début du programme
+    int avant = 0, nombre = 2;                             // nombre de groupes
+    while (nombre != avant) {                              // tant que ça change
+        int nouveau[ETATS];                                // les groupes suivants
+        for (int e = 0; e < ETATS; e++)                    // affiche chaque état
+            printf("%d:G%d  ", e, groupe[e]);              // état : son groupe
+        printf("\n");                                      // fin de la ligne
+        avant = nombre;                                    // garde l'ancien nombre
+        nombre = 0;                                        // on recompte
+        for (int e = 0; e < ETATS; e++) {                  // range chaque état
+            int modele = 0;                                // cherche un état pareil
+            while (!pareils(e, modele)) modele++;          // au pire : lui-même
+            nouveau[e] = (modele < e) ? nouveau[modele] : nombre++; // son groupe
+        }                                                  // fin du rangement
+        for (int e = 0; e < ETATS; e++) groupe[e] = nouveau[e]; // copie
+    }                                                      // fin de la boucle
+    printf("%d états suffisent\n", nombre);                // le résultat
+    return 0;                                              // fin normale
+}                                                          // fin du programme
+\end{ccode}
+\begin{sortie}
+0:G0  1:G0  2:G0  3:G0  4:G1  
+0:G0  1:G0  2:G0  3:G1  4:G2  
+0:G0  1:G1  2:G0  3:G2  4:G3  
+4 états suffisent
+\end{sortie}
+
+Chaque ligne affichée est un tour. On retrouve nos groupes~: 0 et 2 finissent ensemble.
+
+\qism{Un deuxième exemple complet}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Un automate à 5 états]
+\fig{min_b}
+\textbf{Nettoyer.} De $A$, je vais dans $B$ et $C$. De $B$, je vais dans $D$. De $C$, je vais dans $E$. Les 5 états sont accessibles~: je n'enlève rien.
+
+\textbf{Vérifier.} Chaque état a une flèche \m{a} et une flèche \m{b}~: l'automate est déterministe et complet.
+
+\textbf{Départ.} Je regarde seulement~: final ou pas final~? Non finaux~: $\{A,B,C\}$. Finaux~: $\{D,E\}$.
+\par\smallskip\textbf{Tour 1.} Je donne un nom à chaque groupe~: $G_{1}=\{A,B,C\}$, $G_{2}=\{D,E\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$A$ & $G_{1}$ & $\delta(A,\m{a})=B\in G_{1}$ & $\delta(A,\m{b})=C\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$B$ & $G_{1}$ & $\delta(B,\m{a})=D\in G_{2}$ & $\delta(B,\m{b})=C\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$C$ & $G_{1}$ & $\delta(C,\m{a})=E\in G_{2}$ & $\delta(C,\m{b})=B\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$D$ & $G_{2}$ & $\delta(D,\m{a})=D\in G_{2}$ & $\delta(D,\m{b})=E\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$E$ & $G_{2}$ & $\delta(E,\m{a})=E\in G_{2}$ & $\delta(E,\m{b})=D\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$~: les signatures sont \textbf{différentes}. Je coupe en $\{A\}$ et $\{B,C\}$.
+  \item $G_{2}$~: les signatures sont toutes pareilles. $\{D,E\}$ \textbf{reste ensemble}.
+\end{itemize}
+Un groupe a été coupé~: je dois faire \textbf{un autre tour}.
+\par\smallskip\textbf{Tour 2.} Je donne un nom à chaque groupe~: $G_{1}=\{A\}$, $G_{2}=\{B,C\}$, $G_{3}=\{D,E\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$A$ & $G_{1}$ & $\delta(A,\m{a})=B\in G_{2}$ & $\delta(A,\m{b})=C\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$B$ & $G_{2}$ & $\delta(B,\m{a})=D\in G_{3}$ & $\delta(B,\m{b})=C\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$C$ & $G_{2}$ & $\delta(C,\m{a})=E\in G_{3}$ & $\delta(C,\m{b})=B\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$D$ & $G_{3}$ & $\delta(D,\m{a})=D\in G_{3}$ & $\delta(D,\m{b})=E\in G_{3}$ & $(G_{3}, G_{3})$ \\ \hline
+$E$ & $G_{3}$ & $\delta(E,\m{a})=E\in G_{3}$ & $\delta(E,\m{b})=D\in G_{3}$ & $(G_{3}, G_{3})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$ a un seul état, $A$~: il n'y a rien à séparer.
+  \item $G_{2}$~: les signatures sont toutes pareilles. $\{B,C\}$ \textbf{reste ensemble}.
+  \item $G_{3}$~: les signatures sont toutes pareilles. $\{D,E\}$ \textbf{reste ensemble}.
+\end{itemize}
+Aucun groupe n'a été coupé pendant ce tour~: \textbf{c'est fini}.
+Groupes à la fin~: $\{A\}$, $\{B,C\}$, $\{D,E\}$.
+
+\textbf{Les flèches du nouvel automate.} Je regarde un seul état de chaque groupe.
+\begin{itemize}
+  \item $A$~: avec \m{a} il va dans $B$, avec \m{b} dans $C$. Les deux sont dans le groupe $B,C$. Donc une flèche \m{a, b} de $A$ vers $B,C$.
+  \item $B$~: avec \m{a} il va dans $D$, donc vers le groupe $D,E$. Avec \m{b} il va dans $C$, son propre groupe~: une boucle.
+  \item $D$~: avec \m{a} il va dans $D$, avec \m{b} dans $E$. C'est son propre groupe~: une boucle \m{a, b}.
+\end{itemize}
+\fig{min_b_ok}
+Trois états suffisent. Le langage est $(a\mid b)\,b^*a\,(a\mid b)^*$~: après la première lettre, il y a au moins un \m{a}.
+\end{mithal}
+
+\qism{À quoi sert l'automate minimal~?}
+
+\begin{taarif}[Test d'équivalence]
+Deux automates sont équivalents \textbf{si et seulement si} leurs automates minimaux sont les mêmes, aux noms près.
+\end{taarif}
+
+C'est l'histoire du début du chapitre. Deux étudiants ont des dessins différents~: ils minimisent et comparent.
+
+Cela marche aussi pour deux expressions régulières~: expression $\to$ AFN $\to$ AFD $\to$ minimal, puis on compare.
+
+\begin{pont}
+Un analyseur lexical peut minimiser son automate avant d'écrire la table en C.
+
+Il y a une différence~: au départ, on fait un groupe \textbf{par sorte de mot} (nom, nombre\dots), pas un seul groupe final. Sinon, on mélangerait un nom et un nombre.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[minimiser]
+Minimisez cet automate. Donnez son langage.
+\fig{ex6}
+\end{tamrin}
+\begin{hall}
+\textbf{Nettoyer.} De 1, je vais dans 2 et 4. De 2, je vais dans 3. De 4, je vais dans 5. J'ai atteint $\{1,2,3,4,5\}$.
+
+L'état 6~: aucune flèche n'arrive sur lui, sauf sa propre boucle. Je l'enlève.
+
+\textbf{Départ.} Je regarde seulement~: final ou pas final~? Non finaux~: $\{1,2,4\}$. Finaux~: $\{3,5\}$.
+\par\smallskip\textbf{Tour 1.} Je donne un nom à chaque groupe~: $G_{1}=\{1,2,4\}$, $G_{2}=\{3,5\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=2\in G_{1}$ & $\delta(1,\m{b})=4\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=3\in G_{2}$ & $\delta(2,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$4$ & $G_{1}$ & $\delta(4,\m{a})=5\in G_{2}$ & $\delta(4,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$3$ & $G_{2}$ & $\delta(3,\m{a})=3\in G_{2}$ & $\delta(3,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$5$ & $G_{2}$ & $\delta(5,\m{a})=3\in G_{2}$ & $\delta(5,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$~: les signatures sont \textbf{différentes}. Je coupe en $\{1\}$ et $\{2,4\}$.
+  \item $G_{2}$~: les signatures sont toutes pareilles. $\{3,5\}$ \textbf{reste ensemble}.
+\end{itemize}
+Un groupe a été coupé~: je dois faire \textbf{un autre tour}.
+\par\smallskip\textbf{Tour 2.} Je donne un nom à chaque groupe~: $G_{1}=\{1\}$, $G_{2}=\{2,4\}$, $G_{3}=\{3,5\}$. Puis je regarde où va chaque état.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{état} & \ras{groupe} & \ras{avec a} & \ras{avec b} & \ras{signature} \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=2\in G_{2}$ & $\delta(1,\m{b})=4\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$2$ & $G_{2}$ & $\delta(2,\m{a})=3\in G_{3}$ & $\delta(2,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$4$ & $G_{2}$ & $\delta(4,\m{a})=5\in G_{3}$ & $\delta(4,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$3$ & $G_{3}$ & $\delta(3,\m{a})=3\in G_{3}$ & $\delta(3,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$5$ & $G_{3}$ & $\delta(5,\m{a})=3\in G_{3}$ & $\delta(5,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$ a un seul état, $1$~: il n'y a rien à séparer.
+  \item $G_{2}$~: les signatures sont toutes pareilles. $\{2,4\}$ \textbf{reste ensemble}.
+  \item $G_{3}$~: les signatures sont toutes pareilles. $\{3,5\}$ \textbf{reste ensemble}.
+\end{itemize}
+Aucun groupe n'a été coupé pendant ce tour~: \textbf{c'est fini}.
+Groupes à la fin~: $\{1\}$, $\{2,4\}$, $\{3,5\}$.
+
+\fig{ex6_ok}
+Le langage~: les mots de longueur au moins 2 qui finissent par \m{a}.
+\end{hall}
+
+\begin{tamrin}[séparer]
+Dans l'automate de l'exercice précédent, donnez un mot qui sépare 1 et 2, puis un mot qui sépare 2 et 3.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{1 et 2.} J'essaie $\eps$~: 1 et 2 sont non finaux, même réponse, cela ne sépare pas.\\
+        J'essaie \m{a}~: depuis 1, on arrive dans 2, non final~: non. Depuis 2, on arrive dans 3, final~: oui. Les réponses sont différentes~: \m{a} sépare 1 et 2.
+  \item \textbf{2 et 3.} J'essaie $\eps$~: je ne bouge pas. 2 est non final~: non. 3 est final~: oui. $\eps$ sépare déjà 2 et 3.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[équivalence]
+Montrez que $a(b\mid c)^*$ et $a(b^*c^*)^*$ décrivent le même langage.
+\end{tamrin}
+\begin{hall}
+On a vu l'égalité $(r\mid s)^*=(r^*s^*)^*$. Avec $r=b$ et $s=c$~: $(b\mid c)^*=(b^*c^*)^*$.
+
+On ajoute \m{a} devant des deux côtés. Autre preuve~: les deux donnent le même automate minimal, celui du chapitre 5.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Quels sont les deux groupes de départ~? & Finaux et non finaux. \\ \hline
+2 & Que compare-t-on à chaque tour~? & Les groupes d'arrivée, lettre par lettre. \\ \hline
+3 & Quand s'arrête-t-on~? & Quand un tour ne change rien. \\ \hline
+4 & Combien d'AFD minimaux pour un langage~? & Un seul, aux noms près. \\ \hline
+5 & Que faire avant Moore~? & Déterminiser, compléter, nettoyer. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Nettoyer, séparer, fusionner.}
+  \item Deux états équivalents répondent toujours pareil.
+  \item L'automate minimal est unique~: il permet de \textbf{comparer} deux langages réguliers.
+\end{itemize}
+\end{khulasa}

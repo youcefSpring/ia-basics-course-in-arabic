@@ -1,0 +1,513 @@
+\unwan{2}{Alphabets, mots, langages}{Le vocabulaire de base, avec des lettres et des ensembles}
+
+\bd{ch2}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item définir un alphabet, un mot, un langage~;
+  \item calculer une longueur, une concaténation, une puissance, un miroir~;
+  \item trouver les préfixes, les suffixes et les facteurs d'un mot~;
+  \item faire des opérations sur les langages~: union, concaténation, étoile.
+\end{itemize}
+\end{ahdaf}
+
+\etapes{prune/{Alphabet}/{les lettres permises~: $\{a,b\}$}, rose/{Mot}/{une suite de lettres~: \m{abba}}, menthe/{Langage}/{un ensemble de mots~: $\{\m{ab},\m{abba}\}$}}
+
+\qism{L'alphabet}
+
+\begin{taarif}
+Un \kalima{alphabet} est un ensemble \textbf{fini} et \textbf{non vide} de symboles. On le note $\Sigma$ («~sigma~»).
+
+Ses éléments s'appellent des \kalima{lettres} ou des \kalima{symboles}.
+\end{taarif}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{42mm}|L{62mm}|L{46mm}|}\hline
+\ras{Alphabet} & \ras{Contenu} & \ras{Sert à écrire} \\ \hline
+$\Sigma_1=\{0,1\}$ & 2 symboles & les nombres binaires \\ \hline
+$\Sigma_2=\{a,b\}$ & 2 symboles & les exemples de ce cours \\ \hline
+$\Sigma_3=\{0,1,\dots,9\}$ & 10 symboles & les numéros de téléphone \\ \hline
+$\Sigma_4=\{\tok{int},\tok{id},\tok{=},\tok{;},\dots\}$ & des mots entiers du C & les programmes C \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[Un symbole peut être un mot entier]
+Dans $\Sigma_4$, \tok{int} est \textbf{un seul} symbole, pas trois lettres.
+
+Le compilateur fait pareil~: il groupe d'abord les caractères, puis il travaille sur les groupes.
+\end{intabih}
+
+\qism{Le mot}
+
+\begin{taarif}
+Un \kalima{mot} sur $\Sigma$ est une suite \textbf{finie} de symboles de $\Sigma$.
+
+Le mot \textbf{sans aucune lettre} s'appelle le \kalima{mot vide}. On le note $\eps$ («~epsilon~»).
+\end{taarif}
+
+\begin{simple}
+$\eps$ est la chaîne \cc{""} du C~: elle existe, mais sa longueur est 0.
+\end{simple}
+
+\far{La longueur}
+La \kalima{longueur} de $u$, notée $|u|$, est son nombre de lettres. Et $|u|_a$ compte seulement les \m{a}.
+
+\begin{mithal}[Compter dans $u=\m{abbab}$]
+\begin{center}
+\begin{tikzpicture}[x=10mm,y=9mm]
+  \foreach \l/\c [count=\i] in {a/rose,b/prune,b/prune,a/rose,b/prune}{
+    \node[draw=\c, fill=\c!10, minimum size=8mm, font=\ttfamily] at (\i,0) {\l}; \node[font=\scriptsize, text=gris] at (\i,-.75) {\i};}
+\end{tikzpicture}
+\end{center}
+\begin{pasapas}
+  \item Je compte toutes les cases~: 1, 2, 3, 4, 5. Donc $|u|=5$.
+  \item Je cherche les \m{a}. Case 1~: oui. Case 2~: non. Case 3~: non. Case 4~: oui. Case 5~: non. J'en ai trouvé deux~: $|u|_a=2$.
+  \item Je cherche les \m{b}. Cases 2, 3 et 5. J'en ai trouvé trois~: $|u|_b=3$.
+  \item Je vérifie le total~:
+\begin{calcul}
+|u|_a+|u|_b &= 2+3 = 5 = |u| \why{c'est correct}
+\end{calcul}
+\end{pasapas}
+Pour le mot vide, il n'y a aucune case~: $|\eps|=0$.
+\end{mithal}
+
+\far{La concaténation~: coller deux mots}
+La \kalima{concaténation} $u.v$ (ou $uv$) écrit $u$, puis $v$ juste après.
+
+\begin{mithal}
+Avec $u=\m{ab}$ et $v=\m{baa}$~:
+\begin{pasapas}
+  \item Pour $u.v$, j'écris d'abord $u$~: \m{ab}.
+  \item Juste après, sans espace, j'écris $v$~: \m{ab}\,\textcolor{rose}{\m{baa}}. Donc $u.v=\m{abbaa}$.
+  \item Pour $v.u$, je commence par $v$~: \m{baa}. Puis j'écris $u$~: \m{baa}\,\textcolor{rose}{\m{ab}}. Donc $v.u=\m{baaab}$.
+  \item J'écris les deux calculs~:
+\begin{calcul}
+u.v &= \m{ab}\cdot\m{baa} = \m{abbaa} & |uv| &= |u|+|v| = 2+3 = 5\\
+v.u &= \m{baa}\cdot\m{ab} = \m{baaab} & |vu| &= |v|+|u| = 3+2 = 5
+\end{calcul}
+  \item Je compare la première lettre~: \m{a} d'un côté, \m{b} de l'autre. Ce ne sont \textbf{pas} les mêmes mots~: l'ordre compte.
+\end{pasapas}
+\textbf{En C.} Avec $\mathit{debut}=\m{print}$ et $\mathit{fin}=\m{f}$~: $\mathit{debut}.\mathit{fin}=\m{printf}$, la fonction connue. Mais $\mathit{fin}.\mathit{debut}=\m{fprint}$, qui n'existe pas en C.
+\end{mithal}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{44mm}|L{50mm}|L{56mm}|}\hline
+\ras{Règle} & \ras{Se lit} & \ras{Exemple} \\ \hline
+$(uv)w=u(vw)$ & l'ordre des collages ne change rien & $(\m{a}\,\m{b})\m{c}=\m{a}(\m{b}\,\m{c})=\m{abc}$ \\ \hline
+$u\eps=\eps u=u$ & coller «~rien~» ne change rien & $\m{ab}\,\eps=\m{ab}$ \\ \hline
+$|uv|=|u|+|v|$ & les longueurs s'ajoutent & $|\m{abbaa}|=2+3=5$ \\ \hline
+$uv\neq vu$ en général & on ne peut pas échanger & $\m{ab}\neq\m{ba}$ \\ \hline
+\end{tabular}
+\end{center}
+
+\far{La puissance~: répéter un mot}
+$u^n$ veut dire~: $u$ écrit $n$ fois. Et $u^0=\eps$~: écrit zéro fois.
+
+\begin{mithal}[Attention aux parenthèses]
+\begin{itemize}
+  \item $(\m{ab})^3=\m{ab}\cdot\m{ab}\cdot\m{ab}=\m{ababab}$, longueur $3\times2=6$~: on répète tout le bloc.
+  \item $\m{a}\m{b}^3=\m{a}\cdot\m{b}\cdot\m{b}\cdot\m{b}=\m{abbb}$, longueur $1+3=4$~: on répète seulement \m{b}.
+  \item $\m{a}^2\m{b}^2=\m{aabb}$~: deux \m{a}, puis deux \m{b}.
+\end{itemize}
+\end{mithal}
+
+\far{Le miroir~: lire à l'envers}
+Le \kalima{miroir} de $u$, noté $u^R$, est $u$ lu de droite à gauche.
+
+$(\m{abb})^R=\m{bba}$. Un mot égal à son miroir est un \kalima{palindrome}~: \m{abba}, \m{aba}, $\eps$.
+
+La règle à connaître~: $(uv)^R=v^R u^R$. L'ordre s'inverse, comme pour des chaussettes et des chaussures.
+
+\begin{mithal}[Vérifier la règle du miroir]
+On prend $u=\m{ab}$ et $v=\m{baa}$. On calcule les deux côtés, séparément.
+\begin{pasapas}
+  \item \textbf{Côté gauche, $(uv)^R$.} Je colle~: $uv=\m{abbaa}$.
+  \item Je lis \m{abbaa} de droite à gauche~: \m{a}, \m{a}, \m{b}, \m{b}, \m{a}. Donc $(uv)^R=\m{aabba}$.
+  \item \textbf{Côté droit, $v^Ru^R$.} Je retourne $v=\m{baa}$~: \m{a}, \m{a}, \m{b}. Donc $v^R=\m{aab}$.
+  \item Je retourne $u=\m{ab}$~: \m{b}, \m{a}. Donc $u^R=\m{ba}$.
+  \item Je colle $v^R$ puis $u^R$~: $\m{aab}\cdot\m{ba}=\m{aabba}$.
+  \item J'écris les deux calculs~:
+\begin{calcul}
+(uv)^R &= (\m{ab}\cdot\m{baa})^R = (\m{abbaa})^R = \m{aabba}\\
+v^R\,u^R &= (\m{baa})^R\cdot(\m{ab})^R = \m{aab}\cdot\m{ba} = \m{aabba}
+\end{calcul}
+  Les deux côtés sont égaux~: la règle est vérifiée sur cet exemple.
+\end{pasapas}
+\end{mithal}
+
+\qism{Les morceaux d'un mot}
+
+\begin{taarif}[Préfixe, suffixe, facteur, sous-mot]
+\begin{itemize}
+  \item \kalima{Préfixe}~: un \textbf{début} du mot.
+  \item \kalima{Suffixe}~: une \textbf{fin} du mot.
+  \item \kalima{Facteur}~: un morceau \textbf{d'un seul bloc}, pris n'importe où.
+  \item \kalima{Sous-mot}~: on \textbf{efface} des lettres et on garde l'ordre.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Tous les morceaux de \m{int}]
+\begin{center}\small
+\begin{tabular}{|L{24mm}|L{58mm}|L{58mm}|}\hline
+\ras{Sorte} & \ras{Liste complète} & \ras{Comment on les trouve} \\ \hline
+Préfixes & $\eps$, \m{i}, \m{in}, \m{int} & on coupe la fin, de plus en plus loin \\ \hline
+Suffixes & $\eps$, \m{t}, \m{nt}, \m{int} & on coupe le début \\ \hline
+Facteurs & $\eps$, \m{i}, \m{n}, \m{t}, \m{in}, \m{nt}, \m{int} & un seul coup de ciseaux de chaque côté \\ \hline
+Sous-mots & les facteurs \textbf{et} \m{it} & on efface \m{n} au milieu \\ \hline
+\end{tabular}
+\end{center}
+Pour ne rien oublier dans les \textbf{facteurs}, je fixe la première lettre, puis j'allonge. Le mot est \m{int}~:
+\begin{itemize}
+  \item je commence à \m{i}~: \m{i}, puis \m{in}, puis \m{int}~;
+  \item je commence à \m{n}~: \m{n}, puis \m{nt}~;
+  \item je commence à \m{t}~: \m{t}. \quad Et j'ajoute $\eps$.
+\end{itemize}
+Pour les \textbf{sous-mots}, chaque lettre peut être gardée ou effacée. En effaçant \m{n} dans \m{int}, il reste \m{it}.
+
+\m{it} n'est \textbf{pas} un facteur~: \m{i} et \m{t} ne se touchent pas dans \m{int}.
+\end{mithal}
+
+\begin{nasiha}
+Un mot de longueur $n$ a toujours $n+1$ préfixes et $n+1$ suffixes. Ici $n=3$~: quatre de chaque.
+
+$\eps$ et le mot entier comptent aussi. Un préfixe différent du mot entier est dit \textbf{propre}.
+\end{nasiha}
+
+\Needspace*{22\baselineskip}\far{En C}
+\begin{ccode}
+#include <stdio.h>                                // printf
+#include <string.h>                               // strlen, strcpy, strcat
+
+void miroir(const char *mot, char *resultat) {    // écrit le mot à l'envers
+    int longueur = strlen(mot);                   // |mot|
+    for (int i = 0; i < longueur; i++)            // pour chaque case
+        resultat[i] = mot[longueur - 1 - i];      // prend la lettre symétrique
+    resultat[longueur] = '\0';                    // marque la fin du mot
+}                                                 // fin de miroir
+
+int compte(const char *mot, char lettre) {        // calcule |mot|_lettre
+    int total = 0;                                // rien de compté au départ
+    for (int i = 0; mot[i] != '\0'; i++)          // lit tout le mot
+        if (mot[i] == lettre) total++;            // une lettre trouvée
+    return total;                                 // donne le résultat
+}                                                 // fin de compte
+
+int main(void) {                                  // début du programme
+    char u[] = "ab", v[] = "baa";                 // deux mots
+    char uv[20], envers[20];                      // place pour les résultats
+    strcpy(uv, u);                                // uv = u
+    strcat(uv, v);                                // uv = u.v (concaténation)
+    miroir(uv, envers);                           // envers = miroir de uv
+    printf("u.v      = %s\n", uv);                // affiche le mot collé
+    printf("longueur = %d\n", (int)strlen(uv));   // affiche |uv|
+    printf("nombre a = %d\n", compte(uv, 'a'));   // affiche |uv|_a
+    printf("miroir   = %s\n", envers);            // affiche le miroir
+    return 0;                                     // fin normale
+}                                                 // fin du programme
+\end{ccode}
+\begin{sortie}
+u.v      = abbaa
+longueur = 5
+nombre a = 3
+miroir   = aabba
+\end{sortie}
+
+\begin{mithal}[Le miroir en C, case par case]
+Le mot est \m{abbaa}. Sa longueur est 5. Les cases vont de 0 à 4. La formule est \cc{resultat[i] = mot[5 - 1 - i]}.
+\begin{center}\small
+\begin{tabular}{|c|c|c|l|}\hline
+\ras{i} & \ras{5 - 1 - i} & \ras{lettre prise} & \ras{resultat} \\ \hline
+0 & $5-1-0=4$ & case 4~: \m{a} & \m{a} \\ \hline
+1 & $5-1-1=3$ & case 3~: \m{a} & \m{aa} \\ \hline
+2 & $5-1-2=2$ & case 2~: \m{b} & \m{aab} \\ \hline
+3 & $5-1-3=1$ & case 1~: \m{b} & \m{aabb} \\ \hline
+4 & $5-1-4=0$ & case 0~: \m{a} & \m{aabba} \\ \hline
+\end{tabular}
+\end{center}
+\cc{i} vaut ensuite 5~: la boucle s'arrête. On ajoute \cc{'\textbackslash 0'} pour marquer la fin.
+\end{mithal}
+
+\qism{Le langage}
+
+\begin{taarif}
+$\Sigma^*$ est l'ensemble de \textbf{tous} les mots possibles sur $\Sigma$, avec $\eps$.
+
+$\Sigma^+$ est la même chose \textbf{sans} $\eps$.
+
+Un \kalima{langage} sur $\Sigma$ est une partie de $\Sigma^*$~: on choisit certains mots.
+\end{taarif}
+
+\begin{mithal}[$\Sigma^*$ pour $\Sigma=\{a,b\}$]
+On range les mots par longueur, pour ne rien oublier~:
+\begin{itemize}
+  \item longueur 0~: un seul mot, $\eps$~;
+  \item longueur 1~: \m{a}, \m{b}~;
+  \item longueur 2~: j'ajoute \m{a} ou \m{b} derrière chaque mot de longueur 1. Cela donne \m{aa}, \m{ab}, \m{ba}, \m{bb}~;
+  \item longueur 3~: j'ajoute \m{a} ou \m{b} derrière chaque mot de longueur 2. Cela donne 8 mots~: \m{aaa}, \m{aab}, \m{aba}, \m{abb}, \m{baa}, \m{bab}, \m{bba}, \m{bbb}.
+\end{itemize}
+
+La liste ne finit jamais. Mais \textbf{chaque mot} de la liste est fini.
+\end{mithal}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{52mm}|L{46mm}|L{52mm}|}\hline
+\ras{Langage sur $\{a,b\}$} & \ras{En mots simples} & \ras{Premiers mots} \\ \hline
+$L_1=\{\m{ab},\m{ba}\}$ & deux mots seulement & \m{ab}, \m{ba} \\ \hline
+$L_2=\{u \mid |u|=2\}$ & les mots de 2 lettres & \m{aa}, \m{ab}, \m{ba}, \m{bb} \\ \hline
+$L_3=\{u \mid u \text{ finit par } \m{ab}\}$ & la fin est \m{ab} & \m{ab}, \m{aab}, \m{bab}, \dots \\ \hline
+$L_4=\{a^nb^n \mid n\ge 0\}$ & autant de \m{a}, puis de \m{b} & $\eps$, \m{ab}, \m{aabb}, \dots \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Des langages que vous écrivez déjà en C]
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{44mm}|L{34mm}|L{32mm}|}\hline
+\ras{Langage} & \ras{En mots simples} & \ras{Dedans} & \ras{Pas dedans} \\ \hline
+$\mathit{Types}$ & les noms de types & \m{int}, \m{float}, \m{char} & \m{entier}, \m{Int} \\ \hline
+$\mathit{MotsCles}$ & les mots réservés & \m{if}, \m{while}, \m{return} & \m{si}, \m{age} \\ \hline
+$\mathit{Entiers}$ & un chiffre ou plus & \m{0}, \m{20}, \m{2026} & \m{2a}, $\eps$ \\ \hline
+$\mathit{Noms}$ & les noms de variables & \m{age}, \m{note1} & \m{1note}, \m{mon age} \\ \hline
+\end{tabular}
+\end{center}
+$\mathit{Types}$ et $\mathit{MotsCles}$ sont \textbf{finis}~: on peut écrire toute la liste. $\mathit{Entiers}$ et $\mathit{Noms}$ sont \textbf{infinis}~: il faut une règle.
+
+Attention~: \m{Int} avec une majuscule n'est pas \m{int}. Pour la machine, ce sont deux mots différents.
+\end{mithal}
+
+\begin{intabih}[$\emptyset$ et $\{\eps\}$ sont différents]
+$\emptyset$ ne contient \textbf{aucun} mot~: une boîte vide.
+
+$\{\eps\}$ contient \textbf{un} mot, le mot vide~: une boîte avec une feuille blanche dedans.
+\end{intabih}
+
+\begin{mithal}[Comment lire $\{a^nb^n \mid n\ge 0\}$ ?]
+\begin{pasapas}
+  \item Lire à droite de la barre~: $n$ est un entier, à partir de 0.
+  \item Remplacer $n$ par 0, 1, 2, 3~:
+\begin{calcul}
+n=0 &: & a^0b^0 &= \eps\cdot\eps = \eps \why{zéro \m{a}, zéro \m{b}}\\
+n=1 &: & a^1b^1 &= \m{a}\cdot\m{b} = \m{ab} \why{un \m{a}, un \m{b}}\\
+n=2 &: & a^2b^2 &= \m{aa}\cdot\m{bb} = \m{aabb} \why{deux \m{a}, deux \m{b}}\\
+n=3 &: & a^3b^3 &= \m{aaa}\cdot\m{bbb} = \m{aaabbb} \why{trois \m{a}, trois \m{b}}
+\end{calcul}
+  \item \textbf{C'est le même $n$} des deux côtés. Donc \m{aab} n'est pas dedans.
+\end{pasapas}
+Pour des nombres libres, on écrit deux lettres~: $\{a^nb^m \mid n,m\ge 0\}$ contient \m{aab}.
+\end{mithal}
+
+\qism{Les opérations sur les langages}
+
+Un langage est un ensemble. Donc $\cup$, $\cap$ et le \kalima{complémentaire} $\overline{L}=\Sigma^*\setminus L$ existent déjà.
+
+On ajoute trois opérations~: le produit, la puissance et l'étoile.
+
+\begin{taarif}[Concaténation de deux langages]
+$L.M=\{\,uv \mid u\in L \text{ et } v\in M\,\}$~: \textbf{un mot de $L$}, puis \textbf{un mot de $M$}.
+\end{taarif}
+
+\begin{mithal}[Calculer $L.M$ sans rien oublier]
+On veut fabriquer des types entiers du C. Ici, \tok{long} et \tok{int} sont des \textbf{symboles} entiers, comme dans $\Sigma_4$.
+
+Prenons $\mathit{Debut}=\{\eps,\ \tok{long}\}$ et $\mathit{Fin}=\{\tok{int},\ \tok{long int}\}$. On fait un tableau, comme deux boucles \cc{for}.
+\begin{center}
+\begin{tabular}{|c|c|c|}\hline
+\ras{Debut $\backslash$ Fin} & \ras{\m{int}} & \ras{\m{long int}} \\ \hline
+$\eps$ & \tok{int} & \tok{long int} \\ \hline
+\tok{long} & \tok{long int} & \tok{long long int} \\ \hline
+\end{tabular}
+\end{center}
+Comment remplir les quatre cases~? On colle toujours \textbf{la ligne, puis la colonne}~:
+\begin{itemize}
+  \item ligne $\eps$, colonne \tok{int}~: rien, puis \tok{int}. Cela donne \tok{int}~;
+  \item ligne $\eps$, colonne \tok{long int}~: rien, puis \tok{long int}. Cela donne \tok{long int}~;
+  \item ligne \tok{long}, colonne \tok{int}~: \tok{long}, puis \tok{int}. Cela donne \tok{long int}~;
+  \item ligne \tok{long}, colonne \tok{long int}~: cela donne \tok{long long int}.
+\end{itemize}
+Les mêmes calculs, en maths~:
+\begin{calcul}
+\eps\cdot\tok{int} &= \tok{int} & \eps\cdot\tok{long int} &= \tok{long int}\\
+\tok{long}\cdot\tok{int} &= \tok{long int} & \tok{long}\cdot\tok{long int} &= \tok{long long int}
+\end{calcul}
+\tok{long int} est là deux fois. Un ensemble ne répète pas~: on l'écrit une seule fois.
+
+Résultat~: $\mathit{Debut}.\mathit{Fin}=\{\tok{int},\ \tok{long int},\ \tok{long long int}\}$. Trois mots, pas quatre. Les trois sont de vrais types du C~!
+\end{mithal}
+
+\begin{taarif}[Puissance et étoile]
+$L^0=\{\eps\}$, puis $L^{n+1}=L^n.L$.
+
+L'\kalima{étoile} de $L$ colle autant de mots de $L$ que l'on veut, même zéro~:
+\[L^*=L^0\cup L^1\cup L^2\cup\dots \qquad L^+=L^1\cup L^2\cup\dots\]
+\end{taarif}
+
+\begin{mithal}[L'étoile de $L=\{\m{a},\m{bb}\}$]
+\begin{pasapas}
+  \item Zéro mot collé~: $L^0=\{\eps\}$.
+  \item Un mot~: $L^1=\{\m{a},\m{bb}\}$.
+  \item Deux mots. Je prends une brique, puis une autre :\\
+        $\m{a}\cdot\m{a}=\m{aa}$~; \ $\m{a}\cdot\m{bb}=\m{abb}$~; \ $\m{bb}\cdot\m{a}=\m{bba}$~; \ $\m{bb}\cdot\m{bb}=\m{bbbb}$.\\
+        Donc $L^2=\{\m{aa},\m{abb},\m{bba},\m{bbbb}\}$.
+  \item Trois mots~: je colle encore \m{a} ou \m{bb} derrière chaque mot de $L^2$. Par exemple $\m{abb}\cdot\m{a}=\m{abba}$.
+  \item L'étoile réunit tout, sans fin~:
+\begin{calcul}
+L^* &= L^0\cup L^1\cup L^2\cup\dots\\
+&= \{\eps\}\cup\{\m{a},\m{bb}\}\cup\{\m{aa},\m{abb},\m{bba},\m{bbbb}\}\cup\dots
+\end{calcul}
+\end{pasapas}
+\textbf{\m{abba} est-il dans $L^*$~?} J'essaie de le couper en briques, en partant de la gauche.
+
+La première lettre est \m{a}~: je prends la brique \m{a}. Il reste \m{bba}. Je prends la brique \m{bb}. Il reste \m{a}. Je prends la brique \m{a}. Il ne reste rien~: \textbf{oui}. En maths~:
+\begin{calcul}
+\m{abba} &= \m{a}\cdot\m{bb}\cdot\m{a} \why{$\m{a}\in L$, \ $\m{bb}\in L$, \ $\m{a}\in L$}\\
+&\in L^3 \why{trois briques}\\
+&\in L^* \why{car $L^3\subseteq L^*$}
+\end{calcul}
+
+\textbf{\m{aba} est-il dans $L^*$~?} Je prends la brique \m{a}. Il reste \m{ba}. Aucune brique ne commence par \m{ba}~: la brique \m{bb} demande \textbf{deux} \m{b}. Je suis bloqué~: \textbf{non}.
+\end{mithal}
+
+\begin{mithal}[Tous les noms de variables, en une ligne]
+Règle simple~: un nom commence par une \textbf{lettre}. Après, il y a des lettres ou des chiffres, autant qu'on veut.
+
+Prenons $\mathit{Lettre}=\{\m{a},\m{b},\dots,\m{z}\}$ et $\mathit{Chiffre}=\{\m{0},\m{1},\dots,\m{9}\}$.
+\begin{pasapas}
+  \item Une lettre, obligatoire~: $\mathit{Lettre}$.
+  \item Une lettre \textbf{ou} un chiffre~: c'est l'union, $\mathit{Lettre}\cup\mathit{Chiffre}$.
+  \item Autant qu'on veut, même zéro~: c'est l'étoile, $(\mathit{Lettre}\cup\mathit{Chiffre})^*$.
+  \item L'un après l'autre~: c'est la concaténation. $\mathit{Noms}=\mathit{Lettre}.(\mathit{Lettre}\cup\mathit{Chiffre})^*$.
+\end{pasapas}
+\textbf{\m{note1}~?} \m{n} est une lettre~: bon. Il reste \m{ote1}~: \m{o}, \m{t}, \m{e} sont des lettres, \m{1} est un chiffre. \textbf{Oui}.
+
+\textbf{\m{x}~?} \m{x} est une lettre~: bon. Il ne reste rien~: zéro fois, c'est permis. \textbf{Oui}.
+
+\textbf{\m{1note}~?} \m{1} n'est pas une lettre. On ne peut même pas commencer. \textbf{Non}.
+
+En vrai, le C permet aussi les majuscules et le caractère \m{\_}. L'idée est la même.
+\end{mithal}
+
+\begin{simple}
+$L$ est une boîte de briques. $L^*$ est l'ensemble de tous les murs possibles avec ces briques.
+
+Chaque brique peut servir plusieurs fois. «~Aucune brique~» est aussi permis~: c'est $\eps$.
+\end{simple}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{40mm}|L{110mm}|}\hline
+\ras{Cas à connaître} & \ras{Pourquoi} \\ \hline
+$L.\emptyset=\emptyset$ & il faut un mot de $\emptyset$, et il n'y en a pas \\ \hline
+$L.\{\eps\}=L$ & coller $\eps$ ne change rien \\ \hline
+$\emptyset^*=\{\eps\}$ & avec zéro brique, on fait seulement le mur vide \\ \hline
+$(L^*)^*=L^*$ & des murs collés font encore un mur des mêmes briques \\ \hline
+$\{\m{a},\m{b}\}^*=\Sigma^*$ & avec toutes les lettres, on écrit tous les mots \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{pont}
+\begin{itemize}
+  \item L'ensemble des noms de variables en C est un langage sur l'alphabet des caractères.
+  \item L'ensemble des programmes C corrects est un langage sur l'alphabet \tok{int}, \tok{id}, \tok{;}\dots
+  \item «~Ce programme est-il correct~?~» devient~: «~ce mot est-il dans le langage~?~»
+\end{itemize}
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[calculs sur les mots]
+Soit $u=\m{aab}$ et $v=\m{ba}$. Calculez $uv$, $vu$, $v^2$, $u^R$, $|uv|$ et $|uv|_a$.
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+uv &= \m{aab}\cdot\m{ba} = \m{aabba} \why{j'écris $u$, puis $v$}\\
+vu &= \m{ba}\cdot\m{aab} = \m{baaab} \why{j'écris $v$, puis $u$}\\
+v^2 &= v\cdot v = \m{ba}\cdot\m{ba} = \m{baba} \why{j'écris $v$ deux fois}\\
+u^R &= (\m{aab})^R = \m{baa} \why{je lis de droite à gauche}\\
+|uv| &= |u|+|v| = 3+2 = 5 \why{les longueurs s'ajoutent}\\
+|uv|_a &= |u|_a+|v|_a = 2+1 = 3 \why{\m{aab} a deux \m{a}, \m{ba} en a un}
+\end{calcul}
+Vérification~: dans \m{aabba}, les \m{a} sont aux places 1, 2 et 5. Il y en a bien 3.
+\end{hall}
+
+\begin{tamrin}[morceaux]
+Pour $w=\m{abab}$, donnez les préfixes, les suffixes et les facteurs. \m{aab} est-il un sous-mot~? un facteur~?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item Préfixes~: $\eps$, \m{a}, \m{ab}, \m{aba}, \m{abab}. Suffixes~: $\eps$, \m{b}, \m{ab}, \m{bab}, \m{abab}.
+  \item Facteurs, par longueur~: $\eps$~; \m{a}, \m{b}~; \m{ab}, \m{ba}~; \m{aba}, \m{bab}~; \m{abab}.
+  \item \m{aab} est un sous-mot~: on efface le premier \m{b}. Ce n'est pas un facteur~: \m{aa} n'apparaît jamais.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[opérations]
+En C, \tok{*} après un type veut dire «~pointeur~». Soit $\mathit{Types}=\{\tok{int},\ \tok{int *}\}$ et $\mathit{Etoiles}=\{\eps,\ \tok{*}\}$.
+
+Calculez $\mathit{Types}\cup\mathit{Etoiles}$, $\mathit{Types}.\mathit{Etoiles}$ et $\mathit{Etoiles}^2$. Les symboles sont \tok{int} et \tok{*}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{Union.} Les mots du premier, puis ceux du second~:
+\begin{calcul}
+\mathit{Types}\cup\mathit{Etoiles} &= \{\tok{int},\ \tok{int *}\}\cup\{\eps,\ \tok{*}\} = \{\tok{int},\ \tok{int *},\ \eps,\ \tok{*}\}
+\end{calcul}
+  \item \textbf{Produit.} Il y a $2\times2=4$ collages~:
+\begin{calcul}
+\tok{int}\cdot\eps &= \tok{int} & \tok{int}\cdot\tok{*} &= \tok{int *}\\
+\tok{int *}\cdot\eps &= \tok{int *} & \tok{int *}\cdot\tok{*} &= \tok{int **}
+\end{calcul}
+  \tok{int *} est trouvé deux fois~: je l'écris une seule fois.
+\begin{calcul}
+\mathit{Types}.\mathit{Etoiles} &= \{\tok{int},\ \tok{int *},\ \tok{int **}\}
+\end{calcul}
+  \item \textbf{Puissance 2.} $\mathit{Etoiles}^2=\mathit{Etoiles}.\mathit{Etoiles}$, encore 4 collages~:
+\begin{calcul}
+\eps\cdot\eps &= \eps & \eps\cdot\tok{*} &= \tok{*}\\
+\tok{*}\cdot\eps &= \tok{*} & \tok{*}\cdot\tok{*} &= \tok{**}
+\end{calcul}
+\begin{calcul}
+\mathit{Etoiles}^2 &= \{\eps,\ \tok{*},\ \tok{**}\}
+\end{calcul}
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[étoile]
+Soit $L=\{\m{ab},\m{b}\}$. Ces mots sont-ils dans $L^*$~: $\eps$, \m{abb}, \m{bab}, \m{aab}, \m{ba}~?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item $\eps$~: on prend zéro brique. \ $\eps\in L^0\subseteq L^*$~: \textbf{oui}.
+  \item \m{abb}~: brique \m{ab}, il reste \m{b}. Brique \m{b}, il ne reste rien. \ $\m{abb}=\m{ab}\cdot\m{b}\in L^2\subseteq L^*$~: \textbf{oui}.
+  \item \m{bab}~: brique \m{b}, il reste \m{ab}. Brique \m{ab}, il ne reste rien. \ $\m{bab}=\m{b}\cdot\m{ab}\in L^2\subseteq L^*$~: \textbf{oui}.
+  \item \m{aab}~: \textbf{non}. Le mot commence par \m{aa}. La seule brique qui commence par \m{a} est \m{ab}. On ne peut même pas commencer.
+  \item \m{ba}~: \textbf{non}. Brique \m{b}, il reste \m{a}. Aucune brique n'est \m{a} toute seule.
+\end{itemize}
+En mots simples, $L^*$ contient les mots où chaque \m{a} est suivi d'un \m{b}.
+\end{hall}
+
+\begin{tamrin}[vrai ou faux]
+a) $L.M=M.L$ toujours. \quad b) $\eps\in L^*$ toujours. \quad c) $L\subseteq L^*$ toujours. \quad d) $L^+$ ne contient jamais $\eps$.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) Faux~: avec $L=\{\m{a}\}$ et $M=\{\m{b}\}$, on a $\m{ab}\neq\m{ba}$.
+  \item b) Vrai~: zéro brique est toujours permis. \quad c) Vrai~: $L=L^1$.
+  \item d) Faux~: si $\eps\in L$, alors $\eps\in L^1$, donc $\eps\in L^+$.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Un alphabet peut-il être infini~? & Non, il est toujours fini. \\ \hline
+2 & $|\eps|$~? & 0 \\ \hline
+3 & Différence entre $\emptyset$ et $\{\eps\}$~? & Zéro mot, contre un mot (le mot vide). \\ \hline
+4 & $(\m{ab})^2$ et $\m{a}\m{b}^2$~? & \m{abab} et \m{abb} \\ \hline
+5 & \m{aab} est-il dans $\{a^nb^n\mid n\ge0\}$~? & Non~: deux \m{a}, un seul \m{b}. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Alphabet} (fini) $\to$ \textbf{mots} (finis) $\to$ \textbf{langage} (fini ou infini).
+  \item $\eps$ est un mot. $\emptyset$ est un langage sans mot.
+  \item $L.M$~: un mot de chaque. $L^*$~: zéro, un ou plusieurs mots de $L$ collés.
+\end{itemize}
+\end{khulasa}

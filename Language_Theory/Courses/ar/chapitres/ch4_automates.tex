@@ -1,0 +1,1018 @@
+\unwan{4}{الآليات المنتهية}{آلة بسيطة تقرأ كلمة وتجيب بنعم أو لا}
+
+\bd{ch4}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستعرف كيف:
+\begin{itemize}
+  \item تبني آليًّا منتهيًا حتميًّا \ltr{(DFA)} وتقرأ به كلمة؛
+  \item تمثّله برسم أو بجدول أو ببرنامج بلغة \ltr{C}؛
+  \item تُكمل آليًّا ناقصًا؛
+  \item تحوّل آليًّا غير حتمي \ltr{(NFA)} إلى آلي حتمي \ltr{(DFA)}؛
+  \item تنتقل من نحو نمطي إلى آلي، وتركّب الآليات معًا.
+\end{itemize}
+\end{ahdaf}
+
+\qism{الفكرة: البوّابة الدوّارة في المترو}
+
+البوّابة الدوّارة إمّا \textbf{مغلقة} \ltr{(C)} وإمّا \textbf{مفتوحة} \ltr{(O)}. ليس لها ذاكرة أخرى.
+
+التذكرة \ltr{(\m{t})} تفتحها. والدفعة \ltr{(\m{p})} تُدخل شخصًا واحدًا، ثم تُغلَق البوّابة.
+
+\begin{center}
+\LR{\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat, depart] (f) at (0,0) {C}; \node[etat] (o) at (4,0) {O};
+  \draw[fleche] (f) edge[bend left=18] node[above] {t} (o) (o) edge[bend left=18] node[below] {p} (f)
+    (f) edge[loop above] node {p} (f) (o) edge[loop above] node {t} (o);
+\end{tikzpicture}}
+\end{center}
+
+لنقرأ هذا الرسم. الدائرة هي \textbf{حالة}. والسهم يقول: «مع هذا الفعل، أذهب إلى هناك».
+
+مثال مع الأفعال \m{t} ثم \m{p} ثم \m{p}، واحدًا بعد واحد:
+\begin{itemize}
+  \item في البداية، البوّابة مغلقة \ltr{(C)}. أضع تذكرة \ltr{(\m{t})}: السهم \m{t} يذهب من \ltr{C} إلى \ltr{O}. هي الآن مفتوحة؛
+  \item أدفع \ltr{(\m{p})}: السهم \m{p} يذهب من \ltr{O} إلى \ltr{C}. أمرّ، ثم تُغلَق؛
+  \item أدفع مرّة أخرى \ltr{(\m{p})}: السهم \m{p} يخرج من \ltr{C} ويعود إلى \ltr{C}. تبقى مغلقة، ولا أمرّ.
+\end{itemize}
+
+\begin{simple}
+الآلي يشبه لعبة على لوح: قطعة واحدة، وخانات، وأسهم.
+
+كل حرف نقرؤه يحرّك القطعة. وفي النهاية، ننظر في أي خانة توجد.
+\end{simple}
+
+\qism{الآلي المنتهي الحتمي \ltr{(DFA)}}
+
+\begin{taarif}
+\kalima{الآلي الحتمي} \ltr{(DFA)} هو خماسية (خمسة أشياء) $A=(\Sigma,Q,\delta,q_0,F)$:
+\begin{itemize}
+  \item $\Sigma$: الأبجدية؛
+  \item $Q$: مجموعة \textbf{منتهية} من \kalima{الحالات}؛
+  \item $\delta:Q\times\Sigma\to Q$: \kalima{دالّة الانتقال}. $\delta(q,x)$ هي الحالة التالية؛
+  \item $q_0\in Q$: \kalima{الحالة الابتدائية}، واحدة فقط؛
+  \item $F\subseteq Q$: \kalima{الحالات النهائية}، صفر أو واحدة أو أكثر.
+\end{itemize}
+\end{taarif}
+
+كلمة «\textbf{حتمي}» تعني: لكل حالة ولكل حرف، يوجد سهم واحد \textbf{على الأكثر}. لا يوجد أي اختيار.
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[أوّل آلي حتمي: الكلمات التي تنتهي بـ \m{ab}]
+\fig{fin_ab}
+\begin{itemize}
+  \item السهم الصغير بلا حرف يبيّن الحالة الابتدائية: $q_0$.
+  \item الدائرتان تبيّنان الحالة النهائية: $q_2$.
+  \item $\delta(q_0,a)=q_1$: في $q_0$، إذا قرأنا \m{a}، نذهب إلى $q_1$.
+\end{itemize}
+\end{mithal}
+
+\far{قراءة كلمة}
+
+\etapes{gris/{البداية}/{نقف في $q_0$}, prune/{القراءة}/{حرف واحد، ثم نتبع سهمه}, rose/{التكرار}/{حتى آخر حرف}, menthe/{الجواب}/{حالة نهائية: نعم، وإلّا: لا}}
+
+\begin{mithal}[قراءة \m{aab} و\m{aba} و$\eps$]
+نحتفظ بالآلي السابق.
+
+\textbf{قراءة \m{aab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{a} & $\delta(q_1,\m{a})=q_1$ (حلقة) & $q_1$ \\ \hline
+3 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_2$. هذه حالة نهائية (دائرتان): $q_2\in F$، إذن \ltr{\m{aab} $\in L$}. \oui
+
+
+\textbf{قراءة \m{aba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+3 & $q_2$ & \m{a} & $\delta(q_2,\m{a})=q_1$ & $q_1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_1$. هذه ليست حالة نهائية (دائرة واحدة): $q_1\notin F$، إذن \ltr{\m{aba} $\notin L$}. \non
+
+
+في الخطوة 2، كنّا في $q_2$، وهي حالة نهائية. لكن بقي حرف للقراءة. إذن لم نستطع التوقّف هناك.
+
+\textbf{قراءة $\eps$.} لا يوجد أي حرف. إذن أبقى في $q_0$. الحالة $q_0$ ليست نهائية: \non.
+
+
+\textbf{الكتابة القصيرة.} نكتب غالبًا الشيء نفسه في سطر واحد: $q_0\xrightarrow{\texttt{a}}q_1\xrightarrow{\texttt{a}}q_1\xrightarrow{\texttt{b}}q_2$: \oui.
+\end{mithal}
+
+\begin{intabih}
+الحالة \textbf{الأخيرة} وحدها هي المهمّة. المرور بحالة نهائية في الوسط لا يكفي.
+\end{intabih}
+
+\begin{taarif}[اللغة التي يتعرّف عليها الآلي]
+$L(A)$ هي مجموعة الكلمات التي يقبلها $A$.
+
+تكون اللغة \kalima{نمطية} إذا تعرّف عليها آلي منتهٍ.
+\end{taarif}
+
+\far{الطريقة: بناء آلي حتمي}
+
+السؤال الجيّد هو: \textbf{«ماذا يجب أن أتذكّر؟»} كل جواب ممكن يصبح حالة.
+
+\begin{mithal}[الكلمات التي فيها عدد زوجي من \m{a}]
+\begin{pasapas}
+  \item ماذا نتذكّر؟ ليس العدد بالضبط. فقط: \textbf{زوجي أم فردي}.
+  \item جوابان، إذن حالتان: $q_0$ تعني «زوجي»، و$q_1$ تعني «فردي».
+  \item في البداية، قرأنا صفر \m{a}. الصفر زوجي: $q_0$ ابتدائية.
+  \item الحرف \m{a} يغيّر الجواب. والحرف \m{b} لا يغيّر شيئًا: إنّه حلقة.
+  \item نقبل «زوجي»: $q_0$ نهائية.
+\end{pasapas}
+\fig{pair_a}
+\textbf{لماذا كل سهم؟} توجد حالتان وحرفان، إذن يجب أن نجد $2\times2=4$ أسهم:
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{أنا في} & \ras{أقرأ} & \ras{أفكّر} & \ras{أذهب إلى} \\ \hline
+$q_0$ (زوجي) & \m{a} & عدد زوجي، نزيد \m{a} واحدًا، يصبح فرديًّا & $q_1$ \\ \hline
+$q_0$ (زوجي) & \m{b} & عدد \m{a} لا يتغيّر: يبقى زوجيًّا & $q_0$ \\ \hline
+$q_1$ (فردي) & \m{a} & عدد فردي، نزيد \m{a} واحدًا، يصبح زوجيًّا & $q_0$ \\ \hline
+$q_1$ (فردي) & \m{b} & عدد \m{a} لا يتغيّر: يبقى فرديًّا & $q_1$ \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{قراءة \m{abab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_1$ (حلقة) & $q_1$ \\ \hline
+3 & $q_1$ & \m{a} & $\delta(q_1,\m{a})=q_0$ & $q_0$ \\ \hline
+4 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=q_0$ (حلقة) & $q_0$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_0$. هذه حالة نهائية (دائرتان): $q_0\in F$، إذن \ltr{\m{abab} $\in L$}. \oui
+
+
+الكلمة \m{abab} فيها الحرف \m{a} مرّتين: 2 عدد زوجي، والجواب صحيح.
+
+\textbf{قراءة \m{ab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_1$ (حلقة) & $q_1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_1$. هذه ليست حالة نهائية (دائرة واحدة): $q_1\notin F$، إذن \ltr{\m{ab} $\notin L$}. \non
+
+
+الكلمة \m{ab} فيها الحرف \m{a} مرّة واحدة: 1 عدد فردي، والجواب صحيح.
+\end{mithal}
+
+\begin{mithal}[الكلمات التي تحتوي على \m{aa}]
+\begin{pasapas}
+  \item نتذكّر \textbf{التقدّم} نحو \m{aa}: لا شيء، أو \m{a} واحد، أو وجدناها.
+  \item $q_0$ تعني «لا شيء مفيد». $q_1$ تعني «قرأت \m{a} الآن». $q_2$ تعني «وجدت \m{aa}».
+  \item في $q_1$، الحرف \m{b} يكسر كل شيء: نعود إلى $q_0$.
+  \item في $q_2$، ربحنا إلى الأبد: حلقة على \m{a} و\m{b}.
+\end{pasapas}
+\fig{contient_aa}
+\textbf{لماذا كل سهم؟} 3 حالات وحرفان، إذن $3\times2=6$ أسهم:
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{أنا في} & \ras{أقرأ} & \ras{أفكّر} & \ras{أذهب إلى} \\ \hline
+$q_0$ & \m{a} & ربّما هو أوّل \m{a} في \m{aa} & $q_1$ \\ \hline
+$q_0$ & \m{b} & الحرف \m{b} لا يفيد في \m{aa} & $q_0$ \\ \hline
+$q_1$ & \m{a} & حرف \m{a} من قبل، وحرف \m{a} الآن: هذه \m{aa}! & $q_2$ \\ \hline
+$q_1$ & \m{b} & \m{ab}: انكسر التتابع، أبدأ من الصفر & $q_0$ \\ \hline
+$q_2$ & \m{a} & وجدنا \m{aa} من قبل، ولا شيء يمحوها & $q_2$ \\ \hline
+$q_2$ & \m{b} & الشيء نفسه & $q_2$ \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{قراءة \m{baab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=q_0$ (حلقة) & $q_0$ \\ \hline
+2 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+3 & $q_1$ & \m{a} & $\delta(q_1,\m{a})=q_2$ & $q_2$ \\ \hline
+4 & $q_2$ & \m{b} & $\delta(q_2,\m{b})=q_2$ (حلقة) & $q_2$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_2$. هذه حالة نهائية (دائرتان): $q_2\in F$، إذن \ltr{\m{baab} $\in L$}. \oui
+
+\end{mithal}
+
+\begin{mithal}[الأعداد الثنائية التي تقبل القسمة على 3]
+نقرأ العدد من اليسار إلى اليمين. نتذكّر فقط \textbf{باقي} القسمة على 3.
+
+\textbf{تذكير: النظام الثنائي.} من اليمين إلى اليسار، قيم الخانات هي 1، 2، 4، 8\dots{} إذن:
+\begin{calcul}
+{}\m{110} &= 1\times4+1\times2+0\times1 = 4+2+0 = 6\\
+{}\m{101} &= 1\times4+0\times2+1\times1 = 4+0+1 = 5
+\end{calcul}
+
+\textbf{تذكير: الباقي.} $7=3\times2+1$، إذن باقي قسمة 7 على 3 هو 1. يقبل العدد القسمة على 3 إذا كان باقيه \textbf{0}.
+
+\textbf{إضافة رقم على اليمين.} يتضاعف العدد، ثم نضيف الرقم. مثال: \m{11} قيمته 3. نضيف \m{0}: قيمة \m{110} هي $2\times3+0=6$. نضيف \m{1}: قيمة \m{111} هي $2\times3+1=7$.
+
+القاعدة إذن: قراءة رقم $c$ تحوّل $n$ إلى $2n+c$. وماذا عن الباقي؟ نكتب $n=3k+r$:
+\begin{calcul}
+2n+c &= 2(3k+r)+c \why{أعوّض $n$}\\
+&= 6k+2r+c \why{أنشر}\\
+&= 3\times(2k)+(2r+c) \why{$6k$ مضاعف للعدد 3}
+\end{calcul}
+العدد $3\times(2k)$ لا يؤثّر في الباقي. إذن الباقي الجديد هو باقي $2r+c$.
+\begin{center}\small
+\begin{tabular}{|C{24mm}|L{54mm}|L{58mm}|}\hline
+\ras{الباقي الحالي} & \ras{نقرأ 0: أحسب $2r$} & \ras{نقرأ 1: أحسب $2r+1$} \\ \hline
+$r_0$ (الباقي 0) & $2\times0=0$، الباقي 0: $r_0$ & $2\times0+1=1$، الباقي 1: $r_1$ \\ \hline
+$r_1$ (الباقي 1) & $2\times1=2$، الباقي 2: $r_2$ & $2\times1+1=3$، و$3=3\times1+0$: $r_0$ \\ \hline
+$r_2$ (الباقي 2) & $2\times2=4$، و$4=3\times1+1$: $r_1$ & $2\times2+1=5$، و$5=3\times1+2$: $r_2$ \\ \hline
+\end{tabular}
+\end{center}
+\fig{mult3}
+لنجرّب مع 6، ويُكتب \m{110}.
+
+\textbf{قراءة \m{110} حرفًا بحرف.} أبدأ من الحالة الابتدائية $r_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $r_0$ & \m{1} & $\delta(r_0,\m{1})=r_1$ & $r_1$ \\ \hline
+2 & $r_1$ & \m{1} & $\delta(r_1,\m{1})=r_0$ & $r_0$ \\ \hline
+3 & $r_0$ & \m{0} & $\delta(r_0,\m{0})=r_0$ (حلقة) & $r_0$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $r_0$. هذه حالة نهائية (دائرتان): $r_0\in F$، إذن \ltr{\m{110} $\in L$}. \oui
+
+
+$6=3\times2+0$: يقبل القسمة على 3، والجواب صحيح. لنجرّب مع 5، ويُكتب \m{101}.
+
+\textbf{قراءة \m{101} حرفًا بحرف.} أبدأ من الحالة الابتدائية $r_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $r_0$ & \m{1} & $\delta(r_0,\m{1})=r_1$ & $r_1$ \\ \hline
+2 & $r_1$ & \m{0} & $\delta(r_1,\m{0})=r_2$ & $r_2$ \\ \hline
+3 & $r_2$ & \m{1} & $\delta(r_2,\m{1})=r_2$ (حلقة) & $r_2$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $r_2$. هذه ليست حالة نهائية (دائرة واحدة): $r_2\notin F$، إذن \ltr{\m{101} $\notin L$}. \non
+
+
+$5=3\times1+2$: الباقي هو 2، وقد انتهينا فعلًا في $r_2$.
+\end{mithal}
+
+\qism{طرق تمثيل الآلي}
+
+يُكتب الآلي نفسه \textbf{بثلاث طرق}. لنأخذ «تنتهي بـ \m{ab}».
+
+\cartes{prune/\faProjectDiagram/{رسم}/{سهل القراءة لنا}, rose/\faTable/{جدول}/{سهل التخزين في الذاكرة}, menthe/\faCode/{برنامج}/{سهل التنفيذ}}
+
+\far{جدول الانتقالات}
+سطر لكل حالة، وعمود لكل حرف. والخانة تعطي الحالة التالية.
+
+\fig{fin_ab_t}
+
+السهم $\to$ يدلّ على الحالة الابتدائية. والنجمة $*$ تدلّ على حالة نهائية.
+
+\textbf{ملء الجدول}: لكل سهم في الرسم، نكتب خانة. السهم \m{a} من $q_0$ إلى $q_1$ يصبح: السطر $q_0$، العمود \m{a}، أكتب $q_1$.
+
+\textbf{قراءة الجدول}: من أجل $\delta(q_1,b)$، أضع إصبعًا على السطر $q_1$ وإصبعًا على العمود \m{b}. يلتقيان عند $q_2$.
+
+\Needspace*{22\baselineskip}\far{البرنامج بلغة \ltr{C} مع \m{switch}}
+\begin{ccode}
+#include <stdio.h>                                   // printf
+
+int accepts(const char *word) {                      // 1 = accepted, 0 = rejected
+    int state = 0;                                   // initial state q0
+    for (int i = 0; word[i] != '\0'; i++) {          // reads one letter at a time
+        char letter = word[i];                       // the letter read
+        switch (state) {                             // where are we?
+        case 0:                                      // q0: nothing useful seen
+            state = (letter == 'a') ? 1 : 0;         // a -> q1, b -> q0
+            break;                                   // end of case q0
+        case 1:                                      // q1: we have just read a
+            state = (letter == 'a') ? 1 : 2;         // a -> q1, b -> q2
+            break;                                   // end of case q1
+        case 2:                                      // q2: we have just read ab
+            state = (letter == 'a') ? 1 : 0;         // a -> q1, b -> q0
+            break;                                   // end of case q2
+        }                                            // end of the switch
+    }                                                // end of the reading
+    return state == 2;                               // q2 is the only final state
+}                                                    // end of accepts
+
+int main(void) {                                     // start of the program
+    const char *words[] = {"ab", "aab", "aba", ""};  // the words to test
+    for (int i = 0; i < 4; i++)                      // for each word
+        printf("\"%s\": %s\n", words[i],             // displays the word
+               accepts(words[i]) ? "yes" : "no");    // and the answer
+    return 0;                                        // normal end
+}                                                    // end of the program
+\end{ccode}
+\begin{sortie}
+"ab": yes
+"aab": yes
+"aba": no
+"": no
+\end{sortie}
+
+\begin{nasiha}[من الرسم إلى البرنامج]
+الحالة تصبح \cc{case}. والسهم يصبح إسنادًا \cc{state = \dots}. والدائرتان تصبحان \cc{return}.
+\end{nasiha}
+
+\Needspace*{22\baselineskip}\far{البرنامج بلغة \ltr{C} مع جدول}
+هنا، الآلي موجود في \textbf{البيانات}. لتغيير الآلي، نغيّر الجدول فقط.
+
+\begin{ccode}
+#include <stdio.h>                                  // printf
+
+int next[3][2] = {                                  // the transition table
+    {1, 0},                                         // q0: a -> q1, b -> q0
+    {1, 2},                                         // q1: a -> q1, b -> q2
+    {1, 0}                                          // q2: a -> q1, b -> q0
+};                                                  // end of the table
+int is_final[3] = {0, 0, 1};                        // only q2 is final
+
+int accepts(const char *word) {                     // the same code for any DFA
+    int state = 0;                                  // initial state q0
+    for (int i = 0; word[i] != '\0'; i++) {         // reads one letter at a time
+        int column = word[i] - 'a';                 // 'a' -> 0, 'b' -> 1
+        printf("q%d --%c--> ", state, word[i]);     // shows the path
+        state = next[state][column];                // reads the cell of the table
+    }                                               // end of the reading
+    printf("q%d  ", state);                         // the last state
+    return is_final[state];                         // final = accepted
+}                                                   // end of accepts
+
+int main(void) {                                    // start of the program
+    printf("%s\n", accepts("aab") ? "yes" : "no");  // tests aab
+    printf("%s\n", accepts("aba") ? "yes" : "no");  // tests aba
+    return 0;                                       // normal end
+}                                                   // end of the program
+\end{ccode}
+\begin{sortie}
+q0 --a--> q1 --a--> q1 --b--> q2  yes
+q0 --a--> q1 --b--> q2 --a--> q1  no
+\end{sortie}
+
+\textbf{البرنامج مع \m{aab}، دورة بدورة.} العمود هو 0 للحرف \m{a} و1 للحرف \m{b}.
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|l|c|}\hline
+\ras{\m{i}} & \ras{\m{word[i]}} & \ras{الحالة قبل} & \ras{العمود} & \ras{الخانة المقروءة} & \ras{الحالة بعد} \\ \hline
+0 & \m{a} & 0 & 0 & \cc{next[0][0]} قيمتها 1 & 1 \\ \hline
+1 & \m{a} & 1 & 0 & \cc{next[1][0]} قيمتها 1 & 1 \\ \hline
+2 & \m{b} & 1 & 1 & \cc{next[1][1]} قيمتها 2 & 2 \\ \hline
+\end{tabular}
+\end{center}
+انتهت الكلمة. قيمة \cc{state} هي 2 وقيمة \cc{is\_final[2]} هي 1: يجيب البرنامج \m{yes} (نعم).
+
+\begin{pont}
+الأداة \textbf{\ltr{Lex}} تصنع هذا البرنامج الثاني بالضبط: جدول كبير وحلقة صغيرة.
+
+أمّا الأوّل \ltr{(\cc{switch})} فهو الذي نكتبه باليد، في الفصل 3 من مقياس الترجمة \ltr{(Compilation)}.
+\end{pont}
+
+\qism{الآليات المتكافئة والآليات الكاملة}
+
+\begin{taarif}[متكافئة، كاملة]
+يكون الآليان \kalima{متكافئين} إذا قبلا الكلمات نفسها بالضبط.
+
+يكون الآلي الحتمي \kalima{كاملًا} إذا كان \textbf{لكل حرف} سهم، في كل حالة.
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[آلي غير كامل للّغة $\{ab^n\mid n\ge0\}$]
+\fig{ab_etoile}
+أفحص كل حالة مع كل حرف:
+\begin{itemize}
+  \item $q_0$ مع \m{a}: يوجد سهم. \quad $q_0$ مع \m{b}: \textbf{ينقص سهم}.
+  \item $q_1$ مع \m{b}: توجد حلقة. \quad $q_1$ مع \m{a}: \textbf{ينقص سهم}.
+\end{itemize}
+إذن الآلي غير كامل. لننظر ماذا يحدث مع \m{ba}.
+
+\textbf{قراءة \m{ba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{b} & $\delta(q_0,\m{b})$ غير موجود & توقّف \\ \hline
+\end{tabular}\end{center}
+توقّفت قبل نهاية الكلمة: \non.
+
+\end{mithal}
+
+\begin{mithal}[إكماله بحالة بئر]
+\begin{pasapas}
+  \item نضيف حالة غير نهائية $P$، وهي \kalima{حالة البئر} (من يسقط فيها لا يخرج).
+  \item نرسل إلى $P$ \textbf{كل} الأسهم الناقصة.
+  \item في $P$، نرسم حلقة على كل الحروف: لا نخرج منها أبدًا.
+\end{pasapas}
+هنا، الأسهم المضافة هي: $q_0$ مع \m{b} إلى $P$، و$q_1$ مع \m{a} إلى $P$. ثم الحلقة \m{a, b} على $P$.
+\fig{ab_etoile_complet}
+\textbf{قراءة \m{ba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=P$ & $P$ \\ \hline
+2 & $P$ & \m{a} & $\delta(P,\m{a})=P$ (حلقة) & $P$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $P$. هذه ليست حالة نهائية (دائرة واحدة): $P\notin F$، إذن \ltr{\m{ba} $\notin L$}. \non
+
+
+الآليان متكافئان. الكلمة التي كانت مرفوضة بسبب التوقّف تنتهي الآن في $P$.
+\end{mithal}
+
+\begin{intabih}
+نسيان الحلقة على $P$ هو الخطأ الأكثر انتشارًا: يبقى الآلي غير كامل.
+\end{intabih}
+
+\qism{الآليات غير الحتمية \ltr{(NFA)}}
+
+\begin{taarif}
+\kalima{الآلي غير الحتمي} \ltr{(NFA)} يمكن أن تكون له، لحالة واحدة وحرف واحد، \textbf{عدّة} أسهم، أو لا سهم.
+
+إذن $\delta(q,x)$ هي \textbf{مجموعة} من الحالات.
+
+تُقبَل الكلمة إذا انتهى \textbf{مسار واحد على الأقل} في حالة نهائية.
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[«تنتهي بـ \m{ab}»، بآلي غير حتمي]
+\fig{afn_fin_ab}
+في $q_0$، مع \m{a}، يوجد سهمان: البقاء في $q_0$، أو الذهاب إلى $q_1$.
+
+الآلي غير الحتمي «يخمّن» \m{ab} الأخيرة. رسمه أقصر من رسم الآلي الحتمي.
+\end{mithal}
+
+\begin{simple}
+في متاهة، عند كل مفترق طرق، نرسل صديقًا في \textbf{كل} طريق.
+
+إذا وجد صديق واحد المخرج، ربحنا. الصديق العالق يتوقّف، والآخرون يواصلون.
+\end{simple}
+
+\begin{mithal}[قراءة \m{aab}: نتبع كل المسارات في الوقت نفسه]
+\begin{center}
+\LR{\begin{tikzpicture}[x=24mm,y=11mm, >={Stealth[length=2mm]}]
+  \foreach \x/\l in {0/{البداية},1/{بعد \ltr{a}},2/{بعد \ltr{a}},3/{بعد \ltr{b}}} \node[font=\scriptsize, text=gris] at (\x,1) {\l};
+  \foreach \x in {0,...,3} \node[noeud] (a\x) at (\x,0) {$q_0$};
+  \node[noeud] (b1) at (1,-1) {$q_1$}; \node[noeud] (b2) at (2,-1) {$q_1$}; \node[noeud, draw=rose, fill=blush, double] (c3) at (3,-1) {$q_2$};
+  \node[font=\small, text=corail] (x) at (2,-2) {توقّف};
+  \draw[fleche] (a0) edge (a1) (a1) edge (a2) (a2) edge (a3) (a0) edge (b1) (a1) edge (b2) (b2) edge (c3) (b1) edge[dashed] (x);
+\end{tikzpicture}}
+\end{center}
+\begin{pasapas}
+  \item \textbf{البداية.} صديق واحد، في $q_0$.
+  \item \textbf{أقرأ \m{a} الأوّل.} من $q_0$، يوجد سهمان \m{a}: واحد نحو $q_0$، وواحد نحو $q_1$. يبقى صديق في $q_0$، ويذهب آخر إلى $q_1$.
+  \item \textbf{أقرأ \m{a} الثاني.} صديق $q_1$ ليس له سهم \m{a}: يتوقّف ويختفي. وصديق $q_0$ ينقسم من جديد: $q_0$ و$q_1$.
+  \item \textbf{أقرأ \m{b}.} صديق $q_0$ يتبع الحلقة \m{b}: يبقى في $q_0$. وصديق $q_1$ يتبع السهم \m{b}: يصل إلى $q_2$.
+\end{pasapas}
+بعد آخر حرف، الأصدقاء موجودون في $q_0$ وفي $q_2$. الحالة $q_2$ نهائية: \oui.
+\end{mithal}
+
+\Needspace*{22\baselineskip}\far{بلغة \ltr{C}: نحتفظ بمجموعة الحالات النشطة}
+\begin{ccode}
+#include <stdio.h>                                    // printf
+
+int arrow[3][2][3] = {                                // arrow[from][letter][to]
+    {{1, 1, 0}, {1, 0, 0}},                           // q0: a -> q0,q1   b -> q0
+    {{0, 0, 0}, {0, 0, 1}},                           // q1: a -> nothing b -> q2
+    {{0, 0, 0}, {0, 0, 0}}                            // q2: no arrow
+};                                                    // end of the table
+
+int accepts(const char *word) {                       // 1 = accepted, 0 = rejected
+    int active[3] = {1, 0, 0};                        // at the start: only q0
+    for (int i = 0; word[i] != '\0'; i++) {           // reads one letter at a time
+        int updated[3] = {0, 0, 0};                   // the states after the letter
+        for (int from = 0; from < 3; from++)          // each starting state
+            for (int to = 0; to < 3; to++)            // each target state
+                if (active[from] && arrow[from][word[i] - 'a'][to])  // arrow?
+                    updated[to] = 1;                  // this state becomes active
+        printf("after %c: {", word[i]);               // shows the set
+        for (int s = 0; s < 3; s++) {                 // copies each state
+            active[s] = updated[s];                   // prepares the next letter
+            if (active[s]) printf(" q%d", s);         // displays the active states
+        }                                             // end of the copy
+        printf(" }\n");                               // closes the set
+    }                                                 // end of the reading
+    return active[2];                                 // q2 active = accepted
+}                                                     // end of accepts
+
+int main(void) {                                      // start of the program
+    printf("%s\n", accepts("aab") ? "yes" : "no");    // tests aab
+    return 0;                                         // normal end
+}                                                     // end of the program
+\end{ccode}
+\begin{sortie}
+after a: { q0 q1 }
+after a: { q0 q1 }
+after b: { q0 q2 }
+yes
+\end{sortie}
+
+\far{الانتقالات $\eps$}
+السهم الذي عليه $\eps$ نتبعه \textbf{دون قراءة أي حرف}. إنّه مرور مجّاني.
+
+\begin{taarif}[إغلاق-$\eps$]
+\kalima{إغلاق-$\eps$} للحالة $q$ يحتوي على $q$ وعلى كل الحالات التي نصل إليها بأسهم $\eps$ فقط.
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[$\{a^nb^m\mid n,m\ge0\}$ مع سهم $\eps$]
+\fig{afn_eps}
+\begin{pasapas}
+  \item \textbf{إغلاق-$\eps$ للحالة $q_0$.} أضع $q_0$ نفسها. يوجد سهم $\eps$ من $q_0$ إلى $q_1$: أضيف $q_1$. من $q_1$، لا يوجد سهم $\eps$: أتوقّف. النتيجة: $\{q_0,q_1\}$.
+  \item \textbf{إغلاق-$\eps$ للحالة $q_1$.} أضع $q_1$ نفسها. لا يخرج أي سهم $\eps$ من $q_1$. النتيجة: $\{q_1\}$.
+\end{pasapas}
+
+الكلمة الفارغة مقبولة: نمرّ مجّانًا من $q_0$ إلى $q_1$، وهي نهائية.
+\end{mithal}
+
+\qism{التحويل إلى آلي حتمي: من \ltr{NFA} إلى \ltr{DFA}}
+
+الحاسوب يفضّل الآلي الحتمي: حالة واحدة نتذكّرها، ولا تردّد.
+
+\begin{taarif}[نظرية]
+لكل آلي غير حتمي، يوجد آلي حتمي مكافئ له.
+\end{taarif}
+
+الفكرة موجودة من قبل في برنامج \ltr{C}: \textbf{حالة واحدة في الآلي الحتمي هي مجموعة من حالات الآلي غير الحتمي}.
+
+\begin{algo}[طريقة المجموعات الجزئية]
+\begin{enumerate}
+  \item البداية هي إغلاق-$\eps$ للحالة الابتدائية. بدون أسهم $\eps$: $\{q_0\}$.
+  \item نأخذ مجموعة $E$ لم نعالجها بعد. لكل حرف $x$:\\
+        نجمع كل حالات الوصول $\delta(q,x)$ من أجل $q\in E$، ثم نضيف أسهم $\eps$.
+  \item إذا كانت المجموعة الناتجة جديدة، نضيفها إلى القائمة.
+  \item نكرّر حتى نعالج كل شيء.
+  \item تكون المجموعة نهائية إذا احتوت على حالة نهائية \textbf{واحدة على الأقل}.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[المثال 1: تحويل «تنتهي بـ \m{ab}» إلى آلي حتمي]
+ننظر إلى الآلي غير الحتمي، سهمًا بسهم:
+\fig{afn_fin_ab}
+\textbf{البداية.} الحالة الابتدائية هي $q_0$. إذن المجموعة الأولى هي $\{q_0\}$.
+\par\smallskip\textbf{أعالج $\{q_0\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{a}) &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$. المجموعة $\{q_0\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{b}) &= \{q_0\} \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_1\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_1$ ليس لها سهم \m{a}. المجموع: $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_1,\m{a}) \\ &= \{q_0,q_1\}\cup \emptyset \\ &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_1$ تذهب إلى $\{q_2\}$. المجموع: $\{q_0,q_2\}$. المجموعة $\{q_0,q_2\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_1,\m{b}) \\ &= \{q_0\}\cup \{q_2\} \\ &= \{q_0,q_2\} \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_2\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_2$ ليس لها سهم \m{a}. المجموع: $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_2\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_2,\m{a}) \\ &= \{q_0,q_1\}\cup \emptyset \\ &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_2$ ليس لها سهم \m{b}. المجموع: $\{q_0\}$. المجموعة $\{q_0\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_2\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_2,\m{b}) \\ &= \{q_0\}\cup \emptyset \\ &= \{q_0\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_2$.
+\end{itemize}
+قائمتي فارغة: عالجت كل شيء. \textbf{انتهينا.} هذا هو الملخّص في جدول:
+
+\fig{afn_fin_ab_d}
+نغيّر الأسماء: $A=\{q_0\}$، $B=\{q_0,q_1\}$، $C=\{q_0,q_2\}$. وحدها $C$ تحتوي على $q_2$: هي نهائية.
+\fig{afd_fin_ab}
+هذا بالضبط الآلي الحتمي من بداية الفصل، بأسماء أخرى.
+\end{mithal}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[المثال 2: الحرف ما قبل الأخير هو \m{a}]
+\fig{afn_avant}
+نطبّق الطريقة نفسها.
+
+\textbf{البداية.} الحالة الابتدائية هي $q_0$. إذن المجموعة الأولى هي $\{q_0\}$.
+\par\smallskip\textbf{أعالج $\{q_0\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{a}) &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$. المجموعة $\{q_0\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{b}) &= \{q_0\} \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_1\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_1$ تذهب إلى $\{q_2\}$. المجموع: $\{q_0,q_1,q_2\}$. المجموعة $\{q_0,q_1,q_2\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_1,\m{a}) \\ &= \{q_0,q_1\}\cup \{q_2\} \\ &= \{q_0,q_1,q_2\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_1$ تذهب إلى $\{q_2\}$. المجموع: $\{q_0,q_2\}$. المجموعة $\{q_0,q_2\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_1,\m{b}) \\ &= \{q_0\}\cup \{q_2\} \\ &= \{q_0,q_2\} \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_1,q_2\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_1$ تذهب إلى $\{q_2\}$؛ $q_2$ ليس لها سهم \m{a}. المجموع: $\{q_0,q_1,q_2\}$. المجموعة $\{q_0,q_1,q_2\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_1,q_2\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_1,\m{a})\cup \delta(q_2,\m{a}) \\ &= \{q_0,q_1\}\cup \{q_2\}\cup \emptyset \\ &= \{q_0,q_1,q_2\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_1$ تذهب إلى $\{q_2\}$؛ $q_2$ ليس لها سهم \m{b}. المجموع: $\{q_0,q_2\}$. المجموعة $\{q_0,q_2\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_1,q_2\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_1,\m{b})\cup \delta(q_2,\m{b}) \\ &= \{q_0\}\cup \{q_2\}\cup \emptyset \\ &= \{q_0,q_2\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_2$.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_2\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_2$ ليس لها سهم \m{a}. المجموع: $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_2\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_2,\m{a}) \\ &= \{q_0,q_1\}\cup \emptyset \\ &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_2$ ليس لها سهم \m{b}. المجموع: $\{q_0\}$. المجموعة $\{q_0\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_2\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_2,\m{b}) \\ &= \{q_0\}\cup \emptyset \\ &= \{q_0\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_2$.
+\end{itemize}
+قائمتي فارغة: عالجت كل شيء. \textbf{انتهينا.} هذا هو الملخّص في جدول:
+
+\fig{afn_avant_d}
+المجموعات التي تحتوي على $q_2$ نهائية. توجد اثنتان.
+
+نغيّر الأسماء: $A=\{q_0\}$، $B=\{q_0,q_1\}$، $C=\{q_0,q_1,q_2\}$، $D=\{q_0,q_2\}$.
+\fig{afd_avant}
+للرسم، نقرأ الجدول سطرًا بسطر. مثال، السطر $B$: مع \m{a}، نذهب إلى $\{q_0,q_1,q_2\}$، وهي $C$. ومع \m{b}، نذهب إلى $\{q_0,q_2\}$، وهي $D$.
+
+\textbf{قراءة \m{bab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $A$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $A$ & \m{b} & $\delta(A,\m{b})=A$ (حلقة) & $A$ \\ \hline
+2 & $A$ & \m{a} & $\delta(A,\m{a})=B$ & $B$ \\ \hline
+3 & $B$ & \m{b} & $\delta(B,\m{b})=D$ & $D$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $D$. هذه حالة نهائية (دائرتان): $D\in F$، إذن \ltr{\m{bab} $\in L$}. \oui
+
+
+الحرف ما قبل الأخير في \m{bab} هو فعلًا \m{a}.
+\end{mithal}
+
+\begin{mithal}[المثال 3: مع سهم $\eps$]
+نأخذ من جديد الآلي غير الحتمي للّغة $\{a^nb^m\}$.
+\fig{afn_eps}
+\textbf{البداية.} الحالة الابتدائية هي $q_0$. أضيف الحالات التي أصل إليها بالسهم $\eps$: المجموعة الأولى هي $\{q_0,q_1\}$.
+\par\smallskip\textbf{أعالج $\{q_0,q_1\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0\}$؛ $q_1$ ليس لها سهم \m{a}. المجموع: $\{q_0\}$. مع أسهم $\eps$: $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_1,\m{a}) \\ &= \{q_0\}\cup \emptyset \\ &= \{q_0\} \\ \fermeture(\{q_0\}) &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ ليس لها سهم \m{b}؛ $q_1$ تذهب إلى $\{q_1\}$. المجموع: $\{q_1\}$. أسهم $\eps$ لا تضيف شيئًا. المجموعة $\{q_1\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_1,\m{b}) \\ &= \emptyset\cup \{q_1\} \\ &= \{q_1\} \\ \fermeture(\{q_1\}) &= \{q_1\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_1$.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_1\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_1$ ليس لها سهم \m{a}. المجموع: $\emptyset$. المجموعة $\emptyset$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_1\},\m{a}) &= \emptyset \end{calcul}
+  \item مع \m{b}: $q_1$ تذهب إلى $\{q_1\}$. المجموع: $\{q_1\}$. أسهم $\eps$ لا تضيف شيئًا. المجموعة $\{q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_1\},\m{b}) &= \{q_1\} \\ \fermeture(\{q_1\}) &= \{q_1\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_1$.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\emptyset$.}
+لا توجد أي حالة بداخلها. إذن مع أي حرف نحصل على $\emptyset$ من جديد. هذه \textbf{حالة بئر}.
+قائمتي فارغة: عالجت كل شيء. \textbf{انتهينا.} هذا هو الملخّص في جدول:
+
+\fig{afn_eps_d}
+نغيّر الأسماء: $A=\{q_0,q_1\}$، $B=\{q_1\}$، $P=\emptyset$:
+\fig{afd_eps}
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item لا تنسَ إغلاق-$\eps$ بعد \textbf{كل} حرف.
+  \item آلي غير حتمي فيه $n$ حالة يمكن أن يعطي آليًّا حتميًّا فيه $2^n$ حالة. في الواقع، العدد أقلّ بكثير في أغلب الأحيان.
+\end{itemize}
+\end{intabih}
+
+\qism{الآليات واللغات النمطية}
+
+\far{نحو نمطي $\leftrightarrow$ آلي}
+
+النحو النمطي والآلي يقولان الشيء نفسه. نترجم كلمة بكلمة.
+
+\begin{center}\small
+\begin{tabular}{|L{48mm}|L{96mm}|}\hline
+\ras{النحو (النوع 3)} & \ras{الآلي} \\ \hline
+رمز غير نهائي $A$ & حالة $A$ \\ \hline
+رمز البداية $S$ & الحالة الابتدائية \\ \hline
+القاعدة $A\fl xB$ & سهم من $A$ إلى $B$ مع الحرف $x$ \\ \hline
+القاعدة $A\fl\eps$ & الحالة $A$ نهائية \\ \hline
+القاعدة $A\fl x$ & سهم من $A$ مع $x$ إلى حالة نهائية جديدة، لا يخرج منها شيء \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[من النحو إلى الآلي]
+$S\fl aS\mid bA$ و$A\fl bA\mid\eps$. نترجم قاعدة بقاعدة.
+\begin{pasapas}
+  \item $S\fl aS$: حلقة \m{a} على $S$. \quad $S\fl bA$: سهم \m{b} من $S$ إلى $A$.
+  \item $A\fl bA$: حلقة \m{b} على $A$. \quad $A\fl\eps$: الحالة $A$ نهائية.
+\end{pasapas}
+\fig{gram_aut}
+\textbf{لنقارن بينهما} مع الكلمة \m{ab}. أوّلًا النحو:
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aS$ $\der$ $abA$ $\der$ $ab$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aS$ & أمحو $S$ وأكتب $aS$ مكانه & $aS$ \\ \hline
+2 & $a\underline{S}$ & $S\fl bA$ & أمحو $S$ وأكتب $bA$ مكانه & $abA$ \\ \hline
+3 & $ab\underline{A}$ & $A\fl \eps$ & أمحو $A$ ولا أكتب شيئًا & $ab$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{ab}.
+
+ثم الآلي:
+
+\textbf{قراءة \m{ab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $S$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $S$ & \m{a} & $\delta(S,\m{a})=S$ (حلقة) & $S$ \\ \hline
+2 & $S$ & \m{b} & $\delta(S,\m{b})=A$ & $A$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $A$. هذه حالة نهائية (دائرتان): $A\in F$، إذن \ltr{\m{ab} $\in L$}. \oui
+
+
+كل خطوة في النحو تكتب الحرف الذي يقرؤه الآلي. والحرف الكبير الذي يبقى هو \textbf{الحالة} التي يوجد فيها الآلي.
+\end{mithal}
+
+\begin{mithal}[من الآلي إلى النحو]
+لنأخذ الآلي الحتمي «عدد زوجي من \m{a}». نكتب قاعدة لكل سهم.
+\begin{itemize}
+  \item حلقة \m{b} على $q_0$: أنا في \ltr{Q0}، أكتب \m{b}، أبقى في \ltr{Q0}. القاعدة: \ltr{Q0 $\fl$ b Q0}؛
+  \item سهم \m{a} من $q_0$ إلى $q_1$. القاعدة: \ltr{Q0 $\fl$ a Q1}؛
+  \item حلقة \m{b} على $q_1$. القاعدة: \ltr{Q1 $\fl$ b Q1}؛
+  \item سهم \m{a} من $q_1$ إلى $q_0$. القاعدة: \ltr{Q1 $\fl$ a Q0}؛
+  \item $q_0$ نهائية: يمكن أن نتوقّف. القاعدة: \ltr{Q0 $\fl\eps$}.
+\end{itemize}
+\begin{grammaire}
+Q0 $\fl$ b Q0 | a Q1 | $\eps$      (Q0 is initial and final)
+Q1 $\fl$ b Q1 | a Q0
+\end{grammaire}
+\end{mithal}
+
+\far{تركيب الآليات}
+
+\begin{taarif}[خصائص الإغلاق]
+إذا كانت $L$ و$M$ نمطيتين، فإنّ $\overline{L}$ و$L\cup M$ و$L\cap M$ و$L.M$ و$L^*$ و$L^R$ نمطية أيضًا.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{124mm}|}\hline
+\ras{اللغة} & \ras{كيف نبني الآلي} \\ \hline
+$\overline{L}$ & آلي حتمي \textbf{كامل}، ثم نبادل بين الحالات النهائية وغير النهائية \\ \hline
+$L\cup M$ & حالة ابتدائية جديدة، مع سهم $\eps$ نحو كل بداية قديمة \\ \hline
+$L.M$ & سهم $\eps$ من كل حالة نهائية في $L$ إلى بداية $M$؛ والحالات النهائية هي حالات $M$ النهائية \\ \hline
+$L^*$ & حالة جديدة ابتدائية ونهائية، وسهم $\eps$ نحو البداية القديمة، وسهم رجوع $\eps$ من كل حالة نهائية \\ \hline
+$L\cap M$ & نجعل الآليين يتقدّمان \textbf{في الوقت نفسه}: الجداء \\ \hline
+$L^R$ & نعكس كل الأسهم، ونبادل بين البداية والحالات النهائية \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[متمّم اللغة $\{ab^n\}$]
+ننطلق من الآلي \textbf{الكامل}، مع حالة البئر. نبادل بين الحالات النهائية والأخرى.
+\fig{ab_etoile_compl}
+من قبل، كانت $q_1$ وحدها نهائية. الآن، $q_0$ و$P$ هما النهائيتان.
+
+كانت الكلمة \m{ba} مرفوضة. لنتحقّق أنّها مقبولة الآن.
+
+\textbf{قراءة \m{ba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=P$ & $P$ \\ \hline
+2 & $P$ & \m{a} & $\delta(P,\m{a})=P$ (حلقة) & $P$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $P$. هذه حالة نهائية (دائرتان): $P\in F$، إذن \ltr{\m{ba} $\in L$}. \oui
+
+
+وبالعكس، كانت \m{ab} مقبولة. يجب أن تكون مرفوضة الآن.
+
+\textbf{قراءة \m{ab} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_1$ (حلقة) & $q_1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_1$. هذه ليست حالة نهائية (دائرة واحدة): $q_1\notin F$، إذن \ltr{\m{ab} $\notin L$}. \non
+
+\end{mithal}
+
+\begin{intabih}
+بدون حالة البئر، يتوقّف الآلي عند \m{ba}، فتكون مرفوضة من الآليين \textbf{معًا}. يجب أن نُكمل الآلي أوّلًا.
+\end{intabih}
+
+\begin{mithal}[التقاطع: عدد زوجي من \m{a} \textbf{و}عدد فردي من \m{b}]
+الآلي الأوّل يتذكّر هل عدد \m{a} زوجي أم فردي. والثاني يتذكّر الشيء نفسه للحرف \m{b}.
+\begin{center}
+\begin{tabular}{|c|c|}\hline
+\ras{عدد زوجي من \ltr{a}} & \ras{عدد فردي من \ltr{b}} \\ \hline
+\rule{0pt}{4mm}\input{\figs/pair_a} & \input{\figs/impair_b} \\ \hline
+\end{tabular}
+\end{center}
+\begin{pasapas}
+  \item حالة الجداء هي \textbf{ثنائية} $(x,y)$: $x$ للحرف \m{a}، و$y$ للحرف \m{b}.
+  \item البداية: ثنائية البدايتين، $(0,0)$.
+  \item كل حرف يحرّك الجزأين. الحرف \m{a} يغيّر $x$، والحرف \m{b} يغيّر $y$.
+  \item من أجل التقاطع، يجب أن يكون \textbf{الاثنان} نهائيين: $x=0$ و$y=1$. حالة واحدة: $(0,1)$.
+\end{pasapas}
+\textbf{الأسهم الثمانية، واحدًا بعد واحد.} توجد 4 ثنائيات وحرفان.
+\begin{center}\small
+\begin{tabular}{|c|c|L{42mm}|L{42mm}|c|}\hline
+\ras{أنا في} & \ras{أقرأ} & \ras{الجزء $x$ (الحرف \ltr{a})} & \ras{الجزء $y$ (الحرف \ltr{b})} & \ras{أذهب إلى} \\ \hline
+$(0,0)$ & \m{a} & يتغيّر: $0\to1$ & لا يتغيّر: 0 & $(1,0)$ \\ \hline
+$(0,0)$ & \m{b} & لا يتغيّر: 0 & يتغيّر: $0\to1$ & $(0,1)$ \\ \hline
+$(1,0)$ & \m{a} & يتغيّر: $1\to0$ & لا يتغيّر: 0 & $(0,0)$ \\ \hline
+$(1,0)$ & \m{b} & لا يتغيّر: 1 & يتغيّر: $0\to1$ & $(1,1)$ \\ \hline
+$(0,1)$ & \m{a} & يتغيّر: $0\to1$ & لا يتغيّر: 1 & $(1,1)$ \\ \hline
+$(0,1)$ & \m{b} & لا يتغيّر: 0 & يتغيّر: $1\to0$ & $(0,0)$ \\ \hline
+$(1,1)$ & \m{a} & يتغيّر: $1\to0$ & لا يتغيّر: 1 & $(0,1)$ \\ \hline
+$(1,1)$ & \m{b} & لا يتغيّر: 1 & يتغيّر: $1\to0$ & $(1,0)$ \\ \hline
+\end{tabular}
+\end{center}
+\fig{produit}
+\textbf{قراءة \m{aba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $0,0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $0,0$ & \m{a} & $\delta(0,0,\m{a})=1,0$ & $1,0$ \\ \hline
+2 & $1,0$ & \m{b} & $\delta(1,0,\m{b})=1,1$ & $1,1$ \\ \hline
+3 & $1,1$ & \m{a} & $\delta(1,1,\m{a})=0,1$ & $0,1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $0,1$. هذه حالة نهائية (دائرتان): $0,1\in F$، إذن \ltr{\m{aba} $\in L$}. \oui
+
+
+الكلمة \m{aba} فيها \m{a} مرّتين (زوجي) و\m{b} مرّة واحدة (فردي): الجواب صحيح.
+\end{mithal}
+
+\begin{nasiha}
+من أجل \textbf{الاتحاد}، نحتفظ بالجداء نفسه. الحالات النهائية هي الثنائيات التي فيها جزء نهائي \textbf{واحد على الأقل}.
+
+ويجب عندئذٍ أن يكون الآليان كاملين.
+\end{nasiha}
+
+\begin{pont}
+اسم المتغيّر هو «حرف، ثم حروف أو أرقام». نضع \m{l} للحرف و\m{c} للرقم:
+\fig{ident}
+المحلّل المعجمي يجمع آليًّا صغيرًا لكل نوع من الكلمات: أسماء، أعداد، رموز\dots{} ثم يحوّل المجموع إلى آلي حتمي.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[البناء]
+أعطِ آليًّا حتميًّا كاملًا من أجل:
+
+أ) الكلمات على $\{a,b\}$ التي طولها مضاعف للعدد 3؛ \quad ب) الكلمات التي تحتوي على \m{aba}.
+\end{tamrin}
+\begin{hall}
+أ) ماذا نتذكّر؟ \textbf{باقي} قسمة الطول على 3: 0 أو 1 أو 2. إذن ثلاث حالات.
+
+في البداية، الطول 0، والباقي 0: $q_0$. كل حرف، \m{a} أو \m{b}، يضيف 1: $q_0\to q_1\to q_2$. بعد الباقي 2، يصبح الطول مضاعفًا للعدد 3: نعود إلى $q_0$.
+
+نقبل الباقي 0، إذن $q_0$ نهائية.
+\fig{ex4_long}
+\textbf{قراءة \m{abb} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+3 & $q_2$ & \m{b} & $\delta(q_2,\m{b})=q_0$ & $q_0$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_0$. هذه حالة نهائية (دائرتان): $q_0\in F$، إذن \ltr{\m{abb} $\in L$}. \oui
+
+
+ب) نتذكّر التقدّم نحو \m{aba}: لا شيء، \m{a}، \m{ab}، وجدناها.
+\fig{ex4_b}
+\begin{center}\small
+\begin{tabular}{|c|c|L{92mm}|c|}\hline
+\ras{الحالة} & \ras{أقرأ} & \ras{أفكّر} & \ras{أذهب إلى} \\ \hline
+$q_0$ (لا شيء) & \m{a} & ربّما هي بداية \m{aba} & $q_1$ \\ \hline
+$q_0$ (لا شيء) & \m{b} & الكلمة \m{aba} لا تبدأ بالحرف \m{b} & $q_0$ \\ \hline
+$q_1$ \ltr{(\m{a})} & \m{a} & \m{aa}: الحرف \m{a} الجديد يمكن أن يكون بداية. أحتفظ بـ \m{a} & $q_1$ \\ \hline
+$q_1$ \ltr{(\m{a})} & \m{b} & \m{ab}: أتقدّم & $q_2$ \\ \hline
+$q_2$ \ltr{(\m{ab})} & \m{a} & \m{aba}: وجدتها! & $q_3$ \\ \hline
+$q_2$ \ltr{(\m{ab})} & \m{b} & \m{abb}: انكسر التتابع، و\m{b} ليس بداية \m{aba} & $q_0$ \\ \hline
+$q_3$ & \m{a}، \m{b} & وجدتها من قبل، أبقى & $q_3$ \\ \hline
+\end{tabular}
+\end{center}
+\textbf{قراءة \m{aaba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{a} & $\delta(q_1,\m{a})=q_1$ (حلقة) & $q_1$ \\ \hline
+3 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_2$ & $q_2$ \\ \hline
+4 & $q_2$ & \m{a} & $\delta(q_2,\m{a})=q_3$ & $q_3$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_3$. هذه حالة نهائية (دائرتان): $q_3\in F$، إذن \ltr{\m{aaba} $\in L$}. \oui
+
+\end{hall}
+
+\begin{tamrin}[قراءة جدول]
+هذا آلي. هل هو حتمي؟ ما هي الكلمات التي يقبلها من بين $\eps$ و\m{aa} و\m{bba} و\m{abb}؟
+\fig{pair_a_t}
+\end{tamrin}
+\begin{hall}
+هو حتمي وكامل: قيمة واحدة فقط في كل خانة.
+
+\textbf{قراءة $\eps$.} لا يوجد أي حرف. إذن أبقى في $q_0$. الحالة $q_0$ نهائية: \oui.
+
+
+\textbf{قراءة \m{aa} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{a} & $\delta(q_1,\m{a})=q_0$ & $q_0$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_0$. هذه حالة نهائية (دائرتان): $q_0\in F$، إذن \ltr{\m{aa} $\in L$}. \oui
+
+
+\textbf{قراءة \m{bba} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=q_0$ (حلقة) & $q_0$ \\ \hline
+2 & $q_0$ & \m{b} & $\delta(q_0,\m{b})=q_0$ (حلقة) & $q_0$ \\ \hline
+3 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_1$. هذه ليست حالة نهائية (دائرة واحدة): $q_1\notin F$، إذن \ltr{\m{bba} $\notin L$}. \non
+
+
+\textbf{قراءة \m{abb} حرفًا بحرف.} أبدأ من الحالة الابتدائية $q_0$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $q_0$ & \m{a} & $\delta(q_0,\m{a})=q_1$ & $q_1$ \\ \hline
+2 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_1$ (حلقة) & $q_1$ \\ \hline
+3 & $q_1$ & \m{b} & $\delta(q_1,\m{b})=q_1$ (حلقة) & $q_1$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $q_1$. هذه ليست حالة نهائية (دائرة واحدة): $q_1\notin F$، إذن \ltr{\m{abb} $\notin L$}. \non
+
+\end{hall}
+
+\begin{tamrin}[التحويل إلى آلي حتمي]
+حوّل هذا الآلي غير الحتمي إلى آلي حتمي. ما هي اللغة التي يتعرّف عليها؟
+\fig{ex4_afn}
+\end{tamrin}
+\begin{hall}
+\textbf{البداية.} الحالة الابتدائية هي $q_0$. إذن المجموعة الأولى هي $\{q_0\}$.
+\par\smallskip\textbf{أعالج $\{q_0\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{a}) &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ ليس لها سهم \m{b}. المجموعة $\emptyset$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0\},\m{b}) &= \emptyset \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\{q_0,q_1\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_0$ تذهب إلى $\{q_0,q_1\}$؛ $q_1$ ليس لها سهم \m{a}. المجموع: $\{q_0,q_1\}$. المجموعة $\{q_0,q_1\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{a}) &= \delta(q_0,\m{a})\cup \delta(q_1,\m{a}) \\ &= \{q_0,q_1\}\cup \emptyset \\ &= \{q_0,q_1\} \end{calcul}
+  \item مع \m{b}: $q_0$ ليس لها سهم \m{b}؛ $q_1$ تذهب إلى $\{q_1,q_2\}$. المجموع: $\{q_1,q_2\}$. المجموعة $\{q_1,q_2\}$ \textbf{جديدة}: أضيفها إلى قائمتي.
+\begin{calcul} \delta(\{q_0,q_1\},\m{b}) &= \delta(q_0,\m{b})\cup \delta(q_1,\m{b}) \\ &= \emptyset\cup \{q_1,q_2\} \\ &= \{q_1,q_2\} \end{calcul}
+  \item هل هي نهائية؟ لا، لا تحتوي على أي حالة نهائية.
+\end{itemize}
+\par\smallskip\textbf{أعالج $\emptyset$.}
+لا توجد أي حالة بداخلها. إذن مع أي حرف نحصل على $\emptyset$ من جديد. هذه \textbf{حالة بئر}.
+\par\smallskip\textbf{أعالج $\{q_1,q_2\}$.}
+\begin{itemize}
+  \item مع \m{a}: $q_1$ ليس لها سهم \m{a}؛ $q_2$ ليس لها سهم \m{a}. المجموع: $\emptyset$. المجموعة $\emptyset$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_1,q_2\},\m{a}) &= \delta(q_1,\m{a})\cup \delta(q_2,\m{a}) \\ &= \emptyset\cup \emptyset \\ &= \emptyset \end{calcul}
+  \item مع \m{b}: $q_1$ تذهب إلى $\{q_1,q_2\}$؛ $q_2$ ليس لها سهم \m{b}. المجموع: $\{q_1,q_2\}$. المجموعة $\{q_1,q_2\}$ موجودة \textbf{من قبل} في قائمتي.
+\begin{calcul} \delta(\{q_1,q_2\},\m{b}) &= \delta(q_1,\m{b})\cup \delta(q_2,\m{b}) \\ &= \{q_1,q_2\}\cup \emptyset \\ &= \{q_1,q_2\} \end{calcul}
+  \item هل هي نهائية؟ نعم، تحتوي على $q_2$.
+\end{itemize}
+قائمتي فارغة: عالجت كل شيء. \textbf{انتهينا.} هذا هو الملخّص في جدول:
+
+\fig{ex4_afn_d}
+نغيّر الأسماء: $A=\{q_0\}$، $B=\{q_0,q_1\}$، $C=\{q_1,q_2\}$ و$P=\emptyset$:
+\fig{ex4_afd}
+\textbf{ما هي اللغة؟} من $A$، يلزم \m{a} للذهاب إلى $B$: على الأقل \m{a} واحد. في $B$، يمكن أن نقرأ حروف \m{a} أخرى.
+
+للوصول إلى $C$، يلزم \m{b}: على الأقل \m{b} واحد. في $C$، يمكن أن نقرأ حروف \m{b} أخرى. والحرف \m{a} يرسلنا إلى حالة البئر.
+
+إذن اللغة هي $\{a^nb^m\mid n\ge1,\ m\ge1\}$.
+\end{hall}
+
+\begin{tamrin}[النحو]
+أعطِ النحو النمطي للآلي الحتمي «تحتوي على \m{aa}».
+\end{tamrin}
+\begin{hall}
+أنظر إلى الرسم وأكتب قاعدة لكل سهم:
+\begin{itemize}
+  \item من $q_0$: الحرف \m{b} يعود إلى $q_0$، إذن \ltr{Q0 $\fl$ b Q0}. والحرف \m{a} يذهب إلى $q_1$، إذن \ltr{Q0 $\fl$ a Q1}؛
+  \item من $q_1$: الحرف \m{b} يذهب إلى $q_0$، إذن \ltr{Q1 $\fl$ b Q0}. والحرف \m{a} يذهب إلى $q_2$، إذن \ltr{Q1 $\fl$ a Q2}؛
+  \item من $q_2$: الحرفان \m{a} و\m{b} يبقيان، إذن \ltr{Q2 $\fl$ a Q2} و\ltr{Q2 $\fl$ b Q2}؛
+  \item $q_2$ نهائية، إذن \ltr{Q2 $\fl\eps$}.
+\end{itemize}
+\begin{grammaire}
+Q0 $\fl$ b Q0 | a Q1
+Q1 $\fl$ b Q0 | a Q2
+Q2 $\fl$ a Q2 | b Q2 | $\eps$
+\end{grammaire}
+\end{hall}
+
+\begin{tamrin}[لغة \ltr{C}]
+غيّر البرنامج \m{ch4\_table.c} ليتعرّف على «عدد زوجي من \m{a}».
+\end{tamrin}
+\begin{hall}
+نغيّر البيانات فقط. الدالّة \cc{accepts} لا تتغيّر.
+\begin{ccode}
+int next[2][2] = { {1, 0},     // q0 (even): a -> q1, b -> q0
+                   {0, 1} };   // q1 (odd) : a -> q0, b -> q1
+int is_final[2] = {1, 0};      // even is final
+\end{ccode}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & متى يقبل آلي حتمي كلمة؟ & إذا كانت آخر حالة نهائية. \\ \hline
+2 & ومتى يقبلها آلي غير حتمي؟ & إذا انتهى مسار واحد على الأقل في حالة نهائية. \\ \hline
+3 & فيمَ تفيد حالة البئر؟ & في جعل الآلي كاملًا. \\ \hline
+4 & ما هي حالة الآلي الحتمي الناتج؟ & مجموعة من حالات الآلي غير الحتمي. \\ \hline
+5 & ماذا نفعل قبل المتمّم؟ & نحصل على آلي حتمي كامل. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item للآلي ذاكرة صغيرة جدًّا: \textbf{حالته}.
+  \item ثلاث طرق للكتابة: رسم، جدول، برنامج.
+  \item \textbf{\ltr{NFA = DFA}} في القوّة. التحويل إلى آلي حتمي ينقلنا من أحدهما إلى الآخر.
+  \item نحو نمطي = آلي منتهٍ = لغة نمطية.
+\end{itemize}
+\end{khulasa}

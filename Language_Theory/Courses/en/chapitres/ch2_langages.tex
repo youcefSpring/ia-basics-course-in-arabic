@@ -1,0 +1,513 @@
+\unwan{2}{Alphabets, words, languages}{The basic vocabulary, with letters and sets}
+
+\bd{ch2}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item define an alphabet, a word, a language;
+  \item compute a length, a concatenation, a power, a mirror;
+  \item find the prefixes, the suffixes and the factors of a word;
+  \item do operations on languages: union, concatenation, star.
+\end{itemize}
+\end{ahdaf}
+
+\etapes{prune/{Alphabet}/{the allowed letters: $\{a,b\}$}, rose/{Word}/{a sequence of letters: \m{abba}}, menthe/{Language}/{a set of words: $\{\m{ab},\m{abba}\}$}}
+
+\qism{The alphabet}
+
+\begin{taarif}
+An \kalima{alphabet} is a \textbf{finite} and \textbf{non-empty} set of symbols. We write it $\Sigma$ (“sigma”).
+
+Its elements are called \kalima{letters} or \kalima{symbols}.
+\end{taarif}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{42mm}|L{62mm}|L{46mm}|}\hline
+\ras{Alphabet} & \ras{Content} & \ras{Used to write} \\ \hline
+$\Sigma_1=\{0,1\}$ & 2 symbols & binary numbers \\ \hline
+$\Sigma_2=\{a,b\}$ & 2 symbols & the examples of this course \\ \hline
+$\Sigma_3=\{0,1,\dots,9\}$ & 10 symbols & phone numbers \\ \hline
+$\Sigma_4=\{\tok{int},\tok{id},\tok{=},\tok{;},\dots\}$ & whole words of C & C programs \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}[A symbol can be a whole word]
+In $\Sigma_4$, \tok{int} is \textbf{only one} symbol, not three letters.
+
+The compiler does the same: first it groups the characters, then it works on the groups.
+\end{intabih}
+
+\qism{The word}
+
+\begin{taarif}
+A \kalima{word} over $\Sigma$ is a \textbf{finite} sequence of symbols of $\Sigma$.
+
+The word \textbf{without any letter} is called the \kalima{empty word}. We write it $\eps$ (“epsilon”).
+\end{taarif}
+
+\begin{simple}
+$\eps$ is the string \cc{""} of C: it exists, but its length is 0.
+\end{simple}
+
+\far{The length}
+The \kalima{length} of $u$, written $|u|$, is its number of letters. And $|u|_a$ counts only the \m{a}'s.
+
+\begin{mithal}[Count in $u=\m{abbab}$]
+\begin{center}
+\begin{tikzpicture}[x=10mm,y=9mm]
+  \foreach \l/\c [count=\i] in {a/rose,b/prune,b/prune,a/rose,b/prune}{
+    \node[draw=\c, fill=\c!10, minimum size=8mm, font=\ttfamily] at (\i,0) {\l}; \node[font=\scriptsize, text=gris] at (\i,-.75) {\i};}
+\end{tikzpicture}
+\end{center}
+\begin{pasapas}
+  \item I count all the cells: 1, 2, 3, 4, 5. So $|u|=5$.
+  \item I look for the \m{a}'s. Cell 1: yes. Cell 2: no. Cell 3: no. Cell 4: yes. Cell 5: no. I found two of them: $|u|_a=2$.
+  \item I look for the \m{b}'s. Cells 2, 3 and 5. I found three of them: $|u|_b=3$.
+  \item I check the total:
+\begin{calcul}
+|u|_a+|u|_b &= 2+3 = 5 = |u| \why{it is correct}
+\end{calcul}
+\end{pasapas}
+For the empty word, there is no cell: $|\eps|=0$.
+\end{mithal}
+
+\far{Concatenation: join two words}
+The \kalima{concatenation} $u.v$ (or $uv$) writes $u$, then $v$ right after it.
+
+\begin{mithal}
+With $u=\m{ab}$ and $v=\m{baa}$:
+\begin{pasapas}
+  \item For $u.v$, I write $u$ first: \m{ab}.
+  \item Right after, without a space, I write $v$: \m{ab}\,\textcolor{rose}{\m{baa}}. So $u.v=\m{abbaa}$.
+  \item For $v.u$, I start with $v$: \m{baa}. Then I write $u$: \m{baa}\,\textcolor{rose}{\m{ab}}. So $v.u=\m{baaab}$.
+  \item I write the two calculations:
+\begin{calcul}
+u.v &= \m{ab}\cdot\m{baa} = \m{abbaa} & |uv| &= |u|+|v| = 2+3 = 5\\
+v.u &= \m{baa}\cdot\m{ab} = \m{baaab} & |vu| &= |v|+|u| = 3+2 = 5
+\end{calcul}
+  \item I compare the first letter: \m{a} on one side, \m{b} on the other. They are \textbf{not} the same words: the order matters.
+\end{pasapas}
+\textbf{In C.} With $\mathit{start}=\m{print}$ and $\mathit{end}=\m{f}$: $\mathit{start}.\mathit{end}=\m{printf}$, the well-known function. But $\mathit{end}.\mathit{start}=\m{fprint}$, which does not exist in C.
+\end{mithal}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{44mm}|L{50mm}|L{56mm}|}\hline
+\ras{Rule} & \ras{We read} & \ras{Example} \\ \hline
+$(uv)w=u(vw)$ & which join we do first changes nothing & $(\m{a}\,\m{b})\m{c}=\m{a}(\m{b}\,\m{c})=\m{abc}$ \\ \hline
+$u\eps=\eps u=u$ & joining “nothing” changes nothing & $\m{ab}\,\eps=\m{ab}$ \\ \hline
+$|uv|=|u|+|v|$ & the lengths are added & $|\m{abbaa}|=2+3=5$ \\ \hline
+$uv\neq vu$ in general & we cannot swap & $\m{ab}\neq\m{ba}$ \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Power: repeat a word}
+$u^n$ means: $u$ written $n$ times. And $u^0=\eps$: written zero times.
+
+\begin{mithal}[Be careful with the parentheses]
+\begin{itemize}
+  \item $(\m{ab})^3=\m{ab}\cdot\m{ab}\cdot\m{ab}=\m{ababab}$, length $3\times2=6$: we repeat the whole block.
+  \item $\m{a}\m{b}^3=\m{a}\cdot\m{b}\cdot\m{b}\cdot\m{b}=\m{abbb}$, length $1+3=4$: we repeat only \m{b}.
+  \item $\m{a}^2\m{b}^2=\m{aabb}$: two \m{a}'s, then two \m{b}'s.
+\end{itemize}
+\end{mithal}
+
+\far{The mirror: read backwards}
+The \kalima{mirror} of $u$, written $u^R$, is $u$ read from right to left.
+
+$(\m{abb})^R=\m{bba}$. A word equal to its mirror is a \kalima{palindrome}: \m{abba}, \m{aba}, $\eps$.
+
+The rule to know: $(uv)^R=v^R u^R$. The order is reversed, like for socks and shoes.
+
+\begin{mithal}[Check the rule of the mirror]
+We take $u=\m{ab}$ and $v=\m{baa}$. We compute the two sides, separately.
+\begin{pasapas}
+  \item \textbf{Left side, $(uv)^R$.} I join: $uv=\m{abbaa}$.
+  \item I read \m{abbaa} from right to left: \m{a}, \m{a}, \m{b}, \m{b}, \m{a}. So $(uv)^R=\m{aabba}$.
+  \item \textbf{Right side, $v^Ru^R$.} I turn $v=\m{baa}$ around: \m{a}, \m{a}, \m{b}. So $v^R=\m{aab}$.
+  \item I turn $u=\m{ab}$ around: \m{b}, \m{a}. So $u^R=\m{ba}$.
+  \item I join $v^R$ then $u^R$: $\m{aab}\cdot\m{ba}=\m{aabba}$.
+  \item I write the two calculations:
+\begin{calcul}
+(uv)^R &= (\m{ab}\cdot\m{baa})^R = (\m{abbaa})^R = \m{aabba}\\
+v^R\,u^R &= (\m{baa})^R\cdot(\m{ab})^R = \m{aab}\cdot\m{ba} = \m{aabba}
+\end{calcul}
+  The two sides are equal: the rule is checked on this example.
+\end{pasapas}
+\end{mithal}
+
+\qism{The pieces of a word}
+
+\begin{taarif}[Prefix, suffix, factor, subword]
+\begin{itemize}
+  \item \kalima{Prefix}: a \textbf{beginning} of the word.
+  \item \kalima{Suffix}: an \textbf{end} of the word.
+  \item \kalima{Factor}: a piece \textbf{in one block}, taken anywhere.
+  \item \kalima{Subword}: we \textbf{erase} some letters and we keep the order.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[All the pieces of \m{int}]
+\begin{center}\small
+\begin{tabular}{|L{24mm}|L{58mm}|L{58mm}|}\hline
+\ras{Kind} & \ras{Full list} & \ras{How we find them} \\ \hline
+Prefixes & $\eps$, \m{i}, \m{in}, \m{int} & we cut the end, further and further \\ \hline
+Suffixes & $\eps$, \m{t}, \m{nt}, \m{int} & we cut the beginning \\ \hline
+Factors & $\eps$, \m{i}, \m{n}, \m{t}, \m{in}, \m{nt}, \m{int} & only one cut with scissors on each side \\ \hline
+Subwords & the factors \textbf{and} \m{it} & we erase \m{n} in the middle \\ \hline
+\end{tabular}
+\end{center}
+To forget nothing in the \textbf{factors}, I fix the first letter, then I make it longer. The word is \m{int}:
+\begin{itemize}
+  \item I start at \m{i}: \m{i}, then \m{in}, then \m{int};
+  \item I start at \m{n}: \m{n}, then \m{nt};
+  \item I start at \m{t}: \m{t}. \quad And I add $\eps$.
+\end{itemize}
+For the \textbf{subwords}, each letter can be kept or erased. If we erase \m{n} in \m{int}, we get \m{it}.
+
+\m{it} is \textbf{not} a factor: \m{i} and \m{t} do not touch each other in \m{int}.
+\end{mithal}
+
+\begin{nasiha}
+A word of length $n$ always has $n+1$ prefixes and $n+1$ suffixes. Here $n=3$: four of each.
+
+$\eps$ and the whole word count too. A prefix that is not the whole word is called \textbf{proper}.
+\end{nasiha}
+
+\Needspace*{22\baselineskip}\far{In C}
+\begin{ccode}
+#include <stdio.h>                               // printf
+#include <string.h>                              // strlen, strcpy, strcat
+
+void mirror(const char *word, char *result) {    // writes the word backwards
+    int length = strlen(word);                   // |word|
+    for (int i = 0; i < length; i++)             // for each cell
+        result[i] = word[length - 1 - i];        // takes the opposite letter
+    result[length] = '\0';                       // marks the end of the word
+}                                                // end of mirror
+
+int count(const char *word, char letter) {       // computes |word|_letter
+    int total = 0;                               // nothing counted yet
+    for (int i = 0; word[i] != '\0'; i++)        // reads the whole word
+        if (word[i] == letter) total++;          // one letter found
+    return total;                                // gives the result
+}                                                // end of count
+
+int main(void) {                                 // start of the program
+    char u[] = "ab", v[] = "baa";                // two words
+    char uv[20], reversed[20];                   // room for the results
+    strcpy(uv, u);                               // uv = u
+    strcat(uv, v);                               // uv = u.v (concatenation)
+    mirror(uv, reversed);                        // reversed = mirror of uv
+    printf("u.v      = %s\n", uv);               // displays the joined word
+    printf("length   = %d\n", (int)strlen(uv));  // displays |uv|
+    printf("count a  = %d\n", count(uv, 'a'));   // displays |uv|_a
+    printf("mirror   = %s\n", reversed);         // displays the mirror
+    return 0;                                    // normal end
+}                                                // end of the program
+\end{ccode}
+\begin{sortie}
+u.v      = abbaa
+length   = 5
+count a  = 3
+mirror   = aabba
+\end{sortie}
+
+\begin{mithal}[The mirror in C, cell by cell]
+The word is \m{abbaa}. Its length is 5. The cells go from 0 to 4.\\ The formula is \cc{result[i] = word[5 - 1 - i]}.
+\begin{center}\small
+\begin{tabular}{|c|c|c|l|}\hline
+\ras{i} & \ras{5 - 1 - i} & \ras{letter taken} & \ras{result} \\ \hline
+0 & $5-1-0=4$ & cell 4: \m{a} & \m{a} \\ \hline
+1 & $5-1-1=3$ & cell 3: \m{a} & \m{aa} \\ \hline
+2 & $5-1-2=2$ & cell 2: \m{b} & \m{aab} \\ \hline
+3 & $5-1-3=1$ & cell 1: \m{b} & \m{aabb} \\ \hline
+4 & $5-1-4=0$ & cell 0: \m{a} & \m{aabba} \\ \hline
+\end{tabular}
+\end{center}
+Then \cc{i} is 5: the loop stops. We add \cc{'\textbackslash 0'} to mark the end.
+\end{mithal}
+
+\qism{The language}
+
+\begin{taarif}
+$\Sigma^*$ is the set of \textbf{all} the possible words over $\Sigma$, with $\eps$.
+
+$\Sigma^+$ is the same thing \textbf{without} $\eps$.
+
+A \kalima{language} over $\Sigma$ is a part of $\Sigma^*$: we choose some words.
+\end{taarif}
+
+\begin{mithal}[$\Sigma^*$ for $\Sigma=\{a,b\}$]
+We sort the words by length, to forget nothing:
+\begin{itemize}
+  \item length 0: only one word, $\eps$;
+  \item length 1: \m{a}, \m{b};
+  \item length 2: I add \m{a} or \m{b} after each word of length 1. This gives \m{aa}, \m{ab}, \m{ba}, \m{bb};
+  \item length 3: I add \m{a} or \m{b} after each word of length 2. This gives 8 words: \m{aaa}, \m{aab}, \m{aba}, \m{abb}, \m{baa}, \m{bab}, \m{bba}, \m{bbb}.
+\end{itemize}
+
+The list never ends. But \textbf{each word} of the list is finite.
+\end{mithal}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{52mm}|L{46mm}|L{52mm}|}\hline
+\ras{Language over $\{a,b\}$} & \ras{In simple words} & \ras{First words} \\ \hline
+$L_1=\{\m{ab},\m{ba}\}$ & only two words & \m{ab}, \m{ba} \\ \hline
+$L_2=\{u \mid |u|=2\}$ & the words of 2 letters & \m{aa}, \m{ab}, \m{ba}, \m{bb} \\ \hline
+$L_3=\{u \mid u \text{ ends with } \m{ab}\}$ & the end is \m{ab} & \m{ab}, \m{aab}, \m{bab}, \dots \\ \hline
+$L_4=\{a^nb^n \mid n\ge 0\}$ & some \m{a}'s, then as many \m{b}'s & $\eps$, \m{ab}, \m{aabb}, \dots \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Languages that you already write in C]
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{44mm}|L{34mm}|L{32mm}|}\hline
+\ras{Language} & \ras{In simple words} & \ras{In it} & \ras{Not in it} \\ \hline
+$\mathit{Types}$ & the names of types & \m{int}, \m{float}, \m{char} & \m{integer}, \m{Int} \\ \hline
+$\mathit{Keywords}$ & the reserved words & \m{if}, \m{while}, \m{return} & \m{then}, \m{age} \\ \hline
+$\mathit{Integers}$ & one digit or more & \m{0}, \m{20}, \m{2026} & \m{2a}, $\eps$ \\ \hline
+$\mathit{Names}$ & the names of variables & \m{age}, \m{mark1} & \m{1mark}, \m{my age} \\ \hline
+\end{tabular}
+\end{center}
+$\mathit{Types}$ and $\mathit{Keywords}$ are \textbf{finite}: we can write the whole list. $\mathit{Integers}$ and $\mathit{Names}$ are \textbf{infinite}: we need a rule.
+
+Be careful: \m{Int} with a capital letter is not \m{int}. For the machine, they are two different words.
+\end{mithal}
+
+\begin{intabih}[$\emptyset$ and $\{\eps\}$ are different]
+$\emptyset$ contains \textbf{no} word: an empty box.
+
+$\{\eps\}$ contains \textbf{one} word, the empty word: a box with a blank sheet of paper inside.
+\end{intabih}
+
+\begin{mithal}[How do we read $\{a^nb^n \mid n\ge 0\}$?]
+\begin{pasapas}
+  \item Read on the right of the bar: $n$ is an integer, starting from 0.
+  \item Replace $n$ by 0, 1, 2, 3:
+\begin{calcul}
+n=0 &: & a^0b^0 &= \eps\cdot\eps = \eps \why{zero \m{a}, zero \m{b}}\\
+n=1 &: & a^1b^1 &= \m{a}\cdot\m{b} = \m{ab} \why{one \m{a}, one \m{b}}\\
+n=2 &: & a^2b^2 &= \m{aa}\cdot\m{bb} = \m{aabb} \why{two \m{a}'s, two \m{b}'s}\\
+n=3 &: & a^3b^3 &= \m{aaa}\cdot\m{bbb} = \m{aaabbb} \why{three \m{a}'s, three \m{b}'s}
+\end{calcul}
+  \item \textbf{It is the same $n$} on both sides. So \m{aab} is not in it.
+\end{pasapas}
+For free numbers, we write two letters: $\{a^nb^m \mid n,m\ge 0\}$ contains \m{aab}.
+\end{mithal}
+
+\qism{Operations on languages}
+
+A language is a set. So $\cup$, $\cap$ and the \kalima{complement} $\overline{L}=\Sigma^*\setminus L$ already exist.
+
+We add three operations: the product, the power and the star.
+
+\begin{taarif}[Concatenation of two languages]
+$L.M=\{\,uv \mid u\in L \text{ and } v\in M\,\}$: \textbf{one word of $L$}, then \textbf{one word of $M$}.
+\end{taarif}
+
+\begin{mithal}[Compute $L.M$ and forget nothing]
+We want to build integer types of C. Here, \tok{long} and \tok{int} are whole \textbf{symbols}, like in $\Sigma_4$.
+
+Take $\mathit{Start}=\{\eps,\ \tok{long}\}$ and $\mathit{End}=\{\tok{int},\ \tok{long int}\}$. We make a table, like two \cc{for} loops.
+\begin{center}
+\begin{tabular}{|c|c|c|}\hline
+\ras{Start $\backslash$ End} & \ras{\m{int}} & \ras{\m{long int}} \\ \hline
+$\eps$ & \tok{int} & \tok{long int} \\ \hline
+\tok{long} & \tok{long int} & \tok{long long int} \\ \hline
+\end{tabular}
+\end{center}
+How do we fill the four cells? We always join \textbf{the row, then the column}:
+\begin{itemize}
+  \item row $\eps$, column \tok{int}: nothing, then \tok{int}. This gives \tok{int};
+  \item row $\eps$, column \tok{long int}: nothing, then \tok{long int}. This gives \tok{long int};
+  \item row \tok{long}, column \tok{int}: \tok{long}, then \tok{int}. This gives \tok{long int};
+  \item row \tok{long}, column \tok{long int}: this gives \tok{long long int}.
+\end{itemize}
+The same calculations, in maths:
+\begin{calcul}
+\eps\cdot\tok{int} &= \tok{int} & \eps\cdot\tok{long int} &= \tok{long int}\\
+\tok{long}\cdot\tok{int} &= \tok{long int} & \tok{long}\cdot\tok{long int} &= \tok{long long int}
+\end{calcul}
+\tok{long int} is there twice. A set does not repeat: we write it only once.
+
+Result: $\mathit{Start}.\mathit{End}=\{\tok{int},\ \tok{long int},\ \tok{long long int}\}$. Three words, not four. All three are real C types!
+\end{mithal}
+
+\begin{taarif}[Power and star]
+$L^0=\{\eps\}$, then $L^{n+1}=L^n.L$.
+
+The \kalima{star} of $L$ joins as many words of $L$ as we want, even zero:
+\[L^*=L^0\cup L^1\cup L^2\cup\dots \qquad L^+=L^1\cup L^2\cup\dots\]
+\end{taarif}
+
+\begin{mithal}[The star of $L=\{\m{a},\m{bb}\}$]
+\begin{pasapas}
+  \item Zero words joined: $L^0=\{\eps\}$.
+  \item One word: $L^1=\{\m{a},\m{bb}\}$.
+  \item Two words. I take a brick, then another one:\\
+        $\m{a}\cdot\m{a}=\m{aa}$; \ $\m{a}\cdot\m{bb}=\m{abb}$; \ $\m{bb}\cdot\m{a}=\m{bba}$; \ $\m{bb}\cdot\m{bb}=\m{bbbb}$.\\
+        So $L^2=\{\m{aa},\m{abb},\m{bba},\m{bbbb}\}$.
+  \item Three words: I join \m{a} or \m{bb} again after each word of $L^2$. For example $\m{abb}\cdot\m{a}=\m{abba}$.
+  \item The star puts everything together, without end:
+\begin{calcul}
+L^* &= L^0\cup L^1\cup L^2\cup\dots\\
+&= \{\eps\}\cup\{\m{a},\m{bb}\}\cup\{\m{aa},\m{abb},\m{bba},\m{bbbb}\}\cup\dots
+\end{calcul}
+\end{pasapas}
+\textbf{Is \m{abba} in $L^*$?} I try to cut it into bricks, starting from the left.
+
+The first letter is \m{a}: I take the brick \m{a}. \m{bba} is left. I take the brick \m{bb}. \m{a} is left. I take the brick \m{a}. Nothing is left: \textbf{yes}. In maths:
+\begin{calcul}
+\m{abba} &= \m{a}\cdot\m{bb}\cdot\m{a} \why{$\m{a}\in L$, \ $\m{bb}\in L$, \ $\m{a}\in L$}\\
+&\in L^3 \why{three bricks}\\
+&\in L^* \why{because $L^3\subseteq L^*$}
+\end{calcul}
+
+\textbf{Is \m{aba} in $L^*$?} I take the brick \m{a}. \m{ba} is left. No brick starts with \m{ba}: the brick \m{bb} needs \textbf{two} \m{b}'s. I am stuck: \textbf{no}.
+\end{mithal}
+
+\begin{mithal}[All the names of variables, in one line]
+Simple rule: a name starts with a \textbf{letter}. After that, there are letters or digits, as many as we want.
+
+Take $\mathit{Letter}=\{\m{a},\m{b},\dots,\m{z}\}$ and $\mathit{Digit}=\{\m{0},\m{1},\dots,\m{9}\}$.
+\begin{pasapas}
+  \item One letter, required: $\mathit{Letter}$.
+  \item A letter \textbf{or} a digit: it is the union, $\mathit{Letter}\cup\mathit{Digit}$.
+  \item As many as we want, even zero: it is the star, $(\mathit{Letter}\cup\mathit{Digit})^*$.
+  \item One after the other: it is the concatenation. $\mathit{Names}=\mathit{Letter}.(\mathit{Letter}\cup\mathit{Digit})^*$.
+\end{pasapas}
+\textbf{\m{mark1}?} \m{m} is a letter: good. \m{ark1} is left: \m{a}, \m{r}, \m{k} are letters, \m{1} is a digit. \textbf{Yes}.
+
+\textbf{\m{x}?} \m{x} is a letter: good. Nothing is left: zero times, it is allowed. \textbf{Yes}.
+
+\textbf{\m{1mark}?} \m{1} is not a letter. We cannot even start. \textbf{No}.
+
+In real life, C also allows capital letters and the character \m{\_}. The idea is the same.
+\end{mithal}
+
+\begin{simple}
+$L$ is a box of bricks. $L^*$ is the set of all the walls that we can build with these bricks.
+
+Each brick can be used many times. “No brick” is allowed too: it is $\eps$.
+\end{simple}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{40mm}|L{110mm}|}\hline
+\ras{Cases to know} & \ras{Why} \\ \hline
+$L.\emptyset=\emptyset$ & we need a word of $\emptyset$, and there is none \\ \hline
+$L.\{\eps\}=L$ & joining $\eps$ changes nothing \\ \hline
+$\emptyset^*=\{\eps\}$ & with zero bricks, we only build the empty wall \\ \hline
+$(L^*)^*=L^*$ & walls joined together still make a wall of the same bricks \\ \hline
+$\{\m{a},\m{b}\}^*=\Sigma^*$ & with all the letters, we write all the words \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{pont}
+\begin{itemize}
+  \item The set of variable names in C is a language over the alphabet of characters.
+  \item The set of correct C programs is a language over the alphabet \tok{int}, \tok{id}, \tok{;}\dots
+  \item “Is this program correct?” becomes: “is this word in the language?”
+\end{itemize}
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[calculations on words]
+Let $u=\m{aab}$ and $v=\m{ba}$. Compute $uv$, $vu$, $v^2$, $u^R$, $|uv|$ and $|uv|_a$.
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+uv &= \m{aab}\cdot\m{ba} = \m{aabba} \why{I write $u$, then $v$}\\
+vu &= \m{ba}\cdot\m{aab} = \m{baaab} \why{I write $v$, then $u$}\\
+v^2 &= v\cdot v = \m{ba}\cdot\m{ba} = \m{baba} \why{I write $v$ twice}\\
+u^R &= (\m{aab})^R = \m{baa} \why{I read from right to left}\\
+|uv| &= |u|+|v| = 3+2 = 5 \why{the lengths are added}\\
+|uv|_a &= |u|_a+|v|_a = 2+1 = 3 \why{\m{aab} has two \m{a}'s, \m{ba} has one}
+\end{calcul}
+Check: in \m{aabba}, the \m{a}'s are at places 1, 2 and 5. There are indeed 3 of them.
+\end{hall}
+
+\begin{tamrin}[pieces]
+For $w=\m{abab}$, give the prefixes, the suffixes and the factors. Is \m{aab} a subword? A factor?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item Prefixes: $\eps$, \m{a}, \m{ab}, \m{aba}, \m{abab}. Suffixes: $\eps$, \m{b}, \m{ab}, \m{bab}, \m{abab}.
+  \item Factors, by length: $\eps$; \m{a}, \m{b}; \m{ab}, \m{ba}; \m{aba}, \m{bab}; \m{abab}.
+  \item \m{aab} is a subword: we erase the first \m{b}. It is not a factor: \m{aa} never appears.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[operations]
+In C, \tok{*} after a type means “pointer”. Let $\mathit{Types}=\{\tok{int},\ \tok{int *}\}$ and $\mathit{Stars}=\{\eps,\ \tok{*}\}$.
+
+Compute $\mathit{Types}\cup\mathit{Stars}$, $\mathit{Types}.\mathit{Stars}$ and $\mathit{Stars}^2$. The symbols are \tok{int} and \tok{*}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{Union.} The words of the first set, then those of the second:
+\begin{calcul}
+\mathit{Types}\cup\mathit{Stars} &= \{\tok{int},\ \tok{int *}\}\cup\{\eps,\ \tok{*}\} = \{\tok{int},\ \tok{int *},\ \eps,\ \tok{*}\}
+\end{calcul}
+  \item \textbf{Product.} There are $2\times2=4$ joins:
+\begin{calcul}
+\tok{int}\cdot\eps &= \tok{int} & \tok{int}\cdot\tok{*} &= \tok{int *}\\
+\tok{int *}\cdot\eps &= \tok{int *} & \tok{int *}\cdot\tok{*} &= \tok{int **}
+\end{calcul}
+  \tok{int *} is found twice: I write it only once.
+\begin{calcul}
+\mathit{Types}.\mathit{Stars} &= \{\tok{int},\ \tok{int *},\ \tok{int **}\}
+\end{calcul}
+  \item \textbf{Power 2.} $\mathit{Stars}^2=\mathit{Stars}.\mathit{Stars}$, 4 joins again:
+\begin{calcul}
+\eps\cdot\eps &= \eps & \eps\cdot\tok{*} &= \tok{*}\\
+\tok{*}\cdot\eps &= \tok{*} & \tok{*}\cdot\tok{*} &= \tok{**}
+\end{calcul}
+\begin{calcul}
+\mathit{Stars}^2 &= \{\eps,\ \tok{*},\ \tok{**}\}
+\end{calcul}
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[star]
+Let $L=\{\m{ab},\m{b}\}$. Are these words in $L^*$: $\eps$, \m{abb}, \m{bab}, \m{aab}, \m{ba}?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item $\eps$: we take zero bricks. \ $\eps\in L^0\subseteq L^*$: \textbf{yes}.
+  \item \m{abb}: brick \m{ab}, \m{b} is left. Brick \m{b}, nothing is left. \ $\m{abb}=\m{ab}\cdot\m{b}\in L^2\subseteq L^*$: \textbf{yes}.
+  \item \m{bab}: brick \m{b}, \m{ab} is left. Brick \m{ab}, nothing is left. \ $\m{bab}=\m{b}\cdot\m{ab}\in L^2\subseteq L^*$: \textbf{yes}.
+  \item \m{aab}: \textbf{no}. The word starts with \m{aa}. The only brick that starts with \m{a} is \m{ab}. We cannot even start.
+  \item \m{ba}: \textbf{no}. Brick \m{b}, \m{a} is left. No brick is \m{a} alone.
+\end{itemize}
+In simple words, $L^*$ contains the words where each \m{a} is followed by a \m{b}.
+\end{hall}
+
+\begin{tamrin}[true or false]
+a) $L.M=M.L$ always. \quad b) $\eps\in L^*$ always. \quad c) $L\subseteq L^*$ always. \quad d) $L^+$ never contains $\eps$.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) False: with $L=\{\m{a}\}$ and $M=\{\m{b}\}$, we have $\m{ab}\neq\m{ba}$.
+  \item b) True: zero bricks is always allowed. \quad c) True: $L=L^1$.
+  \item d) False: if $\eps\in L$, then $\eps\in L^1$, so $\eps\in L^+$.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Can an alphabet be infinite? & No, it is always finite. \\ \hline
+2 & $|\eps|$? & 0 \\ \hline
+3 & Difference between $\emptyset$ and $\{\eps\}$? & Zero words, against one word (the empty word). \\ \hline
+4 & $(\m{ab})^2$ and $\m{a}\m{b}^2$? & \m{abab} and \m{abb} \\ \hline
+5 & Is \m{aab} in $\{a^nb^n\mid n\ge0\}$? & No: two \m{a}'s, only one \m{b}. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Alphabet} (finite) $\to$ \textbf{words} (finite) $\to$ \textbf{language} (finite or infinite).
+  \item $\eps$ is a word. $\emptyset$ is a language with no word.
+  \item $L.M$: one word of each. $L^*$: zero, one or many words of $L$ joined.
+\end{itemize}
+\end{khulasa}

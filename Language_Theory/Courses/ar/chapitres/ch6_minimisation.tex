@@ -1,0 +1,421 @@
+\unwan{6}{تصغير الآلي المنتهي}{نحتفظ بأصغر عدد من الحالات}
+
+\bd{ch6}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستعرف كيف:
+\begin{itemize}
+  \item تحذف الحالات غير المفيدة؛
+  \item تقول متى تكون حالتان متكافئتين؛
+  \item تصغّر آليًّا حتميًّا بخوارزمية مور \ltr{(Moore)}؛
+  \item تتحقّق هل يتعرّف آليان على اللغة نفسها.
+\end{itemize}
+\end{ahdaf}
+
+\qism{لماذا نصغّر؟}
+
+التحويل إلى آلي حتمي يعطي غالبًا \textbf{حالات كثيرة جدًّا}. وبعضها يقوم بالعمل نفسه بالضبط.
+
+حالات أقلّ تعني جدولًا أصغر، إذن ذاكرة أقلّ.
+
+\cartearbre{تصغير آلي حتمي}{corail/{1. التنظيف}/{نحذف الحالات التي لا نصل إليها أبدًا}, prune/{2. الفصل}/{نجد الحالات التي تتصرّف بشكل مختلف}, menthe/{3. الدمج}/{حالة واحدة لكل مجموعة}}
+
+\begin{taarif}[نظرية]
+لكل لغة نمطية آلي حتمي كامل \textbf{واحد فقط} له أصغر عدد من الحالات.
+
+«واحد فقط»: يمكن أن تتغيّر أسماء الحالات، ولا شيء غيرها. نسمّيه \kalima{الآلي الأصغر}.
+\end{taarif}
+
+\begin{intabih}
+الخوارزمية تحتاج إلى آلي \textbf{حتمي} و\textbf{كامل}. وإلّا: نحوّله إلى آلي حتمي، ثم نُكمله.
+\end{intabih}
+
+\qism{الخطوة 1: حذف الحالات التي لا نصل إليها}
+
+\begin{taarif}
+تكون الحالة \kalima{قابلة للوصول} إذا وُجد مسار من الحالة الابتدائية إليها.
+\end{taarif}
+
+هذا هو الآلي الذي نعمل عليه. سنصغّره من البداية إلى النهاية.
+
+\fig{min6}
+
+\begin{mithal}[البحث عن الحالات القابلة للوصول]
+ننطلق من 0 ونتبع الأسهم، كما نزور غرف منزل.
+\begin{pasapas}
+  \item أنا في 0. مع \m{a}، أذهب إلى 1. مع \m{b}، أذهب إلى 2. زرت $\{0,1,2\}$.
+  \item أنا في 1. مع \m{a}، أبقى في 1. مع \m{b}، أذهب إلى 3: جديدة. زرت $\{0,1,2,3\}$.
+  \item أنا في 2. مع \m{a}، أذهب إلى 1. مع \m{b}، أبقى في 2. لا جديد.
+  \item أنا في 3. مع \m{a}، أذهب إلى 1. مع \m{b}، أذهب إلى 4: جديدة.
+  \item أنا في 4. مع \m{a}، أذهب إلى 1. مع \m{b}، أذهب إلى 2. لا جديد: انتهينا.
+  \item الحالات التي زرتها: $\{0,1,2,3,4\}$. الحالة \textbf{5} لا نصل إليها أبدًا: نحذفها.
+\end{pasapas}
+\end{mithal}
+
+\begin{nasiha}
+انتبه إلى الاتجاه: الحالة 5 لها أسهم \textbf{تخرج} منها. لكن لا يوجد أي سهم \textbf{يصل} إليها.
+\end{nasiha}
+
+\qism{الخطوة 2: الحالات المتكافئة}
+
+\begin{taarif}
+تكون الحالتان $p$ و$q$ \kalima{متكافئتين} إذا كان، من أجل \textbf{كل} كلمة $w$:
+
+قراءة $w$ من $p$ وقراءة $w$ من $q$ تعطيان \textbf{الجواب نفسه}، نعم أو لا.
+
+والكلمة التي تعطي جوابين مختلفين \kalima{تفصل} بين $p$ و$q$.
+\end{taarif}
+
+\begin{simple}
+آلتان لبيع المشروبات مخفيّتان وراء جدار. تضغط على الأزرار نفسها.
+
+إذا أجابتا دائمًا بالطريقة نفسها، لا تستطيع التمييز بينهما: واحدة تكفي.
+\end{simple}
+
+\begin{mithal}[الفصل بين حالتين بكلمة]
+في هذا الآلي، لنقارن بين 1 و2. لنجرّب الكلمة \m{bb}.
+\begin{itemize}
+  \item من 1: $1\xrightarrow{b}3\xrightarrow{b}4$، نهائية: \textbf{نعم}.
+  \item من 2: $2\xrightarrow{b}2\xrightarrow{b}2$، غير نهائية: \textbf{لا}.
+\end{itemize}
+الكلمة \m{bb} تفصل بين 1 و2. هما \textbf{غير} متكافئتين.
+\end{mithal}
+
+لا يمكن أن نجرّب كل الكلمات: عددها لا نهائي. خوارزمية مور تتجنّب هذه المشكلة.
+
+\qism{خوارزمية مور \ltr{(Moore)}}
+
+الفكرة: في البداية، نضع \textbf{معًا} كل ما يتشابه. ثم \textbf{نفصل} عندما نرى اختلافًا.
+
+\begin{algo}[مور]
+\begin{enumerate}
+  \item نكوّن مجموعتين: الحالات \textbf{غير النهائية} والحالات \textbf{النهائية}.
+  \item لكل حالة، نسجّل \textbf{مجموعة الوصول} مع كل حرف.
+  \item داخل المجموعة الواحدة، نفصل الحالات التي ليس لها مجموعات الوصول نفسها.
+  \item نعيد الخطوة 2. نتوقّف عندما \textbf{لا يتغيّر شيء}.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[خوارزمية مور على هذا الآلي، دورة بدورة]
+الجدول، بدون الحالة 5:
+\begin{center}\small
+\begin{tabular}{|c|c|c|}\hline
+\ras{الحالة} & \ras{\ltr{a}} & \ras{\ltr{b}} \\ \hline
+\ltr{$\to$ 0} & 1 & 2 \\ \hline
+1 & 1 & 3 \\ \hline
+2 & 1 & 2 \\ \hline
+3 & 1 & 4 \\ \hline
+\ltr{$*$ 4} & 1 & 2 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{بصمة} الحالة هي قائمة المجموعات التي تذهب إليها: أوّلًا مع \m{a}، ثم مع \m{b}. تبقى حالتان معًا فقط إذا كانت لهما المجموعة نفسها والبصمة نفسها.
+
+\textbf{البداية.} أنظر فقط: نهائية أم لا؟ غير نهائية: $\{0,1,2,3\}$. نهائية: $\{4\}$.
+\par\smallskip\textbf{الدورة 1.} أعطي اسمًا لكل مجموعة: $G_{1}=\{0,1,2,3\}$، $G_{2}=\{4\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{1}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=1\in G_{1}$ & $\delta(1,\m{b})=3\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{1}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$3$ & $G_{1}$ & $\delta(3,\m{a})=1\in G_{1}$ & $\delta(3,\m{b})=4\in G_{2}$ & $(G_{1}, G_{2})$ \\ \hline
+$4$ & $G_{2}$ & $\delta(4,\m{a})=1\in G_{1}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$: البصمات \textbf{مختلفة}. أقسمها إلى $\{0,1,2\}$ و$\{3\}$.
+  \item $G_{2}$ فيها حالة واحدة، $4$: لا شيء للفصل.
+\end{itemize}
+قُسِمت مجموعة: يجب أن أقوم \textbf{بدورة أخرى}.
+\par\smallskip\textbf{الدورة 2.} أعطي اسمًا لكل مجموعة: $G_{1}=\{0,1,2\}$، $G_{2}=\{3\}$، $G_{3}=\{4\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{1}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=1\in G_{1}$ & $\delta(1,\m{b})=3\in G_{2}$ & $(G_{1}, G_{2})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{1}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$3$ & $G_{2}$ & $\delta(3,\m{a})=1\in G_{1}$ & $\delta(3,\m{b})=4\in G_{3}$ & $(G_{1}, G_{3})$ \\ \hline
+$4$ & $G_{3}$ & $\delta(4,\m{a})=1\in G_{1}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$: البصمات \textbf{مختلفة}. أقسمها إلى $\{0,2\}$ و$\{1\}$.
+  \item $G_{2}$ فيها حالة واحدة، $3$: لا شيء للفصل.
+  \item $G_{3}$ فيها حالة واحدة، $4$: لا شيء للفصل.
+\end{itemize}
+قُسِمت مجموعة: يجب أن أقوم \textbf{بدورة أخرى}.
+\par\smallskip\textbf{الدورة 3.} أعطي اسمًا لكل مجموعة: $G_{1}=\{0,2\}$، $G_{2}=\{1\}$، $G_{3}=\{3\}$، $G_{4}=\{4\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$0$ & $G_{1}$ & $\delta(0,\m{a})=1\in G_{2}$ & $\delta(0,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=1\in G_{2}$ & $\delta(2,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$1$ & $G_{2}$ & $\delta(1,\m{a})=1\in G_{2}$ & $\delta(1,\m{b})=3\in G_{3}$ & $(G_{2}, G_{3})$ \\ \hline
+$3$ & $G_{3}$ & $\delta(3,\m{a})=1\in G_{2}$ & $\delta(3,\m{b})=4\in G_{4}$ & $(G_{2}, G_{4})$ \\ \hline
+$4$ & $G_{4}$ & $\delta(4,\m{a})=1\in G_{2}$ & $\delta(4,\m{b})=2\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$: كل البصمات متشابهة. $\{0,2\}$ \textbf{تبقى معًا}.
+  \item $G_{2}$ فيها حالة واحدة، $1$: لا شيء للفصل.
+  \item $G_{3}$ فيها حالة واحدة، $3$: لا شيء للفصل.
+  \item $G_{4}$ فيها حالة واحدة، $4$: لا شيء للفصل.
+\end{itemize}
+لم تُقسَم أي مجموعة في هذه الدورة: \textbf{انتهينا}.
+المجموعات في النهاية: $\{0,2\}$، $\{1\}$، $\{3\}$، $\{4\}$.
+
+\end{mithal}
+
+يمكن أن نرى المجموعات تنقسم، من الأعلى إلى الأسفل:
+
+\begin{center}
+\LR{\begin{tikzpicture}[x=1mm,y=1mm, g/.style={draw=#1, fill=#1!10, thick, rounded corners=2mm, minimum height=8mm, inner xsep=3mm, font=\small}]
+  \node[font=\small, text=gris, anchor=west] at (106,0) {البداية}; \node[font=\small, text=gris, anchor=west] at (106,-17) {الدورة 1}; \node[font=\small, text=gris, anchor=west] at (106,-34) {الدورة 2};
+  \node[g=prune] (a) at (35,0) {\ltr{0, 1, 2, 3}}; \node[g=rose] (z) at (95,0) {4};
+  \node[g=prune] (b) at (22,-17) {\ltr{0, 1, 2}}; \node[g=soleil] (c) at (60,-17) {3}; \node[g=rose] (z1) at (95,-17) {4};
+  \node[g=prune] (d) at (10,-34) {\ltr{0, 2}}; \node[g=menthe] (e) at (36,-34) {1}; \node[g=soleil] (c1) at (60,-34) {3}; \node[g=rose] (z2) at (95,-34) {4};
+  \draw[sahm] (a) -- (b); \draw[sahm] (a) -- (c); \draw[sahm] (z) -- (z1); \draw[sahm] (b) -- (d); \draw[sahm] (b) -- (e); \draw[sahm] (c) -- (c1); \draw[sahm] (z1) -- (z2);
+\end{tikzpicture}}
+\end{center}
+
+\qism{الخطوة 3: الدمج}
+
+\begin{pasapas}
+  \item المجموعة تصبح حالة \textbf{واحدة}. المجموعة $\{0,2\}$ تصبح الحالة $0{,}2$.
+  \item المجموعة التي تحتوي على البداية القديمة هي البداية الجديدة.
+  \item مجموعة الحالات النهائية تكون نهائية.
+  \item من أجل الأسهم، ننظر إلى حالة \textbf{واحدة فقط} من المجموعة: الأخريات تعطي الشيء نفسه.
+\end{pasapas}
+
+\begin{mithal}[النتيجة]
+المجموعات هي $\{0,2\}$ و$\{1\}$ و$\{3\}$ و$\{4\}$. أجد الأسهم واحدًا بعد واحد:
+\begin{center}\small
+\begin{tabular}{|c|c|L{58mm}|L{58mm}|}\hline
+\ras{المجموعة} & \ras{أنظر إلى} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} \\ \hline
+$\{0,2\}$ & الحالة 0 & 0 تذهب إلى 1: المجموعة $\{1\}$ & 0 تذهب إلى 2: المجموعة $\{0,2\}$، حلقة \\ \hline
+$\{1\}$ & الحالة 1 & 1 تذهب إلى 1: حلقة & 1 تذهب إلى 3: المجموعة $\{3\}$ \\ \hline
+$\{3\}$ & الحالة 3 & 3 تذهب إلى 1: المجموعة $\{1\}$ & 3 تذهب إلى 4: المجموعة $\{4\}$ \\ \hline
+$\{4\}$ & الحالة 4 & 4 تذهب إلى 1: المجموعة $\{1\}$ & 4 تذهب إلى 2: المجموعة $\{0,2\}$ \\ \hline
+\end{tabular}
+\end{center}
+كانت 0 هي الحالة الابتدائية، إذن $\{0,2\}$ ابتدائية. وكانت 4 نهائية، إذن $\{4\}$ نهائية.
+\fig{min6_ok}
+من 6 حالات، وصلنا إلى \textbf{4}. اللغة هي «تنتهي بـ \m{abb}».
+
+\textbf{قراءة \m{babb} حرفًا بحرف.} أبدأ من الحالة الابتدائية $0,2$.
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{أنا في} & \ras{أقرأ} & \ras{أحسب} & \ras{أصل إلى} \\ \hline
+1 & $0,2$ & \m{b} & $\delta(0,2,\m{b})=0,2$ (حلقة) & $0,2$ \\ \hline
+2 & $0,2$ & \m{a} & $\delta(0,2,\m{a})=1$ & $1$ \\ \hline
+3 & $1$ & \m{b} & $\delta(1,\m{b})=3$ & $3$ \\ \hline
+4 & $3$ & \m{b} & $\delta(3,\m{b})=4$ & $4$ \\ \hline
+\end{tabular}\end{center}
+انتهت الحروف. أنا في $4$. هذه حالة نهائية (دائرتان): $4\in F$، إذن \ltr{\m{babb} $\in L$}. \oui
+
+\end{mithal}
+
+\begin{intabih}[ثلاثة أخطاء شائعة]
+\begin{itemize}
+  \item أن ننسى حذف الحالات التي لا نصل إليها في البداية.
+  \item أن نقارن \textbf{حالات} الوصول بدل \textbf{مجموعات} الوصول.
+  \item أن نتوقّف بعد الدورة الأولى. تلزم دورة كاملة بلا تغيير.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{22\baselineskip}\far{بلغة \ltr{C}}
+مصفوفة واحدة تكفي: \cc{group[s]} تعطي رقم مجموعة الحالة \cc{s}.
+
+\begin{ccode}
+#include <stdio.h>                                    // printf
+#define STATES 5                                      // states 0 to 4
+
+int next[STATES][2] = {{1,2}, {1,3}, {1,2}, {1,4}, {1,2}};  // the table
+int group[STATES] = {0, 0, 0, 0, 1};                  // 1 = final state
+
+int same(int one, int two) {                          // do they stay together?
+    return group[one] == group[two]                   // same group now
+        && group[next[one][0]] == group[next[two][0]]  // same group after a
+        && group[next[one][1]] == group[next[two][1]];  // same group after b
+}                                                     // end of same
+
+int main(void) {                                      // start of the program
+    int before = 0, number = 2;                       // number of groups
+    while (number != before) {                        // while it changes
+        int updated[STATES];                          // the next groups
+        for (int s = 0; s < STATES; s++)              // displays each state
+            printf("%d:G%d  ", s, group[s]);          // state: its group
+        printf("\n");                                 // end of the line
+        before = number;                              // keeps the old number
+        number = 0;                                   // we count again
+        for (int s = 0; s < STATES; s++) {            // puts each state in a group
+            int model = 0;                            // looks for a similar state
+            while (!same(s, model)) model++;          // at worst: itself
+            updated[s] = (model < s) ? updated[model] : number++;  // its group
+        }                                             // end of the grouping
+        for (int s = 0; s < STATES; s++) group[s] = updated[s];  // copy
+    }                                                 // end of the loop
+    printf("%d states are enough\n", number);         // the result
+    return 0;                                         // normal end
+}                                                     // end of the program
+\end{ccode}
+\begin{sortie}
+0:G0  1:G0  2:G0  3:G0  4:G1  
+0:G0  1:G0  2:G0  3:G1  4:G2  
+0:G0  1:G1  2:G0  3:G2  4:G3  
+4 states are enough
+\end{sortie}
+
+كل سطر على الشاشة هو دورة. نجد المجموعات نفسها: 0 و2 تنتهيان معًا.
+
+\qism{مثال كامل ثانٍ}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[آلي فيه 5 حالات]
+\fig{min_b}
+\textbf{التنظيف.} من $A$، أذهب إلى $B$ و$C$. من $B$، أذهب إلى $D$. من $C$، أذهب إلى $E$. الحالات الخمس كلها قابلة للوصول: لا أحذف شيئًا.
+
+\textbf{التحقّق.} لكل حالة سهم \m{a} وسهم \m{b}: الآلي حتمي وكامل.
+
+\textbf{البداية.} أنظر فقط: نهائية أم لا؟ غير نهائية: $\{A,B,C\}$. نهائية: $\{D,E\}$.
+\par\smallskip\textbf{الدورة 1.} أعطي اسمًا لكل مجموعة: $G_{1}=\{A,B,C\}$، $G_{2}=\{D,E\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$A$ & $G_{1}$ & $\delta(A,\m{a})=B\in G_{1}$ & $\delta(A,\m{b})=C\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$B$ & $G_{1}$ & $\delta(B,\m{a})=D\in G_{2}$ & $\delta(B,\m{b})=C\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$C$ & $G_{1}$ & $\delta(C,\m{a})=E\in G_{2}$ & $\delta(C,\m{b})=B\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$D$ & $G_{2}$ & $\delta(D,\m{a})=D\in G_{2}$ & $\delta(D,\m{b})=E\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$E$ & $G_{2}$ & $\delta(E,\m{a})=E\in G_{2}$ & $\delta(E,\m{b})=D\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$: البصمات \textbf{مختلفة}. أقسمها إلى $\{A\}$ و$\{B,C\}$.
+  \item $G_{2}$: كل البصمات متشابهة. $\{D,E\}$ \textbf{تبقى معًا}.
+\end{itemize}
+قُسِمت مجموعة: يجب أن أقوم \textbf{بدورة أخرى}.
+\par\smallskip\textbf{الدورة 2.} أعطي اسمًا لكل مجموعة: $G_{1}=\{A\}$، $G_{2}=\{B,C\}$، $G_{3}=\{D,E\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$A$ & $G_{1}$ & $\delta(A,\m{a})=B\in G_{2}$ & $\delta(A,\m{b})=C\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$B$ & $G_{2}$ & $\delta(B,\m{a})=D\in G_{3}$ & $\delta(B,\m{b})=C\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$C$ & $G_{2}$ & $\delta(C,\m{a})=E\in G_{3}$ & $\delta(C,\m{b})=B\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$D$ & $G_{3}$ & $\delta(D,\m{a})=D\in G_{3}$ & $\delta(D,\m{b})=E\in G_{3}$ & $(G_{3}, G_{3})$ \\ \hline
+$E$ & $G_{3}$ & $\delta(E,\m{a})=E\in G_{3}$ & $\delta(E,\m{b})=D\in G_{3}$ & $(G_{3}, G_{3})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$ فيها حالة واحدة، $A$: لا شيء للفصل.
+  \item $G_{2}$: كل البصمات متشابهة. $\{B,C\}$ \textbf{تبقى معًا}.
+  \item $G_{3}$: كل البصمات متشابهة. $\{D,E\}$ \textbf{تبقى معًا}.
+\end{itemize}
+لم تُقسَم أي مجموعة في هذه الدورة: \textbf{انتهينا}.
+المجموعات في النهاية: $\{A\}$، $\{B,C\}$، $\{D,E\}$.
+
+\textbf{أسهم الآلي الجديد.} أنظر إلى حالة واحدة فقط من كل مجموعة.
+\begin{itemize}
+  \item $A$: مع \m{a} تذهب إلى $B$، ومع \m{b} إلى $C$. الاثنتان في المجموعة $B,C$. إذن سهم واحد \m{a, b} من $A$ إلى $B,C$.
+  \item $B$: مع \m{a} تذهب إلى $D$، إذن نحو المجموعة $D,E$. ومع \m{b} تذهب إلى $C$، وهي في مجموعتها نفسها: حلقة.
+  \item $D$: مع \m{a} تذهب إلى $D$، ومع \m{b} إلى $E$. هذه مجموعتها نفسها: حلقة \m{a, b}.
+\end{itemize}
+\fig{min_b_ok}
+ثلاث حالات تكفي. اللغة هي $(a\mid b)\,b^*a\,(a\mid b)^*$: بعد الحرف الأوّل، يوجد \m{a} واحد على الأقل.
+\end{mithal}
+
+\qism{فيمَ يفيد الآلي الأصغر؟}
+
+\begin{taarif}[اختبار التكافؤ]
+يكون آليان متكافئين \textbf{إذا وفقط إذا} كان الآليان الأصغران لهما متطابقين (الأسماء وحدها يمكن أن تختلف).
+\end{taarif}
+
+هذه هي قصّة بداية الفصل. طالبان لهما رسمان مختلفان: يصغّران ثم يقارنان.
+
+هذا صالح أيضًا لتعبيرين نمطيين. ننتقل من التعبير إلى \ltr{NFA}، ثم إلى \ltr{DFA}، ثم إلى الآلي الأصغر، وبعدها نقارن.
+
+\begin{pont}
+يمكن للمحلّل المعجمي أن يصغّر الآلي قبل كتابة الجدول بلغة \ltr{C}.
+
+يوجد فرق واحد: في البداية، نكوّن مجموعة \textbf{لكل نوع من الكلمات} (اسم، عدد\dots)، وليس مجموعة نهائية واحدة. وإلّا خلطنا بين الاسم والعدد.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[التصغير]
+صغّر هذا الآلي. أعطِ لغته.
+\fig{ex6}
+\end{tamrin}
+\begin{hall}
+\textbf{التنظيف.} من 1، أذهب إلى 2 و4. من 2، أذهب إلى 3. من 4، أذهب إلى 5. وصلت إلى $\{1,2,3,4,5\}$.
+
+الحالة 6: لا يصل إليها أي سهم، إلّا حلقتها هي. أحذفها.
+
+\textbf{البداية.} أنظر فقط: نهائية أم لا؟ غير نهائية: $\{1,2,4\}$. نهائية: $\{3,5\}$.
+\par\smallskip\textbf{الدورة 1.} أعطي اسمًا لكل مجموعة: $G_{1}=\{1,2,4\}$، $G_{2}=\{3,5\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=2\in G_{1}$ & $\delta(1,\m{b})=4\in G_{1}$ & $(G_{1}, G_{1})$ \\ \hline
+$2$ & $G_{1}$ & $\delta(2,\m{a})=3\in G_{2}$ & $\delta(2,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$4$ & $G_{1}$ & $\delta(4,\m{a})=5\in G_{2}$ & $\delta(4,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$3$ & $G_{2}$ & $\delta(3,\m{a})=3\in G_{2}$ & $\delta(3,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+$5$ & $G_{2}$ & $\delta(5,\m{a})=3\in G_{2}$ & $\delta(5,\m{b})=4\in G_{1}$ & $(G_{2}, G_{1})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$: البصمات \textbf{مختلفة}. أقسمها إلى $\{1\}$ و$\{2,4\}$.
+  \item $G_{2}$: كل البصمات متشابهة. $\{3,5\}$ \textbf{تبقى معًا}.
+\end{itemize}
+قُسِمت مجموعة: يجب أن أقوم \textbf{بدورة أخرى}.
+\par\smallskip\textbf{الدورة 2.} أعطي اسمًا لكل مجموعة: $G_{1}=\{1\}$، $G_{2}=\{2,4\}$، $G_{3}=\{3,5\}$. ثم أنظر إلى أين تذهب كل حالة.
+\begin{center}\small\begin{tabular}{|c|c|l|l|c|}\hline
+\ras{الحالة} & \ras{المجموعة} & \ras{مع \ltr{a}} & \ras{مع \ltr{b}} & \ras{البصمة} \\ \hline
+$1$ & $G_{1}$ & $\delta(1,\m{a})=2\in G_{2}$ & $\delta(1,\m{b})=4\in G_{2}$ & $(G_{2}, G_{2})$ \\ \hline
+$2$ & $G_{2}$ & $\delta(2,\m{a})=3\in G_{3}$ & $\delta(2,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$4$ & $G_{2}$ & $\delta(4,\m{a})=5\in G_{3}$ & $\delta(4,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$3$ & $G_{3}$ & $\delta(3,\m{a})=3\in G_{3}$ & $\delta(3,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+$5$ & $G_{3}$ & $\delta(5,\m{a})=3\in G_{3}$ & $\delta(5,\m{b})=4\in G_{2}$ & $(G_{3}, G_{2})$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{itemize}
+  \item $G_{1}$ فيها حالة واحدة، $1$: لا شيء للفصل.
+  \item $G_{2}$: كل البصمات متشابهة. $\{2,4\}$ \textbf{تبقى معًا}.
+  \item $G_{3}$: كل البصمات متشابهة. $\{3,5\}$ \textbf{تبقى معًا}.
+\end{itemize}
+لم تُقسَم أي مجموعة في هذه الدورة: \textbf{انتهينا}.
+المجموعات في النهاية: $\{1\}$، $\{2,4\}$، $\{3,5\}$.
+
+\fig{ex6_ok}
+اللغة: الكلمات التي طولها 2 على الأقل وتنتهي بـ \m{a}.
+\end{hall}
+
+\begin{tamrin}[الفصل]
+في آلي التمرين السابق، أعطِ كلمة تفصل بين 1 و2، ثم كلمة تفصل بين 2 و3.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{1 و2.} أجرّب $\eps$: الحالتان 1 و2 غير نهائيتين، الجواب نفسه، هذا لا يفصل.\\
+        أجرّب \m{a}: من 1، نصل إلى 2، غير نهائية: لا. من 2، نصل إلى 3، نهائية: نعم. الجوابان مختلفان: \m{a} تفصل بين 1 و2.
+  \item \textbf{2 و3.} أجرّب $\eps$: لا أتحرّك. الحالة 2 غير نهائية: لا. الحالة 3 نهائية: نعم. الكلمة $\eps$ تكفي للفصل بين 2 و3.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[التكافؤ]
+بيّن أنّ $a(b\mid c)^*$ و$a(b^*c^*)^*$ يصفان اللغة نفسها.
+\end{tamrin}
+\begin{hall}
+رأينا المساواة $(r\mid s)^*=(r^*s^*)^*$. مع $r=b$ و$s=c$: $(b\mid c)^*=(b^*c^*)^*$.
+
+نضيف \m{a} في الأوّل من الجهتين. برهان آخر: الاثنان يعطيان الآلي الأصغر نفسه، وهو الذي رأيناه في الفصل 5.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ما هما مجموعتا البداية؟ & النهائية وغير النهائية. \\ \hline
+2 & ماذا نقارن في كل دورة؟ & مجموعات الوصول، حرفًا بحرف. \\ \hline
+3 & متى نتوقّف؟ & عندما لا تغيّر الدورة شيئًا. \\ \hline
+4 & كم آليًّا أصغر للّغة الواحدة؟ & واحد فقط (الأسماء يمكن أن تتغيّر). \\ \hline
+5 & ماذا نفعل قبل خوارزمية مور؟ & نحوّل إلى آلي حتمي، نُكمل، ننظّف. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{ننظّف، نفصل، ندمج.}
+  \item الحالتان المتكافئتان تجيبان دائمًا بالطريقة نفسها.
+  \item الآلي الأصغر وحيد: يسمح لنا أن \textbf{نقارن} بين لغتين نمطيتين.
+\end{itemize}
+\end{khulasa}

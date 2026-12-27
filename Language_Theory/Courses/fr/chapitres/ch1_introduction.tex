@@ -1,0 +1,476 @@
+\unwan{1}{Introduction}{Pourquoi une machine a besoin de règles pour comprendre un texte}
+
+\bd{ch1}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item dire à quoi sert la théorie des langages~;
+  \item compiler et lancer un programme C sur votre machine~;
+  \item lire un mot lettre par lettre en C~;
+  \item utiliser les ensembles et deux façons de prouver.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Le problème~: une machine ne comprend pas, elle vérifie}
+
+Vous écrivez \cc{int age = 20;} dans un fichier.
+
+Pour vous, c'est une phrase claire. Pour la machine, c'est une suite de caractères.
+
+Elle voit \m{i}, puis \m{n}, puis \m{t}, puis un espace\dots{} et rien d'autre.
+
+Il faut donc des \textbf{règles précises} pour passer des caractères au sens.
+
+\etapes{gris/{Caractères}/{\m{i n t \textvisiblespace\ a g e}}, prune/{Mots}/{\m{int} et \m{age}~: chapitres 2, 4, 5, 6}, rose/{Phrases}/{\m{int age;} est correct~: chapitres 3, 7, 8}, menthe/{Calcul}/{que peut faire une machine~? chapitre 9}}
+
+\begin{taarif}[La théorie des langages]
+C'est l'étude des \kalima{langages formels}~: des ensembles de mots définis par des règles exactes.
+
+Elle donne aussi les \kalima{machines} capables de vérifier ces règles.
+\end{taarif}
+
+\begin{simple}
+Un \textbf{langage formel} n'est pas le français ni l'arabe.
+
+C'est une liste de mots permis. Un mot est dedans, ou il n'y est pas. Jamais «~peut-être~».
+\end{simple}
+
+\far{Deux questions, tout le long du cours}
+
+\cartearbre{Un langage}{prune/{Comment le décrire~?}/{avec une \textbf{grammaire} ou une \textbf{expression régulière}}, rose/{Comment le reconnaître~?}/{avec une \textbf{machine} qui répond oui ou non}}
+
+\begin{mithal}[Vous utilisez déjà des langages formels]
+\begin{itemize}
+  \item Un numéro de téléphone mobile~: \m{0}, puis \m{5}, \m{6} ou \m{7}, puis 8 chiffres.
+  \item Une date~: \m{26/12/2026} est bien écrite, \m{26//12} ne l'est pas.
+  \item Un programme C~: \m{x = 3;} est permis, \m{= x 3;} ne l'est pas.
+\end{itemize}
+\end{mithal}
+
+\qism{Le chemin du cours, et la suite en Compilation}
+
+Un \textbf{compilateur} traduit un programme C en instructions pour la machine.
+
+Il utilise presque toutes les idées de ce cours. Voici où.
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{8mm}|L{45mm}|L{48mm}|L{50mm}|}\hline
+\ras{Ch.} & \ras{Ce que vous apprenez} & \ras{La question} & \ras{Utilisé en Compilation} \\ \hline
+2 & Alphabets, mots, langages & De quoi parle-t-on~? & partout \\ \hline
+3 & Grammaires & Comment fabriquer les mots~? & chapitre 4~: analyse syntaxique \\ \hline
+4 & Automates finis & Comment reconnaître vite~? & chapitre 3~: analyse lexicale \\ \hline
+5 & Expressions régulières & Comment décrire en une ligne~? & chapitre 3~: l'outil Lex \\ \hline
+6 & Minimisation & Le plus petit automate~? & chapitre 3~: des tables plus petites \\ \hline
+7 & Langages algébriques & Comment préparer une grammaire~? & chapitre 5~: analyse LL(1) \\ \hline
+8 & Automates à pile & Comment vérifier l'imbrication~? & chapitres 5 et 6~: LL et LR \\ \hline
+9 & Machine de Turing & Que peut-on calculer~? & culture~: les limites \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+Lisez les chapitres \textbf{dans l'ordre}. Chacun utilise le précédent.
+
+Refaites chaque exemple avec un crayon, avant de lire la solution.
+\end{nasiha}
+
+\qism{Préparer son ordinateur}
+
+Les exemples de ce cours sont en C. Il faut un \textbf{compilateur}~: \m{gcc}.
+
+Choisissez \textbf{une seule} des trois façons ci-dessous.
+
+\cartes{prune/\faLinux/{Linux (Ubuntu, Mint)}/{deux commandes dans le terminal}, rose/\faWindows/{Windows}/{installer Code::Blocks, version avec MinGW}, menthe/\faGlobe/{Rien à installer}/{un compilateur C en ligne, dans le navigateur}}
+
+\far{Sous Linux}
+Ouvrez le terminal avec \m{Ctrl + Alt + T}, puis tapez ces lignes une par une.
+
+\begin{commande}
+sudo apt update            # met à jour la liste des logiciels
+sudo apt install gcc       # installe le compilateur C
+gcc --version              # vérifie : un numéro de version s'affiche
+\end{commande}
+
+\far{Sous Windows}
+\begin{pasapas}
+  \item Allez sur le site \m{codeblocks.org}, page \emph{Downloads}, puis \emph{binary release}.
+  \item Prenez le fichier dont le nom finit par \m{mingw-setup.exe}. Il contient déjà \m{gcc}.
+  \item Lancez-le et cliquez sur \emph{Next} jusqu'à la fin.
+  \item Ouvrez Code::Blocks, puis \emph{File}, \emph{New}, \emph{Empty file}. Enregistrez avec un nom en \m{.c}.
+  \item Appuyez sur \m{F9}~: le programme est compilé, puis lancé.
+\end{pasapas}
+
+\Needspace*{22\baselineskip}\far{Le premier programme}
+Écrivez ces lignes dans un fichier nommé \m{bonjour.c}.
+
+La partie après \m{//} est un \textbf{commentaire}~: elle explique, la machine l'ignore.
+
+\begin{ccode}
+#include <stdio.h>                     // donne printf (afficher)
+
+int main(void) {                       // le programme commence ici
+    printf("Bonjour les langages !\n"); // affiche une phrase
+    return 0;                          // 0 = tout s'est bien passé
+}                                      // fin du programme
+\end{ccode}
+
+Compilez, puis lancez~:
+
+\begin{commande}
+gcc -Wall bonjour.c -o bonjour    # traduit bonjour.c ; -Wall montre les alertes
+./bonjour                         # lance le programme obtenu
+\end{commande}
+\begin{sortie}
+Bonjour les langages !
+\end{sortie}
+
+\begin{intabih}[Si ça ne marche pas]
+\begin{itemize}
+  \item \m{gcc: command not found}~: \m{gcc} n'est pas installé.
+  \item \m{No such file or directory}~: vous n'êtes pas dans le bon dossier. Tapez \m{ls} pour voir les fichiers.
+  \item \m{expected ';'}~: il manque un point-virgule, souvent à la ligne d'avant.
+\end{itemize}
+\end{intabih}
+
+\qism{Rappel de C~: lire un mot lettre par lettre}
+
+En C, un mot est un \textbf{tableau de caractères}.
+
+La dernière case contient un caractère spécial, \cc{'\textbackslash 0'}. Il veut dire~: «~fin du mot~».
+
+\begin{center}
+\begin{tikzpicture}[x=12mm,y=10mm]
+  \foreach \x/\l in {0/a,1/b,2/b,3/a,4/\textbackslash 0}{
+    \node[draw=prune, fill=lavande, minimum width=12mm, minimum height=9mm, font=\ttfamily] at (\x,0) {\l};
+    \node[font=\scriptsize, text=gris] at (\x,-.75) {case \x};}
+  \draw[-{Stealth}, rose, thick] (0,1.1) -- (0,.55); \node[font=\small, text=rose, anchor=west] at (.1,.95) {on commence ici, puis on avance};
+\end{tikzpicture}
+\end{center}
+
+\begin{ccode}
+#include <stdio.h>                            // donne printf
+
+int main(void) {                              // début du programme
+    char mot[] = "abba";                      // le mot à lire, lettre par lettre
+    int nombre_a = 0;                         // combien de 'a' déjà vus
+    for (int i = 0; mot[i] != '\0'; i++) {    // avance jusqu'à la fin du mot
+        printf("case %d : %c\n", i, mot[i]);  // montre la lettre lue
+        if (mot[i] == 'a') nombre_a++;        // un 'a' de plus
+    }                                         // fin de la boucle
+    printf("nombre de a : %d\n", nombre_a);   // affiche le total
+    return 0;                                 // fin normale
+}                                             // fin du programme
+\end{ccode}
+\begin{sortie}
+case 0 : a
+case 1 : b
+case 2 : b
+case 3 : a
+nombre de a : 2
+\end{sortie}
+
+\begin{mithal}[Le programme, tour par tour]
+\cc{i} est le numéro de la case. \cc{nombre\_a} compte les \m{a}. Au départ, les deux valent 0.
+\begin{center}\small
+\begin{tabular}{|c|c|c|L{52mm}|c|}\hline
+\ras{i} & \ras{mot[i]} & \ras{fin du mot~?} & \ras{est-ce un a~?} & \ras{nombre\_a} \\ \hline
+0 & \m{a} & non, on continue & oui~: on ajoute 1 & $0+1=1$ \\ \hline
+1 & \m{b} & non, on continue & non~: on ne change rien & 1 \\ \hline
+2 & \m{b} & non, on continue & non~: on ne change rien & 1 \\ \hline
+3 & \m{a} & non, on continue & oui~: on ajoute 1 & $1+1=2$ \\ \hline
+4 & \m{\textbackslash 0} & \textbf{oui, on sort} & on ne pose pas la question & 2 \\ \hline
+\end{tabular}
+\end{center}
+Après la boucle, le programme affiche 2.
+\end{mithal}
+
+\begin{nasiha}[Retenez cette boucle]
+Lire de gauche à droite, une lettre à la fois, sans revenir en arrière.
+
+C'est exactement ce que fera un \textbf{automate} au chapitre 4.
+\end{nasiha}
+
+\qism{Rappel de maths~: les ensembles}
+
+\begin{taarif}[Ensemble]
+Un \kalima{ensemble} est une collection d'objets, sans ordre et sans répétition.
+
+On l'écrit entre accolades~: $\mathit{Types}=\{\tok{int},\tok{float},\tok{char}\}$.
+\end{taarif}
+
+Deux fichiers C utilisent ces types~:
+\[\mathit{Fichier1}=\{\tok{int},\tok{float},\tok{char}\}\qquad \mathit{Fichier2}=\{\tok{char},\tok{double}\}\]
+
+Pour aller plus vite, on écrit $E$ pour $\mathit{Fichier1}$ et $F$ pour $\mathit{Fichier2}$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|L{52mm}|L{48mm}|L{32mm}|}\hline
+\ras{Écriture} & \ras{Se lit} & \ras{Exemple} & \ras{Idée en C} \\ \hline
+$x\in E$ & $x$ est dans $E$ & $\tok{int}\in E$, \ $\tok{double}\notin E$ & chercher dans un tableau \\ \hline
+$\emptyset$ & l'ensemble vide & un fichier sans aucun type & tableau de 0 case \\ \hline
+$E\cup F$ & union~: dans $E$ \textbf{ou} dans $F$ & $\{\tok{int},\tok{float},\tok{char},\tok{double}\}$ & \cc{||} \\ \hline
+$E\cap F$ & intersection~: dans $E$ \textbf{et} dans $F$ & $\{\tok{char}\}$ & \cc{\&\&} \\ \hline
+$E\setminus F$ & dans $E$ mais \textbf{pas} dans $F$ & $\{\tok{int},\tok{float}\}$ & \cc{\&\& !} \\ \hline
+$F\subseteq E$ & tout objet de $F$ est dans $E$ & faux ici~: $\tok{double}\notin E$ & une boucle \cc{for} \\ \hline
+$E\times F$ & tous les couples (un de $E$, un de $F$) & $(\tok{int},\tok{char})$, $(\tok{int},\tok{double})\dots$~: 6 & deux boucles \\ \hline
+$2^E$ & tous les sous-ensembles de $E$ & $\emptyset$, $\{\tok{int}\}$, $\{\tok{int},\tok{char}\}\dots$~: 8 & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Comment trouver chaque résultat du tableau ?]
+\begin{pasapas}
+  \item \textbf{Union~: quels types sont dans au moins un fichier~?} J'écris tout $E$~: \tok{int}, \tok{float}, \tok{char}. J'ajoute $F$~: \tok{char} est déjà écrit, je ne le répète pas. \tok{double} est nouveau, je l'écris. Donc~:
+\begin{calcul}
+E\cup F &= \{\tok{int},\tok{float},\tok{char}\}\cup\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float},\tok{char},\tok{double}\}
+\end{calcul}
+  \item \textbf{Intersection~: quels types sont dans les deux fichiers~?} Je prends chaque type de $E$. \tok{int} est dans $F$~? Non. \tok{float}~? Non. \tok{char}~? Oui. Donc~:
+\begin{calcul}
+\tok{int}\notin F,\quad \tok{float}\notin F,\quad \tok{char}\in F \quad\Rightarrow\quad E\cap F=\{\tok{char}\}
+\end{calcul}
+  \item \textbf{Différence~: quels types sont seulement dans le fichier 1~?} \tok{int} n'est pas dans $F$~: je garde. \tok{float} n'est pas dans $F$~: je garde. \tok{char} est dans $F$~: j'enlève. Donc~:
+\begin{calcul}
+E\setminus F &= \{\tok{int},\tok{float},\tok{char}\}\setminus\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float}\}
+\end{calcul}
+  \item \textbf{Sous-ensembles de $E$.} Avec 0 type~: $\emptyset$. \ Avec 1 type~: $\{\tok{int}\}$, $\{\tok{float}\}$, $\{\tok{char}\}$.\\
+        Avec 2 types~: $\{\tok{int},\tok{float}\}$, $\{\tok{int},\tok{char}\}$, $\{\tok{float},\tok{char}\}$. \ Avec 3 types~: $E$ lui-même.\\
+\begin{calcul}
+|2^E| &= 1+3+3+1 \why{0 type, 1 type, 2 types, 3 types}\\
+&= 8\\
+&= 2^3 \why{car $E$ a 3 éléments}
+\end{calcul}
+\end{pasapas}
+\end{mithal}
+
+\begin{mithal}[Le produit~: fabriquer des déclarations]
+Prenons $\mathit{Types}=\{\tok{int},\tok{float}\}$ et $\mathit{Noms}=\{\tok{age},\tok{note},\tok{prix}\}$.
+
+$\mathit{Types}\times\mathit{Noms}$ contient tous les couples (un type, un nom). Je fais un tableau~:
+\begin{center}
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{type $\backslash$ nom} & \ras{\m{age}} & \ras{\m{note}} & \ras{\m{prix}} \\ \hline
+\tok{int} & (\tok{int}, \tok{age}) & (\tok{int}, \tok{note}) & (\tok{int}, \tok{prix}) \\ \hline
+\tok{float} & (\tok{float}, \tok{age}) & (\tok{float}, \tok{note}) & (\tok{float}, \tok{prix}) \\ \hline
+\end{tabular}
+\end{center}
+Le nombre de couples~:
+\begin{calcul}
+|\mathit{Types}\times\mathit{Noms}| &= |\mathit{Types}|\times|\mathit{Noms}| \why{lignes fois colonnes}\\
+&= 2\times3\\
+&= 6
+\end{calcul} Le couple (\tok{float}, \tok{prix}) fait penser à \cc{float prix;}.
+
+L'ordre compte~: (\tok{prix}, \tok{float}) n'est \textbf{pas} dans l'ensemble. En C aussi, \cc{prix float;} est une erreur.
+\end{mithal}
+
+\begin{mithal}[Lire une définition par propriété]
+On déclare un tableau~: \cc{int notes[4];}. Quels indices $i$ sont permis~?
+
+$\{\,i\in\mathbb{N} \mid i<4\,\}$ se lit~: «~les entiers $i$ \textbf{tels que} $i$ est plus petit que 4~».
+
+La barre $\mid$ veut dire «~tels que~». Je teste les entiers un par un~:
+
+$0<4$~: oui, je le prends. $1<4$~: oui. $2<4$~: oui. $3<4$~: oui. $4<4$~: \textbf{non}, je le laisse. Après, c'est toujours non.
+
+On obtient $\{0,1,2,3\}$. Les cases sont donc \cc{notes[0]} à \cc{notes[3]}. \cc{notes[4]} n'existe pas~!
+\end{mithal}
+
+\begin{taarif}[Fonction]
+Une \kalima{fonction} $f:E\to F$ donne, pour chaque $x$ de $E$, \textbf{un seul} résultat $f(x)$ dans $F$.
+\end{taarif}
+
+Exemple~: $\mathit{taille}$ donne le nombre d'octets d'un type, comme \cc{sizeof} en C. Sur la plupart des ordinateurs~:
+
+$\mathit{taille}(\tok{char})=1$, \quad $\mathit{taille}(\tok{int})=4$, \quad $\mathit{taille}(\tok{float})=4$.
+
+Chaque type a \textbf{une seule} taille. Deux types peuvent avoir la même taille~: c'est permis.
+
+C'est comme une fonction C~: mêmes entrées, un résultat. Au chapitre 4, la fonction $\delta$ donnera l'état suivant.
+
+\qism{Deux façons de prouver}
+
+\far{La récurrence~: les dominos}
+
+Pour prouver une phrase vraie \textbf{pour tout} $n$, il suffit de deux choses.
+
+\etapes{prune/{Le premier domino tombe}/{la phrase est vraie pour $n=0$}, rose/{Chacun fait tomber le suivant}/{si elle est vraie pour $n$, elle l'est pour $n+1$}, menthe/{Tous tombent}/{elle est vraie pour tout $n$}}
+
+\begin{mithal}[Combien de mots de $n$ lettres avec \m{a} et \m{b} ?]
+On veut prouver~: il y en a $2^n$.
+\begin{pasapas}
+  \item \textbf{Je regarde les petits cas.} Avec 1 lettre~: \m{a}, \m{b}. Cela fait 2 mots.
+  \item \textbf{De 1 à 2 lettres.} Je prends \m{a} et j'ajoute une lettre~: \m{aa}, \m{ab}. Je prends \m{b} et j'ajoute une lettre~: \m{ba}, \m{bb}. Chaque mot en donne 2. Cela fait $2\times2=4$ mots.
+  \item \textbf{De 2 à 3 lettres.} Chacun des 4 mots en donne encore 2. Cela fait $4\times2=8$ mots. Je vois la règle~: on \textbf{double} à chaque fois.
+  \item \textbf{Premier domino, $n=0$.} Il y a un seul mot sans lettre~: le mot vide. Et $2^0=1$. La phrase est vraie.
+  \item \textbf{Domino suivant.} Je suppose qu'il y a $2^n$ mots de $n$ lettres. Chacun donne 2 mots de $n+1$ lettres. On note $M(n)$ le nombre de mots de $n$ lettres~:
+\begin{calcul}
+M(n+1) &= 2\times M(n) \why{chaque mot en donne deux}\\
+&= 2\times 2^n \why{par l'hypothèse}\\
+&= 2\times\underbrace{2\times2\times\dots\times2}_{n\text{ fois}} \why{j'écris la puissance}\\
+&= 2^{n+1} \why{il y a $n+1$ fois le 2}
+\end{calcul}
+  \item C'est exactement la phrase, avec $n+1$ à la place de $n$.
+  \item \textbf{Conclusion.} Le premier domino tombe, et chacun fait tomber le suivant. La phrase est vraie pour tout $n$.
+\end{pasapas}
+\end{mithal}
+
+\far{L'absurde~: supposer le contraire}
+
+On suppose que la phrase est \textbf{fausse}. On arrive à une chose impossible. Donc elle est vraie.
+
+\begin{mithal}[Il n'existe pas de plus grand entier]
+\begin{pasapas}
+  \item Supposons le contraire~: il existe un plus grand entier, $N$.
+  \item J'ajoute 1. Le nombre $N+1$ est aussi un entier.
+  \item $N+1$ est plus grand que $N$. En effet~:
+\begin{calcul}
+1 &> 0\\
+N+1 &> N+0 \why{j'ajoute $N$ des deux côtés}\\
+N+1 &> N
+\end{calcul}
+  \item Mais on a dit que $N$ est le \textbf{plus grand} de tous. Les deux phrases ne peuvent pas être vraies ensemble.
+  \item L'erreur vient donc de notre supposition. Il n'y a pas de plus grand entier.
+\end{pasapas}
+\end{mithal}
+
+\begin{simple}
+«~Si Karim était au marché à 10 h, il n'était pas en classe à 10 h. Or on l'a vu en classe. Donc il n'était pas au marché.~»
+
+C'est une preuve par l'absurde. Elle servira pour le \textbf{lemme de l'étoile}, au chapitre 5.
+\end{simple}
+
+\far{Le principe des tiroirs}
+
+On range 4 chaussettes dans 3 tiroirs. Alors un tiroir contient \textbf{au moins deux} chaussettes.
+
+\begin{center}
+\begin{tikzpicture}[x=22mm,y=10mm]
+  \foreach \x/\c in {0/2,1/1,2/1}{
+    \draw[prune, thick, fill=lavande, rounded corners=1mm] (\x-.4,0) rectangle (\x+.4,1);
+    \foreach \k in {1,...,\c} {\fill[rose] (\x+\k*.3-\c*.15-.15,.5) circle (1.6mm);}}
+  \node[font=\small, text=gris, anchor=west] at (2.6,.5) {4 chaussettes, 3 tiroirs};
+\end{tikzpicture}
+\end{center}
+
+Pourquoi~? Je mets une chaussette dans chaque tiroir~: 3 chaussettes sont rangées. Il en reste une.
+
+Tous les tiroirs sont déjà occupés. La dernière chaussette va forcément \textbf{avec une autre}.
+
+Pour nous, les tiroirs seront les \textbf{états} et les chaussettes seront les \textbf{lettres lues}.
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[ensembles]
+Deux programmes utilisent ces mots-clés~: $\mathit{Prog1}=\{\tok{if},\tok{while},\tok{return}\}$ et $\mathit{Prog2}=\{\tok{while},\tok{for}\}$.
+
+Donnez l'union, l'intersection, la différence $\mathit{Prog1}\setminus\mathit{Prog2}$ et les couples de $\mathit{Prog1}\times\mathit{Prog2}$.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{Union.} J'écris tout, et \tok{while} une seule fois.
+\begin{calcul}
+\mathit{Prog1}\cup\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\cup\{\tok{while},\tok{for}\}\\
+&= \{\tok{if},\tok{while},\tok{return},\tok{for}\}
+\end{calcul}
+  \item \textbf{Intersection.} Je teste chaque mot de $\mathit{Prog1}$.
+\begin{calcul}
+\tok{if}&\notin\mathit{Prog2}, \qquad \tok{while}\in\mathit{Prog2}, \qquad \tok{return}\notin\mathit{Prog2}\\
+\mathit{Prog1}\cap\mathit{Prog2}&=\{\tok{while}\}
+\end{calcul}
+  \item \textbf{Différence.} Je pars de $\mathit{Prog1}$ et j'enlève \tok{while}.
+\begin{calcul}
+\mathit{Prog1}\setminus\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\setminus\{\tok{while},\tok{for}\} = \{\tok{if},\tok{return}\}
+\end{calcul}
+  \item \textbf{Produit.} Je prends chaque mot de $\mathit{Prog1}$ avec chaque mot de $\mathit{Prog2}$.
+\begin{calcul}
+\mathit{Prog1}\times\mathit{Prog2} = \{\,&(\tok{if},\tok{while}),\ (\tok{if},\tok{for}),\\
+&(\tok{while},\tok{while}),\ (\tok{while},\tok{for}),\\
+&(\tok{return},\tok{while}),\ (\tok{return},\tok{for})\,\}\\
+|\mathit{Prog1}\times\mathit{Prog2}| = {}& 3\times2 = 6
+\end{calcul}
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[lire une définition]
+Écrivez les cinq plus petits éléments de $\{\,3n+1 \mid n\in\mathbb{N}\,\}$.
+\end{tamrin}
+\begin{hall}
+Je remplace $n$ par chaque entier, dans l'ordre. $3n$ veut dire $3\times n$.
+\begin{calcul}
+n=0 &: & 3\times0+1 &= 0+1 = 1\\
+n=1 &: & 3\times1+1 &= 3+1 = 4\\
+n=2 &: & 3\times2+1 &= 6+1 = 7\\
+n=3 &: & 3\times3+1 &= 9+1 = 10\\
+n=4 &: & 3\times4+1 &= 12+1 = 13
+\end{calcul}
+Donc $\{\,3n+1\mid n\in\mathbb{N}\,\}=\{1,4,7,10,13,\dots\}$.
+\end{hall}
+
+\begin{tamrin}[C]
+Dans le programme \m{ch1\_lettres.c}, que faut-il changer pour compter les \m{b}~? Et pour trouver la longueur du mot~?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item Pour les \m{b}~: remplacer \cc{'a'} par \cc{'b'} dans le \cc{if}. Le programme affiche alors 2.
+  \item Pour la longueur~: enlever le \cc{if} et garder seulement \cc{nombre\_a++;}. On compte alors toutes les cases avant \cc{'\textbackslash 0'}.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[récurrence]
+Prouvez que $1+2+\dots+n=\dfrac{n(n+1)}{2}$ pour tout $n\ge 1$.
+\end{tamrin}
+\begin{hall}
+On note $S(n)=1+2+\dots+n$. On veut prouver $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{Étape 1~: le premier domino, $n=1$.}
+\begin{calcul}
+S(1) &= 1 \why{la somme a un seul nombre}\\
+\frac{1\times(1+1)}{2} &= \frac{1\times2}{2}=\frac{2}{2}=1 \why{je remplace $n$ par 1}
+\end{calcul}
+Les deux côtés valent 1~: la formule est vraie pour $n=1$.
+
+\textbf{Étape 2~: un essai pour comprendre, $n=3$ puis $n=4$.}
+\begin{calcul}
+S(3) &= 1+2+3 = 6 & \frac{3\times4}{2} &= \frac{12}{2} = 6\\
+S(4) &= S(3)+4 = 6+4 = 10 & \frac{4\times5}{2} &= \frac{20}{2} = 10
+\end{calcul}
+On voit l'idée~: pour passer de $S(3)$ à $S(4)$, on ajoute seulement 4.
+
+\textbf{Étape 3~: l'hypothèse.} On suppose que la formule est vraie pour $n$~: \quad $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{Étape 4~: le domino suivant, $n+1$.}
+\begin{calcul}
+S(n+1) &= \underbrace{1+2+\dots+n}_{S(n)}+(n+1) \why{un nombre de plus dans la somme}\\
+&= \frac{n(n+1)}{2}+(n+1) \why{je remplace $S(n)$~: hypothèse}\\
+&= \frac{n(n+1)}{2}+\frac{2(n+1)}{2} \why{car $\frac{2}{2}=1$~: même dénominateur}\\
+&= \frac{n(n+1)+2(n+1)}{2} \why{j'additionne les fractions}\\
+&= \frac{(n+1)(n+2)}{2} \why{$(n+1)$ est en facteur}
+\end{calcul}
+
+\textbf{Étape 5~: est-ce la bonne formule~?} Je prends $\dfrac{n(n+1)}{2}$ et je remplace $n$ par $n+1$~:
+\begin{calcul}
+\frac{(n+1)\bigl((n+1)+1\bigr)}{2} &= \frac{(n+1)(n+2)}{2} \why{car $n+1+1=n+2$}
+\end{calcul}
+C'est le même résultat qu'à l'étape 4.
+
+\textbf{Conclusion.} Vraie pour 1, et si elle est vraie pour $n$, elle est vraie pour $n+1$. Donc $S(n)=\dfrac{n(n+1)}{2}$ pour tout $n\ge1$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Un langage formel, c'est quoi~? & Un ensemble de mots défini par des règles exactes. \\ \hline
+2 & Quelles sont les deux grandes questions du cours~? & Comment décrire un langage~? Comment le reconnaître~? \\ \hline
+3 & Que contient la dernière case d'un mot en C~? & Le caractère \cc{'\textbackslash 0'}. \\ \hline
+4 & $\{\tok{int},\tok{float}\}\cap\{\tok{char}\}$~? & $\emptyset$~: rien en commun. \\ \hline
+5 & 10 lettres lues avec 4 états~: que peut-on dire~? & Un état est vu au moins deux fois (tiroirs). \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une machine ne devine pas~: elle \textbf{vérifie des règles}.
+  \item On \textbf{décrit} un langage (grammaire, expression) ou on le \textbf{reconnaît} (machine).
+  \item En C, on lit un mot case par case, jusqu'à \cc{'\textbackslash 0'}.
+  \item Deux outils de preuve~: la \textbf{récurrence} et l'\textbf{absurde}.
+\end{itemize}
+\end{khulasa}

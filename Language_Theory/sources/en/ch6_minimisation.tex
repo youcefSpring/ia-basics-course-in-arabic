@@ -1,0 +1,258 @@
+\unwan{6}{Minimization of a finite automaton}{Keeping the smallest number of states}
+
+\bd{ch6}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item remove the useless states;
+  \item say when two states are equivalent;
+  \item minimize a DFA with Moore's algorithm;
+  \item check if two automata recognize the same language.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Why minimize?}
+
+Determinization often gives \textbf{too many states}. Some of them do exactly the same work.
+
+Fewer states means a smaller table, so less memory.
+
+\cartearbre{Minimize a DFA}{corail/{1. Clean}/{remove the states that we never reach}, prune/{2. Split}/{find the states that behave differently}, menthe/{3. Merge}/{only one state for each group}}
+
+\begin{taarif}[Theorem]
+Every regular language has \textbf{only one} complete DFA with the minimum number of states.
+
+“Only one”: the names of the states can change, nothing else. We call it the \kalima{minimal automaton}.
+\end{taarif}
+
+\begin{intabih}
+The algorithm needs a \textbf{deterministic} and \textbf{complete} automaton. If not: determinize, then complete.
+\end{intabih}
+
+\qism{Step 1: remove the unreachable states}
+
+\begin{taarif}
+A state is \kalima{reachable} if there is a path from the initial state to it.
+\end{taarif}
+
+Here is our working automaton. We will minimize it from beginning to end.
+
+\fig{min6}
+
+\begin{mithal}[Looking for the reachable states]
+We start from 0 and we follow the arrows, like someone who visits the rooms of a house.
+\begin{pasapas}
+  \item I am in 0. With \m{a}, I go to 1. With \m{b}, I go to 2. I have visited $\{0,1,2\}$.
+  \item I am in 1. With \m{a}, I stay in 1. With \m{b}, I go to 3: new. I have visited $\{0,1,2,3\}$.
+  \item I am in 2. With \m{a}, I go to 1. With \m{b}, I stay in 2. Nothing new.
+  \item I am in 3. With \m{a}, I go to 1. With \m{b}, I go to 4: new.
+  \item I am in 4. With \m{a}, I go to 1. With \m{b}, I go to 2. Nothing new: it is finished.
+  \item Visited: $\{0,1,2,3,4\}$. The state \textbf{5} is never reached: we remove it.
+\end{pasapas}
+\end{mithal}
+
+\begin{nasiha}
+Be careful with the direction: 5 has arrows that \textbf{leave}. But no arrow \textbf{arrives} at it.
+\end{nasiha}
+
+\qism{Step 2: equivalent states}
+
+\begin{taarif}
+Two states $p$ and $q$ are \kalima{equivalent} if, for \textbf{every} word $w$:
+
+reading $w$ from $p$ and reading $w$ from $q$ give the \textbf{same answer}, yes or no.
+
+A word that gives two different answers \kalima{separates} $p$ and $q$.
+\end{taarif}
+
+\begin{simple}
+Two drink machines are hidden behind a wall. You press the same buttons.
+
+If they always give the same answer, you cannot tell which is which: only one is enough.
+\end{simple}
+
+\begin{mithal}[Separating two states with a word]
+In our automaton, let us compare 1 and 2. Let us try the word \m{bb}.
+\begin{itemize}
+  \item From 1: $1\xrightarrow{b}3\xrightarrow{b}4$, final: \textbf{yes}.
+  \item From 2: $2\xrightarrow{b}2\xrightarrow{b}2$, not final: \textbf{no}.
+\end{itemize}
+\m{bb} separates 1 and 2. They are \textbf{not} equivalent.
+\end{mithal}
+
+We cannot try all the words: there are infinitely many of them. Moore's algorithm avoids this problem.
+
+\qism{Moore's algorithm}
+
+The idea: at the start, we put \textbf{together} everything that looks the same. Then we \textbf{split} when we see a difference.
+
+\begin{algo}[Moore]
+\begin{enumerate}
+  \item Make two groups: the \textbf{non-final} states and the \textbf{final} states.
+  \item For each state, note the \textbf{arrival group} with each letter.
+  \item Inside one group, split the states that do not have the same arrival groups.
+  \item Do step 2 again. Stop when \textbf{nothing changes}.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[Moore on our automaton, round by round]
+The table, without the state 5:
+\begin{center}\small
+\begin{tabular}{|c|c|c|}\hline
+\ras{state} & \ras{a} & \ras{b} \\ \hline
+$\to$ 0 & 1 & 2 \\ \hline
+1 & 1 & 3 \\ \hline
+2 & 1 & 2 \\ \hline
+3 & 1 & 4 \\ \hline
+$*$ 4 & 1 & 2 \\ \hline
+\end{tabular}
+\end{center}
+
+The \textbf{signature} of a state is the list of the groups where it goes: first with \m{a}, then with \m{b}. Two states stay together only if they have the same group and the same signature.
+
+@MOORE min6@
+\end{mithal}
+
+We can see the groups split, from top to bottom:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm, g/.style={draw=#1, fill=#1!10, thick, rounded corners=2mm, minimum height=8mm, inner xsep=3mm, font=\small}]
+  \node[font=\small, text=gris, anchor=east] at (-6,0) {start}; \node[font=\small, text=gris, anchor=east] at (-6,-17) {round 1}; \node[font=\small, text=gris, anchor=east] at (-6,-34) {round 2};
+  \node[g=prune] (a) at (35,0) {0, 1, 2, 3}; \node[g=rose] (z) at (95,0) {4};
+  \node[g=prune] (b) at (22,-17) {0, 1, 2}; \node[g=soleil] (c) at (60,-17) {3}; \node[g=rose] (z1) at (95,-17) {4};
+  \node[g=prune] (d) at (10,-34) {0, 2}; \node[g=menthe] (e) at (36,-34) {1}; \node[g=soleil] (c1) at (60,-34) {3}; \node[g=rose] (z2) at (95,-34) {4};
+  \draw[sahm] (a) -- (b); \draw[sahm] (a) -- (c); \draw[sahm] (z) -- (z1); \draw[sahm] (b) -- (d); \draw[sahm] (b) -- (e); \draw[sahm] (c) -- (c1); \draw[sahm] (z1) -- (z2);
+\end{tikzpicture}
+\end{center}
+
+\qism{Step 3: merge}
+
+\begin{pasapas}
+  \item A group becomes \textbf{one} state. The group $\{0,2\}$ becomes the state $0{,}2$.
+  \item The group that contains the old start is the new start.
+  \item A group of final states is final.
+  \item For the arrows, we look at \textbf{only one} state of the group: the others give the same thing.
+\end{pasapas}
+
+\begin{mithal}[The result]
+The groups are $\{0,2\}$, $\{1\}$, $\{3\}$ and $\{4\}$. I find the arrows one by one:
+\begin{center}\small
+\begin{tabular}{|c|c|L{58mm}|L{58mm}|}\hline
+\ras{group} & \ras{I look at} & \ras{with a} & \ras{with b} \\ \hline
+$\{0,2\}$ & state 0 & 0 goes to 1: group $\{1\}$ & 0 goes to 2: group $\{0,2\}$, a loop \\ \hline
+$\{1\}$ & state 1 & 1 goes to 1: a loop & 1 goes to 3: group $\{3\}$ \\ \hline
+$\{3\}$ & state 3 & 3 goes to 1: group $\{1\}$ & 3 goes to 4: group $\{4\}$ \\ \hline
+$\{4\}$ & state 4 & 4 goes to 1: group $\{1\}$ & 4 goes to 2: group $\{0,2\}$ \\ \hline
+\end{tabular}
+\end{center}
+0 was the initial state, so $\{0,2\}$ is initial. 4 was final, so $\{4\}$ is final.
+\fig{min6_ok}
+From 6 states, we go down to \textbf{4}. The language is “ends with \m{abb}”.
+
+@LEC min6_ok babb@
+\end{mithal}
+
+\begin{intabih}[Three classic mistakes]
+\begin{itemize}
+  \item Forgetting to remove the unreachable states at the start.
+  \item Comparing the arrival \textbf{states} and not the arrival \textbf{groups}.
+  \item Stopping after the first round. We need a full round without any change.
+\end{itemize}
+\end{intabih}
+
+\far{In C}
+Only one array is enough: \cc{group[s]} gives the number of the group of the state \cc{s}.
+
+@C ch6_moore@
+@OUT ch6_moore@
+
+Each line on the screen is one round. We find our groups again: 0 and 2 finish together.
+
+\qism{A second complete example}
+
+\begin{mithal}[An automaton with 5 states]
+\fig{min_b}
+\textbf{Clean.} From $A$, I go to $B$ and $C$. From $B$, I go to $D$. From $C$, I go to $E$. The 5 states are reachable: I remove nothing.
+
+\textbf{Check.} Each state has an arrow \m{a} and an arrow \m{b}: the automaton is deterministic and complete.
+
+@MOORE min_b@
+\textbf{The arrows of the new automaton.} I look at only one state of each group.
+\begin{itemize}
+  \item $A$: with \m{a} it goes to $B$, with \m{b} to $C$. Both are in the group $B,C$. So one arrow \m{a, b} from $A$ to $B,C$.
+  \item $B$: with \m{a} it goes to $D$, so to the group $D,E$. With \m{b} it goes to $C$, its own group: a loop.
+  \item $D$: with \m{a} it goes to $D$, with \m{b} to $E$. It is its own group: a loop \m{a, b}.
+\end{itemize}
+\fig{min_b_ok}
+Three states are enough. The language is $(a\mid b)\,b^*a\,(a\mid b)^*$: after the first letter, there is at least one \m{a}.
+\end{mithal}
+
+\qism{What is the minimal automaton for?}
+
+\begin{taarif}[Equivalence test]
+Two automata are equivalent \textbf{if and only if} their minimal automata are the same (only the names can be different).
+\end{taarif}
+
+It is the story from the beginning of the chapter. Two students have different drawings: they minimize and compare.
+
+This also works for two regular expressions: expression $\to$ NFA $\to$ DFA $\to$ minimal, then we compare.
+
+\begin{pont}
+A lexer can minimize its automaton before it writes the table in C.
+
+There is one difference: at the start, we make one group \textbf{for each kind of word} (name, number\dots), not only one final group. If not, we would mix a name and a number.
+\end{pont}
+
+\qism{Exercises}
+
+\begin{tamrin}[minimize]
+Minimize this automaton. Give its language.
+\fig{ex6}
+\end{tamrin}
+\begin{hall}
+\textbf{Clean.} From 1, I go to 2 and 4. From 2, I go to 3. From 4, I go to 5. I have reached $\{1,2,3,4,5\}$.
+
+The state 6: no arrow arrives at it, except its own loop. I remove it.
+
+@MOORE ex6@
+\fig{ex6_ok}
+The language: the words of length at least 2 that end with \m{a}.
+\end{hall}
+
+\begin{tamrin}[separate]
+In the automaton of the exercise before, give a word that separates 1 and 2, then a word that separates 2 and 3.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{1 and 2.} I try $\eps$: 1 and 2 are not final, same answer, it does not separate them.\\
+        I try \m{a}: from 1, we arrive in 2, not final: no. From 2, we arrive in 3, final: yes. The answers are different: \m{a} separates 1 and 2.
+  \item \textbf{2 and 3.} I try $\eps$: I do not move. 2 is not final: no. 3 is final: yes. $\eps$ already separates 2 and 3.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[equivalence]
+Show that $a(b\mid c)^*$ and $a(b^*c^*)^*$ describe the same language.
+\end{tamrin}
+\begin{hall}
+We have seen the equality $(r\mid s)^*=(r^*s^*)^*$. With $r=b$ and $s=c$: $(b\mid c)^*=(b^*c^*)^*$.
+
+We add \m{a} in front on both sides. Another proof: both give the same minimal automaton, the one of chapter 5.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What are the two groups at the start? & Final and non-final. \\ \hline
+2 & What do we compare in each round? & The arrival groups, letter by letter. \\ \hline
+3 & When do we stop? & When a round changes nothing. \\ \hline
+4 & How many minimal DFAs for one language? & Only one (the names can change). \\ \hline
+5 & What must we do before Moore? & Determinize, complete, clean. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Clean, split, merge.}
+  \item Two equivalent states always give the same answer.
+  \item There is only one minimal automaton: we use it to \textbf{compare} two regular languages.
+\end{itemize}
+\end{khulasa}

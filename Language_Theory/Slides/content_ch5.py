@@ -1,0 +1,81 @@
+"""Chapitre 5 : expressions régulières."""
+from kit import *
+
+NUM, SLUG = 5, "expressions"
+TITLE = T("Expressions régulières", "Regular expressions", "التعابير النمطية")
+SUB = T("Décrire un langage en une seule ligne", "Describe a language in one line", "نصف لغة في سطر واحد")
+GOALS = [T("lire et écrire une expression régulière ;", "read and write a regular expression;", "أن تقرأ وتكتب تعبيرًا نمطيًّا؛"),
+         T("passer d'une expression à un automate, et retour ;", "go from an expression to an automaton, and back;", "أن تنتقل من التعبير إلى الآلي والعكس؛"),
+         T("prouver qu'un langage n'est pas régulier.", "prove that a language is not regular.", "أن تبرهن أن لغة ليست نمطية.")]
+C10 = r"(0\mid1\mid\dots\mid9)"
+SLIDES = [
+    BD(5, ("Chercher un numéro", "Look for a number", "البحث عن رقم")),
+    CARDS(("Trois outils, pas plus", "Three tools, no more", "ثلاث أدوات فقط"),
+          ("prune", "faCodeBranch", (r"Ou : $a\mid b$", r"Or: $a\mid b$", r"أو: $a\mid b$"), ("un choix : `a` ou `b`", "a choice: `a` or `b`", "اختيار: `a` أو `b`")),
+          ("rose", "faLink", ("Puis : $ab$", "Then: $ab$", "ثم: $ab$"), ("`a`, ensuite `b`", "`a`, next `b`", "`a` وبعدها `b`")),
+          ("menthe", "faRedo", ("Étoile : $a^*$", "Star: $a^*$", "نجمة: $a^*$"), ("`a` répété, zéro fois ou plus", "`a` repeated, zero times or more", "تكرار `a` صفر مرّة أو أكثر"))),
+    TAB(("L'étoile passe en premier", "The star goes first", "النجمة أولًا"), [("Expression", "Expression", "التعبير"), ("En mots simples", "In simple words", "بكلمات بسيطة"), ("Exemples", "Examples", "أمثلة")],
+        ["$ab^*$", ("un `a`, puis des `b`", "one `a`, then `b`s", "حرف `a` ثم حروف `b`"), r"$\m{a},\ \m{ab},\ \m{abb}$"], ["$(ab)^*$", ("des blocs `ab`", "blocks of `ab`", "كتل `ab`"), r"$\eps,\ \m{ab},\ \m{abab}$"],
+        [r"$a\mid b^*$", ("un seul `a`, ou des `b`", "one single `a`, or `b`s", "`a` واحد، أو حروف `b`"), r"$\m{a},\ \eps,\ \m{b},\ \m{bb}$"], widths=[.22, .42, .3]),
+    STEPS((r"Lire $(a\mid b)^*ab$", r"Read $(a\mid b)^*ab$", r"نقرأ $(a\mid b)^*ab$"), ("prune", r"$(a\mid b)$", ("une lettre :\n`a` ou `b`", "one letter:\n`a` or `b`", "حرف واحد:\n`a` أو `b`")), ("rose", r"$(a\mid b)^*$", ("n'importe\nquel mot", "any\nword", "أي كلمة\nمهما كانت")),
+          ("menthe", "$ab$", ("obligatoire\nà la fin", "required\nat the end", "إجباري\nفي النهاية")), ("soleil", ("Réponse", "Answer", "الجواب"), ("les mots qui\nfinissent par `ab`", "the words that\nend with `ab`", "الكلمات التي\nتنتهي بـ `ab`"))),
+    TAB(("Écrire une expression", "Write an expression", "نكتب تعبيرًا"), [("Je veux", "I want", "أريد"), ("Expression", "Expression", "التعبير"), ("Pourquoi", "Why", "لماذا")],
+        [("commence par `a`", "starts with `a`", "تبدأ بـ `a`"), r"$a(a\mid b)^*$", ("`a`, puis n'importe quoi", "`a`, then anything", "`a` ثم أي شيء")], [("contient `aa`", "contains `aa`", "تحتوي على `aa`"), r"$(a\mid b)^*aa(a\mid b)^*$", ("avant, `aa`, après", "before, `aa`, after", "قبلها ثم `aa` ثم بعدها")],
+        [("exactement un `b`", "exactly one `b`", "`b` واحد بالضبط"), "$a^*ba^*$", ("des `a`, le `b`, des `a`", "`a`s, the `b`, `a`s", "حروف `a` ثم `b` ثم حروف `a`")], widths=[.29, .34, .31]),
+    CALC(("Le numéro de mobile", "The mobile number", "رقم الهاتف المحمول"), ("1", ": 0", ("toujours `0` au début", "always `0` first", "دائمًا `0` في البداية")), ("2", r": (5\mid 6\mid 7)", ("puis `5`, `6` ou `7`", "then `5`, `6` or `7`", "ثم `5` أو `6` أو `7`")),
+         ("c", C10, ("un chiffre", "one digit", "رقم واحد")), (r"\text{mobile}", r"0(5\mid 6\mid 7)\,c^8", ("puis 8 chiffres", "then 8 digits", "ثم 8 أرقام")), ("|w|", "1+1+8=10", ("10 chiffres : correct", "10 digits: correct", "10 أرقام: صحيح"))),
+    code(T("Essayer dans le terminal", "Try it in the terminal", "نجرّب في الطرفية"), [T("`grep` cherche les lignes qui suivent l'expression. Il est déjà dans Linux.", "`grep` finds the lines that follow the expression. It is already in Linux.", "الأداة `grep` تبحث عن الأسطر المطابقة. وهي موجودة في لينكس.")],
+         T("printf 'ab\\naab\\naba\\n' > mots.txt   # crée un fichier de 3 mots\ngrep -E '^(a|b)*ab$' mots.txt       # ^ = début, $ = fin de ligne\n# le terminal affiche : ab et aab", "printf 'ab\\naab\\naba\\n' > words.txt  # creates a file of 3 words\ngrep -E '^(a|b)*ab$' words.txt      # ^ = start, $ = end of line\n# the terminal displays: ab and aab", "printf 'ab\\naab\\naba\\n' > words.txt  # creates a file of 3 words\ngrep -E '^(a|b)*ab$' words.txt      # ^ = start, $ = end of line\n# the terminal displays: ab and aab"), badge="Terminal"),
+    # ---------------------------------------- Kleene
+    PB(("De la phrase à la machine", "From the sentence to the machine", "من الجملة إلى الآلة"),
+       ("L'expression est courte.\nMais la machine veut un automate.", "The expression is short.\nBut the machine wants an automaton.", "التعبير قصير.\nلكن الآلة تريد آليًّا."),
+       G(P(-14, f="neutre"), TERM(10, "a(b|c)*", "???"), SB("Comment traduire ?", "How to translate?", "كيف أترجم؟", m=think)),
+       ("Un petit automate par morceau.\nOn les colle avec des $\\eps$.", "One small automaton per piece.\nWe join them with $\\eps$.", "آلي صغير لكل جزء.\nنلصقها بأسهم $\\eps$."),
+       G(P(-14), TERM(10, "[a]-[b|c]*", "OK"), SB("Comme des briques !", "Like bricks!", "مثل قطع البناء!")),
+       note=("Kleene : expression et automate ont la **même force**.", "Kleene: expression and automaton have the **same power**.", "كليني: التعبير والآلي لهما **القوّة نفسها**.")),
+    AUTO((r"Thompson pour $a(b\mid c)^*$", r"Thompson for $a(b\mid c)^*$", r"طومسون مع $a(b\mid c)^*$"), "thompson",
+         ("L'état 2 est un **carrefour** : prendre `b`, prendre `c`, ou sortir.", "State 2 is a **crossroads**: take `b`, take `c`, or leave.", "الحالة 2 **مفترق طرق**: نأخذ `b` أو `c` أو نخرج."), (r"Après `b` ou `c`, une flèche $\eps$ ramène au carrefour.", r"After `b` or `c`, an $\eps$ arrow leads back to it.", r"بعد `b` أو `c` يعيدنا سهم $\eps$ إلى المفترق.")),
+    LEC(("Le même, en plus petit, lit `abcb`", "The same, smaller, reads `abcb`", "الآلي نفسه، أصغر، يقرأ `abcb`"), "thompson_min", "abcb"),
+    # ---------------------------------------- Arden
+    PB(("Et dans l'autre sens ?", "And the other way?", "وفي الاتجاه الآخر؟"),
+       ("J'ai le dessin.\nQuelle est son expression ?", "I have the drawing.\nWhat is its expression?", "عندي الرسم.\nما هو تعبيره؟"),
+       G(P(-14, "menthe", "neutre"), lambda L: sheet(10, 13, 13, 16), SB("Je ne devine pas.", "I cannot guess.", "لا أستطيع التخمين.")),
+       ("J'écris une **équation**\npar état, puis je calcule.", "I write one **equation**\nper state, then I compute.", "أكتب **معادلة**\nلكل حالة ثم أحسب."),
+       G(P(-14, "menthe"), TERM(10, "X = aX | s", "X = a* s"), SB("Comme en maths !", "Like in maths!", "مثل الرياضيات!")),
+       note=("Arden : $X=rX\\mid s$ donne $X=r^*s$.", "Arden: $X=rX\\mid s$ gives $X=r^*s$.", "أردن: $X=rX\\mid s$ تعطي $X=r^*s$.")),
+    AUTO(("Une équation par état", "One equation per state", "معادلة لكل حالة"), "arden2", (r"Boucle `a`, puis flèche `b` : $X_0=aX_0\mid bX_1$.", r"Loop `a`, then arrow `b`: $X_0=aX_0\mid bX_1$.", r"حلقة `a` ثم سهم `b`: $X_0=aX_0\mid bX_1$."), (r"Boucle `a`, et $q_1$ est final, donc j'ajoute $\eps$ : $X_1=aX_1\mid\eps$.", r"Loop `a`, and $q_1$ is final, so I add $\eps$: $X_1=aX_1\mid\eps$.", r"حلقة `a`، و $q_1$ نهائية فأضيف $\eps$: $X_1=aX_1\mid\eps$.")),
+    CALC(("Je résous avec Arden", "I solve with Arden", "أحلّ بلمّة أردن"), ("X_1", r"aX_1\mid\eps", ("équation de $q_1$", "equation of $q_1$", "معادلة $q_1$")), ("X_1", r"a^*\eps=a^*", ("Arden : $r=a$, $s=\\eps$", "Arden: $r=a$, $s=\\eps$", "أردن: $r=a$ و $s=\\eps$")),
+         ("X_0", r"aX_0\mid bX_1", ("équation de $q_0$", "equation of $q_0$", "معادلة $q_0$")), ("X_0", r"aX_0\mid ba^*", ("je remplace $X_1$", "I replace $X_1$", "أعوّض $X_1$")), ("X_0", "a^*ba^*", ("Arden : $r=a$, $s=ba^*$", "Arden: $r=a$, $s=ba^*$", "أردن: $r=a$ و $s=ba^*$")),
+         note=("c'est « exactement un `b` ».", "it is “exactly one `b`”.", "إنها «`b` واحد بالضبط».")),
+    # ---------------------------------------- lemme
+    PB(("Une chose impossible", "Something impossible", "شيء مستحيل"),
+       ("$a^nb^n$ : il faut compter.\nMais l'automate a peu d'états.", "$a^nb^n$: we must count.\nBut the automaton has few states.", "$a^nb^n$: يجب أن نعدّ.\nلكن حالات الآلي قليلة."),
+       G(P(-14, "rose", "triste"), TERM(10, "aaaaaaaa...", "bbbb ???"), SB("J'ai oublié combien !", "I forgot how many!", "نسيت كم كان العدد!")),
+       ("Un long mot fait une **boucle**.\nOn la répète pour prouver.", "A long word makes a **loop**.\nWe repeat it to prove.", "الكلمة الطويلة تصنع **حلقة**.\nنكرّرها لنبرهن."),
+       G(P(-14, "rose"), TERM(10, "x yyy z"), SB("La boucle trahit !", "The loop gives it away!", "الحلقة تكشفه!")),
+       note=("$N$ états et $N$ lettres : un état revient deux fois.", "$N$ states and $N$ letters: one state comes back twice.", "$N$ حالات و $N$ حروف: حالة تتكرّر مرّتين.")),
+    LEC(("Voir la boucle", "See the loop", "نرى الحلقة"), "etoile", "ababc"),
+    CALC(("Couper `ababc` en trois", "Cut `ababc` into three", "نقطّع `ababc` إلى ثلاثة"), ("x", r"\m{a}", ("avant la boucle", "before the loop", "قبل الحلقة")), ("y", r"\m{ba}", ("la boucle : $q_1$, $q_2$, $q_1$", "the loop: $q_1$, $q_2$, $q_1$", "الحلقة: $q_1$ ثم $q_2$ ثم $q_1$")), ("z", r"\m{bc}", ("après la boucle", "after the loop", "بعد الحلقة")),
+         ("xy^0z", r"\m{a}\cdot\m{bc}=\m{abc}", ("zéro tour : accepté", "zero turns: accepted", "صفر دورة: مقبولة")), ("xy^2z", r"\m{a}\cdot\m{ba}\cdot\m{ba}\cdot\m{bc}", ("deux tours : accepté", "two turns: accepted", "دورتان: مقبولة"))),
+    STEPS(("Un jeu à quatre tours", "A game in four rounds", "لعبة من أربع دورات"), ("corail", ("L'adversaire", "The opponent", "الخصم"), ("choisit $N$", "chooses $N$", "يختار $N$")), ("menthe", ("Toi", "You", "أنت"), ("tu choisis le mot\n$a^Nb^N$", "you choose the word\n$a^Nb^N$", "تختار الكلمة\n$a^Nb^N$")),
+          ("corail", ("L'adversaire", "The opponent", "الخصم"), ("coupe en $xyz$", "cuts into $xyz$", "يقطّعها إلى $xyz$")), ("menthe", ("Toi", "You", "أنت"), ("tu répètes $y$\net tu gagnes", "you repeat $y$\nand you win", "تكرّر $y$\nوتفوز")), note=("au début : $|xy|\\le N$ et $|y|\\ge 1$.", "the rules: $|xy|\\le N$ and $|y|\\ge 1$.", "الشروط: $|xy|\\le N$ و $|y|\\ge 1$.")),
+    CALC((r"$\{a^nb^n\}$ n'est pas régulier", r"$\{a^nb^n\}$ is not regular", r"$\{a^nb^n\}$ ليست نمطية"), ("w", "a^Nb^N", ("je choisis ce mot", "I choose this word", "أختار هذه الكلمة")), ("y", r"a^j,\ j\ge 1", ("$y$ est dans les premiers `a`", "$y$ is in the first `a`s", "$y$ داخل حروف `a` الأولى")),
+         ("xy^2z", r"a^i\cdot a^j\cdot a^j\cdot a^{N-i-j}\,b^N", ("j'écris $y$ deux fois", "I write $y$ twice", "أكتب $y$ مرّتين")), ("", "a^{N+j}\\,b^N", ("j'additionne les puissances", "I add the powers", "أجمع القوى")), ("N+j", r"\neq N", ("trop de `a` : pas dans $L$", "too many `a`s: not in $L$", "عدد `a` أكبر: ليست في $L$")),
+         note=("le lemme dit « dans $L$ » : contradiction. Prouvé !", "the lemma says “in $L$”: contradiction. Proved!", "اللمّة تقول «في $L$»: تناقض. تمّ البرهان!")),
+    # ---------------------------------------- C
+    TAB(("Les mots du C", "The words of C", "كلمات لغة C"), [("Mot", "Word", "الكلمة"), ("Expression", "Expression", "التعبير"), ("Exemples", "Examples", "أمثلة")],
+        [("nom", "name", "اسم"), r"`[a-zA-Z_][a-zA-Z0-9_]*`", "`age`"], [("entier", "integer", "عدد صحيح"), "`[0-9]+`", "`2026`"], [("à virgule", "decimal", "عدد عشري"), r"`[0-9]+\.[0-9]+`", "`3.14`"], widths=[.22, .5, .22]),
+    PROG(("Une étoile = une boucle `while`", "A star = a `while` loop", "النجمة = حلقة `while`"), "ch5_mots_du_c", 10, 19, nom_en="ch5_c_tokens"),
+    PROG(("Il découpe `age = age + 12;`", "It cuts `age = age + 12;`", "يقطّع `age = age + 12;`"), "ch5_mots_du_c", 4, 7, nom_en="ch5_c_tokens", sortie=True),
+    PONT(("C'est déjà un petit **analyseur lexical**.", "It is already a small **lexer**.", "هذا **محلّل معجمي** صغير."), ("Avec l'outil **Lex**, tu écris les expressions. Il fait tout le reste.", "With the **Lex** tool, you write the expressions. It does all the rest.", "مع الأداة **Lex** تكتب التعابير، وهي تفعل الباقي.")),
+    # ---------------------------------------- exercices
+    EXO(1, ("lire", "read", "القراءة"), ("Décris avec des mots simples : $b^*ab^*$ et $(aa)^*$.", "Describe in simple words: $b^*ab^*$ and $(aa)^*$.", "صف بكلمات بسيطة: $b^*ab^*$ و $(aa)^*$."), ),
+    CALC(("Exercice 1 : solution", "Exercise 1: solution", "تمرين 1: الحل"), ("b^*ab^*", r": \m{a},\ \m{ba},\ \m{abb},\dots", ("exactement un `a`", "exactly one `a`", "`a` واحد بالضبط")), ("(aa)^*", r": \eps,\ \m{aa},\ \m{aaaa},\dots", ("un nombre pair de `a`", "an even number of `a`", "عدد زوجي من `a`"))),
+    EXO(2, ("Arden", "Arden", "أردن"), (r"$X_1=bX_1\mid aX_0$ et $X_0=bX_0\mid aX_1\mid\eps$.", r"$X_1=bX_1\mid aX_0$ and $X_0=bX_0\mid aX_1\mid\eps$.", r"$X_1=bX_1\mid aX_0$ و $X_0=bX_0\mid aX_1\mid\eps$."), ("Trouve $X_0$. Commence par $X_1$.", "Find $X_0$. Start with $X_1$.", "أوجد $X_0$. ابدأ بـ $X_1$.")),
+    CALC(("Exercice 2 : solution", "Exercise 2: solution", "تمرين 2: الحل"), ("X_1", "b^*aX_0", ("Arden : $r=b$, $s=aX_0$", "Arden: $r=b$, $s=aX_0$", "أردن: $r=b$ و $s=aX_0$")), ("X_0", r"bX_0\mid a\,b^*aX_0\mid\eps", ("je remplace $X_1$", "I replace $X_1$", "أعوّض $X_1$")),
+         ("", r"(b\mid ab^*a)X_0\mid\eps", ("$X_0$ en facteur", "factor out $X_0$", "$X_0$ عامل مشترك")), ("", r"(b\mid ab^*a)^*", ("Arden, avec $s=\\eps$", "Arden, with $s=\\eps$", "أردن مع $s=\\eps$")), note=("c'est « un nombre pair de `a` ».", "it is “an even number of `a`”.", "إنها «عدد زوجي من `a`».")),
+    *QQ((("`abab` suit-il $ab^*$ ?", "Does `abab` follow $ab^*$?", "هل `abab` من $ab^*$؟"), ("Non : l'étoile est seulement sur le `b`.", "No: the star is only on the `b`.", "لا: النجمة على الحرف `b` فقط.")),
+        (("Dans le lemme, qui choisit $N$ ?", "In the lemma, who chooses $N$?", "في اللمّة، من يختار $N$؟"), ("L'adversaire. Toi, tu choisis le mot.", "The opponent. You choose the word.", "الخصم. أما أنت فتختار الكلمة."))),
+    FIN(5, (("Écrire", "Write", "الكتابة"), ("ou, puis, étoile", "or, then, star", "أو، ثم، نجمة")), (("Thompson", "Thompson", "طومسون"), ("expression\nvers automate", "expression\nto automaton", "من التعبير\nإلى الآلي")),
+        (("Arden", "Arden", "أردن"), ("automate\nvers expression", "automaton\nto expression", "من الآلي\nإلى التعبير")), (("Lemme", "Lemma", "اللمّة"), ("prouver que ce\nn'est pas régulier", "prove it is\nnot regular", "البرهان أن اللغة\nليست نمطية"))),
+]

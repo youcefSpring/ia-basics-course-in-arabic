@@ -1,0 +1,647 @@
+\unwan{4}{Automates d'états finis}{Une machine simple qui lit un mot et répond oui ou non}
+
+\bd{ch4}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item construire un automate fini déterministe (AFD) et lire un mot avec lui ;
+  \item le représenter par un graphe, une table ou un programme C ;
+  \item compléter un automate ;
+  \item transformer un automate non déterministe (AFN) en AFD ;
+  \item passer d'une grammaire régulière à un automate, et combiner des automates.
+\end{itemize}
+\end{ahdaf}
+
+\qism{L'idée : le tourniquet du métro}
+
+Un tourniquet est \textbf{fermé} (F) ou \textbf{ouvert} (O). Il n'a pas d'autre mémoire.
+
+Un ticket (\m{t}) l'ouvre. Une poussée (\m{p}) fait passer une personne, et il se ferme.
+
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat, depart] (f) at (0,0) {F}; \node[etat] (o) at (4,0) {O};
+  \draw[fleche] (f) edge[bend left=18] node[above] {t} (o) (o) edge[bend left=18] node[below] {p} (f)
+    (f) edge[loop above] node {p} (f) (o) edge[loop above] node {t} (o);
+\end{tikzpicture}
+\end{center}
+
+Lisons ce dessin. Un rond est un \textbf{état}. Une flèche dit : « avec cette action, je vais là ».
+
+Exemple avec les actions \m{t}, \m{p}, \m{p}, une par une :
+\begin{itemize}
+  \item au départ, il est fermé (F). Je mets un ticket (\m{t}) : la flèche \m{t} va de F à O. Il est ouvert ;
+  \item je pousse (\m{p}) : la flèche \m{p} va de O à F. Je passe, et il se ferme ;
+  \item je pousse encore (\m{p}) : la flèche \m{p} de F revient sur F. Il reste fermé, je ne passe pas.
+\end{itemize}
+
+\begin{simple}
+Un automate est comme un jeu de l'oie. Un seul pion, des cases, et des flèches.
+
+Chaque lettre lue déplace le pion. À la fin, on regarde sur quelle case il est.
+\end{simple}
+
+\qism{Automate fini déterministe (AFD)}
+
+\begin{taarif}
+Un \kalima{AFD} est un quintuplet $A=(\Sigma,Q,\delta,q_0,F)$ :
+\begin{itemize}
+  \item $\Sigma$ : l'alphabet ;
+  \item $Q$ : un ensemble \textbf{fini} d'\kalima{états} ;
+  \item $\delta:Q\times\Sigma\to Q$ : la \kalima{fonction de transition}. $\delta(q,x)$ est l'état suivant ;
+  \item $q_0\in Q$ : l'\kalima{état initial}, un seul ;
+  \item $F\subseteq Q$ : les \kalima{états finaux}, zéro, un ou plusieurs.
+\end{itemize}
+\end{taarif}
+
+« \textbf{Déterministe} » veut dire : pour un état et une lettre, il y a \textbf{au plus une} flèche. Aucun choix.
+
+\begin{mithal}[Notre premier AFD : les mots qui finissent par \m{ab}]
+\fig{fin_ab}
+\begin{itemize}
+  \item La petite flèche sans lettre montre l'état initial : $q_0$.
+  \item Le double cercle montre l'état final : $q_2$.
+  \item $\delta(q_0,a)=q_1$ : dans $q_0$, si on lit \m{a}, on va dans $q_1$.
+\end{itemize}
+\end{mithal}
+
+\far{Lire un mot}
+
+\etapes{gris/{Départ}/{se placer dans $q_0$}, prune/{Lire}/{une lettre, suivre sa flèche}, rose/{Répéter}/{jusqu'à la dernière lettre}, menthe/{Répondre}/{état final : oui, sinon : non}}
+
+\begin{mithal}[Lire \m{aab}, \m{aba} et $\eps$]
+On garde l'automate juste au-dessus.
+
+@LEC fin_ab aab@
+
+@LEC fin_ab aba@
+
+Au pas 2, on était dans $q_2$, un état final. Mais il restait une lettre à lire. On n'a donc pas pu s'arrêter là.
+
+@LEC fin_ab@
+
+\textbf{Écriture courte.} On écrit souvent la même chose sur une ligne : @COURT fin_ab aab@.
+\end{mithal}
+
+\begin{intabih}
+Seul le \textbf{dernier} état compte. Passer par un état final au milieu ne suffit pas.
+\end{intabih}
+
+\begin{taarif}[Langage reconnu]
+$L(A)$ est l'ensemble des mots acceptés par $A$.
+
+Un langage est \kalima{régulier} (ou rationnel) s'il est reconnu par un automate fini.
+\end{taarif}
+
+\far{Méthode : construire un AFD}
+
+La bonne question : \textbf{« De quoi dois-je me souvenir ? »} Chaque réponse possible devient un état.
+
+\begin{mithal}[Les mots avec un nombre pair de \m{a}]
+\begin{pasapas}
+  \item De quoi se souvenir ? Pas du nombre exact. Seulement : \textbf{pair ou impair}.
+  \item Deux réponses, donc deux états : $q_0$ = « pair », $q_1$ = « impair ».
+  \item Au départ, on a lu zéro \m{a}. Zéro est pair : $q_0$ est initial.
+  \item Un \m{a} change la réponse. Un \m{b} ne change rien : c'est une boucle.
+  \item On accepte « pair » : $q_0$ est final.
+\end{pasapas}
+\fig{pair_a}
+\textbf{Pourquoi chaque flèche ?} Il y a 2 états et 2 lettres, donc $2\times2=4$ flèches à trouver :
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{je suis dans} & \ras{je lis} & \ras{je réfléchis} & \ras{je vais dans} \\ \hline
+$q_0$ (pair) & \m{a} & pair, plus un \m{a}, cela devient impair & $q_1$ \\ \hline
+$q_0$ (pair) & \m{b} & le nombre de \m{a} ne change pas : toujours pair & $q_0$ \\ \hline
+$q_1$ (impair) & \m{a} & impair, plus un \m{a}, cela devient pair & $q_0$ \\ \hline
+$q_1$ (impair) & \m{b} & le nombre de \m{a} ne change pas : toujours impair & $q_1$ \\ \hline
+\end{tabular}
+\end{center}
+
+@LEC pair_a abab@
+
+\m{abab} contient deux \m{a} : deux est pair, la réponse est juste.
+
+@LEC pair_a ab@
+
+\m{ab} contient un seul \m{a} : un est impair, la réponse est juste.
+\end{mithal}
+
+\begin{mithal}[Les mots qui contiennent \m{aa}]
+\begin{pasapas}
+  \item Se souvenir de la \textbf{progression} vers \m{aa} : rien, un \m{a}, ou trouvé.
+  \item $q_0$ = « rien d'utile ». $q_1$ = « je viens de lire un \m{a} ». $q_2$ = « \m{aa} trouvé ».
+  \item Dans $q_1$, un \m{b} casse tout : on revient dans $q_0$.
+  \item Dans $q_2$, c'est gagné pour toujours : boucle sur \m{a} et \m{b}.
+\end{pasapas}
+\fig{contient_aa}
+\textbf{Pourquoi chaque flèche ?} 3 états et 2 lettres, donc $3\times2=6$ flèches :
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{je suis dans} & \ras{je lis} & \ras{je réfléchis} & \ras{je vais dans} \\ \hline
+$q_0$ & \m{a} & c'est peut-être le premier \m{a} de \m{aa} & $q_1$ \\ \hline
+$q_0$ & \m{b} & un \m{b} ne sert à rien pour \m{aa} & $q_0$ \\ \hline
+$q_1$ & \m{a} & un \m{a} avant, un \m{a} maintenant : c'est \m{aa} ! & $q_2$ \\ \hline
+$q_1$ & \m{b} & \m{ab} : la suite est cassée, je recommence à zéro & $q_0$ \\ \hline
+$q_2$ & \m{a} & \m{aa} est déjà trouvé, rien ne peut l'enlever & $q_2$ \\ \hline
+$q_2$ & \m{b} & pareil & $q_2$ \\ \hline
+\end{tabular}
+\end{center}
+
+@LEC contient_aa baab@
+\end{mithal}
+
+\begin{mithal}[Les nombres binaires divisibles par 3]
+On lit le nombre de gauche à droite. On retient seulement le \textbf{reste} de la division par 3.
+
+\textbf{Rappel : le binaire.} De droite à gauche, les places valent 1, 2, 4, 8\dots{} Donc :
+\begin{calcul}
+\m{110} &= 1\times4+1\times2+0\times1 = 4+2+0 = 6\\
+\m{101} &= 1\times4+0\times2+1\times1 = 4+0+1 = 5
+\end{calcul}
+
+\textbf{Rappel : le reste.} $7=3\times2+1$, donc le reste de 7 par 3 est 1. Un nombre est divisible par 3 si son reste est \textbf{0}.
+
+\textbf{Ajouter un chiffre à droite.} Le nombre double, puis on ajoute le chiffre. Exemple : \m{11} vaut 3. On ajoute \m{0} : \m{110} vaut $2\times3+0=6$. On ajoute \m{1} : \m{111} vaut $2\times3+1=7$.
+
+La formule est donc : lire un chiffre $c$ transforme $n$ en $2n+c$. Et le reste ? On écrit $n=3k+r$ :
+\begin{calcul}
+2n+c &= 2(3k+r)+c \why{je remplace $n$}\\
+&= 6k+2r+c \why{je développe}\\
+&= 3\times(2k)+(2r+c) \why{$6k$ est un multiple de 3}
+\end{calcul}
+$3\times(2k)$ ne compte pas pour le reste. Le nouveau reste est donc celui de $2r+c$.
+\begin{center}\small
+\begin{tabular}{|C{24mm}|L{54mm}|L{58mm}|}\hline
+\ras{reste actuel} & \ras{on lit 0 : je calcule $2r$} & \ras{on lit 1 : je calcule $2r+1$} \\ \hline
+$r_0$ (reste 0) & $2\times0=0$, reste 0 : $r_0$ & $2\times0+1=1$, reste 1 : $r_1$ \\ \hline
+$r_1$ (reste 1) & $2\times1=2$, reste 2 : $r_2$ & $2\times1+1=3$, et $3=3\times1+0$ : $r_0$ \\ \hline
+$r_2$ (reste 2) & $2\times2=4$, et $4=3\times1+1$ : $r_1$ & $2\times2+1=5$, et $5=3\times1+2$ : $r_2$ \\ \hline
+\end{tabular}
+\end{center}
+\fig{mult3}
+Testons avec 6, qui s'écrit \m{110}.
+
+@LEC mult3 110@
+
+$6=3\times2+0$ : divisible par 3, la réponse est juste. Testons avec 5, qui s'écrit \m{101}.
+
+@LEC mult3 101@
+
+$5=3\times1+2$ : le reste est 2, et on finit bien dans $r_2$.
+\end{mithal}
+
+\qism{Représentations d'un automate}
+
+Le même automate s'écrit de \textbf{trois façons}. Prenons « finit par \m{ab} ».
+
+\cartes{prune/\faProjectDiagram/{Graphe}/{facile à lire pour nous}, rose/\faTable/{Table}/{facile à ranger dans la mémoire}, menthe/\faCode/{Programme}/{facile à exécuter}}
+
+\far{La table de transitions}
+Une ligne par état, une colonne par lettre. La case donne l'état suivant.
+
+\fig{fin_ab_t}
+
+La flèche $\to$ marque l'état initial. L'étoile $*$ marque un état final.
+
+\textbf{Remplir la table} : pour chaque flèche du dessin, on écrit une case. La flèche \m{a} de $q_0$ vers $q_1$ devient : ligne $q_0$, colonne \m{a}, j'écris $q_1$.
+
+\textbf{Lire la table} : pour $\delta(q_1,b)$, je pose un doigt sur la ligne $q_1$ et un doigt sur la colonne \m{b}. Ils se croisent sur $q_2$.
+
+\far{Le programme C avec \m{switch}}
+@C ch4_switch@
+@OUT ch4_switch@
+
+\begin{nasiha}[Du dessin au code]
+Un état devient un \cc{case}. Une flèche devient une affectation \cc{etat = \dots}. Le double cercle devient le \cc{return}.
+\end{nasiha}
+
+\far{Le programme C avec une table}
+Ici, l'automate est dans les \textbf{données}. Pour changer d'automate, on change seulement la table.
+
+@C ch4_table@
+@OUT ch4_table@
+
+\textbf{Le programme sur \m{aab}, tour par tour.} La colonne est 0 pour \m{a} et 1 pour \m{b}.
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|l|c|}\hline
+\ras{i} & \ras{mot[i]} & \ras{etat avant} & \ras{colonne} & \ras{case lue} & \ras{etat après} \\ \hline
+0 & \m{a} & 0 & 0 & \cc{suivant[0][0]} vaut 1 & 1 \\ \hline
+1 & \m{a} & 1 & 0 & \cc{suivant[1][0]} vaut 1 & 1 \\ \hline
+2 & \m{b} & 1 & 1 & \cc{suivant[1][1]} vaut 2 & 2 \\ \hline
+\end{tabular}
+\end{center}
+Le mot est fini. \cc{etat} vaut 2 et \cc{est\_final[2]} vaut 1 : le programme répond « oui ».
+
+\begin{pont}
+L'outil \textbf{Lex} fabrique exactement ce deuxième programme : une grande table et une petite boucle.
+
+Le premier (\cc{switch}) est celui qu'on écrit à la main, au chapitre 3 de Compilation.
+\end{pont}
+
+\qism{Automates équivalents et automates complets}
+
+\begin{taarif}[Équivalents, complets]
+Deux automates sont \kalima{équivalents} s'ils acceptent exactement les mêmes mots.
+
+Un AFD est \kalima{complet} si, dans chaque état, \textbf{chaque lettre} a une flèche.
+\end{taarif}
+
+\begin{mithal}[Un automate incomplet pour $\{ab^n\mid n\ge0\}$]
+\fig{ab_etoile}
+Je vérifie chaque état avec chaque lettre :
+\begin{itemize}
+  \item $q_0$ avec \m{a} : il y a une flèche. \quad $q_0$ avec \m{b} : \textbf{il manque une flèche}.
+  \item $q_1$ avec \m{b} : il y a une boucle. \quad $q_1$ avec \m{a} : \textbf{il manque une flèche}.
+\end{itemize}
+L'automate n'est donc pas complet. Regardons ce qui se passe avec \m{ba}.
+
+@LEC ab_etoile ba@
+\end{mithal}
+
+\begin{mithal}[Le compléter avec un état puits]
+\begin{pasapas}
+  \item Ajouter un état non final $P$, le \kalima{puits} (ou état poubelle).
+  \item Envoyer vers $P$ \textbf{toutes} les flèches qui manquent.
+  \item Dans $P$, faire une boucle sur toutes les lettres : on ne sort plus.
+\end{pasapas}
+Ici, les flèches ajoutées sont : $q_0$ avec \m{b} vers $P$, et $q_1$ avec \m{a} vers $P$. Puis la boucle \m{a, b} sur $P$.
+\fig{ab_etoile_complet}
+@LEC ab_etoile_complet ba@
+
+Les deux automates sont équivalents. Un mot refusé par blocage finit maintenant dans $P$.
+\end{mithal}
+
+\begin{intabih}
+Oublier la boucle sur $P$ est l'erreur la plus fréquente : l'automate resterait incomplet.
+\end{intabih}
+
+\qism{Automates non déterministes (AFN)}
+
+\begin{taarif}
+Un \kalima{AFN} peut avoir, pour un état et une lettre, \textbf{plusieurs} flèches, ou aucune.
+
+$\delta(q,x)$ est alors un \textbf{ensemble} d'états.
+
+Un mot est accepté si \textbf{au moins un} chemin finit dans un état final.
+\end{taarif}
+
+\begin{mithal}[« Finit par \m{ab} », version AFN]
+\fig{afn_fin_ab}
+Dans $q_0$, avec \m{a}, il y a deux flèches : rester dans $q_0$, ou aller dans $q_1$.
+
+L'AFN « devine » le \m{ab} final. Il est plus court à dessiner que l'AFD.
+\end{mithal}
+
+\begin{simple}
+Dans un labyrinthe, à chaque carrefour, on envoie un ami sur \textbf{chaque} chemin.
+
+Si un seul ami trouve la sortie, c'est gagné. Un ami bloqué s'arrête, et les autres continuent.
+\end{simple}
+
+\begin{mithal}[Lire \m{aab} : suivre tous les chemins en même temps]
+\begin{center}
+\begin{tikzpicture}[x=24mm,y=11mm, >={Stealth[length=2mm]}]
+  \foreach \x/\l in {0/départ,1/après a,2/après a,3/après b} \node[font=\scriptsize, text=gris] at (\x,1) {\l};
+  \foreach \x in {0,...,3} \node[noeud] (a\x) at (\x,0) {$q_0$};
+  \node[noeud] (b1) at (1,-1) {$q_1$}; \node[noeud] (b2) at (2,-1) {$q_1$}; \node[noeud, draw=rose, fill=blush, double] (c3) at (3,-1) {$q_2$};
+  \node[font=\small, text=corail] (x) at (2,-2) {bloqué};
+  \draw[fleche] (a0) edge (a1) (a1) edge (a2) (a2) edge (a3) (a0) edge (b1) (a1) edge (b2) (b2) edge (c3) (b1) edge[dashed] (x);
+\end{tikzpicture}
+\end{center}
+\begin{pasapas}
+  \item \textbf{Départ.} Un seul ami, dans $q_0$.
+  \item \textbf{Je lis le premier \m{a}.} De $q_0$, il y a deux flèches \m{a} : une vers $q_0$, une vers $q_1$. Un ami reste dans $q_0$, un autre va dans $q_1$.
+  \item \textbf{Je lis le deuxième \m{a}.} L'ami de $q_1$ n'a pas de flèche \m{a} : il est bloqué, il disparaît. L'ami de $q_0$ se partage encore : $q_0$ et $q_1$.
+  \item \textbf{Je lis \m{b}.} L'ami de $q_0$ suit la boucle \m{b} : il reste dans $q_0$. L'ami de $q_1$ suit la flèche \m{b} : il arrive dans $q_2$.
+\end{pasapas}
+Après la dernière lettre, les amis sont dans $q_0$ et dans $q_2$. L'état $q_2$ est final : \oui.
+\end{mithal}
+
+\far{En C : garder l'ensemble des états actifs}
+@C ch4_afn@
+@OUT ch4_afn@
+
+\far{Les $\eps$-transitions}
+Une flèche marquée $\eps$ se suit \textbf{sans lire de lettre}. C'est un passage gratuit.
+
+\begin{taarif}[$\eps$-fermeture]
+L'\kalima{$\eps$-fermeture} de $q$ contient $q$ et tous les états atteints par des flèches $\eps$ seulement.
+\end{taarif}
+
+\begin{mithal}[$\{a^nb^m\mid n,m\ge0\}$ avec une flèche $\eps$]
+\fig{afn_eps}
+\begin{pasapas}
+  \item \textbf{$\eps$-fermeture de $q_0$.} Je mets $q_0$ lui-même. Une flèche $\eps$ part de $q_0$ vers $q_1$ : j'ajoute $q_1$. De $q_1$, aucune flèche $\eps$ : je m'arrête. Résultat : $\{q_0,q_1\}$.
+  \item \textbf{$\eps$-fermeture de $q_1$.} Je mets $q_1$ lui-même. Aucune flèche $\eps$ ne part de $q_1$. Résultat : $\{q_1\}$.
+\end{pasapas}
+
+Le mot vide est accepté : on passe gratuitement de $q_0$ à $q_1$, qui est final.
+\end{mithal}
+
+\qism{La déterminisation : de l'AFN à l'AFD}
+
+Un ordinateur préfère un AFD : un seul état à garder, aucune hésitation.
+
+\begin{taarif}[Théorème]
+Pour tout AFN, il existe un AFD équivalent.
+\end{taarif}
+
+L'idée est déjà dans le programme C : \textbf{un état de l'AFD est un ensemble d'états de l'AFN}.
+
+\begin{algo}[méthode des sous-ensembles]
+\begin{enumerate}
+  \item Le départ est l'$\eps$-fermeture de l'état initial. Sans flèche $\eps$ : $\{q_0\}$.
+  \item Prendre un ensemble $E$ pas encore traité. Pour chaque lettre $x$ :\\
+        réunir toutes les arrivées $\delta(q,x)$ pour $q\in E$, puis ajouter les flèches $\eps$.
+  \item Si l'ensemble obtenu est nouveau, l'ajouter à la liste.
+  \item Recommencer jusqu'à ce que tout soit traité.
+  \item Un ensemble est final s'il contient \textbf{au moins un} état final.
+\end{enumerate}
+\end{algo}
+
+\begin{mithal}[Exemple 1 : déterminiser « finit par \m{ab} »]
+On regarde l'AFN, flèche par flèche :
+\fig{afn_fin_ab}
+@DET afn_fin_ab@
+\fig{afn_fin_ab_d}
+On renomme : $A=\{q_0\}$, $B=\{q_0,q_1\}$, $C=\{q_0,q_2\}$. Seul $C$ contient $q_2$ : il est final.
+\fig{afd_fin_ab}
+C'est exactement l'AFD du début du chapitre, avec d'autres noms.
+\end{mithal}
+
+\begin{mithal}[Exemple 2 : l'avant-dernière lettre est un \m{a}]
+\fig{afn_avant}
+On applique la même méthode.
+
+@DET afn_avant@
+\fig{afn_avant_d}
+Les ensembles qui contiennent $q_2$ sont finaux. Il y en a deux.
+
+On renomme : $A=\{q_0\}$, $B=\{q_0,q_1\}$, $C=\{q_0,q_1,q_2\}$, $D=\{q_0,q_2\}$.
+\fig{afd_avant}
+Pour dessiner, on lit la table ligne par ligne. Exemple, ligne $B$ : avec \m{a}, on va dans $\{q_0,q_1,q_2\}$, c'est $C$. Avec \m{b}, on va dans $\{q_0,q_2\}$, c'est $D$.
+
+@LEC afd_avant bab@
+
+L'avant-dernière lettre de \m{bab} est bien \m{a}.
+\end{mithal}
+
+\begin{mithal}[Exemple 3 : avec une flèche $\eps$]
+On reprend l'AFN de $\{a^nb^m\}$.
+\fig{afn_eps}
+@DET afn_eps@
+\fig{afn_eps_d}
+On renomme $A=\{q_0,q_1\}$, $B=\{q_1\}$, $P=\emptyset$ :
+\fig{afd_eps}
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item Ne pas oublier l'$\eps$-fermeture après \textbf{chaque} lettre.
+  \item Un AFN à $n$ états peut donner un AFD à $2^n$ états. En pratique, c'est souvent beaucoup moins.
+\end{itemize}
+\end{intabih}
+
+\qism{Automates et langages réguliers}
+
+\far{Grammaire régulière $\leftrightarrow$ automate}
+
+Une grammaire régulière et un automate disent la même chose. On traduit mot à mot.
+
+\begin{center}\small
+\begin{tabular}{|L{48mm}|L{96mm}|}\hline
+\ras{Grammaire (type 3)} & \ras{Automate} \\ \hline
+non-terminal $A$ & état $A$ \\ \hline
+axiome $S$ & état initial \\ \hline
+règle $A\fl xB$ & flèche de $A$ vers $B$ avec la lettre $x$ \\ \hline
+règle $A\fl\eps$ & l'état $A$ est final \\ \hline
+règle $A\fl x$ & flèche de $A$ avec $x$ vers un nouvel état final, sans sortie \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[De la grammaire à l'automate]
+$S\fl aS\mid bA$ et $A\fl bA\mid\eps$. On traduit règle par règle.
+\begin{pasapas}
+  \item $S\fl aS$ : boucle \m{a} sur $S$. \quad $S\fl bA$ : flèche \m{b} de $S$ vers $A$.
+  \item $A\fl bA$ : boucle \m{b} sur $A$. \quad $A\fl\eps$ : $A$ est final.
+\end{pasapas}
+\fig{gram_aut}
+\textbf{Comparons les deux} sur le mot \m{ab}. D'abord la grammaire :
+@DER g S>aS S>bA A>ε@
+Ensuite l'automate :
+
+@LEC gram_aut ab@
+
+Chaque pas de la grammaire écrit la lettre que l'automate lit. La majuscule qui reste est l'\textbf{état} où se trouve l'automate.
+\end{mithal}
+
+\begin{mithal}[De l'automate à la grammaire]
+Prenons l'AFD « nombre pair de \m{a} ». On écrit une règle par flèche.
+\begin{itemize}
+  \item boucle \m{b} sur $q_0$ : je suis dans Q0, j'écris \m{b}, je reste dans Q0. Règle : Q0 $\fl$ b Q0 ;
+  \item flèche \m{a} de $q_0$ vers $q_1$. Règle : Q0 $\fl$ a Q1 ;
+  \item boucle \m{b} sur $q_1$. Règle : Q1 $\fl$ b Q1 ;
+  \item flèche \m{a} de $q_1$ vers $q_0$. Règle : Q1 $\fl$ a Q0 ;
+  \item $q_0$ est final : on peut s'arrêter. Règle : Q0 $\fl\eps$.
+\end{itemize}
+\begin{grammaire}
+Q0 $\fl$ b Q0 | a Q1 | $\eps$      (Q0 est initial et final)
+Q1 $\fl$ b Q1 | a Q0
+\end{grammaire}
+\end{mithal}
+
+\far{Combiner des automates}
+
+\begin{taarif}[Propriétés de fermeture]
+Si $L$ et $M$ sont réguliers, alors $\overline{L}$, $L\cup M$, $L\cap M$, $L.M$, $L^*$ et $L^R$ le sont aussi.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{124mm}|}\hline
+\ras{Langage} & \ras{Comment construire l'automate} \\ \hline
+$\overline{L}$ & AFD \textbf{complet}, puis échanger états finaux et non finaux \\ \hline
+$L\cup M$ & nouvel état initial, avec une flèche $\eps$ vers chaque ancien départ \\ \hline
+$L.M$ & flèche $\eps$ de chaque final de $L$ vers le départ de $M$ ; les finaux sont ceux de $M$ \\ \hline
+$L^*$ & nouvel état initial et final, flèche $\eps$ vers l'ancien départ, et retour $\eps$ depuis chaque final \\ \hline
+$L\cap M$ & faire avancer les deux automates \textbf{en même temps} : le produit \\ \hline
+$L^R$ & retourner toutes les flèches, échanger départ et finaux \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le complémentaire de $\{ab^n\}$]
+On part de l'automate \textbf{complet}, avec son puits. On échange les états finaux et les autres.
+\fig{ab_etoile_compl}
+Avant, seul $q_1$ était final. Maintenant, ce sont $q_0$ et $P$.
+
+Le mot \m{ba} était refusé. Vérifions qu'il est maintenant accepté.
+
+@LEC ab_etoile_compl ba@
+
+À l'inverse, \m{ab} était accepté. Il doit maintenant être refusé.
+
+@LEC ab_etoile_compl ab@
+\end{mithal}
+
+\begin{intabih}
+Sans le puits, \m{ba} serait bloqué, donc refusé par les \textbf{deux} automates. Il faut compléter d'abord.
+\end{intabih}
+
+\begin{mithal}[L'intersection : nombre pair de \m{a} \textbf{et} nombre impair de \m{b}]
+Le premier automate retient la parité des \m{a}. Le second retient celle des \m{b}.
+\begin{center}
+\begin{tabular}{|c|c|}\hline
+\ras{Pair de a} & \ras{Impair de b} \\ \hline
+\rule{0pt}{4mm}\input{\figs/pair_a} & \input{\figs/impair_b} \\ \hline
+\end{tabular}
+\end{center}
+\begin{pasapas}
+  \item Un état du produit est un \textbf{couple} $(x,y)$ : $x$ pour les \m{a}, $y$ pour les \m{b}.
+  \item Départ : le couple des deux départs, $(0,0)$.
+  \item Chaque lettre fait avancer les deux parties. Un \m{a} change $x$, un \m{b} change $y$.
+  \item Pour l'intersection, il faut \textbf{les deux} finaux : $x=0$ et $y=1$. Un seul état : $(0,1)$.
+\end{pasapas}
+\textbf{Les 8 flèches, une par une.} Il y a 4 couples et 2 lettres.
+\begin{center}\small
+\begin{tabular}{|c|c|L{42mm}|L{42mm}|c|}\hline
+\ras{je suis dans} & \ras{je lis} & \ras{partie $x$ (les a)} & \ras{partie $y$ (les b)} & \ras{je vais dans} \\ \hline
+$(0,0)$ & \m{a} & change : $0\to1$ & ne change pas : 0 & $(1,0)$ \\ \hline
+$(0,0)$ & \m{b} & ne change pas : 0 & change : $0\to1$ & $(0,1)$ \\ \hline
+$(1,0)$ & \m{a} & change : $1\to0$ & ne change pas : 0 & $(0,0)$ \\ \hline
+$(1,0)$ & \m{b} & ne change pas : 1 & change : $0\to1$ & $(1,1)$ \\ \hline
+$(0,1)$ & \m{a} & change : $0\to1$ & ne change pas : 1 & $(1,1)$ \\ \hline
+$(0,1)$ & \m{b} & ne change pas : 0 & change : $1\to0$ & $(0,0)$ \\ \hline
+$(1,1)$ & \m{a} & change : $1\to0$ & ne change pas : 1 & $(0,1)$ \\ \hline
+$(1,1)$ & \m{b} & ne change pas : 1 & change : $1\to0$ & $(1,0)$ \\ \hline
+\end{tabular}
+\end{center}
+\fig{produit}
+@LEC produit aba@
+
+\m{aba} contient deux \m{a} (pair) et un \m{b} (impair) : la réponse est juste.
+\end{mithal}
+
+\begin{nasiha}
+Pour l'\textbf{union}, on garde le même produit. On prend comme finaux les couples où \textbf{au moins un} est final.
+
+Il faut alors que les deux automates soient complets.
+\end{nasiha}
+
+\begin{pont}
+Un nom de variable est « une lettre, puis des lettres ou des chiffres ». Avec \m{l} = lettre et \m{c} = chiffre :
+\fig{ident}
+L'analyseur lexical réunit un petit automate par sorte de mot : noms, nombres, symboles\dots{} Puis il déterminise le tout.
+\end{pont}
+
+\qism{Exercices}
+
+\begin{tamrin}[construire]
+Donnez un AFD complet pour :
+
+a) les mots sur $\{a,b\}$ dont la longueur est un multiple de 3 ; \quad b) les mots qui contiennent \m{aba}.
+\end{tamrin}
+\begin{hall}
+a) De quoi se souvenir ? Du \textbf{reste} de la longueur par 3 : 0, 1 ou 2. Donc trois états.
+
+Au départ, longueur 0, reste 0 : $q_0$. Chaque lettre, \m{a} ou \m{b}, ajoute 1 : $q_0\to q_1\to q_2$. Après le reste 2, la longueur devient un multiple de 3 : on revient dans $q_0$.
+
+On accepte le reste 0, donc $q_0$ est final.
+\fig{ex4_long}
+@LEC ex4_long abb@
+
+b) On retient la progression vers \m{aba} : rien, \m{a}, \m{ab}, trouvé.
+\fig{ex4_b}
+\begin{center}\small
+\begin{tabular}{|c|c|L{92mm}|c|}\hline
+\ras{état} & \ras{je lis} & \ras{je réfléchis} & \ras{je vais dans} \\ \hline
+$q_0$ (rien) & \m{a} & c'est peut-être le début de \m{aba} & $q_1$ \\ \hline
+$q_0$ (rien) & \m{b} & \m{aba} ne commence pas par \m{b} & $q_0$ \\ \hline
+$q_1$ (\m{a}) & \m{a} & \m{aa} : le nouveau \m{a} peut être un début. Je garde \m{a} & $q_1$ \\ \hline
+$q_1$ (\m{a}) & \m{b} & \m{ab} : j'avance & $q_2$ \\ \hline
+$q_2$ (\m{ab}) & \m{a} & \m{aba} : trouvé ! & $q_3$ \\ \hline
+$q_2$ (\m{ab}) & \m{b} & \m{abb} : cassé, et \m{b} ne commence pas \m{aba} & $q_0$ \\ \hline
+$q_3$ & \m{a}, \m{b} & déjà trouvé, je reste & $q_3$ \\ \hline
+\end{tabular}
+\end{center}
+@LEC ex4_b aaba@
+\end{hall}
+
+\begin{tamrin}[lire une table]
+Voici un automate. Est-il déterministe ? Quels mots accepte-t-il parmi $\eps$, \m{aa}, \m{bba}, \m{abb} ?
+\fig{pair_a_t}
+\end{tamrin}
+\begin{hall}
+Il est déterministe et complet : une seule valeur dans chaque case.
+
+@LEC pair_a@
+
+@LEC pair_a aa@
+
+@LEC pair_a bba@
+
+@LEC pair_a abb@
+\end{hall}
+
+\begin{tamrin}[déterminiser]
+Déterminisez cet AFN. Quel langage reconnaît-il ?
+\fig{ex4_afn}
+\end{tamrin}
+\begin{hall}
+@DET ex4_afn@
+\fig{ex4_afn_d}
+On renomme $A=\{q_0\}$, $B=\{q_0,q_1\}$, $C=\{q_1,q_2\}$ et $P=\emptyset$ :
+\fig{ex4_afd}
+\textbf{Quel langage ?} De $A$, il faut un \m{a} pour aller dans $B$ : au moins un \m{a}. Dans $B$, on peut lire d'autres \m{a}.
+
+Pour arriver dans $C$, il faut un \m{b} : au moins un \m{b}. Dans $C$, on peut lire d'autres \m{b}. Un \m{a} envoie au puits.
+
+Le langage est donc $\{a^nb^m\mid n\ge1,\ m\ge1\}$.
+\end{hall}
+
+\begin{tamrin}[grammaire]
+Donnez la grammaire régulière de l'AFD « contient \m{aa} ».
+\end{tamrin}
+\begin{hall}
+Je regarde le dessin et j'écris une règle par flèche :
+\begin{itemize}
+  \item de $q_0$ : \m{b} revient sur $q_0$, donc Q0 $\fl$ b Q0. \m{a} va vers $q_1$, donc Q0 $\fl$ a Q1 ;
+  \item de $q_1$ : \m{b} va vers $q_0$, donc Q1 $\fl$ b Q0. \m{a} va vers $q_2$, donc Q1 $\fl$ a Q2 ;
+  \item de $q_2$ : \m{a} et \m{b} restent, donc Q2 $\fl$ a Q2 et Q2 $\fl$ b Q2 ;
+  \item $q_2$ est final, donc Q2 $\fl\eps$.
+\end{itemize}
+\begin{grammaire}
+Q0 $\fl$ b Q0 | a Q1
+Q1 $\fl$ b Q0 | a Q2
+Q2 $\fl$ a Q2 | b Q2 | $\eps$
+\end{grammaire}
+\end{hall}
+
+\begin{tamrin}[C]
+Modifiez \m{ch4\_table.c} pour reconnaître « nombre pair de \m{a} ».
+\end{tamrin}
+\begin{hall}
+On change seulement les données. La fonction \cc{accepte} ne bouge pas.
+\begin{ccode}
+int suivant[2][2] = { {1, 0},    // q0 (pair)   : a -> q1, b -> q0
+                      {0, 1} };  // q1 (impair) : a -> q0, b -> q1
+int est_final[2] = {1, 0};       // pair est final
+\end{ccode}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Quand un mot est-il accepté par un AFD ? & Si le dernier état est final. \\ \hline
+2 & Et par un AFN ? & Si au moins un chemin finit dans un état final. \\ \hline
+3 & À quoi sert le puits ? & À rendre l'automate complet. \\ \hline
+4 & Un état de l'AFD obtenu, c'est quoi ? & Un ensemble d'états de l'AFN. \\ \hline
+5 & Que faire avant le complémentaire ? & Avoir un AFD complet. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un automate a une mémoire très petite : \textbf{son état}.
+  \item Trois écritures : graphe, table, programme.
+  \item \textbf{AFN = AFD} en puissance. La déterminisation passe de l'un à l'autre.
+  \item Grammaire régulière = automate fini = langage régulier.
+\end{itemize}
+\end{khulasa}

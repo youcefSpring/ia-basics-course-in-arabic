@@ -1,0 +1,941 @@
+\unwan{3}{Grammaires}{Quelques règles pour fabriquer une infinité de mots}
+
+\bd{ch3}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item lire et écrire une grammaire $G=(V_T,V_N,S,P)$~;
+  \item faire une dérivation, à gauche ou à droite~;
+  \item trouver le langage engendré par une grammaire~;
+  \item dessiner un arbre de dérivation et repérer une ambiguïté~;
+  \item placer une grammaire dans la hiérarchie de Chomsky.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Définitions}
+
+\far{L'idée, avec une ligne de C}
+
+Vous écrivez \cc{int age;} en C. Comment expliquer cette forme à une machine~?
+
+«~Une déclaration, c'est un type, puis un nom, puis un point-virgule. Un type, c'est \tok{int}, \tok{float} ou \tok{char}. Un nom, c'est \tok{age} ou \tok{prix}.~»
+
+On écrit la même chose avec des flèches~:
+
+\begin{grammaire}
+DECLARATION $\fl$ TYPE NOM ;
+TYPE        $\fl$ int | float | char
+NOM         $\fl$ age | prix
+\end{grammaire}
+
+La flèche se lit «~\textbf{peut devenir}~». La barre \m{|} se lit «~\textbf{ou bien}~».
+
+Les noms en \textbf{MAJUSCULES} sont provisoires~: il faut les remplacer. Les mots en minuscules et le \tok{;} sont définitifs.
+
+\begin{mithal}[Fabriquer \cc{float prix;}]
+\par En une ligne~: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NOM} \tok{;} $\der$ \tok{float} \NT{NOM} \tok{;} $\der$ \tok{float} \tok{prix} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{;}} & \cell{\NT{TYPE} \NT{NOM} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NOM} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{float}} & \cell{\tok{float} \NT{NOM} \tok{;}} \\ \hline
+3 & \cell{\tok{float} \underline{\NT{NOM}} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{prix}} & \cell{\tok{float} \tok{prix} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{float} \tok{prix} \tok{;}}.
+
+\end{mithal}
+
+\textbf{Combien de déclarations différentes~?} Il y a 3 choix pour le type et 2 choix pour le nom, donc $3\times2=6$~:
+
+\cc{int age;} \ \cc{int prix;} \ \cc{float age;} \ \cc{float prix;} \ \cc{char age;} \ \cc{char prix;}
+
+Et \cc{age int;}~? Aucune règle ne met le nom avant le type~: la machine répond \textbf{non}. C'est une erreur de syntaxe.
+
+\begin{taarif}[Grammaire]
+Une \kalima{grammaire} est un quadruplet $G=(V_T,V_N,S,P)$~:
+\begin{itemize}
+  \item $V_T$~: les \kalima{terminaux}, les symboles du mot final. Exemples~: \tok{int}, \tok{age}, \tok{;}~;
+  \item $V_N$~: les \kalima{non-terminaux}, des noms provisoires à remplacer. Exemples~: \NT{TYPE}, \NT{NOM}~;
+  \item $S\in V_N$~: l'\kalima{axiome}, le point de départ~;
+  \item $P$~: les \kalima{règles de production}, de la forme $\alpha\fl\beta$.
+\end{itemize}
+Les deux ensembles $V_T$ et $V_N$ n'ont rien en commun.
+\end{taarif}
+
+\begin{simple}
+Un non-terminal est comme un \textbf{appel de fonction} en C~: il faut le remplacer par son contenu.
+
+Un terminal est comme un \cc{printf}~: il écrit une lettre, et c'est définitif.
+\end{simple}
+
+\begin{nasiha}[Conventions d'écriture]
+\begin{itemize}
+  \item En majuscules (\NT{TYPE}, \NT{NOM})~: non-terminaux. Le reste (\tok{int}, \tok{;})~: terminaux.
+  \item Pour aller vite, on écrit souvent \textbf{une seule lettre}~: \NT{S}, \NT{A}, \NT{B} pour les non-terminaux, \tok{a}, \tok{b} pour les terminaux.
+  \item La première règle écrite est celle de l'axiome.
+  \item $A\fl\alpha\mid\beta$ est un raccourci pour \textbf{deux} règles~: $A\fl\alpha$ et $A\fl\beta$.
+\end{itemize}
+\end{nasiha}
+
+\begin{mithal}[Reconnaître les quatre parties]
+On reprend la grammaire de la déclaration.
+\begin{center}\small
+\begin{tabular}{|C{14mm}|L{52mm}|L{76mm}|}\hline
+\ras{Partie} & \ras{Valeur} & \ras{Comment on le voit} \\ \hline
+$V_N$ & \NT{DECLARATION}, \NT{TYPE}, \NT{NOM} & ce qui apparaît à gauche d'une flèche \\ \hline
+$V_T$ & \tok{int}, \tok{float}, \tok{char}, \tok{age}, \tok{prix}, \tok{;} & tous les autres symboles. Ne pas oublier le \tok{;} \\ \hline
+axiome & \NT{DECLARATION} & la gauche de la première règle \\ \hline
+$P$ & 6 règles & 1 pour \NT{DECLARATION}, 3 pour \NT{TYPE}, 2 pour \NT{NOM}~: chaque barre \m{|} ajoute une règle \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{Dérivation et langage engendré}
+
+\begin{taarif}[Dérivation]
+Un \kalima{pas de dérivation}, noté $\der$, remplace la partie gauche d'\textbf{une} règle par sa partie droite.
+
+$\stackrel{*}{\der}$ veut dire~: zéro, un ou plusieurs pas.
+\end{taarif}
+
+\begin{mithal}[Des accolades l'une dans l'autre]
+En C, un bloc commence par \tok{\{} et finit par \tok{\}}. Dans un bloc, on peut mettre un autre bloc.
+\begin{grammaire}
+BLOC $\fl$ { BLOC } | $\eps$
+\end{grammaire}
+Cette règle est spéciale~: \NT{BLOC} est à gauche \textbf{et} à droite. On peut donc recommencer autant qu'on veut.
+
+Fabriquons deux accolades ouvertes, puis deux fermées~:
+\par En une ligne~: \nopagebreak\suite{\NT{BLOC} $\der$ \tok{\{} \NT{BLOC} \tok{\}} $\der$ \tok{\{} \tok{\{} \NT{BLOC} \tok{\}} \tok{\}} $\der$ \tok{\{} \tok{\{} \tok{\}} \tok{\}}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{BLOC}}} & \cell{\NT{BLOC} $\fl$ \tok{\{} \NT{BLOC} \tok{\}}} & \cell{\tok{\{} \NT{BLOC} \tok{\}}} \\ \hline
+2 & \cell{\tok{\{} \underline{\NT{BLOC}} \tok{\}}} & \cell{\NT{BLOC} $\fl$ \tok{\{} \NT{BLOC} \tok{\}}} & \cell{\tok{\{} \tok{\{} \NT{BLOC} \tok{\}} \tok{\}}} \\ \hline
+3 & \cell{\tok{\{} \tok{\{} \underline{\NT{BLOC}} \tok{\}} \tok{\}}} & \cell{\NT{BLOC} $\fl$ $\eps$} & \cell{\tok{\{} \tok{\{} \tok{\}} \tok{\}}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{\{} \tok{\{} \tok{\}} \tok{\}}}.
+
+Chaque pas écrit une accolade ouvrante \textbf{et} une fermante. Il est impossible d'oublier d'en fermer une.
+\end{mithal}
+
+\textbf{La même grammaire, écrite plus court.} On écrit $S$ pour \NT{BLOC}, \m{a} pour \tok{\{} et \m{b} pour \tok{\}}. On obtient $S\fl aSb\mid\eps$.
+
+\begin{mithal}[Fabriquer \m{aabb} avec $S\fl aSb\mid\eps$]
+J'ai deux règles~: $S\fl aSb$ (continuer) et $S\fl\eps$ (s'arrêter).
+
+Je veux deux \m{a} et deux \m{b}. La règle «~continuer~» donne un \m{a} et un \m{b}. Il me la faut donc \textbf{deux fois}.
+
+Je pars toujours de l'axiome $S$. Le symbole souligné est celui que je remplace.
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aSb$ $\der$ $aaSbb$ $\der$ $aabb$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aSb$ & j'efface $S$, j'écris $aSb$ à la place & $aSb$ \\ \hline
+2 & $a\underline{S}b$ & $S\fl aSb$ & j'efface $S$, j'écris $aSb$ à la place & $aaSbb$ \\ \hline
+3 & $aa\underline{S}bb$ & $S\fl \eps$ & j'efface $S$, je n'écris rien & $aabb$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aabb}.
+
+On écrit aussi $S\stackrel{*}{\der}aabb$.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item La flèche $\fl$ est pour une \textbf{règle}. La double flèche $\der$ est pour un \textbf{pas}.
+  \item On remplace \textbf{un seul} non-terminal à chaque pas.
+  \item $\eps$ disparaît dans le mot~: on écrit \m{aabb}, pas \m{aa}$\eps$\m{bb}.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{22\baselineskip}\far{En C~: une dérivation affichée pas à pas}
+\begin{ccode}
+#include <stdio.h>                             // printf
+
+void lettres(char lettre, int fois) {          // écrit la même lettre plusieurs fois
+    for (int i = 0; i < fois; i++)             // répète
+        printf("%c", lettre);                  // une lettre
+}                                              // fin de lettres
+
+int main(void) {                               // début du programme
+    int n = 3;                                 // on veut aaabbb
+    printf("S\n");                             // on part de l'axiome
+    for (int etape = 1; etape <= n; etape++) { // applique n fois S -> aSb
+        printf("=> ");                         // une étape de dérivation
+        lettres('a', etape);                   // les a déjà écrits
+        printf("S");                           // S reste au milieu
+        lettres('b', etape);                   // les b déjà écrits
+        printf("\n");                          // ligne suivante
+    }                                          // fin des étapes
+    printf("=> ");                             // dernière étape : S -> mot vide
+    lettres('a', n);                           // tous les a
+    lettres('b', n);                           // tous les b
+    printf("\n");                              // fin de la ligne
+    return 0;                                  // fin normale
+}                                              // fin du programme
+\end{ccode}
+\begin{sortie}
+S
+=> aSb
+=> aaSbb
+=> aaaSbbb
+=> aaabbb
+\end{sortie}
+
+\textbf{Le programme, tour par tour.} Ici, \cc{n} vaut 3.
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|l|}\hline
+\ras{etape} & \ras{lettres a} & \ras{puis} & \ras{lettres b} & \ras{ligne affichée} \\ \hline
+1 & \m{a} & \m{S} & \m{b} & \m{=> aSb} \\ \hline
+2 & \m{aa} & \m{S} & \m{bb} & \m{=> aaSbb} \\ \hline
+3 & \m{aaa} & \m{S} & \m{bbb} & \m{=> aaaSbbb} \\ \hline
+\end{tabular}
+\end{center}
+\cc{etape} vaut ensuite 4. $4\le3$ est faux~: la boucle s'arrête. La dernière ligne écrit les \m{a} et les \m{b} sans $S$~: c'est $S\fl\eps$.
+
+\begin{taarif}[Langage engendré]
+Le \kalima{langage engendré} par $G$ est l'ensemble des mots \textbf{sans majuscule} qu'on peut fabriquer~:
+\[L(G)=\{\,w\in V_T^* \mid S\stackrel{*}{\der}w\,\}\]
+Deux grammaires sont \kalima{équivalentes} si elles engendrent le même langage.
+\end{taarif}
+
+\far{Méthode~: trouver $L(G)$}
+
+\etapes{prune/{Essayer}/{fabriquer les 4 ou 5 plus petits mots}, rose/{Deviner}/{chercher la forme commune}, menthe/{Vérifier}/{dans les deux sens~: rien de trop, rien d'oublié}}
+
+\begin{mithal}[Trouver $L(G)$ pour $S\fl aSb\mid\eps$]
+\begin{pasapas}
+  \item Essayer. Avec zéro fois $S\fl aSb$~: $S\der\eps$.\\
+        Avec une fois~: $S\der aSb\der ab$.\\
+        Avec deux fois~: $S\der aSb\der aaSbb\der aabb$.\\
+        Avec trois fois~: $S\der aSb\der aaSbb\der aaaSbbb\der aaabbb$.
+  \item Deviner~: $\{a^nb^n\mid n\ge0\}$.
+  \item \textbf{Le calcul général.} J'applique $n$ fois $S\fl aSb$, puis une fois $S\fl\eps$~:
+\begin{calcul}
+S &\der a^1Sb^1 \why{1 fois $S\fl aSb$}\\
+&\der a^2Sb^2 \why{2 fois}\\
+&\der\ \dots\ \der a^nSb^n \why{$n$ fois}\\
+&\der a^n\,\eps\,b^n = a^nb^n \why{$S\fl\eps$}
+\end{calcul}
+  \item \textbf{Rien de trop.} Chaque pas $S\fl aSb$ ajoute un \m{a} à gauche et un \m{b} à droite. On a donc toujours autant de \m{a} que de \m{b}, dans le bon ordre.
+  \item \textbf{Rien d'oublié.} On me donne un mot, par exemple $a^5b^5$. Est-ce que je peux le fabriquer~? Oui~: 5 fois $S\fl aSb$, puis $S\fl\eps$. Pour $a^nb^n$~: $n$ fois $S\fl aSb$, puis $S\fl\eps$.
+\end{pasapas}
+Donc $L(G)=\{a^nb^n\mid n\ge0\}$.
+\end{mithal}
+
+\begin{mithal}[Un nombre entier en C]
+\begin{grammaire}
+NOMBRE  $\fl$ CHIFFRE NOMBRE | CHIFFRE
+CHIFFRE $\fl$ 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+\end{grammaire}
+En mots simples~: un nombre est un chiffre suivi d'un nombre, \textbf{ou bien} un seul chiffre.
+
+Fabriquons \m{205}. Il a 3 chiffres. J'utilise 2 fois la première règle, puis 1 fois la seconde.
+\par En une ligne~: \nopagebreak\suite{\NT{NOMBRE} $\der$ \NT{CHIFFRE} \NT{NOMBRE} $\der$ \tok{2} \NT{NOMBRE} $\der$ \tok{2} \NT{CHIFFRE} \NT{NOMBRE} $\der$ \tok{2} \tok{0} \NT{NOMBRE} $\der$ \tok{2} \tok{0} \NT{CHIFFRE} $\der$ \tok{2} \tok{0} \tok{5}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{NOMBRE}}} & \cell{\NT{NOMBRE} $\fl$ \NT{CHIFFRE} \NT{NOMBRE}} & \cell{\NT{CHIFFRE} \NT{NOMBRE}} \\ \hline
+2 & \cell{\underline{\NT{CHIFFRE}} \NT{NOMBRE}} & \cell{\NT{CHIFFRE} $\fl$ \tok{2}} & \cell{\tok{2} \NT{NOMBRE}} \\ \hline
+3 & \cell{\tok{2} \underline{\NT{NOMBRE}}} & \cell{\NT{NOMBRE} $\fl$ \NT{CHIFFRE} \NT{NOMBRE}} & \cell{\tok{2} \NT{CHIFFRE} \NT{NOMBRE}} \\ \hline
+4 & \cell{\tok{2} \underline{\NT{CHIFFRE}} \NT{NOMBRE}} & \cell{\NT{CHIFFRE} $\fl$ \tok{0}} & \cell{\tok{2} \tok{0} \NT{NOMBRE}} \\ \hline
+5 & \cell{\tok{2} \tok{0} \underline{\NT{NOMBRE}}} & \cell{\NT{NOMBRE} $\fl$ \NT{CHIFFRE}} & \cell{\tok{2} \tok{0} \NT{CHIFFRE}} \\ \hline
+6 & \cell{\tok{2} \tok{0} \underline{\NT{CHIFFRE}}} & \cell{\NT{CHIFFRE} $\fl$ \tok{5}} & \cell{\tok{2} \tok{0} \tok{5}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{2} \tok{0} \tok{5}}.
+
+\textbf{Le langage~:} toutes les suites d'\textbf{au moins un} chiffre. Le mot vide n'est pas dedans, car il n'y a pas de règle \NT{NOMBRE} $\fl\eps$.
+\end{mithal}
+
+\begin{mithal}[Une grammaire avec deux non-terminaux]
+\begin{grammaire}
+S $\fl$ a S | b A
+A $\fl$ b A | $\eps$
+\end{grammaire}
+\begin{pasapas}
+  \item Tant qu'on reste dans $S$, on écrit des \m{a}~: $S\der aS\der aaS$.
+  \item Pour quitter $S$, on écrit un \m{b} et on passe à $A$~: $aaS\der aabA$.
+  \item Dans $A$, on écrit encore des \m{b}, puis on s'arrête~: $aabA\der aabbA\der aabb$.
+  \item On conclut~: des \m{a} (zéro ou plus), puis \textbf{au moins un} \m{b}.
+\end{pasapas}
+Voici la dérivation complète de \m{aabb}~:
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aS$ $\der$ $aaS$ $\der$ $aabA$ $\der$ $aabbA$ $\der$ $aabb$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aS$ & j'efface $S$, j'écris $aS$ à la place & $aS$ \\ \hline
+2 & $a\underline{S}$ & $S\fl aS$ & j'efface $S$, j'écris $aS$ à la place & $aaS$ \\ \hline
+3 & $aa\underline{S}$ & $S\fl bA$ & j'efface $S$, j'écris $bA$ à la place & $aabA$ \\ \hline
+4 & $aab\underline{A}$ & $A\fl bA$ & j'efface $A$, j'écris $bA$ à la place & $aabbA$ \\ \hline
+5 & $aabb\underline{A}$ & $A\fl \eps$ & j'efface $A$, je n'écris rien & $aabb$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aabb}.
+
+\textbf{Pourquoi au moins un \m{b}~?} Pour finir, il faut faire disparaître la majuscule. $S$ n'a pas de règle $S\fl\eps$. Il faut donc passer par $A$, et la seule porte est $S\fl bA$, qui écrit un \m{b}.
+
+$L(G)=\{a^nb^m\mid n\ge0,\ m\ge1\}$. Ici $n$ et $m$ sont \textbf{libres}.
+\end{mithal}
+
+\far{Dans l'autre sens~: écrire une grammaire}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{44mm}|L{36mm}|L{70mm}|}\hline
+\ras{Je veux\dots} & \ras{J'écris} & \ras{Exemple en C} \\ \hline
+répéter, zéro fois ou plus & $A\fl aA\mid\eps$ & les étoiles d'un pointeur~: \NT{ETOILES} $\fl$ \tok{*} \NT{ETOILES} $\mid\eps$ \\ \hline
+répéter, une fois ou plus & $A\fl aA\mid a$ & \NT{NOMBRE} $\fl$ \NT{CHIFFRE} \NT{NOMBRE} $\mid$ \NT{CHIFFRE} \\ \hline
+une chose, puis une autre & $S\fl AB$ & \NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{;} \\ \hline
+un choix & $S\fl A\mid B$ & \NT{TYPE} $\fl$ \tok{int} $\mid$ \tok{float} \\ \hline
+autant à gauche qu'à droite & $S\fl aSb\mid\eps$ & \NT{BLOC} $\fl$ \tok{\{} \NT{BLOC} \tok{\}} $\mid\eps$ \\ \hline
+la même lettre aux deux bouts & $S\fl aSa\mid bSb\mid\dots$ & \m{abba} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Déclarer plusieurs variables~: \cc{int age, note;}]
+\begin{pasapas}
+  \item Je découpe la ligne~: un type, une liste de noms, un point-virgule. J'écris \NT{DECL} $\fl$ \NT{TYPE} \NT{LISTE} \tok{;}.
+  \item Une liste avec un seul nom, c'est \NT{NOM}. J'écris \NT{LISTE} $\fl$ \NT{NOM}.
+  \item Une liste plus longue, c'est un nom, une virgule, puis encore une liste. J'écris \NT{LISTE} $\fl$ \NT{NOM} \tok{,} \NT{LISTE}.
+  \item Je donne les types et les noms permis.
+\end{pasapas}
+\begin{grammaire}
+DECL  $\fl$ TYPE LISTE ;
+LISTE $\fl$ NOM , LISTE | NOM
+TYPE  $\fl$ int | float
+NOM   $\fl$ age | note
+\end{grammaire}
+\par En une ligne~: \nopagebreak\suite{\NT{DECL} $\der$ \NT{TYPE} \NT{LISTE} \tok{;} $\der$ \tok{int} \NT{LISTE} \tok{;} $\der$ \tok{int} \NT{NOM} \tok{,} \NT{LISTE} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \NT{LISTE} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \NT{NOM} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \tok{note} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{DECL}}} & \cell{\NT{DECL} $\fl$ \NT{TYPE} \NT{LISTE} \tok{;}} & \cell{\NT{TYPE} \NT{LISTE} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{LISTE} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{LISTE} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{LISTE}} \tok{;}} & \cell{\NT{LISTE} $\fl$ \NT{NOM} \tok{,} \NT{LISTE}} & \cell{\tok{int} \NT{NOM} \tok{,} \NT{LISTE} \tok{;}} \\ \hline
+4 & \cell{\tok{int} \underline{\NT{NOM}} \tok{,} \NT{LISTE} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{,} \NT{LISTE} \tok{;}} \\ \hline
+5 & \cell{\tok{int} \tok{age} \tok{,} \underline{\NT{LISTE}} \tok{;}} & \cell{\NT{LISTE} $\fl$ \NT{NOM}} & \cell{\tok{int} \tok{age} \tok{,} \NT{NOM} \tok{;}} \\ \hline
+6 & \cell{\tok{int} \tok{age} \tok{,} \underline{\NT{NOM}} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{note}} & \cell{\tok{int} \tok{age} \tok{,} \tok{note} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int} \tok{age} \tok{,} \tok{note} \tok{;}}.
+
+\textbf{Et \cc{int age,~;}~?} Après une virgule, la règle demande encore une \NT{LISTE}, donc au moins un nom. C'est refusé, comme en C.
+\end{mithal}
+
+\begin{mithal}[Écrire une grammaire des palindromes sur $\{a,b\}$]
+\begin{pasapas}
+  \item Un palindrome commence et finit par la même lettre. Donc $S\fl aSa$ et $S\fl bSb$.
+  \item Le milieu peut être vide (longueur paire)~: $S\fl\eps$.
+  \item Le milieu peut être une lettre (longueur impaire)~: $S\fl a$ et $S\fl b$.
+  \item On regroupe~: $S\fl aSa\mid bSb\mid a\mid b\mid\eps$.
+\end{pasapas}
+\textbf{Vérifions avec \m{abbba}.} Le mot commence et finit par \m{a}~: je prends $S\fl aSa$. Au milieu, il reste \m{bbb}.
+
+\m{bbb} commence et finit par \m{b}~: je prends $S\fl bSb$. Au milieu, il reste \m{b}, une seule lettre~: je prends $S\fl b$.
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aSa$ $\der$ $abSba$ $\der$ $abbba$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aSa$ & j'efface $S$, j'écris $aSa$ à la place & $aSa$ \\ \hline
+2 & $a\underline{S}a$ & $S\fl bSb$ & j'efface $S$, j'écris $bSb$ à la place & $abSba$ \\ \hline
+3 & $ab\underline{S}ba$ & $S\fl b$ & j'efface $S$, j'écris $b$ à la place & $abbba$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{abbba}.
+
+\end{mithal}
+
+\far{Dérivation gauche, dérivation droite}
+
+Quand il y a plusieurs non-terminaux, lequel remplacer~? On fixe une règle.
+
+\begin{taarif}
+\kalima{Dérivation gauche}~: on remplace toujours le non-terminal le plus \textbf{à gauche}.
+
+\kalima{Dérivation droite}~: on remplace toujours celui le plus \textbf{à droite}.
+\end{taarif}
+
+\begin{mithal}[\cc{int age;} des deux façons]
+On reprend la première grammaire~: \NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{;}.
+
+\textbf{Dérivation gauche.} Je remplace toujours le \textbf{premier} nom en majuscules~: \NT{TYPE}, puis \NT{NOM}.
+\par En une ligne~: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NOM} \tok{;} $\der$ \tok{int} \NT{NOM} \tok{;} $\der$ \tok{int} \tok{age} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{;}} & \cell{\NT{TYPE} \NT{NOM} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NOM} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{NOM} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{NOM}} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int} \tok{age} \tok{;}}.
+
+\textbf{Dérivation droite.} Je remplace toujours le \textbf{dernier} nom en majuscules~: \NT{NOM}, puis \NT{TYPE}.
+\par En une ligne~: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NOM} \tok{;} $\der$ \NT{TYPE} \tok{age} \tok{;} $\der$ \tok{int} \tok{age} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{;}} & \cell{\NT{TYPE} \NT{NOM} \tok{;}} \\ \hline
+2 & \cell{\NT{TYPE} \underline{\NT{NOM}} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\NT{TYPE} \tok{age} \tok{;}} \\ \hline
+3 & \cell{\underline{\NT{TYPE}} \tok{age} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \tok{age} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int} \tok{age} \tok{;}}.
+
+Regardez le pas 2~: à gauche, \tok{int} est écrit en premier. À droite, \tok{age} est écrit en premier.
+
+L'ordre change. Le résultat et les règles utilisées sont les mêmes.
+\end{mithal}
+
+\begin{pont}
+L'analyse \textbf{LL} (chapitre 5) construit une dérivation \textbf{gauche}.
+
+L'analyse \textbf{LR} (chapitre 6) construit une dérivation \textbf{droite}, à l'envers.
+\end{pont}
+
+\qism{Arbre de dérivation}
+
+\begin{taarif}
+Un \kalima{arbre de dérivation} montre quelle règle a fabriqué chaque morceau~:
+\begin{itemize}
+  \item la racine est l'axiome~;
+  \item un nœud $A$ avec les fils $X_1,\dots,X_k$ correspond à la règle $A\fl X_1\dots X_k$~;
+  \item les feuilles, lues \textbf{de gauche à droite}, donnent le mot.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[L'arbre de \cc{float prix;}]
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-2.10) {\tok{float}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n2) at (0.00,-1.05) {\NT{TYPE}};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (1.75,-2.10) {\tok{prix}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n4) at (1.75,-1.05) {\NT{NOM}};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (3.50,-1.05) {\tok{;}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n6) at (1.75,0.00) {\NT{DECLARATION}};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n4);
+\draw[gris, thick] (n6) -- (n5);
+\end{tikzpicture}\end{center}
+\begin{pasapas}
+  \item J'écris l'axiome en haut~: \NT{DECLARATION}.
+  \item Sa règle est \NT{TYPE} \NT{NOM} \tok{;}. Il y a trois symboles, donc je dessine \textbf{trois fils}.
+  \item \NT{TYPE} devient \tok{float}~: je dessine un fils sous \NT{TYPE}.
+  \item \NT{NOM} devient \tok{prix}~: je dessine un fils sous \NT{NOM}.
+  \item \tok{;} est un terminal~: il n'a pas de fils.
+\end{pasapas}
+Je lis les feuilles de gauche à droite~: \tok{float}, \tok{prix}, \tok{;}. C'est bien la ligne de départ.
+\end{mithal}
+
+\begin{mithal}[Construire l'arbre de \m{aabb} avec $S\fl aSb\mid\eps$]
+\begin{center}
+\begin{tabular}{|c|c|c|}\hline
+\ras{1. $S\fl aSb$} & \ras{2. $S\fl aSb$ encore} & \ras{3. $S\fl\eps$} \\ \hline
+\rule{0pt}{6mm}\begin{tikzpicture}
+\path (0,.5) (0,-1.55);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-1.05) {S};
+\node[feuillet] (n3) at (1.90,-1.05) {b};
+\node[noeud] (n4) at (0.95,0.00) {S};
+\draw[gris, thick] (n4) -- (n1);
+\draw[gris, thick] (n4) -- (n2);
+\draw[gris, thick] (n4) -- (n3);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-2.10) {S};
+\node[feuillet] (n4) at (2.85,-2.10) {b};
+\node[noeud] (n5) at (1.90,-1.05) {S};
+\draw[gris, thick] (n5) -- (n2);
+\draw[gris, thick] (n5) -- (n3);
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (3.80,-1.05) {b};
+\node[noeud] (n7) at (1.90,0.00) {S};
+\draw[gris, thick] (n7) -- (n1);
+\draw[gris, thick] (n7) -- (n5);
+\draw[gris, thick] (n7) -- (n6);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-3.15) {$\eps$};
+\node[noeud] (n4) at (1.90,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (2.85,-2.10) {b};
+\node[noeud] (n6) at (1.90,-1.05) {S};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n4);
+\draw[gris, thick] (n6) -- (n5);
+\node[feuillet] (n7) at (3.80,-1.05) {b};
+\node[noeud] (n8) at (1.90,0.00) {S};
+\draw[gris, thick] (n8) -- (n1);
+\draw[gris, thick] (n8) -- (n6);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture} \\ \hline
+\end{tabular}
+\end{center}
+\begin{pasapas}
+  \item J'écris la racine~: $S$. J'applique $S\fl aSb$. La règle a trois symboles à droite, donc je dessine \textbf{trois fils}~: \m{a}, $S$, \m{b}.
+  \item \m{a} et \m{b} sont des minuscules~: ce sont des feuilles, je n'y touche plus. $S$ est une majuscule~: je continue en dessous, avec encore trois fils.
+  \item Il reste un $S$. J'applique $S\fl\eps$~: un seul fils, $\eps$. Il n'y a plus de majuscule sans fils~: l'arbre est fini.
+\end{pasapas}
+On lit les feuilles du dernier arbre~: \m{a}, \m{a}, $\eps$, \m{b}, \m{b}. Cela fait \m{aabb}.
+\end{mithal}
+
+\begin{nasiha}
+Une dérivation gauche et une dérivation droite peuvent donner le \textbf{même arbre}.
+
+L'arbre oublie l'ordre des pas. Il garde seulement les règles~: c'est ce qui compte pour le sens.
+\end{nasiha}
+
+\far{Quand il y a deux arbres~: l'ambiguïté}
+
+\begin{taarif}[Grammaire ambiguë]
+Une grammaire est \kalima{ambiguë} s'il existe \textbf{un} mot qui a \textbf{deux} arbres différents.
+\end{taarif}
+
+En C, on écrit \cc{total = 2 + 3 * 4;}. Regardons la partie droite.
+
+Prenons $E\fl E+E\mid E*E\mid(E)\mid n$. $E$ veut dire \NT{EXPRESSION} et \tok{n} est un nombre. Le mot est \m{n + n * n}.
+
+\begin{center}
+\begin{tabular}{|c|c|}\hline
+\ras{Arbre 1~: le + est en haut} & \ras{Arbre 2~: le * est en haut} \\ \hline
+\rule{0pt}{6mm}\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-2.10) {n};
+\node[noeud] (n2) at (0.00,-1.05) {E};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-1.05) {+};
+\node[feuillet] (n4) at (1.90,-3.15) {n};
+\node[noeud] (n5) at (1.90,-2.10) {E};
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (2.85,-2.10) {*};
+\node[feuillet] (n7) at (3.80,-3.15) {n};
+\node[noeud] (n8) at (3.80,-2.10) {E};
+\draw[gris, thick] (n8) -- (n7);
+\node[noeud] (n9) at (2.85,-1.05) {E};
+\draw[gris, thick] (n9) -- (n5);
+\draw[gris, thick] (n9) -- (n6);
+\draw[gris, thick] (n9) -- (n8);
+\node[noeud] (n10) at (1.27,0.00) {E};
+\draw[gris, thick] (n10) -- (n2);
+\draw[gris, thick] (n10) -- (n3);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-3.15) {n};
+\node[noeud] (n2) at (0.00,-2.10) {E};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-2.10) {+};
+\node[feuillet] (n4) at (1.90,-3.15) {n};
+\node[noeud] (n5) at (1.90,-2.10) {E};
+\draw[gris, thick] (n5) -- (n4);
+\node[noeud] (n6) at (0.95,-1.05) {E};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n3);
+\draw[gris, thick] (n6) -- (n5);
+\node[feuillet] (n7) at (2.85,-1.05) {*};
+\node[feuillet] (n8) at (3.80,-2.10) {n};
+\node[noeud] (n9) at (3.80,-1.05) {E};
+\draw[gris, thick] (n9) -- (n8);
+\node[noeud] (n10) at (2.53,0.00) {E};
+\draw[gris, thick] (n10) -- (n6);
+\draw[gris, thick] (n10) -- (n7);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture} \\ \hline
+$2+(3*4)=14$ & $(2+3)*4=20$ \\ \hline
+\end{tabular}
+\end{center}
+
+Comment calculer avec un arbre~? On commence \textbf{par le bas}. Prenons \m{2 + 3 * 4}.
+\begin{itemize}
+  \item \textbf{Arbre 1.} Le \m{*} est en bas, je le calcule d'abord. Puis le \m{+} en haut.
+\begin{calcul}
+2+(3*4) &= 2+12 = 14
+\end{calcul}
+  \item \textbf{Arbre 2.} Le \m{+} est en bas, je le calcule d'abord. Puis le \m{*} en haut.
+\begin{calcul}
+(2+3)*4 &= 5*4 = 20
+\end{calcul}
+\end{itemize}
+Même mot, deux arbres, \textbf{deux résultats}. Un compilateur ne peut pas accepter cela.
+
+\begin{mithal}[La réparation~: un étage par priorité]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | n
+\end{grammaire}
+\begin{itemize}
+  \item \NT{E} = \textbf{EXPRESSION}, \NT{T} = \textbf{TERME}, \NT{F} = \textbf{FACTEUR}. Ces initiales sont utilisées partout en Compilation.
+  \item \NT{E} est une \textbf{somme} de termes. \NT{T} est un \textbf{produit} de facteurs.
+  \item \NT{F} est un nombre, ou une expression entre parenthèses.
+  \item Le \m{*} est plus \textbf{bas} dans l'arbre~: il est calculé \textbf{en premier}.
+\end{itemize}
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-4.70);
+\node[feuillet] (n1) at (0.00,-4.20) {n};
+\node[noeud] (n2) at (0.00,-3.15) {F};
+\draw[gris, thick] (n2) -- (n1);
+\node[noeud] (n3) at (0.00,-2.10) {T};
+\draw[gris, thick] (n3) -- (n2);
+\node[noeud] (n4) at (0.00,-1.05) {E};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (0.95,-1.05) {+};
+\node[feuillet] (n6) at (1.90,-4.20) {n};
+\node[noeud] (n7) at (1.90,-3.15) {F};
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (1.90,-2.10) {T};
+\draw[gris, thick] (n8) -- (n7);
+\node[feuillet] (n9) at (2.85,-2.10) {*};
+\node[feuillet] (n10) at (3.80,-3.15) {n};
+\node[noeud] (n11) at (3.80,-2.10) {F};
+\draw[gris, thick] (n11) -- (n10);
+\node[noeud] (n12) at (2.85,-1.05) {T};
+\draw[gris, thick] (n12) -- (n8);
+\draw[gris, thick] (n12) -- (n9);
+\draw[gris, thick] (n12) -- (n11);
+\node[noeud] (n13) at (1.27,0.00) {E};
+\draw[gris, thick] (n13) -- (n4);
+\draw[gris, thick] (n13) -- (n5);
+\draw[gris, thick] (n13) -- (n12);
+\end{tikzpicture}\end{center}
+C'est maintenant le seul arbre de \m{n + n * n}. Voici la dérivation gauche complète, sans sauter une ligne~:
+\par En une ligne~: \nopagebreak\suite{$E$ $\der$ $E{+}T$ $\der$ $T{+}T$ $\der$ $F{+}T$ $\der$ $n{+}T$ $\der$ $n{+}T{*}F$ $\der$ $n{+}F{*}F$ $\der$ $n{+}n{*}F$ $\der$ $n{+}n{*}n$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{E}$ & $E\fl E{+}T$ & j'efface $E$, j'écris $E{+}T$ à la place & $E{+}T$ \\ \hline
+2 & $\underline{E}{+}T$ & $E\fl T$ & j'efface $E$, j'écris $T$ à la place & $T{+}T$ \\ \hline
+3 & $\underline{T}{+}T$ & $T\fl F$ & j'efface $T$, j'écris $F$ à la place & $F{+}T$ \\ \hline
+4 & $\underline{F}{+}T$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $n{+}T$ \\ \hline
+5 & $n{+}\underline{T}$ & $T\fl T{*}F$ & j'efface $T$, j'écris $T{*}F$ à la place & $n{+}T{*}F$ \\ \hline
+6 & $n{+}\underline{T}{*}F$ & $T\fl F$ & j'efface $T$, j'écris $F$ à la place & $n{+}F{*}F$ \\ \hline
+7 & $n{+}\underline{F}{*}F$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $n{+}n{*}F$ \\ \hline
+8 & $n{+}n{*}\underline{F}$ & $F\fl n$ & j'efface $F$, j'écris $n$ à la place & $n{+}n{*}n$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{n+n*n}.
+
+\textbf{Pourquoi l'arbre 2 est-il devenu impossible~?} Il faudrait un \m{*} en haut, avec une somme à gauche. Mais à gauche du \m{*}, la règle $T\fl T*F$ demande un $T$. Un $T$ ne peut pas donner une somme, sauf avec des parenthèses.
+\end{mithal}
+
+\begin{pont}
+Cette grammaire \NT{E}, \NT{T}, \NT{F} est l'exemple principal du cours de Compilation, chapitres 4 à 6.
+
+Apprenez-la~: vous la retrouverez partout.
+\end{pont}
+
+\qism{Hiérarchie de Chomsky}
+
+Toutes les grammaires n'ont pas la même force. \textbf{Noam Chomsky} les a rangées en quatre types.
+
+Plus les règles sont \textbf{strictes}, plus la machine qui reconnaît est \textbf{simple}.
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[fill=gris!8, draw=gris, thick] (0,0) ellipse (7.6 and 3.1);
+  \draw[fill=soleil!12, draw=soleil, thick] (0,-.35) ellipse (6.1 and 2.35);
+  \draw[fill=rose!12, draw=rose, thick] (0,-.7) ellipse (4.6 and 1.65);
+  \draw[fill=prune!15, draw=prune, thick] (0,-1.1) ellipse (3 and .85);
+  \node[font=\small\bfseries, text=gris] at (0,2.5) {Type 0~: sans restriction (machine de Turing)};
+  \node[font=\small\bfseries, text=soleil] at (0,1.4) {Type 1~: contextuelles};
+  \node[font=\small\bfseries, text=rose] at (0,.4) {Type 2~: algébriques (pile)};
+  \node[font=\small\bfseries, text=prune, align=center] at (0,-1.1) {Type 3~: régulières\\(automate fini)};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{10mm}|L{27mm}|L{56mm}|L{29mm}|L{27mm}|}\hline
+\ras{Type} & \ras{Nom} & \ras{Forme des règles} & \ras{Exemple} & \ras{Machine} \\ \hline
+3 & régulière & $A\fl aB$, $A\fl a$, $A\fl\eps$ & $a^nb^m$ & automate fini (ch. 4) \\ \hline
+2 & algébrique (hors contexte) & $A\fl\gamma$~: à gauche, \textbf{un seul} non-terminal & $a^nb^n$ & automate à pile (ch. 8) \\ \hline
+1 & contextuelle & $\alpha\fl\beta$ avec $|\alpha|\le|\beta|$~: ne raccourcit jamais & $a^nb^nc^n$ & Turing à ruban borné \\ \hline
+0 & sans restriction & $\alpha\fl\beta$, avec $\alpha$ non vide & tout langage récursivement énumérable & machine de Turing (ch. 9) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Deux précisions]
+Au type 1, on permet aussi $S\fl\eps$, si $S$ n'apparaît jamais à droite d'une règle.
+
+Au type 3, on peut aussi écrire toutes les règles dans l'autre sens~: $A\fl Ba$. Mais \textbf{jamais les deux sens} dans la même grammaire.
+\end{nasiha}
+
+\far{Méthode~: trouver le type d'une grammaire}
+
+On pose les questions dans cet ordre. On s'arrête quand on arrive à un type.
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 14mm]
+  \node[decision, text width=36mm] (a) {À gauche, toujours un seul non-terminal~?};
+  \node[decision, text width=36mm, right=26mm of a] (b) {À droite, seulement $aB$, $a$ ou $\eps$~?};
+  \node[decision, text width=36mm, below=14mm of a] (c) {La droite est toujours aussi longue ou plus~?};
+  \node[khatwa=prune, below=14mm of b, xshift=-19mm] (t3) {Type 3};
+  \node[khatwa=rose, right=6mm of t3] (t2) {Type 2};
+  \node[khatwa=soleil, below=12mm of c] (t1) {Type 1};
+  \node[khatwa=gris, right=10mm of t1] (t0) {Type 0};
+  \draw[sahm] (a) -- node[above, font=\scriptsize] {oui} (b);
+  \draw[sahm] (a) -- node[left, font=\scriptsize] {non} (c);
+  \draw[sahm] (b.south) -- node[left, font=\scriptsize] {oui} (t3.north);
+  \draw[sahm] (b.south) -- node[right, font=\scriptsize] {non} (t2.north);
+  \draw[sahm] (c) -- node[left, font=\scriptsize] {oui} (t1);
+  \draw[sahm] (c.south) -- node[right, font=\scriptsize] {non} (t0.north);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Quatre grammaires à classer]
+\begin{center}\small
+\begin{tabular}{|L{44mm}|C{14mm}|L{86mm}|}\hline
+\ras{Règles} & \ras{Type} & \ras{Pourquoi} \\ \hline
+\NT{NOMBRE} $\fl$ \tok{0} \NT{NOMBRE} $\mid$ \tok{1} \NT{NOMBRE} $\mid$ \tok{0} $\mid$ \tok{1} & 3 & chaque droite est «~terminal + non-terminal~» ou «~terminal~» \\ \hline
+\NT{BLOC} $\fl$ \tok{\{} \NT{BLOC} \tok{\}} $\mid$ \tok{\{} \tok{\}} & 2 & un seul symbole à gauche, mais il y a un \tok{\}} \textbf{après} \NT{BLOC} \\ \hline
+$aB\fl ab$, $S\fl aB$ & 1 & $aB$ à gauche~: deux symboles. Longueurs $2\to2$ et $1\to2$~: ne raccourcit pas \\ \hline
+$aAb\fl b$, $S\fl aAb$ & 0 & $aAb\fl b$ passe de 3 symboles à 1~: ça raccourcit \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[Un exemple de type 1~: $a^nb^nc^n$]
+\begin{grammaire}
+S  $\fl$ a S B C | a B C
+CB $\fl$ B C
+aB $\fl$ a b       bB $\fl$ b b
+bC $\fl$ b c       cC $\fl$ c c
+\end{grammaire}
+Fabriquons \m{aabbcc}~:
+\begin{pasapas}
+  \item Pas 1 et 2~: on crée un paquet \m{a}, $B$, $C$ pour chaque \m{a}.
+  \item Pas 3~: les lettres sont mélangées, $B$, $C$, $B$, $C$. On \textbf{échange} $C$ et $B$ avec $CB\fl BC$. Les $B$ passent devant.
+  \item Pas 4 et 5~: on transforme les $B$ en \m{b}, de gauche à droite.
+  \item Pas 6 et 7~: on transforme les $C$ en \m{c}, de gauche à droite.
+\end{pasapas}
+Ici, on remplace parfois \textbf{deux symboles} à la fois~: ils sont soulignés ensemble.
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aSBC$ $\der$ $aaBCBC$ $\der$ $aaBBCC$ $\der$ $aabBCC$ $\der$ $aabbCC$ $\der$ $aabbcC$ $\der$ $aabbcc$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aSBC$ & j'efface $S$, j'écris $aSBC$ à la place & $aSBC$ \\ \hline
+2 & $a\underline{S}BC$ & $S\fl aBC$ & j'efface $S$, j'écris $aBC$ à la place & $aaBCBC$ \\ \hline
+3 & $aaB\underline{CB}C$ & $CB\fl BC$ & j'efface $CB$, j'écris $BC$ à la place & $aaBBCC$ \\ \hline
+4 & $a\underline{aB}BCC$ & $aB\fl ab$ & j'efface $aB$, j'écris $ab$ à la place & $aabBCC$ \\ \hline
+5 & $aa\underline{bB}CC$ & $bB\fl bb$ & j'efface $bB$, j'écris $bb$ à la place & $aabbCC$ \\ \hline
+6 & $aab\underline{bC}C$ & $bC\fl bc$ & j'efface $bC$, j'écris $bc$ à la place & $aabbcC$ \\ \hline
+7 & $aabb\underline{cC}$ & $cC\fl cc$ & j'efface $cC$, j'écris $cc$ à la place & $aabbcc$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aabbcc}.
+
+La règle $aB\fl ab$ dépend du \textbf{contexte}~: $B$ devient \m{b} seulement après un \m{a}.
+\end{mithal}
+
+\begin{intabih}[Le type d'une grammaire et le type d'un langage]
+Un langage prend le type de sa \textbf{meilleure} grammaire (le plus grand numéro).
+
+Exemple~: $S\fl A\mid\eps$ avec $A\fl Sa$ n'a pas la forme du type 3. Mais elle engendre $\{a^n\}$, qui est régulier avec $S\fl aS\mid\eps$.
+\end{intabih}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[dérivation]
+Soit $S\fl aSbb\mid\eps$. Donnez la dérivation et l'arbre de \m{aabbbb}, puis le langage.
+\end{tamrin}
+\begin{hall}
+Je veux deux \m{a}. Chaque $S\fl aSbb$ en donne un. Je l'applique donc deux fois, puis je m'arrête avec $S\fl\eps$.
+\par En une ligne~: \nopagebreak\suite{$S$ $\der$ $aSbb$ $\der$ $aaSbbbb$ $\der$ $aabbbb$}
+
+Le détail~:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{ce que je fais} & \ras{après} \\ \hline
+1 & $\underline{S}$ & $S\fl aSbb$ & j'efface $S$, j'écris $aSbb$ à la place & $aSbb$ \\ \hline
+2 & $a\underline{S}bb$ & $S\fl aSbb$ & j'efface $S$, j'écris $aSbb$ à la place & $aaSbbbb$ \\ \hline
+3 & $aa\underline{S}bbbb$ & $S\fl \eps$ & j'efface $S$, je n'écris rien & $aabbbb$ \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de majuscule~: c'est fini. Le mot est \m{aabbbb}.
+
+Pour l'arbre, $S\fl aSbb$ a quatre symboles à droite~: chaque $S$ a donc \textbf{quatre fils}, sauf le dernier.
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-3.15) {$\eps$};
+\node[noeud] (n4) at (1.90,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (2.85,-2.10) {b};
+\node[feuillet] (n6) at (3.80,-2.10) {b};
+\node[noeud] (n7) at (2.38,-1.05) {S};
+\draw[gris, thick] (n7) -- (n2);
+\draw[gris, thick] (n7) -- (n4);
+\draw[gris, thick] (n7) -- (n5);
+\draw[gris, thick] (n7) -- (n6);
+\node[feuillet] (n8) at (4.75,-1.05) {b};
+\node[feuillet] (n9) at (5.70,-1.05) {b};
+\node[noeud] (n10) at (3.21,0.00) {S};
+\draw[gris, thick] (n10) -- (n1);
+\draw[gris, thick] (n10) -- (n7);
+\draw[gris, thick] (n10) -- (n8);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture}\end{center}
+Pour le langage, j'applique $n$ fois la règle, puis je m'arrête~:
+\begin{calcul}
+S &\der aSbb \why{1 \m{a} et 2 \m{b}}\\
+&\der a^2Sb^4 \why{2 \m{a} et $2\times2=4$ \m{b}}\\
+&\der a^3Sb^6 \why{3 \m{a} et $2\times3=6$ \m{b}}\\
+&\der\ \dots\ \der a^nSb^{2n} \der a^nb^{2n} \why{$n$ \m{a} et $2n$ \m{b}}
+\end{calcul}
+Donc $L=\{a^nb^{2n}\mid n\ge0\}$.
+\end{hall}
+
+\begin{tamrin}[écrire une grammaire]
+Donnez une grammaire pour chaque langage~:
+
+a) $\{a^nb^m\mid n\ge1,\ m\ge1\}$ \qquad b) $\{a^nb^mc^n\mid n,m\ge0\}$ \qquad c) les mots sur $\{a,b\}$ avec un nombre impair de \m{b}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) Les nombres $n$ et $m$ peuvent être différents. Il faut donc deux parties séparées~: $S\fl AB$.\\
+        $A$ fabrique les \m{a}, au moins un~: $A\fl aA\mid a$. $B$ fabrique les \m{b}, au moins un~: $B\fl bB\mid b$.
+  \item b) \m{a} et \m{c} ont le \textbf{même} nombre $n$. Il faut les écrire \textbf{ensemble}, un de chaque côté~: $S\fl aSc$.\\
+        Quand il y en a assez, je passe au milieu~: $S\fl B$. Le milieu contient des \m{b}, peut-être zéro~: $B\fl bB\mid\eps$.
+  \item c) Je dois me souvenir d'une chose~: pair ou impair. $S$ veut dire «~pair jusqu'ici~», $T$ veut dire «~impair jusqu'ici~».\\
+        Un \m{a} ne change rien~: $S\fl aS$ et $T\fl aT$. Un \m{b} change la réponse~: $S\fl bT$ et $T\fl bS$.\\
+        Je m'arrête seulement quand c'est impair~: $T\fl\eps$. Au départ, zéro \m{b}, c'est pair~: je commence par $S$.\\
+        Résultat~: $S\fl aS\mid bT$ et $T\fl aT\mid bS\mid\eps$.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[déclarer avec une valeur]
+Écrivez une grammaire pour des lignes comme \cc{int age = 20;} ou \cc{float prix = 15;}. Donnez la dérivation gauche et l'arbre de la première.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Je découpe \cc{int age = 20;} en symboles~: \tok{int}, \tok{age}, \tok{=}, \tok{20}, \tok{;}. Il y en a cinq.
+  \item \tok{int} peut changer~: je le remplace par \NT{TYPE}. \tok{age} peut changer~: \NT{NOM}. \tok{20} peut changer~: \NT{VALEUR}.
+  \item \tok{=} et \tok{;} sont toujours là~: je les garde comme terminaux.
+\end{pasapas}
+\begin{grammaire}
+INITIALISATION $\fl$ TYPE NOM = VALEUR ;
+TYPE   $\fl$ int | float
+NOM    $\fl$ age | prix
+VALEUR $\fl$ 20 | 15
+\end{grammaire}
+\par En une ligne~: \nopagebreak\suite{\NT{INITIALISATION} $\der$ \NT{TYPE} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;} $\der$ \tok{int} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;} $\der$ \tok{int} \tok{age} \tok{=} \NT{VALEUR} \tok{;} $\der$ \tok{int} \tok{age} \tok{=} \tok{20} \tok{;}}
+
+À chaque pas, j'efface le nom \underline{souligné} et j'écris la droite de la règle à sa place.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{pas} & \ras{avant} & \ras{règle choisie} & \ras{après} \\ \hline
+1 & \cell{\underline{\NT{INITIALISATION}}} & \cell{\NT{INITIALISATION} $\fl$ \NT{TYPE} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;}} & \cell{\NT{TYPE} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{NOM} \tok{=} \NT{VALEUR} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{NOM}} \tok{=} \NT{VALEUR} \tok{;}} & \cell{\NT{NOM} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{=} \NT{VALEUR} \tok{;}} \\ \hline
+4 & \cell{\tok{int} \tok{age} \tok{=} \underline{\NT{VALEUR}} \tok{;}} & \cell{\NT{VALEUR} $\fl$ \tok{20}} & \cell{\tok{int} \tok{age} \tok{=} \tok{20} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+Il n'y a plus de nom en majuscules~: c'est fini. J'ai écrit \ltr{\tok{int} \tok{age} \tok{=} \tok{20} \tok{;}}.
+
+La première règle a cinq symboles à droite, donc la racine a \textbf{cinq fils}~:
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-2.10) {\tok{int}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n2) at (0.00,-1.05) {\NT{TYPE}};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (1.75,-2.10) {\tok{age}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n4) at (1.75,-1.05) {\NT{NOM}};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (3.50,-1.05) {\tok{=}};
+\node[feuillet] (n6) at (5.25,-2.10) {\tok{20}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n7) at (5.25,-1.05) {\NT{VALEUR}};
+\draw[gris, thick] (n7) -- (n6);
+\node[feuillet] (n8) at (7.00,-1.05) {\tok{;}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n9) at (3.50,0.00) {\NT{INITIALISATION}};
+\draw[gris, thick] (n9) -- (n2);
+\draw[gris, thick] (n9) -- (n4);
+\draw[gris, thick] (n9) -- (n5);
+\draw[gris, thick] (n9) -- (n7);
+\draw[gris, thick] (n9) -- (n8);
+\end{tikzpicture}\end{center}
+\end{hall}
+
+\begin{tamrin}[ambiguïté]
+Montrez que $S\fl SS\mid a$ est ambiguë. Donnez une grammaire équivalente non ambiguë.
+\end{tamrin}
+\begin{hall}
+Je cherche \textbf{un} mot avec \textbf{deux} arbres. \m{a}~: un seul arbre. \m{aa}~: un seul arbre. J'essaie \m{aaa}.
+
+Je commence par $S\fl SS$. Il faut 3 lettres pour 2 fils~: $2+1$ ou $1+2$. Voilà les deux arbres~:
+\begin{center}
+\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-3.15) {a};
+\node[noeud] (n2) at (0.00,-2.10) {S};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-3.15) {a};
+\node[noeud] (n4) at (0.95,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[noeud] (n5) at (0.47,-1.05) {S};
+\draw[gris, thick] (n5) -- (n2);
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (1.90,-2.10) {a};
+\node[noeud] (n7) at (1.90,-1.05) {S};
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (1.19,0.00) {S};
+\draw[gris, thick] (n8) -- (n5);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture} \hspace{16mm} \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-2.10) {a};
+\node[noeud] (n2) at (0.00,-1.05) {S};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-3.15) {a};
+\node[noeud] (n4) at (0.95,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (1.90,-3.15) {a};
+\node[noeud] (n6) at (1.90,-2.10) {S};
+\draw[gris, thick] (n6) -- (n5);
+\node[noeud] (n7) at (1.42,-1.05) {S};
+\draw[gris, thick] (n7) -- (n4);
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (0.71,0.00) {S};
+\draw[gris, thick] (n8) -- (n2);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture}
+\end{center}
+Le langage est $\{a^n\mid n\ge1\}$. On écrit $S\fl aS\mid a$~: à chaque lettre, un seul choix possible.
+\end{hall}
+
+\begin{tamrin}[hiérarchie]
+Donnez le type de chaque grammaire~:
+
+a) $S\fl aA$, $A\fl bS\mid b$ \quad b) $S\fl aSa\mid c$ \quad c) $S\fl aAc$, $aA\fl abb$ \quad d) $S\fl ABa$, $AB\fl b$
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) À gauche~: $S$, $A$. Toujours un seul non-terminal~: oui. À droite~: $aA$, $bS$, $b$. Toujours «~lettre + non-terminal~» ou «~lettre~»~: oui. C'est le \textbf{type 3}.
+  \item b) À gauche~: $S$ seulement~: oui. À droite~: $aSa$ a une lettre \textbf{après} $S$~: ce n'est pas permis au type 3. C'est le \textbf{type 2}.
+  \item c) À gauche~: $aA$ a deux symboles~: non, ce n'est pas le type 2. Longueurs~: $S\fl aAc$ passe de 1 à 3, $aA\fl abb$ passe de 2 à 3. Rien ne raccourcit. C'est le \textbf{type 1}.
+  \item d) À gauche~: $AB$ a deux symboles~: ce n'est pas le type 2. Longueurs~: $AB\fl b$ passe de 2 à 1. Cela raccourcit. C'est le \textbf{type 0}.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Que sont les quatre parties de $G$~? & $V_T$, $V_N$, $S$, $P$. \\ \hline
+2 & Quand une dérivation est-elle finie~? & Quand il n'y a plus de non-terminal. \\ \hline
+3 & Comment lire le mot dans l'arbre~? & Les feuilles, de gauche à droite. \\ \hline
+4 & Grammaire ambiguë~? & Un mot a deux arbres différents. \\ \hline
+5 & $A\fl aBb$~: quel type au mieux~? & Type 2. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Une \textbf{grammaire} fabrique les mots, en remplaçant les non-terminaux.
+  \item $L(G)$~: tous les mots terminaux obtenus depuis $S$.
+  \item L'\textbf{arbre} montre la structure. Deux arbres pour un mot = ambiguïté.
+  \item Type 3 $\subset$ type 2 $\subset$ type 1 $\subset$ type 0.
+\end{itemize}
+\end{khulasa}

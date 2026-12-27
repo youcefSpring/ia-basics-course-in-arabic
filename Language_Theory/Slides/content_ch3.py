@@ -1,0 +1,92 @@
+"""Chapitre 3 : grammaires."""
+from kit import *
+import stories as st
+
+NUM, SLUG = 3, "grammaires"
+TITLE = T("Les grammaires", "Grammars", "الأنحاء")
+SUB = T("Quelques règles pour fabriquer tous les mots", "A few rules to build all the words", "قواعد قليلة تصنع كل الكلمات")
+GOALS = [T("lire une grammaire et fabriquer des mots avec elle ;", "read a grammar and build words with it;", "أن تقرأ نحوًا وتصنع به كلمات؛"),
+         T("dessiner un arbre de dérivation et voir une ambiguïté ;", "draw a derivation tree and see an ambiguity;", "أن ترسم شجرة اشتقاق وترى الغموض؛"),
+         T("donner le type d'une grammaire (Chomsky).", "give the type of a grammar (Chomsky).", "أن تحدّد نوع النحو (تشومسكي).")]
+D3 = "DECLARATION -> TYPE NOM ;\nTYPE -> int | float | char\nNOM -> age | prix", "DECLARATION -> TYPE NAME ;\nTYPE -> int | float | char\nNAME -> age | price"
+SLIDES = [
+    BD(3, ("Une liste sans fin", "A list with no end", "قائمة بلا نهاية")),
+    GRAM(("Une grammaire pour déclarer une variable", "A grammar to declare a variable", "نحو للتصريح بمتغيّر"), ("Chaque ligne dit : « ce nom peut devenir... ». La barre veut dire « ou ».", "Each line says: “this name can become...”. The bar means “or”.", "كل سطر يقول: «هذا الاسم يصبح...». والخط يعني «أو»."), *D3,
+         note=("MAJUSCULES = à remplacer. Le reste = fini.", "CAPITALS = to be replaced. The rest = finished.", "الحروف الكبيرة = يجب تعويضها. والباقي = انتهى.")),
+    DER(("Fabriquer `float prix;`", "Build `float price;`", "نصنع `float price;`"), "g", "DECLARATION>TYPE_NOM_; TYPE>float NOM>prix", "DECLARATION>TYPE_NAME_; TYPE>float NAME>price", noms=True),
+    TAB(("Les parties d'une grammaire", "The parts of a grammar", "أجزاء النحو"), [("Partie", "Part", "الجزء"), ("C'est", "It is", "معناه"), ("Ici", "Here", "هنا")],
+        [("Terminaux", "Terminals", "رموز نهائية"), ("les symboles finis", "the finished symbols", "لا نعوّضها"), r"$\tok{int}\ \ \tok{age}\ \ \tok{;}$"],
+        [("Non-terminaux", "Non-terminals", "رموز غير نهائية"), ("les noms à remplacer", "the names to replace", "يجب تعويضها"), (r"$\NT{TYPE}\ \ \NT{NOM}$", r"$\NT{TYPE}\ \ \NT{NAME}$", r"$\NT{TYPE}\ \ \NT{NAME}$")],
+        [("Axiome", "Axiom", "رمز البداية"), ("le nom du départ", "the starting name", "نبدأ منه"), r"$\NT{DECLARATION}$"], widths=[.28, .33, .33],
+        lines=[("La quatrième partie : les **règles**.", "The fourth part: the **rules**.", "الجزء الرابع: **القواعد**.")]),
+    # ---------------------------------------- dérivation
+    PB(("Des accolades dans des accolades", "Braces inside braces", "حاضنات داخل حاضنات"),
+       ("En C, un bloc peut contenir\nun bloc, qui contient un bloc...", "In C, a block can hold\na block, that holds a block...", "في C يمكن أن تحتوي الكتلة\nعلى كتلة فيها كتلة..."),
+       G(P(-14, "menthe", "neutre"), TERM(10, "{ { { } } }"), SB("Jusqu'où ?", "How far?", "إلى أين؟")),
+       ("Une règle qui **s'appelle\nelle-même** suffit.", "One rule that **calls\nitself** is enough.", "قاعدة واحدة **تستدعي\nنفسها** تكفي."),
+       G(P(-14, "menthe"), TERM(10, "B -> { B }", "B -> \"\""), SB("Aussi loin que tu veux !", "As far as you want!", "إلى حيث تريد!")),
+       note=("une règle peut servir plusieurs fois.", "one rule can be used several times.", "يمكن استعمال القاعدة عدّة مرّات.")),
+    DER(("Fabriquer `{{}}`", "Build `{{}}`", "نصنع `{{}}`"), "g", "BLOC>{_BLOC_} BLOC>{_BLOC_} BLOC>ε", "BLOCK>{_BLOCK_} BLOCK>{_BLOCK_} BLOCK>ε", noms=True),
+    DER((r"Fabriquer `aabb` avec $S\fl aSb\mid\eps$", r"Build `aabb` with $S\fl aSb\mid\eps$", r"نصنع `aabb` بالقاعدتين $S\fl aSb\mid\eps$"), "g", "S>aSb S>aSb S>ε"),
+    PROG(("La même chose en C", "The same thing in C", "الشيء نفسه بلغة C"), "ch3_derivation", 9, 18, sortie=True),
+    CALC((r"Trouver le langage de $S\fl aSb\mid\eps$", r"Find the language of $S\fl aSb\mid\eps$", r"إيجاد لغة $S\fl aSb\mid\eps$"),
+         (r"\text{0}", r": S\der\eps", ("aucune fois la règle 1", "rule 1 zero times", "القاعدة 1 صفر مرّة")), (r"\text{1}", r": S\der aSb\der ab", ("une fois", "once", "مرّة واحدة")),
+         (r"\text{2}", r": S\der aSb\der aaSbb\der aabb", ("deux fois", "twice", "مرّتين")), (r"\text{n}", r": S\der\dots\der a^nSb^n\der a^nb^n", ("$n$ fois", "$n$ times", "$n$ مرّة")),
+         ("L(G)", r"\{a^nb^n\mid n\ge 0\}", ("autant de a que de b", "as many a as b", "عدد `a` يساوي عدد `b`"))),
+    # ---------------------------------------- écrire
+    PB(("Écrire sa propre grammaire", "Write your own grammar", "نكتب نحوًا بأنفسنا"),
+       ("Déclarer 1, 2 ou 10 variables\nsur la même ligne.", "Declare 1, 2 or 10 variables\non the same line.", "التصريح بمتغيّر أو اثنين\nأو عشرة في سطر واحد."),
+       G(P(-14, "prune", "neutre"), TERM(10, "int a;", "int a, b, c;"), SB("Dix règles ?", "Ten rules?", "عشر قواعد؟", m=think)),
+       ("Une liste = un nom,\nou **un nom, puis une liste**.", "A list = one name,\nor **one name, then a list**.", "القائمة = اسم واحد\nأو **اسم ثم قائمة**."),
+       G(P(-14, "prune"), TERM(10, "L -> N , L", "L -> N"), SB("Deux suffisent.", "Two are enough.", "اثنتان تكفيان.")),
+       note=("pour répéter : une règle qui s'appelle + une règle qui s'arrête.", "to repeat: one rule that calls itself + one that stops.", "للتكرار: قاعدة تستدعي نفسها + قاعدة تتوقّف.")),
+    GRAM(("Plusieurs variables", "Several variables", "عدّة متغيّرات"), ("`LISTE` s'appelle elle-même après la virgule.", "`LIST` calls itself after the comma.", "`LIST` تستدعي نفسها بعد الفاصلة."),
+         "DECL -> TYPE LISTE ;\nLISTE -> NOM , LISTE | NOM\nTYPE -> int | float\nNOM -> age | note", "DECL -> TYPE LIST ;\nLIST -> NAME , LIST | NAME\nTYPE -> int | float\nNAME -> age | mark"),
+    DER(("Fabriquer `int age, note;`", "Build `int age, mark;`", "نصنع `int age, mark;`"), "g", "DECL>TYPE_LISTE_; TYPE>int LISTE>NOM_VIR_LISTE NOM>age LISTE>NOM NOM>note", "DECL>TYPE_LIST_; TYPE>int LIST>NAME_VIR_LIST NAME>age LIST>NAME NAME>mark", noms=True),
+    TAB(("Des modèles à réutiliser", "Patterns to reuse", "نماذج جاهزة"), [("Je veux", "I want", "أريد"), ("Règles", "Rules", "القواعد"), ("Exemple", "Example", "مثال")],
+        [("répéter `a`", "repeat `a`", "تكرار `a`"), r"$S\fl aS\mid\eps$", "`aaaa`"], [("autant de `a` que de `b`", "as many `a` as `b`", "عدد `a` يساوي عدد `b`"), r"$S\fl aSb\mid\eps$", "`aabb`"],
+        [("un mot symétrique", "a symmetric word", "كلمة متناظرة"), r"$S\fl aSa\mid bSb\mid a\mid b\mid\eps$", "`abbba`"], widths=[.33, .39, .2]),
+    # ---------------------------------------- gauche / droite
+    TXT(("Gauche ou droite : qui d'abord ?", "Left or right: who goes first?", "اليسار أم اليمين: من أولًا؟"),
+        ("Dérivation **gauche** : je remplace toujours le nom le plus à gauche.", "**Leftmost** derivation: I always replace the name furthest left.", "الاشتقاق **الأيسر**: أعوّض دائمًا الاسم الأول من اليسار."),
+        ("Dérivation **droite** : je remplace toujours le nom le plus à droite.", "**Rightmost** derivation: I always replace the name furthest right.", "الاشتقاق **الأيمن**: أعوّض دائمًا الاسم الأول من اليمين."),
+        ("L'ordre change, mais le mot et l'arbre sont les mêmes.", "The order changes, but the word and the tree are the same.", "الترتيب يتغيّر، لكن الكلمة والشجرة نفسهما.")),
+    DER(("`int age;` par la droite", "`int age;` from the right", "`int age;` من اليمين"), "d", "DECLARATION>TYPE_NOM_; NOM>age TYPE>int", "DECLARATION>TYPE_NAME_; NAME>age TYPE>int", noms=True),
+    # ---------------------------------------- ambiguïté
+    PB(("Un calcul, deux réponses ?", "One computation, two answers?", "حساب واحد بجوابين؟"),
+       ("$2+3\\times 4$ : 20 ou 14 ?\nDeux arbres sont possibles.", "$2+3\\times 4$: 20 or 14?\nTwo trees are possible.", "$2+3\\times 4$: هل هو 20 أم 14؟\nتوجد شجرتان ممكنتان."),
+       G(P(-14, f="triste"), P(16, "menthe", "neutre", AR_), SB("Moi je trouve 20...", "I find 20...", "أنا وجدت 20...")),
+       ("Un étage **par priorité** :\nun seul arbre reste.", "One floor **per priority**:\nonly one tree is left.", "طابق **لكل أولوية**:\nتبقى شجرة واحدة."),
+       G(P(-14), TERM(10, "E -> E + T | T", "T -> T * F | F", w=28), SB("14, toujours !", "14, always!", "14 دائمًا!")),
+       note=("ambiguë = un même mot a deux arbres.", "ambiguous = one word has two trees.", "غامض = لكلمة واحدة شجرتان.")),
+    ARBRES((r"$n+n*n$ : deux arbres avec $E\fl E+E\mid E*E\mid n$", r"$n+n*n$: two trees with $E\fl E+E\mid E*E\mid n$", r"$n+n*n$: شجرتان مع $E\fl E+E\mid E*E\mid n$"), "E(E(E(n),+,E(n)),*,E(n))", "E(E(n),+,E(E(n),*,E(n)))",
+           (r"$(2+3)\times 4=20$ : faux", r"$(2+3)\times 4=20$: wrong", r"$(2+3)\times 4=20$: خطأ"), (r"$2+(3\times 4)=14$ : juste", r"$2+(3\times 4)=14$: right", r"$2+(3\times 4)=14$: صحيح")),
+    DER((r"Un seul arbre pour $n+n*n$", r"One single tree for $n+n*n$", r"شجرة واحدة فقط لـ $n+n*n$"), "g", "E>E+T E>T T>F F>n T>T*F T>F F>n F>n"),
+    # ---------------------------------------- Chomsky
+    PB(("Quelle machine choisir ?", "Which machine to choose?", "أي آلة نختار؟"),
+       ("Un vélo ou un camion ?\nÇa dépend du travail.", "A bike or a truck?\nIt depends on the work.", "درّاجة أم شاحنة؟\nحسب العمل المطلوب."),
+       G(P(-14, "rose", "neutre"), lambda L: st.car(10), SB("Laquelle prendre ?", "Which one to take?", "أيّهما أختار؟", m=think)),
+       ("Chomsky range les grammaires\nen **quatre types**.", "Chomsky sorts grammars\ninto **four types**.", "تشومسكي رتّب الأنحاء\nفي **أربعة أنواع**."),
+       G(P(-14, "rose"), TERM(10, "3 < 2 < 1 < 0"), SB("Du simple au puissant.", "From simple to powerful.", "من البسيط إلى القوي.")),
+       note=("type 3 = le plus simple. Type 0 = tout est permis.", "type 3 = the simplest. Type 0 = everything is allowed.", "النوع 3 = الأبسط. النوع 0 = كل شيء مسموح.")),
+    CARDS(("Les quatre types", "The four types", "الأنواع الأربعة"),
+          ("menthe", "faBicycle", ("Type 3 : régulier", "Type 3: regular", "النوع 3: نمطي"), ("$A\\fl aB$ ou $A\\fl a$\nautomate fini", "$A\\fl aB$ or $A\\fl a$\nfinite automaton", "$A\\fl aB$ أو $A\\fl a$\nآلي منتهٍ")),
+          ("prune", "faCar", ("Type 2 : algébrique", "Type 2: context-free", "النوع 2: مستقلّ عن السياق"), ("un seul nom à gauche\nautomate à pile", "one name on the left\npushdown automaton", "اسم واحد على اليسار\nآلي بمكدّس")),
+          ("soleil", "faTruck", ("Type 1 : contextuel", "Type 1: context-sensitive", "النوع 1: مرتبط بالسياق"), ("le mot ne raccourcit pas\nruban limité", "the word never shrinks\nlimited tape", "الكلمة لا تقصر\nشريط محدود")),
+          ("corail", "faRocket", ("Type 0 : général", "Type 0: general", "النوع 0: عام"), ("aucune limite\nmachine de Turing", "no limit\nTuring machine", "بلا حدود\nآلة تورينغ"))),
+    TAB(("Classer : pose les questions", "To sort: ask the questions", "للتصنيف: اطرح الأسئلة"), [("Règles", "Rules", "القواعد"), ("Je regarde", "I look", "ألاحظ"), ("Type", "Type", "النوع")],
+        [r"$S\fl aS\mid b$", ("un nom à gauche, un nom au bout", "one name on the left, one at the end", "اسم على اليسار، واسم في النهاية"), "3"], [r"$S\fl aSb\mid ab$", ("un nom à gauche, un nom au milieu", "one name on the left, one in the middle", "اسم على اليسار، واسم في الوسط"), "2"],
+        [r"$aB\fl ab$", ("deux symboles à gauche", "two symbols on the left", "رمزان على اليسار"), "1"], widths=[.3, .5, .14]),
+    PONT(("La grammaire du C est écrite avec ces règles : c'est du type 2.", "The grammar of C is written with these rules: it is type 2.", "نحو لغة C مكتوب بهذه القواعد: إنه من النوع 2."), ("Le compilateur construit l'arbre de ton programme. Sinon : erreur !", "The compiler builds the tree of your program. If not: error!", "المترجم يبني شجرة برنامجك. وإلا: خطأ!")),
+    # ---------------------------------------- exercices
+    EXO(1, ("fabriquer un mot", "build a word", "نصنع كلمة"), (r"Avec $S\fl aSbb\mid\eps$, fabrique `aabbbb`.", r"With $S\fl aSbb\mid\eps$, build `aabbbb`.", r"بالقاعدتين $S\fl aSbb\mid\eps$ اصنع `aabbbb`."), ("Quel est le langage ?", "What is the language?", "ما هي اللغة؟")),
+    DER(("Exercice 1 : solution", "Exercise 1: solution", "تمرين 1: الحل"), "g", "S>aSbb S>aSbb S>ε"),
+    CALC(("Exercice 1 : le langage", "Exercise 1: the language", "تمرين 1: اللغة"), ("1", r": \m{abb}", ("1 `a`, 2 `b`", "1 `a`, 2 `b`", "حرف `a` وحرفان `b`")), ("2", r": \m{aabbbb}", ("2 `a`, 4 `b`", "2 `a`, 4 `b`", "حرفان `a` و 4 `b`")), ("L", r"\{a^nb^{2n}\mid n\ge 0\}", ("deux fois plus de b", "twice as many b", "عدد `b` هو الضعف"))),
+    EXO(2, ("une valeur au départ", "a starting value", "قيمة في البداية"), ("Écris une grammaire pour `int age = 20;` et `float prix = 3;`", "Write a grammar for `int age = 20;` and `float price = 3;`", "اكتب نحوًا لـ `int age = 20;` و `float price = 3;`"), ("Indice : un type, un nom, `=`, une valeur, `;`", "Hint: a type, a name, `=`, a value, `;`", "مساعدة: نوع ثم اسم ثم `=` ثم قيمة ثم `;`")),
+    GRAM(("Exercice 2 : solution", "Exercise 2: solution", "تمرين 2: الحل"), ("On écrit les morceaux dans l'ordre.", "We write the pieces in order.", "نكتب الأجزاء بالترتيب."), "INIT -> TYPE NOM = VALEUR ;\nTYPE -> int | float\nNOM -> age | prix\nVALEUR -> 20 | 3", "INIT -> TYPE NAME = VALUE ;\nTYPE -> int | float\nNAME -> age | price\nVALUE -> 20 | 3"),
+    DER(("Exercice 2 : vérification", "Exercise 2: check", "تمرين 2: التحقّق"), "g", "INIT>TYPE_NOM_EGAL_VALEUR_; TYPE>int NOM>age VALEUR>20", "INIT>TYPE_NAME_EGAL_VALUE_; TYPE>int NAME>age VALUE>20", noms=True),
+    *QQ((("Quand une dérivation est-elle finie ?", "When is a derivation finished?", "متى ينتهي الاشتقاق؟"), ("Quand il ne reste plus aucun nom à remplacer.", "When there is no name left to replace.", "عندما لا يبقى أي اسم للتعويض.")),
+        (("Un mot a deux arbres : que dit-on de la grammaire ?", "A word has two trees: what do we say about the grammar?", "كلمة لها شجرتان: ماذا نقول عن النحو؟"), ("Elle est **ambiguë**.", "It is **ambiguous**.", "إنه **غامض**."))),
+    FIN(3, (("Règles", "Rules", "القواعد"), ("un nom devient\nautre chose", "a name becomes\nsomething else", "اسم يصبح\nشيئًا آخر")), (("Dérivation", "Derivation", "الاشتقاق"), ("on remplace,\npas à pas", "we replace,\nstep by step", "نعوّض\nخطوة بخطوة")),
+        (("Arbre", "Tree", "الشجرة"), ("un seul par mot,\nsinon ambigu", "one per word,\nelse ambiguous", "واحدة لكل كلمة\nوإلا فهو غامض")), (("Types", "Types", "الأنواع"), ("3, 2, 1, 0 :\ndu simple au puissant", "3, 2, 1, 0: from\nsimple to powerful", "3 ثم 2 ثم 1 ثم 0:\nمن البسيط إلى القوي"))),
+]

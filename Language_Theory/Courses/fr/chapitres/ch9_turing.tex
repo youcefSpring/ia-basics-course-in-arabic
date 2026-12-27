@@ -1,0 +1,444 @@
+\unwan{9}{Machine de Turing}{Une machine très simple, aussi puissante qu'un ordinateur}
+
+\bd{ch9}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item décrire une machine de Turing (MT)~;
+  \item suivre un calcul, case par case~;
+  \item dire quand un mot est accepté, refusé, ou quand la machine ne s'arrête pas~;
+  \item expliquer ce qu'aucun programme ne peut faire.
+\end{itemize}
+\end{ahdaf}
+
+\qism{L'idée}
+
+En 1936, \textbf{Alan Turing} imagine une machine qui travaille comme une personne avec une feuille quadrillée.
+
+\cartes{prune/\faTape/{Un ruban}/{des cases, sans fin des deux côtés}, rose/\faPencil*/{Une tête}/{elle lit et écrit une case à la fois}, menthe/\faCogs/{Des états}/{comme dans un automate fini}}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|C{34mm}|C{34mm}|C{38mm}|}\hline
+\ras{} & \ras{Automate fini} & \ras{Automate à pile} & \ras{Machine de Turing} \\ \hline
+Mémoire & l'état & l'état et une pile & l'état et un ruban \\ \hline
+Lire en arrière & \faux & \faux & \vrai \\ \hline
+Écrire & \faux & sur le dessus & \textbf{partout} \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Définition}
+
+\begin{taarif}[Machine de Turing]
+$M=(Q,\Sigma,\Gamma,\delta,q_0,\square,F)$~:
+\begin{itemize}
+  \item $Q$~: les états~; \ $q_0$~: l'état initial~; \ $F$~: les états finaux~;
+  \item $\Sigma$~: l'alphabet du mot d'entrée~;
+  \item $\Gamma$~: l'alphabet du ruban. Il contient $\Sigma$, $\square$, et des marques comme \m{X}~;
+  \item $\square$~: le \kalima{blanc}, une case vide. Il n'est pas dans $\Sigma$~;
+  \item $\delta(q,x)=(q',y,D)$~: la fonction de transition.
+\end{itemize}
+\end{taarif}
+
+\far{Lire une transition}
+
+Sur le dessin, une flèche porte \m{x / y, D}. Elle se lit en trois temps~:
+
+\etapes{prune/{Lire \m{x}}/{si la case sous la tête contient \m{x}}, rose/{Écrire \m{y}}/{on remplace \m{x} par \m{y}}, menthe/{Bouger}/{\m{D} droite, \m{G} gauche, \m{S} sur place}}
+
+La machine est \textbf{déterministe}~: au plus une action pour un état et un symbole.
+
+Au départ, le mot est écrit sur le ruban, le reste est blanc, et la tête est sur la \textbf{première lettre}.
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Une première machine~: échanger les 0 et les 1]
+\fig{mt_inverse}
+\begin{itemize}
+  \item Si je lis \m{0}, j'écris \m{1} et j'avance. Si je lis \m{1}, j'écris \m{0} et j'avance.
+  \item Si je lis un blanc, le mot est fini~: je m'arrête dans $q_f$.
+\end{itemize}
+Voici le calcul sur \m{011}. La flèche montre la tête, avec l'état à côté.
+
+\rubanx{0}{0,1,1}{0}{$q_0$}{$\delta(q_0,\m{0})=(q_0,\m{1},\m{D})$\\ Je lis \m{0}. J'écris \m{1}. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{1}{1,1,1}{1}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{0},\m{D})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{2}{1,0,1}{2}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{0},\m{D})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{3}{1,0,0,$\square$}{3}{$q_0$}{$\delta(q_0,\square)=(q_f,\square,\m{S})$\\ Je lis $\square$. Je ne change pas la case. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{4}{1,0,0,$\square$}{3}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+Le ruban contient maintenant \m{100}. Cette machine ne dit pas oui ou non~: elle \textbf{calcule}.
+\end{mithal}
+
+\qism{Configuration, transition et calcul}
+
+\begin{taarif}[Configuration]
+Une \kalima{configuration} contient tout~: l'\textbf{état}, le \textbf{ruban} et la \textbf{position} de la tête.
+
+On l'écrit $u\,q\,v$~: le ruban contient $uv$, et la tête est sur la \textbf{première lettre de $v$}.
+\end{taarif}
+
+Exemple~: \m{1}\,$q_0$\,\m{11} veut dire~: ruban \m{111}, état $q_0$, tête sur la deuxième case.
+
+\begin{pasapas}
+  \item À gauche de $q_0$, il y a \m{1}~: c'est la case \textbf{avant} la tête.
+  \item À droite de $q_0$, il y a \m{11}~: la première de ces cases est \textbf{sous} la tête.
+  \item Je colle les deux~: \m{1} puis \m{11}. Le ruban est \m{111}.
+\end{pasapas}
+
+Le calcul d'avant s'écrit~: $q_0\m{011}\vdash\m{1}q_0\m{11}\vdash\m{10}q_0\m{1}\vdash\m{100}q_0\square\vdash\m{100}q_f\square$.
+
+\begin{mithal}[Ajouter 1 à un nombre binaire]
+On fait comme à l'école~: on part de la \textbf{droite}, et on garde une \textbf{retenue}.
+\begin{pasapas}
+  \item $q_0$~: aller à droite jusqu'au premier blanc, puis reculer d'une case.
+  \item $q_1$, on lit \m{1}~: $1+1=10$. On écrit \m{0}, la retenue part à gauche.
+  \item $q_1$, on lit \m{0}~: $0+1=1$. On écrit \m{1}, c'est fini.
+  \item $q_1$, on lit un blanc~: on est sorti du nombre. On écrit la retenue \m{1}.
+\end{pasapas}
+\fig{mt_plus1}
+\textbf{Rappel.} Les places valent 8, 4, 2, 1. Donc~:
+\begin{calcul}
+\m{1011} &= 1\times8+0\times4+1\times2+1\times1 = 8+0+2+1 = 11
+\end{calcul}
+Voici le calcul complet~:
+
+\rubanx{0}{1,0,1,1}{0}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{1},\m{D})$\\ Je lis \m{1}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{1}{1,0,1,1}{1}{$q_0$}{$\delta(q_0,\m{0})=(q_0,\m{0},\m{D})$\\ Je lis \m{0}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{2}{1,0,1,1}{2}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{1},\m{D})$\\ Je lis \m{1}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{3}{1,0,1,1}{3}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{1},\m{D})$\\ Je lis \m{1}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{4}{1,0,1,1,$\square$}{4}{$q_0$}{$\delta(q_0,\square)=(q_1,\square,\m{G})$\\ Je lis $\square$. Je ne change pas la case. Je vais à gauche. Je passe dans $q_1$.}
+\rubanx{5}{1,0,1,1,$\square$}{3}{$q_1$}{$\delta(q_1,\m{1})=(q_1,\m{0},\m{G})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à gauche. Je reste dans $q_1$.}
+\rubanx{6}{1,0,1,0,$\square$}{2}{$q_1$}{$\delta(q_1,\m{1})=(q_1,\m{0},\m{G})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à gauche. Je reste dans $q_1$.}
+\rubanx{7}{1,0,0,0,$\square$}{1}{$q_1$}{$\delta(q_1,\m{0})=(q_f,\m{1},\m{S})$\\ Je lis \m{0}. J'écris \m{1}. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{8}{1,1,0,0,$\square$}{1}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+Je lis le ruban~:
+\begin{calcul}
+\m{1100} &= 1\times8+1\times4+0\times2+0\times1 = 8+4 = 12 = 11+1 \why{correct}
+\end{calcul}
+\end{mithal}
+
+\Needspace*{22\baselineskip}\far{La même machine en C}
+
+Le ruban est un tableau, la tête est un indice, l'état est un entier.
+
+\begin{ccode}
+#include <stdio.h>                             // printf
+
+int main(void) {                               // début du programme
+    char ruban[] = "__1011__";                 // le ruban, _ = case blanche
+    int tete = 2;                              // la tête est sur le premier 1
+    int etat = 0;                              // état initial q0
+    while (etat != 2) {                        // 2 = état final qf
+        char lu = ruban[tete];                 // lit la case sous la tête
+        printf("q%d  %s  case %d\n", etat, ruban, tete);  // montre la configuration
+        if (etat == 0) {                       // q0 : aller à la fin du nombre
+            if (lu == '_') {                   // on a dépassé le nombre
+                etat = 1;                      // passe dans q1
+                tete--;                        // revient à gauche
+            } else {                           // un chiffre
+                tete++;                        // continue à droite
+            }                                  // fin de q0
+        } else if (lu == '1') {                // q1 : 1 + 1 = 10
+            ruban[tete] = '0';                 // écrit 0
+            tete--;                            // la retenue va à gauche
+        } else {                               // q1 : on lit 0 ou un blanc
+            ruban[tete] = '1';                 // pose la retenue
+            etat = 2;                          // c'est fini
+        }                                      // fin de q1
+    }                                          // fin du calcul
+    printf("qf  %s\n", ruban);                 // affiche le résultat
+    return 0;                                  // fin normale
+}                                              // fin du programme
+\end{ccode}
+\begin{sortie}
+q0  __1011__  case 2
+q0  __1011__  case 3
+q0  __1011__  case 4
+q0  __1011__  case 5
+q0  __1011__  case 6
+q1  __1011__  case 5
+q1  __1010__  case 4
+q1  __1000__  case 3
+qf  __1100__
+\end{sortie}
+
+\begin{nasiha}
+Comparez avec le calcul dessiné~: même suite d'états et mêmes rubans.
+
+Ici, le ruban a 8 cases. Une vraie machine de Turing n'a \textbf{pas de limite}.
+\end{nasiha}
+
+\qism{Acceptation}
+
+\cartechemins{Lancer la machine sur $w$}{menthe/{état final}/{Le mot est \textbf{accepté}.}, corail/{aucune transition}/{La machine est bloquée~: le mot est \textbf{refusé}.}, soleil/{jamais fini}/{La machine \textbf{boucle}. Le mot n'est pas accepté, mais on ne le sait jamais.}}
+
+\begin{taarif}
+$L(M)$ est l'ensemble des mots qui mènent $M$ dans un état final.
+\begin{itemize}
+  \item $L$ est \kalima{récursivement énumérable} s'il existe une MT qui accepte exactement ses mots.
+  \item $L$ est \kalima{décidable} (ou récursif) s'il existe une MT qui, en plus, \textbf{s'arrête toujours}.
+\end{itemize}
+\end{taarif}
+
+\begin{intabih}
+La machine peut accepter \textbf{sans lire tout le mot}. C'est différent des automates des chapitres 4 et 8.
+\end{intabih}
+
+\begin{mithal}[Reconnaître $\{a^nb^n\mid n\ge1\}$]
+L'idée~: \textbf{barrer} un \m{a}, puis barrer un \m{b}, et recommencer.
+\begin{pasapas}
+  \item $q_0$~: lire un \m{a}, le barrer avec \m{X}, partir à droite.
+  \item $q_1$~: avancer jusqu'au premier \m{b}, le barrer avec \m{Y}, repartir à gauche.
+  \item $q_2$~: reculer jusqu'au \m{X}, puis faire un pas à droite. On revient dans $q_0$.
+  \item S'il n'y a plus de \m{a}~: $q_3$ vérifie qu'il ne reste que des \m{Y}, puis un blanc.
+\end{pasapas}
+\fig{mt_anbn}
+\textbf{Chaque flèche du dessin, en français~:}
+\begin{center}\small
+\begin{tabular}{|c|L{60mm}|L{66mm}|}\hline
+\ras{état} & \ras{son travail} & \ras{quand il change d'état} \\ \hline
+$q_0$ & prendre le prochain \m{a} & \m{a}~: je le barre, je vais dans $q_1$. \m{Y}~: plus de \m{a}, je vais dans $q_3$ \\ \hline
+$q_1$ & chercher un \m{b} à droite, en sautant les \m{a} et les \m{Y} & \m{b}~: je le barre, je vais dans $q_2$ \\ \hline
+$q_2$ & revenir à gauche, en sautant les \m{a} et les \m{Y} & \m{X}~: je fais un pas à droite, je vais dans $q_0$ \\ \hline
+$q_3$ & vérifier qu'il reste seulement des \m{Y} & blanc~: tout est barré, je vais dans $q_f$ \\ \hline
+\end{tabular}
+\end{center}
+Calcul complet sur \m{ab}~:
+
+\rubanx{0}{a,b}{0}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{X},\m{D})$\\ Je lis \m{a}. J'écris \m{X}. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{1}{X,b}{1}{$q_1$}{$\delta(q_1,\m{b})=(q_2,\m{Y},\m{G})$\\ Je lis \m{b}. J'écris \m{Y}. Je vais à gauche. Je passe dans $q_2$.}
+\rubanx{2}{X,Y}{0}{$q_2$}{$\delta(q_2,\m{X})=(q_0,\m{X},\m{D})$\\ Je lis \m{X}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{3}{X,Y}{1}{$q_0$}{$\delta(q_0,\m{Y})=(q_3,\m{Y},\m{D})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à droite. Je passe dans $q_3$.}
+\rubanx{4}{X,Y,$\square$}{2}{$q_3$}{$\delta(q_3,\square)=(q_f,\square,\m{S})$\\ Je lis $\square$. Je ne change pas la case. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{5}{X,Y,$\square$}{2}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+\oui. Et voici le calcul complet sur \m{aabb}. Aucun pas n'est caché~:
+
+\rubanx{0}{a,a,b,b}{0}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{X},\m{D})$\\ Je lis \m{a}. J'écris \m{X}. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{1}{X,a,b,b}{1}{$q_1$}{$\delta(q_1,\m{a})=(q_1,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je reste dans $q_1$.}
+\rubanx{2}{X,a,b,b}{2}{$q_1$}{$\delta(q_1,\m{b})=(q_2,\m{Y},\m{G})$\\ Je lis \m{b}. J'écris \m{Y}. Je vais à gauche. Je passe dans $q_2$.}
+\rubanx{3}{X,a,Y,b}{1}{$q_2$}{$\delta(q_2,\m{a})=(q_2,\m{a},\m{G})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à gauche. Je reste dans $q_2$.}
+\rubanx{4}{X,a,Y,b}{0}{$q_2$}{$\delta(q_2,\m{X})=(q_0,\m{X},\m{D})$\\ Je lis \m{X}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{5}{X,a,Y,b}{1}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{X},\m{D})$\\ Je lis \m{a}. J'écris \m{X}. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{6}{X,X,Y,b}{2}{$q_1$}{$\delta(q_1,\m{Y})=(q_1,\m{Y},\m{D})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à droite. Je reste dans $q_1$.}
+\rubanx{7}{X,X,Y,b}{3}{$q_1$}{$\delta(q_1,\m{b})=(q_2,\m{Y},\m{G})$\\ Je lis \m{b}. J'écris \m{Y}. Je vais à gauche. Je passe dans $q_2$.}
+\rubanx{8}{X,X,Y,Y}{2}{$q_2$}{$\delta(q_2,\m{Y})=(q_2,\m{Y},\m{G})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à gauche. Je reste dans $q_2$.}
+\rubanx{9}{X,X,Y,Y}{1}{$q_2$}{$\delta(q_2,\m{X})=(q_0,\m{X},\m{D})$\\ Je lis \m{X}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{10}{X,X,Y,Y}{2}{$q_0$}{$\delta(q_0,\m{Y})=(q_3,\m{Y},\m{D})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à droite. Je passe dans $q_3$.}
+\rubanx{11}{X,X,Y,Y}{3}{$q_3$}{$\delta(q_3,\m{Y})=(q_3,\m{Y},\m{D})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à droite. Je reste dans $q_3$.}
+\rubanx{12}{X,X,Y,Y,$\square$}{4}{$q_3$}{$\delta(q_3,\square)=(q_f,\square,\m{S})$\\ Je lis $\square$. Je ne change pas la case. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{13}{X,X,Y,Y,$\square$}{4}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+Tous les \m{a} et tous les \m{b} sont barrés~: \oui.
+\end{mithal}
+
+\begin{mithal}[Pourquoi \m{aab} est-il refusé ?]
+\rubanx{0}{a,a,b}{0}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{X},\m{D})$\\ Je lis \m{a}. J'écris \m{X}. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{1}{X,a,b}{1}{$q_1$}{$\delta(q_1,\m{a})=(q_1,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je reste dans $q_1$.}
+\rubanx{2}{X,a,b}{2}{$q_1$}{$\delta(q_1,\m{b})=(q_2,\m{Y},\m{G})$\\ Je lis \m{b}. J'écris \m{Y}. Je vais à gauche. Je passe dans $q_2$.}
+\rubanx{3}{X,a,Y}{1}{$q_2$}{$\delta(q_2,\m{a})=(q_2,\m{a},\m{G})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à gauche. Je reste dans $q_2$.}
+\rubanx{4}{X,a,Y}{0}{$q_2$}{$\delta(q_2,\m{X})=(q_0,\m{X},\m{D})$\\ Je lis \m{X}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{5}{X,a,Y}{1}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{X},\m{D})$\\ Je lis \m{a}. J'écris \m{X}. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{6}{X,X,Y}{2}{$q_1$}{$\delta(q_1,\m{Y})=(q_1,\m{Y},\m{D})$\\ Je lis \m{Y}. Je ne change pas la case. Je vais à droite. Je reste dans $q_1$.}
+\rubanx{7}{X,X,Y,$\square$}{3}{$q_1$}{Je lis $\square$. Aucune flèche pour $\square$ dans $q_1$~: je suis \textbf{bloqué}.}
+
+
+Le deuxième \m{a} cherche son \m{b}. Il trouve un blanc, et $q_1$ n'a pas de transition pour le blanc~: \non.
+\end{mithal}
+
+\begin{mithal}[Plus fort qu'une pile~: $\{a^nb^nc^n\mid n\ge1\}$]
+La même idée marche~: barrer un \m{a}, un \m{b}, un \m{c}, revenir, recommencer.
+\begin{center}\input{\figs/mt_anbncn}\end{center}
+\textbf{Le ruban après chaque tour}, avec \m{aabbcc}~:
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|}\hline
+\ras{moment} & \ras{ruban} & \ras{ce qui a changé} \\ \hline
+départ & \m{aabbcc} & rien n'est barré \\ \hline
+fin du tour 1 & \m{XaYbZc} & le premier \m{a} devient \m{X}, le premier \m{b} devient \m{Y}, le premier \m{c} devient \m{Z} \\ \hline
+fin du tour 2 & \m{XXYYZZ} & la même chose avec les deuxièmes lettres \\ \hline
+vérification & \m{XXYYZZ} & plus de \m{a}, plus de \m{b}, plus de \m{c}~: \oui \\ \hline
+\end{tabular}
+\end{center}
+Aucun automate à pile ne peut le faire. La machine de Turing peut \textbf{relire} son ruban autant de fois qu'elle veut.
+\end{mithal}
+
+\qism{Ce qu'une machine peut faire, et ne peut pas faire}
+
+\begin{taarif}[Thèse de Church-Turing]
+Tout ce qu'on peut calculer avec une méthode précise, une machine de Turing peut le calculer.
+\end{taarif}
+
+Votre programme C, votre téléphone, un supercalculateur~: \textbf{aucun} ne calcule plus de choses qu'elle. Ils sont seulement plus rapides.
+
+C'est une \textbf{thèse}, pas un théorème~: personne ne l'a prouvée, mais personne n'a trouvé de contre-exemple.
+
+\far{Le problème de l'arrêt}
+
+\textbf{Question}~: peut-on écrire une fonction C qui dit si un programme va s'arrêter ou tourner sans fin~?
+
+\begin{taarif}[Théorème (Turing, 1936)]
+\textbf{Non.} Aucune machine ne peut répondre juste pour tous les programmes. Ce problème est \kalima{indécidable}.
+\end{taarif}
+
+\begin{mithal}[La preuve, avec du C]
+C'est une preuve par l'absurde. \textbf{Supposons} que cette fonction existe~:
+\begin{ccode}
+int s_arrete(char *programme, char *entree);   // 1 = s'arrête, 0 = tourne sans fin
+
+void piege(char *programme) {                  // un programme construit exprès
+    if (s_arrete(programme, programme))        // la fonction dit : il s'arrête
+        while (1) { }                          // alors je tourne sans fin
+}                                              // sinon, je m'arrête ici
+\end{ccode}
+Que se passe-t-il si on donne à \cc{piege} \textbf{son propre texte}~?
+\begin{pasapas}
+  \item Je lance \cc{piege} avec le texte de \cc{piege}. La première chose qu'il fait~: demander à \cc{s\_arrete} «~est-ce que \cc{piege} va s'arrêter~?~».
+  \item \cc{s\_arrete} doit répondre. Il y a seulement deux réponses~: 1 ou 0. Je regarde les deux.
+  \item \textbf{Elle répond 1}~: «~il s'arrête~». Le \cc{if} est vrai. \cc{piege} entre dans \cc{while (1)} et tourne sans fin. Donc il ne s'arrête pas~: la réponse est \textbf{fausse}.
+  \item \textbf{Elle répond 0}~: «~il tourne sans fin~». Le \cc{if} est faux. \cc{piege} arrive à la dernière ligne et s'arrête. La réponse est \textbf{fausse}.
+  \item Dans les deux cas, \cc{s\_arrete} se trompe. Mais on a supposé qu'elle ne se trompe jamais~: \textbf{contradiction}. Elle ne peut pas exister.
+\end{pasapas}
+\end{mithal}
+
+\begin{pont}
+Un compilateur ne peut pas vous dire si votre programme va \textbf{toujours} s'arrêter. Ce n'est pas un manque de travail~: c'est impossible.
+
+Il donne donc seulement des \textbf{alertes} dans certains cas simples.
+\end{pont}
+
+\qism{Bilan du cours}
+
+\begin{center}\small
+\begin{tabular}{|C{11mm}|L{29mm}|L{31mm}|L{31mm}|L{40mm}|}\hline
+\ras{Type} & \ras{Langages} & \ras{Description} & \ras{Machine} & \ras{Exemple typique} \\ \hline
+3 & réguliers & expression régulière & automate fini & $a^*b^*$, noms de variables \\ \hline
+2 & algébriques & grammaire $A\fl\gamma$ & automate à pile & $a^nb^n$, parenthèses \\ \hline
+1 & contextuels & règles qui ne raccourcissent pas & Turing à ruban borné & $a^nb^nc^n$ \\ \hline
+0 & récursivement énumérables & règles libres & machine de Turing & programmes qui s'arrêtent \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=34mm, minimum height=14mm] (a) at (0,0) {Automates et expressions\\{\footnotesize\mdseries chapitres 4, 5, 6}};
+  \node[khatwa=rose, text width=34mm, minimum height=14mm] (b) at (0,-22) {Grammaires et piles\\{\footnotesize\mdseries chapitres 3, 7, 8}};
+  \node[khatwa=menthe, text width=48mm, minimum height=14mm] (c) at (85,0) {Analyse lexicale\\{\footnotesize\mdseries Compilation, chapitre 3}};
+  \node[khatwa=menthe, text width=48mm, minimum height=14mm] (d) at (85,-22) {Analyse syntaxique\\{\footnotesize\mdseries Compilation, chapitres 4, 5, 6}};
+  \draw[sahm, line width=1.4pt] (a) -- (c); \draw[sahm, line width=1.4pt] (b) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Êtes-vous prêt pour le cours de Compilation ?]
+Vous devez savoir faire ces cinq choses sans aide~:
+\begin{enumerate}
+  \item écrire une expression régulière pour un nom de variable~;
+  \item déterminiser un petit AFN et le programmer en C avec une table~;
+  \item faire une dérivation gauche et son arbre avec la grammaire $E$, $T$, $F$~;
+  \item éliminer une récursivité à gauche~;
+  \item suivre une pile, pas à pas.
+\end{enumerate}
+\end{nasiha}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[suivre un calcul]
+Que fait cette machine sur \m{aa}~? Sur \m{aaa}~? Quel est son langage~?
+\fig{mt_pair}
+\end{tamrin}
+\begin{hall}
+Sur \m{aa}~:
+
+\rubanx{0}{a,a}{0}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{1}{a,a}{1}{$q_1$}{$\delta(q_1,\m{a})=(q_0,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{2}{a,a,$\square$}{2}{$q_0$}{$\delta(q_0,\square)=(q_f,\square,\m{S})$\\ Je lis $\square$. Je ne change pas la case. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{3}{a,a,$\square$}{2}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+\oui. Sur \m{aaa}~:
+
+\rubanx{0}{a,a,a}{0}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{1}{a,a,a}{1}{$q_1$}{$\delta(q_1,\m{a})=(q_0,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je passe dans $q_0$.}
+\rubanx{2}{a,a,a}{2}{$q_0$}{$\delta(q_0,\m{a})=(q_1,\m{a},\m{D})$\\ Je lis \m{a}. Je ne change pas la case. Je vais à droite. Je passe dans $q_1$.}
+\rubanx{3}{a,a,a,$\square$}{3}{$q_1$}{Je lis $\square$. Aucune flèche pour $\square$ dans $q_1$~: je suis \textbf{bloqué}.}
+
+
+Dans $q_1$, aucune transition pour le blanc~: \non.
+
+\textbf{Pourquoi~?} $q_0$ veut dire «~nombre pair de \m{a} lus~», $q_1$ veut dire «~nombre impair~». Chaque \m{a} fait changer d'état. On accepte seulement si le mot finit quand on est dans $q_0$. Le langage est $\{a^{2n}\mid n\ge0\}$. Un automate fini suffisait~!
+\end{hall}
+
+\begin{tamrin}[ajouter 1]
+Donnez le calcul de «~ajouter 1~» sur \m{11}. Pourquoi la transition sur le blanc dans $q_1$ est-elle nécessaire~?
+\end{tamrin}
+\begin{hall}
+\rubanx{0}{1,1}{0}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{1},\m{D})$\\ Je lis \m{1}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{1}{1,1}{1}{$q_0$}{$\delta(q_0,\m{1})=(q_0,\m{1},\m{D})$\\ Je lis \m{1}. Je ne change pas la case. Je vais à droite. Je reste dans $q_0$.}
+\rubanx{2}{1,1,$\square$}{2}{$q_0$}{$\delta(q_0,\square)=(q_1,\square,\m{G})$\\ Je lis $\square$. Je ne change pas la case. Je vais à gauche. Je passe dans $q_1$.}
+\rubanx{3}{1,1,$\square$}{1}{$q_1$}{$\delta(q_1,\m{1})=(q_1,\m{0},\m{G})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à gauche. Je reste dans $q_1$.}
+\rubanx{4}{1,0,$\square$}{0}{$q_1$}{$\delta(q_1,\m{1})=(q_1,\m{0},\m{G})$\\ Je lis \m{1}. J'écris \m{0}. Je vais à gauche. Je reste dans $q_1$.}
+\rubanx{5}{$\square$,0,0,$\square$}{0}{$q_1$}{$\delta(q_1,\square)=(q_f,\m{1},\m{S})$\\ Je lis $\square$. J'écris \m{1}. Je ne bouge pas. Je passe dans $q_f$.}
+\rubanx{6}{1,0,0,$\square$}{0}{$q_f$}{$q_f$ est final~: la machine \textbf{s'arrête}.}
+
+
+\m{11} vaut $2+1=3$. Le résultat \m{100} vaut $4+0+0=4$. Et $3+1=4$~: correct.
+
+Le résultat a \textbf{une case de plus}. Sans cette transition, la machine se bloque et la retenue est perdue.
+\end{hall}
+
+\begin{tamrin}[construire]
+Décrivez, avec des phrases, une MT qui accepte les mots $w\,c\,w$ avec $w\in\{a,b\}^*$, comme \m{abcab}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Lire la première lettre non barrée à gauche. La barrer et \textbf{la retenir dans l'état}~: un état pour \m{a}, un autre pour \m{b}.
+  \item Avancer jusqu'au \m{c}, puis jusqu'à la première lettre non barrée après lui.
+  \item Si c'est la même lettre, la barrer. Sinon, bloquer~: refusé.
+  \item Revenir à gauche, et recommencer.
+  \item Quand il n'y a plus de lettre avant \m{c}, vérifier qu'il n'en reste plus après. Accepter.
+\end{pasapas}
+\textbf{Exemple avec \m{abcab}.} Une lettre barrée est écrite \m{X}.
+\begin{center}\small
+\begin{tabular}{|c|c|L{88mm}|}\hline
+\ras{moment} & \ras{ruban} & \ras{ce que fait la machine} \\ \hline
+départ & \m{abcab} & rien n'est barré \\ \hline
+tour 1 & \m{XbcXb} & à gauche~: \m{a}. Après \m{c}~: \m{a}. C'est pareil, je barre les deux \\ \hline
+tour 2 & \m{XXcXX} & à gauche~: \m{b}. Après \m{c}~: \m{b}. C'est pareil, je barre les deux \\ \hline
+fin & \m{XXcXX} & plus de lettre avant \m{c}, plus de lettre après~: \oui \\ \hline
+\end{tabular}
+\end{center}
+Ce langage n'est pas algébrique~: une pile rend le mot \textbf{à l'envers}, pas à l'endroit.
+\end{hall}
+
+\begin{tamrin}[classer]
+Donnez la machine la plus simple pour chaque langage~: a) $(ab)^*$ \ b) les palindromes \ c) $\{a^nb^nc^n\}$ \ d) les nombres de téléphone.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) $(ab)^*$ est une expression régulière. Le théorème de Kleene donne donc un \textbf{automate fini}.
+  \item b) Il faut se souvenir de la première moitié pour la comparer à la seconde~: un nombre fini d'états ne suffit pas. Une pile rend les lettres à l'envers, c'est parfait. Donc \textbf{automate à pile}, non déterministe, car il faut deviner le milieu.
+  \item c) La pile compte les \m{a} et se vide avec les \m{b}. Il ne reste rien pour les \m{c}. Donc \textbf{machine de Turing} (à ruban borné).
+  \item d) Il y a toujours 10 chiffres. Il suffit d'un état par chiffre lu. Donc \textbf{automate fini}.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Que veut dire \m{a / X, D}~? & Lire \m{a}, écrire \m{X}, aller à droite. \\ \hline
+2 & Quels sont les trois résultats possibles~? & Accepter, se bloquer, tourner sans fin. \\ \hline
+3 & Que veut dire «~décidable~»~? & Une MT répond toujours, et s'arrête toujours. \\ \hline
+4 & Le problème de l'arrêt est-il décidable~? & Non. \\ \hline
+5 & Un ordinateur calcule-t-il plus de choses qu'une MT~? & Non, il est seulement plus rapide. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un ruban, une tête, des états~: \textbf{lire, écrire, bouger}.
+  \item La machine de Turing est le modèle de \textbf{tout} calcul.
+  \item Certains problèmes sont \textbf{impossibles} pour toutes les machines, comme le problème de l'arrêt.
+  \item Vous êtes prêt pour la suite~: le cours de \textbf{Compilation}.
+\end{itemize}
+\end{khulasa}

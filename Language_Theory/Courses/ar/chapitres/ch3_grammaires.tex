@@ -1,0 +1,941 @@
+\unwan{3}{الأنحاء}{قواعد قليلة لصنع عدد لا نهائيّ من الكلمات}
+
+\bd{ch3}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تقرأ وتكتب نحوًا $G=(V_T,V_N,S,P)$؛
+  \item تُنجز اشتقاقًا، أيسر أو أيمن؛
+  \item تجد اللغة التي يولّدها النحو؛
+  \item ترسم شجرة الاشتقاق وتكتشف الغموض؛
+  \item تضع نحوًا في مكانه في تسلسل تشومسكي.
+\end{itemize}
+\end{ahdaf}
+
+\qism{تعاريف}
+
+\far{الفكرة، مع سطر واحد من لغة \ltr{C}}
+
+تكتب \cc{int age;} بلغة \ltr{C}. كيف نشرح هذا الشكل لآلة؟
+
+«التصريح هو نوع، ثمّ اسم، ثمّ فاصلة منقوطة. النوع هو \tok{int} أو \tok{float} أو \tok{char}. الاسم هو \tok{age} أو \tok{price}.»
+
+نكتب الشيء نفسه بالأسهم:
+
+\begin{grammaire}
+DECLARATION $\fl$ TYPE NAME ;
+TYPE        $\fl$ int | float | char
+NAME        $\fl$ age | price
+\end{grammaire}
+
+السهم يُقرأ «\textbf{يمكن أن يصبح}». والخطّ \m{|} يُقرأ «\textbf{أو}».
+
+الأسماء المكتوبة \textbf{بالحروف الكبيرة} مؤقّتة: يجب تعويضها. أمّا الكلمات بالحروف الصغيرة والرمز \tok{;} فهي نهائية.
+
+\begin{mithal}[صنع \cc{float price;}]
+\par في سطر واحد: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NAME} \tok{;} $\der$ \tok{float} \NT{NAME} \tok{;} $\der$ \tok{float} \tok{price} \tok{;}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{;}} & \cell{\NT{TYPE} \NT{NAME} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NAME} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{float}} & \cell{\tok{float} \NT{NAME} \tok{;}} \\ \hline
+3 & \cell{\tok{float} \underline{\NT{NAME}} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{price}} & \cell{\tok{float} \tok{price} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{float} \tok{price} \tok{;}}.
+
+\end{mithal}
+
+\textbf{كم تصريحًا مختلفًا يوجد؟} هناك \ltr{3} اختيارات للنوع واختياران للاسم، إذن $3\times2=6$:
+
+\cc{int age;} \ \cc{int price;} \ \cc{float age;} \ \cc{float price;} \ \cc{char age;} \ \cc{char price;}
+
+و\cc{age int;}؟ لا توجد قاعدة تضع الاسم قبل النوع: الآلة تجيب \textbf{لا}. إنّه خطأ نحويّ.
+
+\begin{taarif}[النحو]
+\kalima{النحو} هو رباعية $G=(V_T,V_N,S,P)$:
+\begin{itemize}
+  \item $V_T$: \kalima{الرموز النهائية}، وهي رموز الكلمة الأخيرة. أمثلة: \tok{int}، \tok{age}، \tok{;}
+  \item $V_N$: \kalima{الرموز غير النهائية}، وهي أسماء مؤقّتة يجب تعويضها. أمثلة: \NT{TYPE}، \NT{NAME}؛
+  \item $S\in V_N$: \kalima{رمز البداية}، نقطة الانطلاق؛
+  \item $P$: \kalima{قواعد الإنتاج}، وشكلها $\alpha\fl\beta$.
+\end{itemize}
+المجموعتان $V_T$ و$V_N$ ليس بينهما أيّ رمز مشترك.
+\end{taarif}
+
+\begin{simple}
+الرمز غير النهائي يشبه \textbf{استدعاء دالّة} في لغة \ltr{C}: يجب تعويضه بمحتواه.
+
+الرمز النهائي يشبه \cc{printf}: يكتب حرفًا، ولا يتغيّر بعد ذلك.
+\end{simple}
+
+\begin{nasiha}[اصطلاحات الكتابة]
+\begin{itemize}
+  \item بالحروف الكبيرة (\NT{TYPE}، \NT{NAME}): رموز غير نهائية. والباقي (\tok{int}، \tok{;}): رموز نهائية.
+  \item للسرعة، نكتب غالبًا \textbf{حرفًا واحدًا}: \NT{S}، \NT{A}، \NT{B} للرموز غير النهائية، و\tok{a}، \tok{b} للرموز النهائية.
+  \item أوّل قاعدة نكتبها هي قاعدة رمز البداية.
+  \item $A\fl\alpha\mid\beta$ اختصار \textbf{لقاعدتين}: $A\fl\alpha$ و$A\fl\beta$.
+\end{itemize}
+\end{nasiha}
+
+\begin{mithal}[التعرّف على الأجزاء الأربعة]
+نأخذ من جديد نحو التصريح.
+\begin{center}\small
+\begin{tabular}{|C{14mm}|L{52mm}|L{76mm}|}\hline
+\ras{الجزء} & \ras{القيمة} & \ras{كيف نراه} \\ \hline
+$V_N$ & \NT{DECLARATION}، \NT{TYPE}، \NT{NAME} & ما يظهر على يسار سهم \\ \hline
+$V_T$ & \tok{int}، \tok{float}، \tok{char}، \tok{age}، \tok{price}، \tok{;} & كلّ الرموز الأخرى. لا تنسَ الرمز \tok{;} \\ \hline
+رمز البداية & \NT{DECLARATION} & الطرف الأيسر للقاعدة الأولى \\ \hline
+$P$ & \ltr{6} قواعد & \ltr{1} لـ\NT{DECLARATION}، و\ltr{3} لـ\NT{TYPE}، و\ltr{2} لـ\NT{NAME}: كلّ خطّ \m{|} يضيف قاعدة \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{الاشتقاق واللغة المولَّدة}
+
+\begin{taarif}[الاشتقاق]
+\kalima{خطوة الاشتقاق}، ونكتبها $\der$، تعوّض الطرف الأيسر لقاعدة \textbf{واحدة} بطرفها الأيمن.
+
+$\stackrel{*}{\der}$ تعني: صفر خطوة، أو خطوة واحدة، أو عدّة خطوات.
+\end{taarif}
+
+\begin{mithal}[حاضنات داخل حاضنات]
+في لغة \ltr{C}، تبدأ الكتلة بالرمز \tok{\{} وتنتهي بالرمز \tok{\}}. وداخل الكتلة يمكن أن نضع كتلة أخرى.
+\begin{grammaire}
+BLOCK $\fl$ { BLOCK } | $\eps$
+\end{grammaire}
+هذه القاعدة خاصّة: \NT{BLOCK} موجود على اليسار \textbf{و}على اليمين. إذن يمكن أن نعيد العملية كما نشاء.
+
+لنصنع حاضنتين مفتوحتين، ثمّ حاضنتين مغلقتين:
+\par في سطر واحد: \nopagebreak\suite{\NT{BLOCK} $\der$ \tok{\{} \NT{BLOCK} \tok{\}} $\der$ \tok{\{} \tok{\{} \NT{BLOCK} \tok{\}} \tok{\}} $\der$ \tok{\{} \tok{\{} \tok{\}} \tok{\}}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{BLOCK}}} & \cell{\NT{BLOCK} $\fl$ \tok{\{} \NT{BLOCK} \tok{\}}} & \cell{\tok{\{} \NT{BLOCK} \tok{\}}} \\ \hline
+2 & \cell{\tok{\{} \underline{\NT{BLOCK}} \tok{\}}} & \cell{\NT{BLOCK} $\fl$ \tok{\{} \NT{BLOCK} \tok{\}}} & \cell{\tok{\{} \tok{\{} \NT{BLOCK} \tok{\}} \tok{\}}} \\ \hline
+3 & \cell{\tok{\{} \tok{\{} \underline{\NT{BLOCK}} \tok{\}} \tok{\}}} & \cell{\NT{BLOCK} $\fl$ $\eps$} & \cell{\tok{\{} \tok{\{} \tok{\}} \tok{\}}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{\{} \tok{\{} \tok{\}} \tok{\}}}.
+
+كلّ خطوة تكتب حاضنة فتح \textbf{و}حاضنة إغلاق. فلا يمكن أن ننسى إغلاق واحدة.
+\end{mithal}
+
+\textbf{النحو نفسه، بكتابة أقصر.} نكتب $S$ بدل \NT{BLOCK}، و\m{a} بدل \tok{\{}، و\m{b} بدل \tok{\}}. نحصل على $S\fl aSb\mid\eps$.
+
+\begin{mithal}[صنع \m{aabb} بالنحو $S\fl aSb\mid\eps$]
+عندي قاعدتان: $S\fl aSb$ (أواصل) و$S\fl\eps$ (أتوقّف).
+
+أريد حرفين \m{a} وحرفين \m{b}. قاعدة «أواصل» تعطي \m{a} واحدًا و\m{b} واحدًا. إذن أحتاجها \textbf{مرّتين}.
+
+أنطلق دائمًا من رمز البداية $S$. والرمز المسطَّر هو الذي أعوّضه.
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aSb$ $\der$ $aaSbb$ $\der$ $aabb$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aSb$ & أمحو $S$ وأكتب $aSb$ مكانه & $aSb$ \\ \hline
+2 & $a\underline{S}b$ & $S\fl aSb$ & أمحو $S$ وأكتب $aSb$ مكانه & $aaSbb$ \\ \hline
+3 & $aa\underline{S}bb$ & $S\fl \eps$ & أمحو $S$ ولا أكتب شيئًا & $aabb$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{aabb}.
+
+نكتب أيضًا $S\stackrel{*}{\der}aabb$.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item السهم $\fl$ يخصّ \textbf{القاعدة}. والسهم المزدوج $\der$ يخصّ \textbf{الخطوة}.
+  \item نعوّض رمزًا غير نهائي \textbf{واحدًا فقط} في كلّ خطوة.
+  \item $\eps$ يختفي في الكلمة: نكتب \m{aabb}، ولا نكتب \ltr{\m{aa}$\eps$\m{bb}}.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{22\baselineskip}\far{بلغة \ltr{C}: عرض اشتقاق خطوة بخطوة}
+\begin{ccode}
+#include <stdio.h>                           // printf
+
+void letters(char letter, int times) {       // writes the same letter several times
+    for (int i = 0; i < times; i++)          // repeats
+        printf("%c", letter);                // one letter
+}                                            // end of letters
+
+int main(void) {                             // start of the program
+    int n = 3;                               // we want aaabbb
+    printf("S\n");                           // we start from the axiom
+    for (int step = 1; step <= n; step++) {  // applies S -> aSb n times
+        printf("=> ");                       // one derivation step
+        letters('a', step);                  // the a's already written
+        printf("S");                         // S stays in the middle
+        letters('b', step);                  // the b's already written
+        printf("\n");                        // next line
+    }                                        // end of the steps
+    printf("=> ");                           // last step: S -> empty word
+    letters('a', n);                         // all the a's
+    letters('b', n);                         // all the b's
+    printf("\n");                            // end of the line
+    return 0;                                // normal end
+}                                            // end of the program
+\end{ccode}
+\begin{sortie}
+S
+=> aSb
+=> aaSbb
+=> aaaSbbb
+=> aaabbb
+\end{sortie}
+
+\textbf{البرنامج، دورة بعد دورة.} هنا قيمة \cc{n} هي \ltr{3}.
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|l|}\hline
+\ras{\ltr{step}} & \ras{حروف \ltr{a}} & \ras{ثمّ} & \ras{حروف \ltr{b}} & \ras{السطر المعروض} \\ \hline
+\ltr{1} & \m{a} & \m{S} & \m{b} & \m{=> aSb} \\ \hline
+\ltr{2} & \m{aa} & \m{S} & \m{bb} & \m{=> aaSbb} \\ \hline
+\ltr{3} & \m{aaa} & \m{S} & \m{bbb} & \m{=> aaaSbbb} \\ \hline
+\end{tabular}
+\end{center}
+بعد ذلك تصبح قيمة \cc{step} هي \ltr{4}. و$4\le3$ خطأ: تتوقّف الحلقة. السطر الأخير يكتب حروف \m{a} وحروف \m{b} دون $S$: هذه هي القاعدة $S\fl\eps$.
+
+\begin{taarif}[اللغة المولَّدة]
+\kalima{اللغة المولَّدة} بالنحو $G$ هي مجموعة الكلمات \textbf{التي ليس فيها حرف كبير} والتي يمكن صنعها:
+\[L(G)=\{\,w\in V_T^* \mid S\stackrel{*}{\der}w\,\}\]
+نقول إنّ نحوين \kalima{متكافئان} إذا كانا يولّدان اللغة نفسها.
+\end{taarif}
+
+\far{طريقة: إيجاد $L(G)$}
+
+\etapes{prune/{أجرّب}/{أصنع أصغر \ltr{4} أو \ltr{5} كلمات}, rose/{أخمّن}/{أبحث عن الشكل المشترك}, menthe/{أتحقّق}/{في الاتّجاهين: لا شيء زائد، ولا شيء منسيّ}}
+
+\begin{mithal}[إيجاد $L(G)$ للنحو $S\fl aSb\mid\eps$]
+\begin{pasapas}
+  \item أجرّب. دون استعمال $S\fl aSb$: $S\der\eps$.\\
+        مرّة واحدة: $S\der aSb\der ab$.\\
+        مرّتان: $S\der aSb\der aaSbb\der aabb$.\\
+        ثلاث مرّات: $S\der aSb\der aaSbb\der aaaSbbb\der aaabbb$.
+  \item أخمّن: $\{a^nb^n\mid n\ge0\}$.
+  \item \textbf{الحساب العامّ.} أطبّق $S\fl aSb$ عدد $n$ من المرّات، ثمّ $S\fl\eps$ مرّة واحدة:
+\begin{calcul}
+S &\der a^1Sb^1 \why{$S\fl aSb$ مرّة واحدة}\\
+&\der a^2Sb^2 \why{مرّتان}\\
+&\der\ \dots\ \der a^nSb^n \why{$n$ مرّة}\\
+&\der a^n\,\eps\,b^n = a^nb^n \why{$S\fl\eps$}
+\end{calcul}
+  \item \textbf{لا شيء زائد.} كلّ خطوة $S\fl aSb$ تضيف \m{a} على اليسار و\m{b} على اليمين. إذن عدد \m{a} يساوي دائمًا عدد \m{b}، والترتيب صحيح.
+  \item \textbf{لا شيء منسيّ.} يعطيني أحدهم كلمة، مثلًا $a^5b^5$. هل أستطيع صنعها؟ نعم: $S\fl aSb$ خمس مرّات، ثمّ $S\fl\eps$. ومن أجل $a^nb^n$: نطبّق $S\fl aSb$ عدد $n$ من المرّات، ثمّ $S\fl\eps$.
+\end{pasapas}
+إذن $L(G)=\{a^nb^n\mid n\ge0\}$.
+\end{mithal}
+
+\begin{mithal}[عدد صحيح بلغة \ltr{C}]
+\begin{grammaire}
+NUMBER $\fl$ DIGIT NUMBER | DIGIT
+DIGIT  $\fl$ 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+\end{grammaire}
+بكلمات بسيطة: العدد هو رقم يتبعه عدد، \textbf{أو} رقم واحد فقط.
+
+لنصنع \m{205}. فيه \ltr{3} أرقام. أستعمل القاعدة الأولى مرّتين، ثمّ القاعدة الثانية مرّة واحدة.
+\par في سطر واحد: \nopagebreak\suite{\NT{NUMBER} $\der$ \NT{DIGIT} \NT{NUMBER} $\der$ \tok{2} \NT{NUMBER} $\der$ \tok{2} \NT{DIGIT} \NT{NUMBER} $\der$ \tok{2} \tok{0} \NT{NUMBER} $\der$ \tok{2} \tok{0} \NT{DIGIT} $\der$ \tok{2} \tok{0} \tok{5}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{NUMBER}}} & \cell{\NT{NUMBER} $\fl$ \NT{DIGIT} \NT{NUMBER}} & \cell{\NT{DIGIT} \NT{NUMBER}} \\ \hline
+2 & \cell{\underline{\NT{DIGIT}} \NT{NUMBER}} & \cell{\NT{DIGIT} $\fl$ \tok{2}} & \cell{\tok{2} \NT{NUMBER}} \\ \hline
+3 & \cell{\tok{2} \underline{\NT{NUMBER}}} & \cell{\NT{NUMBER} $\fl$ \NT{DIGIT} \NT{NUMBER}} & \cell{\tok{2} \NT{DIGIT} \NT{NUMBER}} \\ \hline
+4 & \cell{\tok{2} \underline{\NT{DIGIT}} \NT{NUMBER}} & \cell{\NT{DIGIT} $\fl$ \tok{0}} & \cell{\tok{2} \tok{0} \NT{NUMBER}} \\ \hline
+5 & \cell{\tok{2} \tok{0} \underline{\NT{NUMBER}}} & \cell{\NT{NUMBER} $\fl$ \NT{DIGIT}} & \cell{\tok{2} \tok{0} \NT{DIGIT}} \\ \hline
+6 & \cell{\tok{2} \tok{0} \underline{\NT{DIGIT}}} & \cell{\NT{DIGIT} $\fl$ \tok{5}} & \cell{\tok{2} \tok{0} \tok{5}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{2} \tok{0} \tok{5}}.
+
+\textbf{اللغة:} كلّ المتتاليات التي فيها رقم \textbf{واحد على الأقلّ}. الكلمة الفارغة ليست فيها، لأنّه لا توجد قاعدة \ltr{\NT{NUMBER} $\fl\eps$}.
+\end{mithal}
+
+\begin{mithal}[نحو فيه رمزان غير نهائيين]
+\begin{grammaire}
+S $\fl$ a S | b A
+A $\fl$ b A | $\eps$
+\end{grammaire}
+\begin{pasapas}
+  \item ما دمنا في $S$، نكتب حروف \m{a}: $S\der aS\der aaS$.
+  \item للخروج من $S$، نكتب \m{b} وننتقل إلى $A$: $aaS\der aabA$.
+  \item في $A$، نكتب حروف \m{b} أخرى، ثمّ نتوقّف: $aabA\der aabbA\der aabb$.
+  \item نستنتج: حروف \m{a} (صفر أو أكثر)، ثمّ حرف \m{b} \textbf{واحد على الأقلّ}.
+\end{pasapas}
+هذا هو الاشتقاق الكامل للكلمة \m{aabb}:
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aS$ $\der$ $aaS$ $\der$ $aabA$ $\der$ $aabbA$ $\der$ $aabb$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aS$ & أمحو $S$ وأكتب $aS$ مكانه & $aS$ \\ \hline
+2 & $a\underline{S}$ & $S\fl aS$ & أمحو $S$ وأكتب $aS$ مكانه & $aaS$ \\ \hline
+3 & $aa\underline{S}$ & $S\fl bA$ & أمحو $S$ وأكتب $bA$ مكانه & $aabA$ \\ \hline
+4 & $aab\underline{A}$ & $A\fl bA$ & أمحو $A$ وأكتب $bA$ مكانه & $aabbA$ \\ \hline
+5 & $aabb\underline{A}$ & $A\fl \eps$ & أمحو $A$ ولا أكتب شيئًا & $aabb$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{aabb}.
+
+\textbf{لماذا حرف \m{b} واحد على الأقلّ؟} لكي ننتهي، يجب أن يختفي الحرف الكبير. $S$ ليس له قاعدة $S\fl\eps$. إذن يجب المرور عبر $A$، والباب الوحيد هو $S\fl bA$، وهو يكتب \m{b}.
+
+$L(G)=\{a^nb^m\mid n\ge0,\ m\ge1\}$. هنا $n$ و$m$ \textbf{حرّان}.
+\end{mithal}
+
+\far{في الاتّجاه الآخر: كتابة نحو}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|L{44mm}|L{36mm}|L{70mm}|}\hline
+\ras{أريد\dots} & \ras{أكتب} & \ras{مثال بلغة \ltr{C}} \\ \hline
+التكرار، صفر مرّة أو أكثر & $A\fl aA\mid\eps$ & نجوم المؤشّر: \ltr{\NT{STARS} $\fl$ \tok{*} \NT{STARS} $\mid\eps$} \\ \hline
+التكرار، مرّة أو أكثر & $A\fl aA\mid a$ & \ltr{\NT{NUMBER} $\fl$ \NT{DIGIT} \NT{NUMBER} $\mid$ \NT{DIGIT}} \\ \hline
+شيء، ثمّ شيء آخر & $S\fl AB$ & \ltr{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{;}} \\ \hline
+اختيار & $S\fl A\mid B$ & \ltr{\NT{TYPE} $\fl$ \tok{int} $\mid$ \tok{float}} \\ \hline
+العدد نفسه على اليسار وعلى اليمين & $S\fl aSb\mid\eps$ & \ltr{\NT{BLOCK} $\fl$ \tok{\{} \NT{BLOCK} \tok{\}} $\mid\eps$} \\ \hline
+الحرف نفسه في الطرفين & $S\fl aSa\mid bSb\mid\dots$ & \m{abba} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[التصريح بعدّة متغيّرات: \cc{int age, mark;}]
+\begin{pasapas}
+  \item أقسّم السطر: نوع، وقائمة أسماء، وفاصلة منقوطة. أكتب \ltr{\NT{DECL} $\fl$ \NT{TYPE} \NT{LIST} \tok{;}}.
+  \item القائمة التي فيها اسم واحد هي \NT{NAME}. أكتب \ltr{\NT{LIST} $\fl$ \NT{NAME}}.
+  \item القائمة الأطول هي اسم، ثمّ فاصلة، ثمّ قائمة من جديد. أكتب \ltr{\NT{LIST} $\fl$ \NT{NAME} \tok{,} \NT{LIST}}.
+  \item أعطي الأنواع والأسماء المسموحة.
+\end{pasapas}
+\begin{grammaire}
+DECL $\fl$ TYPE LIST ;
+LIST $\fl$ NAME , LIST | NAME
+TYPE $\fl$ int | float
+NAME $\fl$ age | mark
+\end{grammaire}
+\par في سطر واحد: \nopagebreak\suite{\NT{DECL} $\der$ \NT{TYPE} \NT{LIST} \tok{;} $\der$ \tok{int} \NT{LIST} \tok{;} $\der$ \tok{int} \NT{NAME} \tok{,} \NT{LIST} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \NT{LIST} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \NT{NAME} \tok{;} $\der$ \tok{int} \tok{age} \tok{,} \tok{mark} \tok{;}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{DECL}}} & \cell{\NT{DECL} $\fl$ \NT{TYPE} \NT{LIST} \tok{;}} & \cell{\NT{TYPE} \NT{LIST} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{LIST} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{LIST} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{LIST}} \tok{;}} & \cell{\NT{LIST} $\fl$ \NT{NAME} \tok{,} \NT{LIST}} & \cell{\tok{int} \NT{NAME} \tok{,} \NT{LIST} \tok{;}} \\ \hline
+4 & \cell{\tok{int} \underline{\NT{NAME}} \tok{,} \NT{LIST} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{,} \NT{LIST} \tok{;}} \\ \hline
+5 & \cell{\tok{int} \tok{age} \tok{,} \underline{\NT{LIST}} \tok{;}} & \cell{\NT{LIST} $\fl$ \NT{NAME}} & \cell{\tok{int} \tok{age} \tok{,} \NT{NAME} \tok{;}} \\ \hline
+6 & \cell{\tok{int} \tok{age} \tok{,} \underline{\NT{NAME}} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{mark}} & \cell{\tok{int} \tok{age} \tok{,} \tok{mark} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{int} \tok{age} \tok{,} \tok{mark} \tok{;}}.
+
+\textbf{و\cc{int age, ;}؟} بعد الفاصلة، تطلب القاعدة \NT{LIST} من جديد، أي اسمًا واحدًا على الأقلّ. إذن السطر مرفوض، كما في لغة \ltr{C}.
+\end{mithal}
+
+\begin{mithal}[كتابة نحو للكلمات المتناظرة على $\{a,b\}$]
+\begin{pasapas}
+  \item الكلمة المتناظرة تبدأ وتنتهي بالحرف نفسه. إذن $S\fl aSa$ و$S\fl bSb$.
+  \item يمكن أن يكون الوسط فارغًا (طول زوجيّ): $S\fl\eps$.
+  \item يمكن أن يكون الوسط حرفًا واحدًا (طول فرديّ): $S\fl a$ و$S\fl b$.
+  \item نجمع كلّ شيء: $S\fl aSa\mid bSb\mid a\mid b\mid\eps$.
+\end{pasapas}
+\textbf{لنتحقّق بالكلمة \m{abbba}.} الكلمة تبدأ وتنتهي بالحرف \m{a}: آخذ $S\fl aSa$. في الوسط يبقى \m{bbb}.
+
+الجزء \m{bbb} يبدأ وينتهي بالحرف \m{b}: آخذ $S\fl bSb$. في الوسط يبقى \m{b}، وهو حرف واحد: آخذ $S\fl b$.
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aSa$ $\der$ $abSba$ $\der$ $abbba$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aSa$ & أمحو $S$ وأكتب $aSa$ مكانه & $aSa$ \\ \hline
+2 & $a\underline{S}a$ & $S\fl bSb$ & أمحو $S$ وأكتب $bSb$ مكانه & $abSba$ \\ \hline
+3 & $ab\underline{S}ba$ & $S\fl b$ & أمحو $S$ وأكتب $b$ مكانه & $abbba$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{abbba}.
+
+\end{mithal}
+
+\far{الاشتقاق الأيسر والاشتقاق الأيمن}
+
+عندما توجد عدّة رموز غير نهائية، أيّها نعوّض؟ نحدّد قاعدة ثابتة.
+
+\begin{taarif}
+\kalima{الاشتقاق الأيسر}: نعوّض دائمًا الرمز غير النهائي الأقصى \textbf{يسارًا}.
+
+\kalima{الاشتقاق الأيمن}: نعوّض دائمًا الرمز غير النهائي الأقصى \textbf{يمينًا}.
+\end{taarif}
+
+\begin{mithal}[\cc{int age;} بالطريقتين]
+نأخذ من جديد النحو الأوّل: \ltr{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{;}}.
+
+\textbf{الاشتقاق الأيسر.} أعوّض دائمًا \textbf{أوّل} اسم بالحروف الكبيرة: \NT{TYPE}، ثمّ \NT{NAME}.
+\par في سطر واحد: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NAME} \tok{;} $\der$ \tok{int} \NT{NAME} \tok{;} $\der$ \tok{int} \tok{age} \tok{;}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{;}} & \cell{\NT{TYPE} \NT{NAME} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NAME} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{NAME} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{NAME}} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{int} \tok{age} \tok{;}}.
+
+\textbf{الاشتقاق الأيمن.} أعوّض دائمًا \textbf{آخر} اسم بالحروف الكبيرة: \NT{NAME}، ثمّ \NT{TYPE}.
+\par في سطر واحد: \nopagebreak\suite{\NT{DECLARATION} $\der$ \NT{TYPE} \NT{NAME} \tok{;} $\der$ \NT{TYPE} \tok{age} \tok{;} $\der$ \tok{int} \tok{age} \tok{;}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{DECLARATION}}} & \cell{\NT{DECLARATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{;}} & \cell{\NT{TYPE} \NT{NAME} \tok{;}} \\ \hline
+2 & \cell{\NT{TYPE} \underline{\NT{NAME}} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{age}} & \cell{\NT{TYPE} \tok{age} \tok{;}} \\ \hline
+3 & \cell{\underline{\NT{TYPE}} \tok{age} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \tok{age} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{int} \tok{age} \tok{;}}.
+
+انظر إلى الخطوة \ltr{2}: في الأيسر، نكتب \tok{int} أوّلًا. وفي الأيمن، نكتب \tok{age} أوّلًا.
+
+الترتيب يتغيّر. أمّا النتيجة والقواعد المستعملة فهي نفسها.
+\end{mithal}
+
+\begin{pont}
+تحليل \ltr{\textbf{LL}} (الفصل~\ltr{5}) يبني اشتقاقًا \textbf{أيسر}.
+
+تحليل \ltr{\textbf{LR}} (الفصل~\ltr{6}) يبني اشتقاقًا \textbf{أيمن}، بالمقلوب.
+\end{pont}
+
+\qism{شجرة الاشتقاق}
+
+\begin{taarif}
+\kalima{شجرة الاشتقاق} تبيّن القاعدة التي صنعت كلّ جزء:
+\begin{itemize}
+  \item الجذر هو رمز البداية؛
+  \item العقدة $A$ التي أبناؤها $X_1,\dots,X_k$ توافق القاعدة $A\fl X_1\dots X_k$؛
+  \item الأوراق، إذا قرأناها \textbf{من اليسار إلى اليمين}، تعطي الكلمة.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[شجرة \cc{float price;}]
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-2.10) {\tok{float}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n2) at (0.00,-1.05) {\NT{TYPE}};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (1.75,-2.10) {\tok{price}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n4) at (1.75,-1.05) {\NT{NAME}};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (3.50,-1.05) {\tok{;}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n6) at (1.75,0.00) {\NT{DECLARATION}};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n4);
+\draw[gris, thick] (n6) -- (n5);
+\end{tikzpicture}\end{center}
+\begin{pasapas}
+  \item أكتب رمز البداية في الأعلى: \NT{DECLARATION}.
+  \item قاعدته هي \ltr{\NT{TYPE} \NT{NAME} \tok{;}}. فيها ثلاثة رموز، إذن أرسم \textbf{ثلاثة أبناء}.
+  \item \NT{TYPE} يصبح \tok{float}: أرسم ابنًا واحدًا تحت \NT{TYPE}.
+  \item \NT{NAME} يصبح \tok{price}: أرسم ابنًا واحدًا تحت \NT{NAME}.
+  \item \tok{;} رمز نهائي: ليس له أبناء.
+\end{pasapas}
+أقرأ الأوراق من اليسار إلى اليمين: \ltr{\tok{float}, \tok{price}, \tok{;}}. هذا هو سطر الانطلاق.
+\end{mithal}
+
+\begin{mithal}[بناء شجرة \m{aabb} بالنحو $S\fl aSb\mid\eps$]
+\begin{center}
+\begin{tabular}{|c|c|c|}\hline
+\ras{\ltr{1.} $S\fl aSb$} & \ras{\ltr{2.} $S\fl aSb$ من جديد} & \ras{\ltr{3.} $S\fl\eps$} \\ \hline
+\rule{0pt}{6mm}\begin{tikzpicture}
+\path (0,.5) (0,-1.55);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-1.05) {S};
+\node[feuillet] (n3) at (1.90,-1.05) {b};
+\node[noeud] (n4) at (0.95,0.00) {S};
+\draw[gris, thick] (n4) -- (n1);
+\draw[gris, thick] (n4) -- (n2);
+\draw[gris, thick] (n4) -- (n3);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-2.10) {S};
+\node[feuillet] (n4) at (2.85,-2.10) {b};
+\node[noeud] (n5) at (1.90,-1.05) {S};
+\draw[gris, thick] (n5) -- (n2);
+\draw[gris, thick] (n5) -- (n3);
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (3.80,-1.05) {b};
+\node[noeud] (n7) at (1.90,0.00) {S};
+\draw[gris, thick] (n7) -- (n1);
+\draw[gris, thick] (n7) -- (n5);
+\draw[gris, thick] (n7) -- (n6);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-3.15) {$\eps$};
+\node[noeud] (n4) at (1.90,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (2.85,-2.10) {b};
+\node[noeud] (n6) at (1.90,-1.05) {S};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n4);
+\draw[gris, thick] (n6) -- (n5);
+\node[feuillet] (n7) at (3.80,-1.05) {b};
+\node[noeud] (n8) at (1.90,0.00) {S};
+\draw[gris, thick] (n8) -- (n1);
+\draw[gris, thick] (n8) -- (n6);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture} \\ \hline
+\end{tabular}
+\end{center}
+\begin{pasapas}
+  \item أكتب الجذر: $S$. أطبّق $S\fl aSb$. القاعدة فيها ثلاثة رموز على اليمين، إذن أرسم \textbf{ثلاثة أبناء}: \ltr{\m{a}, $S$, \m{b}}.
+  \item \m{a} و\m{b} حرفان صغيران: هما ورقتان، ولا ألمسهما بعد الآن. $S$ حرف كبير: أواصل تحته، بثلاثة أبناء أيضًا.
+  \item يبقى $S$ واحد. أطبّق $S\fl\eps$: ابن واحد فقط، هو $\eps$. لم يبقَ حرف كبير دون أبناء: الشجرة انتهت.
+\end{pasapas}
+نقرأ أوراق الشجرة الأخيرة: \ltr{\m{a}, \m{a}, $\eps$, \m{b}, \m{b}}. هذا يعطي \m{aabb}.
+\end{mithal}
+
+\begin{nasiha}
+يمكن أن يعطي الاشتقاق الأيسر والاشتقاق الأيمن \textbf{الشجرة نفسها}.
+
+الشجرة تنسى ترتيب الخطوات. هي تحتفظ بالقواعد فقط: وهذا هو المهمّ للمعنى.
+\end{nasiha}
+
+\far{عندما توجد شجرتان: الغموض}
+
+\begin{taarif}[النحو الغامض]
+يكون النحو \kalima{غامضًا} إذا وُجدت كلمة \textbf{واحدة} لها شجرتان \textbf{مختلفتان}.
+\end{taarif}
+
+في لغة \ltr{C}، نكتب \cc{total = 2 + 3 * 4;}. لننظر إلى الجزء الأيمن.
+
+لنأخذ $E\fl E+E\mid E*E\mid(E)\mid n$. الرمز $E$ يعني \NT{EXPRESSION} و\tok{n} عدد. الكلمة هي \m{n + n * n}.
+
+\begin{center}
+\begin{tabular}{|c|c|}\hline
+\ras{الشجرة \ltr{1}: الرمز \ltr{+} في الأعلى} & \ras{الشجرة \ltr{2}: الرمز \ltr{*} في الأعلى} \\ \hline
+\rule{0pt}{6mm}\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-2.10) {n};
+\node[noeud] (n2) at (0.00,-1.05) {E};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-1.05) {+};
+\node[feuillet] (n4) at (1.90,-3.15) {n};
+\node[noeud] (n5) at (1.90,-2.10) {E};
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (2.85,-2.10) {*};
+\node[feuillet] (n7) at (3.80,-3.15) {n};
+\node[noeud] (n8) at (3.80,-2.10) {E};
+\draw[gris, thick] (n8) -- (n7);
+\node[noeud] (n9) at (2.85,-1.05) {E};
+\draw[gris, thick] (n9) -- (n5);
+\draw[gris, thick] (n9) -- (n6);
+\draw[gris, thick] (n9) -- (n8);
+\node[noeud] (n10) at (1.27,0.00) {E};
+\draw[gris, thick] (n10) -- (n2);
+\draw[gris, thick] (n10) -- (n3);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture} & \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-3.15) {n};
+\node[noeud] (n2) at (0.00,-2.10) {E};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-2.10) {+};
+\node[feuillet] (n4) at (1.90,-3.15) {n};
+\node[noeud] (n5) at (1.90,-2.10) {E};
+\draw[gris, thick] (n5) -- (n4);
+\node[noeud] (n6) at (0.95,-1.05) {E};
+\draw[gris, thick] (n6) -- (n2);
+\draw[gris, thick] (n6) -- (n3);
+\draw[gris, thick] (n6) -- (n5);
+\node[feuillet] (n7) at (2.85,-1.05) {*};
+\node[feuillet] (n8) at (3.80,-2.10) {n};
+\node[noeud] (n9) at (3.80,-1.05) {E};
+\draw[gris, thick] (n9) -- (n8);
+\node[noeud] (n10) at (2.53,0.00) {E};
+\draw[gris, thick] (n10) -- (n6);
+\draw[gris, thick] (n10) -- (n7);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture} \\ \hline
+$2+(3*4)=14$ & $(2+3)*4=20$ \\ \hline
+\end{tabular}
+\end{center}
+
+كيف نحسب باستعمال شجرة؟ نبدأ \textbf{من الأسفل}. لنأخذ \m{2 + 3 * 4}.
+\begin{itemize}
+  \item \textbf{الشجرة \ltr{1}.} الرمز \m{*} في الأسفل، أحسبه أوّلًا. ثمّ \m{+} في الأعلى.
+\begin{calcul}
+2+(3*4) &= 2+12 = 14
+\end{calcul}
+  \item \textbf{الشجرة \ltr{2}.} الرمز \m{+} في الأسفل، أحسبه أوّلًا. ثمّ \m{*} في الأعلى.
+\begin{calcul}
+(2+3)*4 &= 5*4 = 20
+\end{calcul}
+\end{itemize}
+الكلمة نفسها، وشجرتان، \textbf{ونتيجتان}. لا يمكن للمترجم أن يقبل هذا.
+
+\begin{mithal}[الإصلاح: مستوى لكلّ أولوية]
+\begin{grammaire}
+E $\fl$ E + T | T
+T $\fl$ T * F | F
+F $\fl$ ( E ) | n
+\end{grammaire}
+\begin{itemize}
+  \item \NT{E} هو \ltr{\textbf{EXPRESSION}} (تعبير)، و\NT{T} هو \ltr{\textbf{TERM}} (حدّ)، و\NT{F} هو \ltr{\textbf{FACTOR}} (عامل). هذه الحروف الأولى مستعملة في كلّ مكان في مقياس الترجمة.
+  \item \NT{E} هو \textbf{مجموع} حدود. و\NT{T} هو \textbf{جداء} عوامل.
+  \item \NT{F} هو عدد، أو تعبير بين قوسين.
+  \item الرمز \m{*} موجود \textbf{أسفل} في الشجرة: لذلك يُحسب \textbf{أوّلًا}.
+\end{itemize}
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-4.70);
+\node[feuillet] (n1) at (0.00,-4.20) {n};
+\node[noeud] (n2) at (0.00,-3.15) {F};
+\draw[gris, thick] (n2) -- (n1);
+\node[noeud] (n3) at (0.00,-2.10) {T};
+\draw[gris, thick] (n3) -- (n2);
+\node[noeud] (n4) at (0.00,-1.05) {E};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (0.95,-1.05) {+};
+\node[feuillet] (n6) at (1.90,-4.20) {n};
+\node[noeud] (n7) at (1.90,-3.15) {F};
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (1.90,-2.10) {T};
+\draw[gris, thick] (n8) -- (n7);
+\node[feuillet] (n9) at (2.85,-2.10) {*};
+\node[feuillet] (n10) at (3.80,-3.15) {n};
+\node[noeud] (n11) at (3.80,-2.10) {F};
+\draw[gris, thick] (n11) -- (n10);
+\node[noeud] (n12) at (2.85,-1.05) {T};
+\draw[gris, thick] (n12) -- (n8);
+\draw[gris, thick] (n12) -- (n9);
+\draw[gris, thick] (n12) -- (n11);
+\node[noeud] (n13) at (1.27,0.00) {E};
+\draw[gris, thick] (n13) -- (n4);
+\draw[gris, thick] (n13) -- (n5);
+\draw[gris, thick] (n13) -- (n12);
+\end{tikzpicture}\end{center}
+هذه الآن هي الشجرة الوحيدة للكلمة \m{n + n * n}. وهذا هو الاشتقاق الأيسر الكامل، دون تجاوز أيّ سطر:
+\par في سطر واحد: \nopagebreak\suite{$E$ $\der$ $E{+}T$ $\der$ $T{+}T$ $\der$ $F{+}T$ $\der$ $n{+}T$ $\der$ $n{+}T{*}F$ $\der$ $n{+}F{*}F$ $\der$ $n{+}n{*}F$ $\der$ $n{+}n{*}n$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{E}$ & $E\fl E{+}T$ & أمحو $E$ وأكتب $E{+}T$ مكانه & $E{+}T$ \\ \hline
+2 & $\underline{E}{+}T$ & $E\fl T$ & أمحو $E$ وأكتب $T$ مكانه & $T{+}T$ \\ \hline
+3 & $\underline{T}{+}T$ & $T\fl F$ & أمحو $T$ وأكتب $F$ مكانه & $F{+}T$ \\ \hline
+4 & $\underline{F}{+}T$ & $F\fl n$ & أمحو $F$ وأكتب $n$ مكانه & $n{+}T$ \\ \hline
+5 & $n{+}\underline{T}$ & $T\fl T{*}F$ & أمحو $T$ وأكتب $T{*}F$ مكانه & $n{+}T{*}F$ \\ \hline
+6 & $n{+}\underline{T}{*}F$ & $T\fl F$ & أمحو $T$ وأكتب $F$ مكانه & $n{+}F{*}F$ \\ \hline
+7 & $n{+}\underline{F}{*}F$ & $F\fl n$ & أمحو $F$ وأكتب $n$ مكانه & $n{+}n{*}F$ \\ \hline
+8 & $n{+}n{*}\underline{F}$ & $F\fl n$ & أمحو $F$ وأكتب $n$ مكانه & $n{+}n{*}n$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{n+n*n}.
+
+\textbf{لماذا أصبحت الشجرة \ltr{2} مستحيلة؟} نحتاج إلى \m{*} في الأعلى، ومجموع على يساره. لكن على يسار \m{*}، تطلب القاعدة $T\fl T*F$ رمزًا $T$. و$T$ لا يمكن أن يعطي مجموعًا، إلّا بين قوسين.
+\end{mithal}
+
+\begin{pont}
+هذا النحو \ltr{\NT{E}, \NT{T}, \NT{F}} هو المثال الرئيسيّ في درس الترجمة، من الفصل \ltr{4} إلى الفصل \ltr{6}.
+
+احفظه: ستجده في كلّ مكان.
+\end{pont}
+
+\qism{تسلسل تشومسكي}
+
+ليست لكلّ الأنحاء القوّة نفسها. رتّبها \textbf{نعوم تشومسكي} في أربعة أنواع.
+
+كلّما كانت القواعد \textbf{أكثر صرامة}، كانت الآلة التي تتعرّف على الكلمات \textbf{أبسط}.
+
+\begin{center}
+\LR{\begin{tikzpicture}
+  \draw[fill=gris!8, draw=gris, thick] (0,0) ellipse (7.6 and 3.1);
+  \draw[fill=soleil!12, draw=soleil, thick] (0,-.35) ellipse (6.1 and 2.35);
+  \draw[fill=rose!12, draw=rose, thick] (0,-.7) ellipse (4.6 and 1.65);
+  \draw[fill=prune!15, draw=prune, thick] (0,-1.1) ellipse (3 and .85);
+  \node[font=\small\bfseries, text=gris] at (0,2.5) {النوع \ltr{0}: دون قيود (آلة تورينغ)};
+  \node[font=\small\bfseries, text=soleil] at (0,1.4) {النوع \ltr{1}: مرتبطة بالسياق};
+  \node[font=\small\bfseries, text=rose] at (0,.4) {النوع \ltr{2}: مستقلّة عن السياق (مكدّس)};
+  \node[font=\small\bfseries, text=prune, align=center] at (0,-1.1) {النوع \ltr{3}: نمطية\\(آلي منتهٍ)};
+\end{tikzpicture}}
+\end{center}
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{10mm}|L{27mm}|L{56mm}|L{29mm}|L{27mm}|}\hline
+\ras{النوع} & \ras{الاسم} & \ras{شكل القواعد} & \ras{مثال} & \ras{الآلة} \\ \hline
+\ltr{3} & نمطيّ & $A\fl aB$، $A\fl a$، $A\fl\eps$ & $a^nb^m$ & آلي منتهٍ (الفصل~\ltr{4}) \\ \hline
+\ltr{2} & مستقلّ عن السياق & $A\fl\gamma$: على اليسار رمز غير نهائي \textbf{واحد فقط} & $a^nb^n$ & آلي بمكدّس (الفصل~\ltr{8}) \\ \hline
+\ltr{1} & مرتبط بالسياق & $\alpha\fl\beta$ حيث $|\alpha|\le|\beta|$: لا تُقصّر الكلمة أبدًا & $a^nb^nc^n$ & آلة تورينغ بشريط محدود \\ \hline
+\ltr{0} & دون قيود & $\alpha\fl\beta$، حيث $\alpha$ غير فارغة & كلّ لغة قابلة للعدّ تكراريًّا & آلة تورينغ (الفصل~\ltr{9}) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[توضيحان]
+في النوع \ltr{1}، نسمح أيضًا بالقاعدة $S\fl\eps$، إذا كان $S$ لا يظهر أبدًا على يمين قاعدة.
+
+في النوع \ltr{3}، يمكن أيضًا كتابة كلّ القواعد في الاتّجاه الآخر: $A\fl Ba$. لكن \textbf{لا نستعمل الاتّجاهين معًا} في النحو نفسه.
+\end{nasiha}
+
+\far{طريقة: إيجاد نوع نحو}
+
+نطرح الأسئلة بهذا الترتيب. ونتوقّف عندما نصل إلى نوع.
+
+\begin{center}
+\LR{\begin{tikzpicture}[node distance=6mm and 14mm]
+  \node[decision, text width=36mm] (a) {على اليسار، دائمًا رمز غير نهائي واحد؟};
+  \node[decision, text width=36mm, left=26mm of a] (b) {على اليمين، فقط $aB$ أو $a$ أو $\eps$؟};
+  \node[decision, text width=36mm, below=14mm of a] (c) {الطرف الأيمن دائمًا بالطول نفسه أو أطول؟};
+  \node[khatwa=prune, below=14mm of b, xshift=19mm] (t3) {النوع \ltr{3}};
+  \node[khatwa=rose, left=6mm of t3] (t2) {النوع \ltr{2}};
+  \node[khatwa=soleil, below=12mm of c] (t1) {النوع \ltr{1}};
+  \node[khatwa=gris, left=10mm of t1] (t0) {النوع \ltr{0}};
+  \draw[sahm] (a) -- node[above, font=\scriptsize] {\tcol{gris}{نعم}} (b);
+  \draw[sahm] (a) -- node[right, font=\scriptsize] {\tcol{gris}{لا}} (c);
+  \draw[sahm] (b.south) -- node[right, font=\scriptsize] {\tcol{gris}{نعم}} (t3.north);
+  \draw[sahm] (b.south) -- node[left, font=\scriptsize] {\tcol{gris}{لا}} (t2.north);
+  \draw[sahm] (c) -- node[right, font=\scriptsize] {\tcol{gris}{نعم}} (t1);
+  \draw[sahm] (c.south) -- node[left, font=\scriptsize] {\tcol{gris}{لا}} (t0.north);
+\end{tikzpicture}}
+\end{center}
+
+\begin{mithal}[أربعة أنحاء للتصنيف]
+\begin{center}\small
+\begin{tabular}{|L{50mm}|C{14mm}|L{80mm}|}\hline
+\ras{القواعد} & \ras{النوع} & \ras{لماذا} \\ \hline
+\ltr{\NT{NUMBER} $\fl$ \tok{0} \NT{NUMBER} $\mid$ \tok{1} \NT{NUMBER} $\mid$ \tok{0} $\mid$ \tok{1}} & \ltr{3} & كلّ طرف أيمن هو «رمز نهائي ثمّ رمز غير نهائي» أو «رمز نهائي» \\ \hline
+\ltr{\NT{BLOCK} $\fl$ \tok{\{} \NT{BLOCK} \tok{\}} $\mid$ \tok{\{} \tok{\}}} & \ltr{2} & رمز واحد فقط على اليسار، لكن يوجد \tok{\}} \textbf{بعد} \NT{BLOCK} \\ \hline
+$aB\fl ab$، $S\fl aB$ & \ltr{1} & $aB$ على اليسار: رمزان. الأطوال $2\to2$ و$1\to2$: لا تقصر \\ \hline
+$aAb\fl b$، $S\fl aAb$ & \ltr{0} & $aAb\fl b$ تنتقل من \ltr{3} رموز إلى رمز واحد: تقصر \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{mithal}[مثال من النوع \ltr{1}: $a^nb^nc^n$]
+\begin{grammaire}
+S  $\fl$ a S B C | a B C
+CB $\fl$ B C
+aB $\fl$ a b       bB $\fl$ b b
+bC $\fl$ b c       cC $\fl$ c c
+\end{grammaire}
+لنصنع \m{aabbcc}:
+\begin{pasapas}
+  \item السطران \ltr{1} و\ltr{2} من الجدول: نُنشئ حزمة \ltr{\m{a}, $B$, $C$} لكلّ \m{a}.
+  \item السطر \ltr{3}: الحروف مختلطة، \ltr{$B$, $C$, $B$, $C$}. \textbf{نبادل} بين $C$ و$B$ بالقاعدة $CB\fl BC$. فتنتقل رموز $B$ إلى الأمام.
+  \item السطران \ltr{4} و\ltr{5}: نحوّل كلّ $B$ إلى \m{b}، من اليسار إلى اليمين.
+  \item السطران \ltr{6} و\ltr{7}: نحوّل كلّ $C$ إلى \m{c}، من اليسار إلى اليمين.
+\end{pasapas}
+هنا نعوّض أحيانًا \textbf{رمزين} في الوقت نفسه: نسطّرهما معًا.
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aSBC$ $\der$ $aaBCBC$ $\der$ $aaBBCC$ $\der$ $aabBCC$ $\der$ $aabbCC$ $\der$ $aabbcC$ $\der$ $aabbcc$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aSBC$ & أمحو $S$ وأكتب $aSBC$ مكانه & $aSBC$ \\ \hline
+2 & $a\underline{S}BC$ & $S\fl aBC$ & أمحو $S$ وأكتب $aBC$ مكانه & $aaBCBC$ \\ \hline
+3 & $aaB\underline{CB}C$ & $CB\fl BC$ & أمحو $CB$ وأكتب $BC$ مكانه & $aaBBCC$ \\ \hline
+4 & $a\underline{aB}BCC$ & $aB\fl ab$ & أمحو $aB$ وأكتب $ab$ مكانه & $aabBCC$ \\ \hline
+5 & $aa\underline{bB}CC$ & $bB\fl bb$ & أمحو $bB$ وأكتب $bb$ مكانه & $aabbCC$ \\ \hline
+6 & $aab\underline{bC}C$ & $bC\fl bc$ & أمحو $bC$ وأكتب $bc$ مكانه & $aabbcC$ \\ \hline
+7 & $aabb\underline{cC}$ & $cC\fl cc$ & أمحو $cC$ وأكتب $cc$ مكانه & $aabbcc$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{aabbcc}.
+
+القاعدة $aB\fl ab$ مرتبطة \textbf{بالسياق}: $B$ يصبح \m{b} فقط بعد \m{a}.
+\end{mithal}
+
+\begin{intabih}[نوع النحو ونوع اللغة]
+تأخذ اللغة نوع \textbf{أفضل} نحو لها (أكبر رقم).
+
+مثال: $S\fl A\mid\eps$ مع $A\fl Sa$ ليس له شكل النوع \ltr{3}. لكنّه يولّد $\{a^n\}$، وهي لغة نمطية بالنحو $S\fl aS\mid\eps$.
+\end{intabih}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[الاشتقاق]
+ليكن $S\fl aSbb\mid\eps$. أعطِ اشتقاق \m{aabbbb} وشجرتها، ثمّ اللغة.
+\end{tamrin}
+\begin{hall}
+أريد حرفين \m{a}. كلّ $S\fl aSbb$ تعطي واحدًا. إذن أطبّقها مرّتين، ثمّ أتوقّف بالقاعدة $S\fl\eps$.
+\par في سطر واحد: \nopagebreak\suite{$S$ $\der$ $aSbb$ $\der$ $aaSbbbb$ $\der$ $aabbbb$}
+
+بالتفصيل:
+\begin{center}\small\begin{tabular}{|c|c|c|l|c|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{ماذا أفعل} & \ras{بعد} \\ \hline
+1 & $\underline{S}$ & $S\fl aSbb$ & أمحو $S$ وأكتب $aSbb$ مكانه & $aSbb$ \\ \hline
+2 & $a\underline{S}bb$ & $S\fl aSbb$ & أمحو $S$ وأكتب $aSbb$ مكانه & $aaSbbbb$ \\ \hline
+3 & $aa\underline{S}bbbb$ & $S\fl \eps$ & أمحو $S$ ولا أكتب شيئًا & $aabbbb$ \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي حرف كبير: انتهينا. الكلمة هي \m{aabbbb}.
+
+بالنسبة للشجرة، $S\fl aSbb$ فيها أربعة رموز على اليمين: إذن لكلّ $S$ \textbf{أربعة أبناء}، ما عدا الأخير.
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-1.05) {a};
+\node[feuillet] (n2) at (0.95,-2.10) {a};
+\node[feuillet] (n3) at (1.90,-3.15) {$\eps$};
+\node[noeud] (n4) at (1.90,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (2.85,-2.10) {b};
+\node[feuillet] (n6) at (3.80,-2.10) {b};
+\node[noeud] (n7) at (2.38,-1.05) {S};
+\draw[gris, thick] (n7) -- (n2);
+\draw[gris, thick] (n7) -- (n4);
+\draw[gris, thick] (n7) -- (n5);
+\draw[gris, thick] (n7) -- (n6);
+\node[feuillet] (n8) at (4.75,-1.05) {b};
+\node[feuillet] (n9) at (5.70,-1.05) {b};
+\node[noeud] (n10) at (3.21,0.00) {S};
+\draw[gris, thick] (n10) -- (n1);
+\draw[gris, thick] (n10) -- (n7);
+\draw[gris, thick] (n10) -- (n8);
+\draw[gris, thick] (n10) -- (n9);
+\end{tikzpicture}\end{center}
+بالنسبة للغة، أطبّق القاعدة عدد $n$ من المرّات، ثمّ أتوقّف:
+\begin{calcul}
+S &\der aSbb \why{\ltr{1} من \m{a} و\ltr{2} من \m{b}}\\
+&\der a^2Sb^4 \why{\ltr{2} من \m{a} و$2\times2=4$ من \m{b}}\\
+&\der a^3Sb^6 \why{\ltr{3} من \m{a} و$2\times3=6$ من \m{b}}\\
+&\der\ \dots\ \der a^nSb^{2n} \der a^nb^{2n} \why{$n$ من \m{a} و$2n$ من \m{b}}
+\end{calcul}
+إذن $L=\{a^nb^{2n}\mid n\ge0\}$.
+\end{hall}
+
+\begin{tamrin}[كتابة نحو]
+أعطِ نحوًا لكلّ لغة:
+
+أ) $\{a^nb^m\mid n\ge1,\ m\ge1\}$ \qquad ب) $\{a^nb^mc^n\mid n,m\ge0\}$ \qquad ج) الكلمات على $\{a,b\}$ التي فيها عدد فرديّ من \m{b}.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item أ) العددان $n$ و$m$ يمكن أن يختلفا. إذن نحتاج إلى جزأين منفصلين: $S\fl AB$.\\
+        $A$ يصنع حروف \m{a}، واحدًا على الأقلّ: $A\fl aA\mid a$. و$B$ يصنع حروف \m{b}، واحدًا على الأقلّ: $B\fl bB\mid b$.
+  \item ب) \m{a} و\m{c} لهما العدد \textbf{نفسه} $n$. يجب كتابتهما \textbf{معًا}، واحد من كلّ جهة: $S\fl aSc$.\\
+        عندما يكفي العدد، أنتقل إلى الوسط: $S\fl B$. الوسط فيه حروف \m{b}، وربّما صفر: $B\fl bB\mid\eps$.
+  \item ج) يجب أن أتذكّر شيئًا واحدًا: زوجيّ أو فرديّ. $S$ يعني «زوجيّ حتّى الآن»، و$T$ يعني «فرديّ حتّى الآن».\\
+        الحرف \m{a} لا يغيّر شيئًا: $S\fl aS$ و$T\fl aT$. والحرف \m{b} يغيّر الجواب: $S\fl bT$ و$T\fl bS$.\\
+        أتوقّف فقط عندما يكون العدد فرديًّا: $T\fl\eps$. في البداية، عدد \m{b} صفر، وهو زوجيّ: أبدأ من $S$.\\
+        النتيجة: $S\fl aS\mid bT$ و$T\fl aT\mid bS\mid\eps$.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[التصريح مع قيمة]
+اكتب نحوًا لأسطر مثل \cc{int age = 20;} أو \cc{float price = 15;}. أعطِ الاشتقاق الأيسر والشجرة للسطر الأوّل.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item أقسّم \cc{int age = 20;} إلى رموز: \ltr{\tok{int}, \tok{age}, \tok{=}, \tok{20}, \tok{;}}. عددها خمسة.
+  \item \tok{int} يمكن أن يتغيّر: أعوّضه بالاسم \NT{TYPE}. و\tok{age} يمكن أن يتغيّر: \NT{NAME}. و\tok{20} يمكن أن يتغيّر: \NT{VALUE}.
+  \item \tok{=} و\tok{;} موجودان دائمًا: أحتفظ بهما كرمزين نهائيين.
+\end{pasapas}
+\begin{grammaire}
+INITIALIZATION $\fl$ TYPE NAME = VALUE ;
+TYPE  $\fl$ int | float
+NAME  $\fl$ age | price
+VALUE $\fl$ 20 | 15
+\end{grammaire}
+\par في سطر واحد: \nopagebreak\suite{\NT{INITIALIZATION} $\der$ \NT{TYPE} \NT{NAME} \tok{=} \NT{VALUE} \tok{;} $\der$ \tok{int} \NT{NAME} \tok{=} \NT{VALUE} \tok{;} $\der$ \tok{int} \tok{age} \tok{=} \NT{VALUE} \tok{;} $\der$ \tok{int} \tok{age} \tok{=} \tok{20} \tok{;}}
+
+في كل خطوة، أمحو الاسم الذي \underline{تحته خط} وأكتب مكانه الطرف الأيمن من القاعدة.
+\begin{center}\small\begin{tabular}{|c|L{47mm}|L{47mm}|L{42mm}|}\hline
+\ras{الخطوة} & \ras{قبل} & \ras{القاعدة المختارة} & \ras{بعد} \\ \hline
+1 & \cell{\underline{\NT{INITIALIZATION}}} & \cell{\NT{INITIALIZATION} $\fl$ \NT{TYPE} \NT{NAME} \tok{=} \NT{VALUE} \tok{;}} & \cell{\NT{TYPE} \NT{NAME} \tok{=} \NT{VALUE} \tok{;}} \\ \hline
+2 & \cell{\underline{\NT{TYPE}} \NT{NAME} \tok{=} \NT{VALUE} \tok{;}} & \cell{\NT{TYPE} $\fl$ \tok{int}} & \cell{\tok{int} \NT{NAME} \tok{=} \NT{VALUE} \tok{;}} \\ \hline
+3 & \cell{\tok{int} \underline{\NT{NAME}} \tok{=} \NT{VALUE} \tok{;}} & \cell{\NT{NAME} $\fl$ \tok{age}} & \cell{\tok{int} \tok{age} \tok{=} \NT{VALUE} \tok{;}} \\ \hline
+4 & \cell{\tok{int} \tok{age} \tok{=} \underline{\NT{VALUE}} \tok{;}} & \cell{\NT{VALUE} $\fl$ \tok{20}} & \cell{\tok{int} \tok{age} \tok{=} \tok{20} \tok{;}} \\ \hline
+\end{tabular}\end{center}
+لم يبقَ أي اسم بحروف كبيرة: انتهينا. كتبت \ltr{\tok{int} \tok{age} \tok{=} \tok{20} \tok{;}}.
+
+القاعدة الأولى فيها خمسة رموز على اليمين، إذن للجذر \textbf{خمسة أبناء}:
+\begin{center}\begin{tikzpicture}
+\path (0,.5) (0,-2.60);
+\node[feuillet] (n1) at (0.00,-2.10) {\tok{int}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n2) at (0.00,-1.05) {\NT{TYPE}};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (1.75,-2.10) {\tok{age}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n4) at (1.75,-1.05) {\NT{NAME}};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (3.50,-1.05) {\tok{=}};
+\node[feuillet] (n6) at (5.25,-2.10) {\tok{20}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n7) at (5.25,-1.05) {\NT{VALUE}};
+\draw[gris, thick] (n7) -- (n6);
+\node[feuillet] (n8) at (7.00,-1.05) {\tok{;}};
+\node[noeud, rectangle, rounded corners=1mm, inner xsep=3pt] (n9) at (3.50,0.00) {\NT{INITIALIZATION}};
+\draw[gris, thick] (n9) -- (n2);
+\draw[gris, thick] (n9) -- (n4);
+\draw[gris, thick] (n9) -- (n5);
+\draw[gris, thick] (n9) -- (n7);
+\draw[gris, thick] (n9) -- (n8);
+\end{tikzpicture}\end{center}
+\end{hall}
+
+\begin{tamrin}[الغموض]
+بيّن أنّ $S\fl SS\mid a$ غامض. أعطِ نحوًا مكافئًا غير غامض.
+\end{tamrin}
+\begin{hall}
+أبحث عن كلمة \textbf{واحدة} لها \textbf{شجرتان}. \m{a}: شجرة واحدة فقط. \m{aa}: شجرة واحدة فقط. أجرّب \m{aaa}.
+
+أبدأ بالقاعدة $S\fl SS$. نحتاج إلى \ltr{3} حروف لابنين: $2+1$ أو $1+2$. هاتان هما الشجرتان:
+\begin{center}
+\begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-3.15) {a};
+\node[noeud] (n2) at (0.00,-2.10) {S};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-3.15) {a};
+\node[noeud] (n4) at (0.95,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[noeud] (n5) at (0.47,-1.05) {S};
+\draw[gris, thick] (n5) -- (n2);
+\draw[gris, thick] (n5) -- (n4);
+\node[feuillet] (n6) at (1.90,-2.10) {a};
+\node[noeud] (n7) at (1.90,-1.05) {S};
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (1.19,0.00) {S};
+\draw[gris, thick] (n8) -- (n5);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture} \hspace{16mm} \begin{tikzpicture}
+\path (0,.5) (0,-3.65);
+\node[feuillet] (n1) at (0.00,-2.10) {a};
+\node[noeud] (n2) at (0.00,-1.05) {S};
+\draw[gris, thick] (n2) -- (n1);
+\node[feuillet] (n3) at (0.95,-3.15) {a};
+\node[noeud] (n4) at (0.95,-2.10) {S};
+\draw[gris, thick] (n4) -- (n3);
+\node[feuillet] (n5) at (1.90,-3.15) {a};
+\node[noeud] (n6) at (1.90,-2.10) {S};
+\draw[gris, thick] (n6) -- (n5);
+\node[noeud] (n7) at (1.42,-1.05) {S};
+\draw[gris, thick] (n7) -- (n4);
+\draw[gris, thick] (n7) -- (n6);
+\node[noeud] (n8) at (0.71,0.00) {S};
+\draw[gris, thick] (n8) -- (n2);
+\draw[gris, thick] (n8) -- (n7);
+\end{tikzpicture}
+\end{center}
+اللغة هي $\{a^n\mid n\ge1\}$. نكتب $S\fl aS\mid a$: عند كلّ حرف، يوجد اختيار واحد ممكن فقط.
+\end{hall}
+
+\begin{tamrin}[التسلسل]
+أعطِ نوع كلّ نحو:
+
+أ) $S\fl aA$، $A\fl bS\mid b$ \quad ب) $S\fl aSa\mid c$ \quad ج) $S\fl aAc$، $aA\fl abb$ \quad د) $S\fl ABa$، $AB\fl b$
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item أ) على اليسار: $S$ و$A$. دائمًا رمز غير نهائي واحد: نعم. على اليمين: $aA$ و$bS$ و$b$. دائمًا «حرف ثمّ رمز غير نهائي» أو «حرف»: نعم. إنّه \textbf{النوع \ltr{3}}.
+  \item ب) على اليسار: $S$ فقط: نعم. على اليمين: $aSa$ فيها حرف \textbf{بعد} $S$: هذا غير مسموح في النوع \ltr{3}. إنّه \textbf{النوع \ltr{2}}.
+  \item ج) على اليسار: $aA$ فيها رمزان: لا، ليس النوع \ltr{2}. الأطوال: $S\fl aAc$ تنتقل من \ltr{1} إلى \ltr{3}، و$aA\fl abb$ تنتقل من \ltr{2} إلى \ltr{3}. لا شيء يقصر. إنّه \textbf{النوع \ltr{1}}.
+  \item د) على اليسار: $AB$ فيها رمزان: ليس النوع \ltr{2}. الأطوال: $AB\fl b$ تنتقل من \ltr{2} إلى \ltr{1}. الكلمة تقصر. إنّه \textbf{النوع \ltr{0}}.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ما هي الأجزاء الأربعة للنحو $G$؟ & \ltr{$V_T$, $V_N$, $S$, $P$}. \\ \hline
+2 & متى ينتهي الاشتقاق؟ & عندما لا يبقى أيّ رمز غير نهائي. \\ \hline
+3 & كيف نقرأ الكلمة في الشجرة؟ & الأوراق، من اليسار إلى اليمين. \\ \hline
+4 & ما هو النحو الغامض؟ & كلمة لها شجرتان مختلفتان. \\ \hline
+5 & $A\fl aBb$: ما هو أفضل نوع ممكن؟ & النوع \ltr{2}. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{النحو} يصنع الكلمات، بتعويض الرموز غير النهائية.
+  \item $L(G)$: كلّ الكلمات النهائية التي نحصل عليها من $S$.
+  \item \textbf{الشجرة} تبيّن البنية. شجرتان لكلمة واحدة = غموض.
+  \item \LR{\RL{النوع \ltr{3}} $\subset$ \RL{النوع \ltr{2}} $\subset$ \RL{النوع \ltr{1}} $\subset$ \RL{النوع \ltr{0}}}.
+\end{itemize}
+\end{khulasa}

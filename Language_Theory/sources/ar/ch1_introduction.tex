@@ -1,0 +1,448 @@
+\unwan{1}{مقدّمة}{لماذا تحتاج الآلة إلى قواعد لتفهم نصًّا}
+
+\bd{ch1}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تقول فيمَ تفيد نظرية اللغات؛
+  \item تترجم برنامجًا بلغة \ltr{C} وتشغّله على جهازك؛
+  \item تقرأ كلمة حرفًا حرفًا بلغة \ltr{C}؛
+  \item تستعمل المجموعات وطريقتين للبرهان.
+\end{itemize}
+\end{ahdaf}
+
+\qism{المشكلة: الآلة لا تفهم، بل تتحقّق}
+
+تكتب \cc{int age = 20;} في ملفّ.
+
+بالنسبة إليك، هي جملة واضحة. وبالنسبة إلى الآلة، هي سلسلة من الحروف والرموز.
+
+ترى الآلة \m{i}، ثم \m{n}، ثم \m{t}، ثم فراغًا\dots{} ولا شيء غير ذلك.
+
+إذن نحتاج إلى \textbf{قواعد دقيقة} لننتقل من الحروف إلى المعنى.
+
+\etapes{gris/{الحروف}/{\m{i n t \textvisiblespace\ a g e}}, prune/{الكلمات}/{\m{int} و\m{age}: الفصول 2، 4، 5، 6}, rose/{الجُمل}/{\m{int age;} صحيحة: الفصول 3، 7، 8}, menthe/{الحساب}/{ماذا تستطيع الآلة أن تفعل؟ الفصل 9}}
+
+\begin{taarif}[نظرية اللغات]
+هي دراسة \kalima{اللغات الشكلية}: مجموعات من الكلمات تحدّدها قواعد دقيقة.
+
+وهي تعطي أيضًا \kalima{الآلات} القادرة على التحقّق من هذه القواعد.
+\end{taarif}
+
+\begin{simple}
+\textbf{اللغة الشكلية} ليست العربية ولا الفرنسية.
+
+هي قائمة من الكلمات المسموحة. الكلمة موجودة فيها، أو غير موجودة. لا نقول أبدًا «ربّما».
+\end{simple}
+
+\far{سؤالان، طوال الدرس}
+
+\cartearbre{لغة}{prune/{كيف نصفها؟}/{بواسطة \textbf{نحو} أو \textbf{تعبير نمطي}}, rose/{كيف نتعرّف عليها؟}/{بواسطة \textbf{آلة} تجيب بنعم أو لا}}
+
+\begin{mithal}[أنت تستعمل اللغات الشكلية من قبل]
+\begin{itemize}
+  \item رقم هاتف محمول: \m{0}، ثم \m{5} أو \m{6} أو \m{7}، ثم 8 أرقام.
+  \item تاريخ: \m{26/12/2026} مكتوب جيّدًا، أمّا \m{26//12} فلا.
+  \item برنامج بلغة \ltr{C}: \m{x = 3;} مسموح، أمّا \m{= x 3;} فلا.
+\end{itemize}
+\end{mithal}
+
+\qism{مسار الدرس، وما بعده في مقياس الترجمة}
+
+\textbf{المترجم} يحوّل برنامجًا بلغة \ltr{C} إلى تعليمات للآلة.
+
+وهو يستعمل تقريبًا كلّ أفكار هذا الدرس. إليك أين.
+
+\begin{center}\small\rowcolors{2}{lavande}{white}
+\begin{tabular}{|C{8mm}|L{45mm}|L{48mm}|L{50mm}|}\hline
+\ras{ف.} & \ras{ماذا تتعلّم} & \ras{السؤال} & \ras{يُستعمل في الترجمة} \\ \hline
+2 & الأبجديات، الكلمات، اللغات & عمّ نتحدّث؟ & في كلّ مكان \\ \hline
+3 & الأنحاء & كيف نصنع الكلمات؟ & الفصل 4: التحليل النحوي \\ \hline
+4 & الآليات المنتهية & كيف نتعرّف بسرعة؟ & الفصل 3: التحليل المعجمي \\ \hline
+5 & التعابير النمطية & كيف نصف في سطر واحد؟ & الفصل 3: الأداة \ltr{Lex} \\ \hline
+6 & التصغير & ما هو أصغر آلي؟ & الفصل 3: جداول أصغر \\ \hline
+7 & اللغات المستقلّة عن السياق & كيف نحضّر نحوًا؟ & الفصل 5: التحليل \ltr{LL(1)} \\ \hline
+8 & الآليات بمكدّس & كيف نتحقّق من التداخل؟ & الفصلان 5 و6: \ltr{LL} و\ltr{LR} \\ \hline
+9 & آلة تورينغ & ماذا يمكن أن نحسب؟ & ثقافة عامّة: الحدود \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}
+اقرأ الفصول \textbf{بالترتيب}. كلّ فصل يستعمل الفصل الذي قبله.
+
+أعد كلّ مثال بقلم الرصاص، قبل أن تقرأ الحلّ.
+\end{nasiha}
+
+\qism{تحضير الحاسوب}
+
+أمثلة هذا الدرس مكتوبة بلغة \ltr{C}. نحتاج إلى \textbf{مترجم}: \m{gcc}.
+
+اختر طريقة \textbf{واحدة فقط} من الطرق الثلاث التالية.
+
+\cartes{prune/\faLinux/{\ltr{Linux (Ubuntu, Mint)}}/{أمران في الطرفية}, rose/\faWindows/{\ltr{Windows}}/{تثبيت \ltr{Code::Blocks}، النسخة التي فيها \ltr{MinGW}}, menthe/\faGlobe/{بدون تثبيت}/{مترجم \ltr{C} على الإنترنت، في المتصفّح}}
+
+\far{على \ltr{Linux}}
+افتح الطرفية بالضغط على \m{Ctrl + Alt + T}، ثم اكتب هذه الأسطر واحدًا واحدًا.
+
+\begin{commande}
+sudo apt update            # updates the list of software
+sudo apt install gcc       # installs the C compiler
+gcc --version              # check: a version number is displayed
+\end{commande}
+
+\far{على \ltr{Windows}}
+\begin{pasapas}
+  \item اذهب إلى الموقع \m{codeblocks.org}، صفحة \ltr{\emph{Downloads}}، ثم \ltr{\emph{binary release}}.
+  \item خذ الملفّ الذي ينتهي اسمه بـ \m{mingw-setup.exe}. هو يحتوي على \m{gcc} من قبل.
+  \item شغّله واضغط على \ltr{\emph{Next}} حتّى النهاية.
+  \item افتح \ltr{Code::Blocks}، ثم \ltr{\emph{File}}، ثم \ltr{\emph{New}}، ثم \ltr{\emph{Empty file}}. احفظ الملفّ باسم ينتهي بـ \m{.c}.
+  \item اضغط على \m{F9}: يُترجَم البرنامج، ثم يُشغَّل.
+\end{pasapas}
+
+\far{البرنامج الأوّل}
+اكتب هذه الأسطر في ملفّ اسمه \m{hello.c}.
+
+الجزء الذي بعد \m{//} هو \textbf{تعليق}: هو يشرح، والآلة تتجاهله.
+
+@C ch1_hello@
+
+ترجم البرنامج، ثم شغّله:
+
+\begin{commande}
+gcc -Wall hello.c -o hello    # translates hello.c ; -Wall shows the warnings
+./hello                       # runs the program we got
+\end{commande}
+@OUT ch1_hello@
+
+\begin{intabih}[إذا لم ينجح الأمر]
+\begin{itemize}
+  \item \m{gcc: command not found}: البرنامج \m{gcc} غير مثبّت.
+  \item \m{No such file or directory}: لست في المجلّد الصحيح. اكتب \m{ls} لترى الملفّات.
+  \item \m{expected ';'}: تنقص فاصلة منقوطة، وغالبًا في السطر السابق.
+\end{itemize}
+\end{intabih}
+
+\qism{تذكير بلغة \ltr{C}: قراءة كلمة حرفًا حرفًا}
+
+في لغة \ltr{C}، الكلمة هي \textbf{مصفوفة من الحروف}.
+
+الخانة الأخيرة تحتوي على رمز خاصّ، \cc{'\textbackslash 0'}. معناه: «نهاية الكلمة».
+
+\begin{center}
+\LR{\begin{tikzpicture}[x=12mm,y=10mm]
+  \foreach \x/\l in {0/a,1/b,2/b,3/a,4/\textbackslash 0}{
+    \node[draw=prune, fill=lavande, minimum width=12mm, minimum height=9mm, font=\ttfamily] at (\x,0) {\m{\l}};
+    \node[font=\scriptsize, text=gris] at (\x,-.75) {الخانة \x};}
+  \draw[-{Stealth}, rose, thick] (0,1.1) -- (0,.55); \node[font=\small, text=rose, anchor=west] at (.1,.95) {نبدأ من هنا، ثم نتقدّم};
+\end{tikzpicture}}
+\end{center}
+
+@C ch1_letters@
+@OUT ch1_letters@
+
+\begin{mithal}[البرنامج، دورة بدورة]
+\cc{i} هو رقم الخانة. \cc{count\_a} يعدّ حروف \m{a}. في البداية، قيمة الاثنين هي 0.
+\begin{center}\small
+\begin{tabular}{|c|c|c|L{52mm}|c|}\hline
+\ras{\ltr{i}} & \ras{\ltr{word[i]}} & \ras{نهاية الكلمة؟} & \ras{هل هو \ltr{a}؟} & \ras{\ltr{count\_a}} \\ \hline
+0 & \m{a} & لا، نواصل & نعم: نضيف 1 & $0+1=1$ \\ \hline
+1 & \m{b} & لا، نواصل & لا: لا نغيّر شيئًا & 1 \\ \hline
+2 & \m{b} & لا، نواصل & لا: لا نغيّر شيئًا & 1 \\ \hline
+3 & \m{a} & لا، نواصل & نعم: نضيف 1 & $1+1=2$ \\ \hline
+4 & \m{\textbackslash 0} & \textbf{نعم، نخرج} & لا نطرح السؤال & 2 \\ \hline
+\end{tabular}
+\end{center}
+بعد الحلقة، يعرض البرنامج 2.
+\end{mithal}
+
+\begin{nasiha}[احفظ هذه الحلقة]
+نقرأ من اليسار إلى اليمين، حرفًا واحدًا في كلّ مرّة، دون رجوع إلى الوراء.
+
+هذا بالضبط ما سيفعله \textbf{الآلي} في الفصل 4.
+\end{nasiha}
+
+\qism{تذكير بالرياضيات: المجموعات}
+
+\begin{taarif}[المجموعة]
+\kalima{المجموعة} هي تجمّع من الأشياء، بدون ترتيب وبدون تكرار.
+
+نكتبها بين حاضنتين: $\mathit{Types}=\{\tok{int},\tok{float},\tok{char}\}$.
+\end{taarif}
+
+ملفّان بلغة \ltr{C} يستعملان هذه الأنواع:
+\[\mathit{File1}=\{\tok{int},\tok{float},\tok{char}\}\qquad \mathit{File2}=\{\tok{char},\tok{double}\}\]
+
+لنكتب بسرعة، نضع $E$ مكان $\mathit{File1}$ و$F$ مكان $\mathit{File2}$.
+
+\begin{center}\small
+\begin{tabular}{|C{18mm}|L{52mm}|L{48mm}|L{32mm}|}\hline
+\ras{الكتابة} & \ras{القراءة} & \ras{مثال} & \ras{الفكرة بلغة \ltr{C}} \\ \hline
+$x\in E$ & $x$ موجود في $E$ & $\tok{int}\in E$، \ $\tok{double}\notin E$ & البحث في مصفوفة \\ \hline
+$\emptyset$ & المجموعة الفارغة & ملفّ بدون أيّ نوع & مصفوفة فيها 0 خانة \\ \hline
+$E\cup F$ & الاتّحاد: في $E$ \textbf{أو} في $F$ & $\{\tok{int},\tok{float},\tok{char},\tok{double}\}$ & \cc{||} \\ \hline
+$E\cap F$ & التقاطع: في $E$ \textbf{و} في $F$ & $\{\tok{char}\}$ & \cc{\&\&} \\ \hline
+$E\setminus F$ & في $E$ لكن \textbf{ليس} في $F$ & $\{\tok{int},\tok{float}\}$ & \cc{\&\& !} \\ \hline
+$F\subseteq E$ & كلّ عنصر من $F$ موجود في $E$ & خطأ هنا: $\tok{double}\notin E$ & حلقة \cc{for} \\ \hline
+$E\times F$ & كلّ الثنائيات (واحد من $E$، واحد من $F$) & $(\tok{int},\tok{char})$، $(\tok{int},\tok{double})$\dots: 6 & حلقتان \\ \hline
+$2^E$ & كلّ المجموعات الجزئية من $E$ & $\emptyset$، $\{\tok{int}\}$، $\{\tok{int},\tok{char}\}$\dots: 8 & – \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[كيف نجد كلّ نتيجة في الجدول؟]
+\begin{pasapas}
+  \item \textbf{الاتّحاد: ما هي الأنواع الموجودة في ملفّ واحد على الأقلّ؟} أكتب كلّ $E$: \tok{int}، \tok{float}، \tok{char}. أضيف $F$: النوع \tok{char} مكتوب من قبل، لا أكرّره. النوع \tok{double} جديد، أكتبه. إذن:
+\begin{calcul}
+E\cup F &= \{\tok{int},\tok{float},\tok{char}\}\cup\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float},\tok{char},\tok{double}\}
+\end{calcul}
+  \item \textbf{التقاطع: ما هي الأنواع الموجودة في الملفّين معًا؟} آخذ كلّ نوع من $E$. هل \tok{int} في $F$؟ لا. \tok{float}؟ لا. \tok{char}؟ نعم. إذن:
+\begin{calcul}
+{}\tok{int}\notin F,\quad \tok{float}\notin F,\quad \tok{char}\in F \quad\Rightarrow\quad E\cap F=\{\tok{char}\}
+\end{calcul}
+  \item \textbf{الفرق: ما هي الأنواع الموجودة في الملفّ 1 فقط؟} \tok{int} ليس في $F$: أحتفظ به. \tok{float} ليس في $F$: أحتفظ به. \tok{char} موجود في $F$: أحذفه. إذن:
+\begin{calcul}
+E\setminus F &= \{\tok{int},\tok{float},\tok{char}\}\setminus\{\tok{char},\tok{double}\}\\
+&= \{\tok{int},\tok{float}\}
+\end{calcul}
+  \item \textbf{المجموعات الجزئية من $E$.} مع 0 نوع: $\emptyset$. \ مع نوع واحد: $\{\tok{int}\}$، $\{\tok{float}\}$، $\{\tok{char}\}$.\\
+        مع نوعين: $\{\tok{int},\tok{float}\}$، $\{\tok{int},\tok{char}\}$، $\{\tok{float},\tok{char}\}$. \ مع 3 أنواع: $E$ نفسها.\\
+\begin{calcul}
+|2^E| &= 1+3+3+1 \why{0 نوع، نوع واحد، نوعان، 3 أنواع}\\
+&= 8\\
+&= 2^3 \why{لأنّ $E$ فيها 3 عناصر}
+\end{calcul}
+\end{pasapas}
+\end{mithal}
+
+\begin{mithal}[الجداء: صنع تصريحات]
+لنأخذ $\mathit{Types}=\{\tok{int},\tok{float}\}$ و$\mathit{Names}=\{\tok{age},\tok{mark},\tok{price}\}$.
+
+$\mathit{Types}\times\mathit{Names}$ تحتوي على كلّ الثنائيات (نوع، اسم). أصنع جدولًا:
+\begin{center}
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{النوع $\backslash$ الاسم} & \ras{\m{age}} & \ras{\m{mark}} & \ras{\m{price}} \\ \hline
+\tok{int} & \ltr{(\tok{int}, \tok{age})} & \ltr{(\tok{int}, \tok{mark})} & \ltr{(\tok{int}, \tok{price})} \\ \hline
+\tok{float} & \ltr{(\tok{float}, \tok{age})} & \ltr{(\tok{float}, \tok{mark})} & \ltr{(\tok{float}, \tok{price})} \\ \hline
+\end{tabular}
+\end{center}
+عدد الثنائيات:
+\begin{calcul}
+|\mathit{Types}\times\mathit{Names}| &= |\mathit{Types}|\times|\mathit{Names}| \why{الأسطر في الأعمدة}\\
+&= 2\times3\\
+&= 6
+\end{calcul} الثنائية \ltr{(\tok{float}, \tok{price})} تشبه \cc{float price;}.
+
+الترتيب مهمّ: \ltr{(\tok{price}, \tok{float})} \textbf{ليست} في المجموعة. وبلغة \ltr{C} أيضًا، \cc{price float;} خطأ.
+\end{mithal}
+
+\begin{mithal}[قراءة تعريف بواسطة خاصّية]
+نصرّح بمصفوفة: \cc{int marks[4];}. ما هي الأرقام $i$ المسموحة للخانات؟
+
+$\{\,i\in\mathbb{N} \mid i<4\,\}$ تُقرأ: «الأعداد الصحيحة $i$ \textbf{حيث} $i$ أصغر من 4».
+
+الخطّ $\mid$ معناه «حيث». أختبر الأعداد واحدًا واحدًا:
+
+$0<4$: نعم، آخذه. $1<4$: نعم. $2<4$: نعم. $3<4$: نعم. $4<4$: \textbf{لا}، أتركه. بعد ذلك، الجواب دائمًا لا.
+
+نحصل على $\{0,1,2,3\}$. إذن الخانات هي من \cc{marks[0]} إلى \cc{marks[3]}. الخانة \cc{marks[4]} غير موجودة!
+\end{mithal}
+
+\begin{taarif}[الدالّة]
+\kalima{الدالّة} $f:E\to F$ تعطي، لكلّ $x$ من $E$، نتيجة \textbf{واحدة فقط} $f(x)$ في $F$.
+\end{taarif}
+
+مثال: الدالّة $\mathit{size}$ تعطي عدد البايتات لنوع ما، مثل \cc{sizeof} بلغة \ltr{C}. في أغلب الحواسيب:
+
+$\mathit{size}(\tok{char})=1$، \quad $\mathit{size}(\tok{int})=4$، \quad $\mathit{size}(\tok{float})=4$.
+
+كلّ نوع له حجم \textbf{واحد فقط}. ويمكن أن يكون لنوعين نفس الحجم: هذا مسموح.
+
+هي مثل دالّة بلغة \ltr{C}: نفس المدخلات، نتيجة واحدة. في الفصل 4، ستعطي الدالّة $\delta$ الحالة التالية.
+
+\qism{طريقتان للبرهان}
+
+\far{الاستقراء (البرهان بالتراجع): أحجار الدومينو}
+
+لنبرهن جملة صحيحة \textbf{من أجل كلّ} $n$، يكفي أمران.
+
+\etapes{prune/{الحجر الأوّل يسقط}/{الجملة صحيحة من أجل $n=0$}, rose/{كلّ حجر يُسقط الذي بعده}/{إذا كانت صحيحة من أجل $n$، فهي صحيحة من أجل $n+1$}, menthe/{كلّ الأحجار تسقط}/{هي صحيحة من أجل كلّ $n$}}
+
+\begin{mithal}[كم كلمة من $n$ حرفًا يمكن كتابتها بـ \m{a} و\m{b}؟]
+نريد أن نبرهن: عددها هو $2^n$.
+\begin{pasapas}
+  \item \textbf{أنظر إلى الحالات الصغيرة.} مع حرف واحد: \m{a}، \m{b}. المجموع كلمتان.
+  \item \textbf{من حرف إلى حرفين.} آخذ \m{a} وأضيف حرفًا: \m{aa}، \m{ab}. آخذ \m{b} وأضيف حرفًا: \m{ba}، \m{bb}. كلّ كلمة تعطي كلمتين. المجموع $2\times2=4$ كلمات.
+  \item \textbf{من حرفين إلى 3 حروف.} كلّ كلمة من الكلمات الأربع تعطي كلمتين أيضًا. المجموع $4\times2=8$ كلمات. أرى القاعدة: العدد \textbf{يتضاعف} في كلّ مرّة.
+  \item \textbf{الحجر الأوّل، $n=0$.} توجد كلمة واحدة بدون حروف: الكلمة الفارغة. و$2^0=1$. الجملة صحيحة.
+  \item \textbf{الحجر التالي.} أفترض أنّه توجد $2^n$ كلمة من $n$ حرفًا. كلّ واحدة تعطي كلمتين من $n+1$ حرفًا. نرمز بـ $M(n)$ لعدد الكلمات من $n$ حرفًا:
+\begin{calcul}
+M(n+1) &= 2\times M(n) \why{كلّ كلمة تعطي كلمتين}\\
+&= 2\times 2^n \why{حسب الفرضية}\\
+&= 2\times\underbrace{2\times2\times\dots\times2}_{\text{\RL{$n$ مرّة}}} \why{أكتب القوّة بالتفصيل}\\
+&= 2^{n+1} \why{العدد 2 موجود $n+1$ مرّة}
+\end{calcul}
+  \item هذه هي الجملة بالضبط، مع $n+1$ مكان $n$.
+  \item \textbf{الخلاصة.} الحجر الأوّل يسقط، وكلّ حجر يُسقط الذي بعده. الجملة صحيحة من أجل كلّ $n$.
+\end{pasapas}
+\end{mithal}
+
+\far{البرهان بالخلف: نفترض العكس}
+
+نفترض أنّ الجملة \textbf{خاطئة}. نصل إلى شيء مستحيل. إذن هي صحيحة.
+
+\begin{mithal}[لا يوجد أكبر عدد صحيح]
+\begin{pasapas}
+  \item لنفترض العكس: يوجد أكبر عدد صحيح، وهو $N$.
+  \item أضيف 1. العدد $N+1$ هو أيضًا عدد صحيح.
+  \item $N+1$ أكبر من $N$. إليك السبب:
+\begin{calcul}
+1 &> 0\\
+N+1 &> N+0 \why{أضيف $N$ إلى الطرفين}\\
+N+1 &> N
+\end{calcul}
+  \item لكنّنا قلنا إنّ $N$ هو \textbf{الأكبر} بين كلّ الأعداد. لا يمكن أن تكون الجملتان صحيحتين معًا.
+  \item إذن الخطأ يأتي من افتراضنا. لا يوجد أكبر عدد صحيح.
+\end{pasapas}
+\end{mithal}
+
+\begin{simple}
+«إذا كان كريم في السوق على الساعة 10، فهو لم يكن في القسم على الساعة 10. لكنّنا رأيناه في القسم. إذن لم يكن في السوق.»
+
+هذا برهان بالخلف. سنستعمله من أجل \textbf{لمة الضخّ}، في الفصل 5.
+\end{simple}
+
+\far{مبدأ الأدراج}
+
+نضع 4 جوارب في 3 أدراج. إذن يوجد درج فيه \textbf{جوربان على الأقلّ}.
+
+\begin{center}
+\LR{\begin{tikzpicture}[x=22mm,y=10mm]
+  \foreach \x/\c in {0/2,1/1,2/1}{
+    \draw[prune, thick, fill=lavande, rounded corners=1mm] (\x-.4,0) rectangle (\x+.4,1);
+    \foreach \k in {1,...,\c} {\fill[rose] (\x+\k*.3-\c*.15-.15,.5) circle (1.6mm);}}
+  \node[font=\small, text=gris, anchor=west] at (2.6,.5) {4 جوارب، 3 أدراج};
+\end{tikzpicture}}
+\end{center}
+
+لماذا؟ أضع جوربًا في كلّ درج: وضعنا 3 جوارب. يبقى جورب واحد.
+
+كلّ الأدراج فيها جورب من قبل. الجورب الأخير سيكون حتمًا \textbf{مع جورب آخر}.
+
+بالنسبة إلينا، ستكون الأدراج هي \textbf{الحالات} وستكون الجوارب هي \textbf{الحروف المقروءة}.
+
+\qism{تمارين}
+
+\begin{tamrin}[المجموعات]
+برنامجان يستعملان هذه الكلمات المفتاحية: $\mathit{Prog1}=\{\tok{if},\tok{while},\tok{return}\}$ و$\mathit{Prog2}=\{\tok{while},\tok{for}\}$.
+
+أعط الاتّحاد، والتقاطع، والفرق $\mathit{Prog1}\setminus\mathit{Prog2}$، وثنائيات $\mathit{Prog1}\times\mathit{Prog2}$.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{الاتّحاد.} أكتب كلّ شيء، وأكتب \tok{while} مرّة واحدة فقط.
+\begin{calcul}
+\mathit{Prog1}\cup\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\cup\{\tok{while},\tok{for}\}\\
+&= \{\tok{if},\tok{while},\tok{return},\tok{for}\}
+\end{calcul}
+  \item \textbf{التقاطع.} أختبر كلّ كلمة من $\mathit{Prog1}$.
+\begin{calcul}
+{}\tok{if}&\notin\mathit{Prog2}, \qquad \tok{while}\in\mathit{Prog2}, \qquad \tok{return}\notin\mathit{Prog2}\\
+\mathit{Prog1}\cap\mathit{Prog2}&=\{\tok{while}\}
+\end{calcul}
+  \item \textbf{الفرق.} أنطلق من $\mathit{Prog1}$ وأحذف \tok{while}.
+\begin{calcul}
+\mathit{Prog1}\setminus\mathit{Prog2} &= \{\tok{if},\tok{while},\tok{return}\}\setminus\{\tok{while},\tok{for}\} = \{\tok{if},\tok{return}\}
+\end{calcul}
+  \item \textbf{الجداء.} آخذ كلّ كلمة من $\mathit{Prog1}$ مع كلّ كلمة من $\mathit{Prog2}$.
+\begin{calcul}
+\mathit{Prog1}\times\mathit{Prog2} = \{\,&(\tok{if},\tok{while}),\ (\tok{if},\tok{for}),\\
+&(\tok{while},\tok{while}),\ (\tok{while},\tok{for}),\\
+&(\tok{return},\tok{while}),\ (\tok{return},\tok{for})\,\}\\
+|\mathit{Prog1}\times\mathit{Prog2}| = {}& 3\times2 = 6
+\end{calcul}
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[قراءة تعريف]
+اكتب أصغر خمسة عناصر من $\{\,3n+1 \mid n\in\mathbb{N}\,\}$.
+\end{tamrin}
+\begin{hall}
+أعوّض $n$ بكلّ عدد صحيح، بالترتيب. $3n$ معناه $3\times n$.
+\begin{calcul}
+n=0 &: & 3\times0+1 &= 0+1 = 1\\
+n=1 &: & 3\times1+1 &= 3+1 = 4\\
+n=2 &: & 3\times2+1 &= 6+1 = 7\\
+n=3 &: & 3\times3+1 &= 9+1 = 10\\
+n=4 &: & 3\times4+1 &= 12+1 = 13
+\end{calcul}
+إذن $\{\,3n+1\mid n\in\mathbb{N}\,\}=\{1,4,7,10,13,\dots\}$.
+\end{hall}
+
+\begin{tamrin}[لغة \ltr{C}]
+في البرنامج \m{ch1\_letters.c}، ماذا يجب أن نغيّر لنعدّ حروف \m{b}؟ ولنجد طول الكلمة؟
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item لنعدّ حروف \m{b}: نعوّض \cc{'a'} بـ \cc{'b'} في \cc{if}. عندئذ يعرض البرنامج 2.
+  \item لنجد الطول: نحذف \cc{if} ونترك فقط \cc{count\_a++;}. عندئذ نعدّ كلّ الخانات قبل \cc{'\textbackslash 0'}.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[الاستقراء]
+برهن أنّ $1+2+\dots+n=\dfrac{n(n+1)}{2}$ من أجل كلّ $n\ge 1$.
+\end{tamrin}
+\begin{hall}
+نضع $S(n)=1+2+\dots+n$. نريد أن نبرهن $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{الخطوة 1: الحجر الأوّل، $n=1$.}
+\begin{calcul}
+S(1) &= 1 \why{المجموع فيه عدد واحد}\\
+\frac{1\times(1+1)}{2} &= \frac{1\times2}{2}=\frac{2}{2}=1 \why{أعوّض $n$ بـ 1}
+\end{calcul}
+الطرفان يساويان 1: الصيغة صحيحة من أجل $n=1$.
+
+\textbf{الخطوة 2: تجربة لنفهم، $n=3$ ثم $n=4$.}
+\begin{calcul}
+S(3) &= 1+2+3 = 6 & \frac{3\times4}{2} &= \frac{12}{2} = 6\\
+S(4) &= S(3)+4 = 6+4 = 10 & \frac{4\times5}{2} &= \frac{20}{2} = 10
+\end{calcul}
+نرى الفكرة: لننتقل من $S(3)$ إلى $S(4)$، نضيف 4 فقط.
+
+\textbf{الخطوة 3: الفرضية.} نفترض أنّ الصيغة صحيحة من أجل $n$: \quad $S(n)=\dfrac{n(n+1)}{2}$.
+
+\textbf{الخطوة 4: الحجر التالي، $n+1$.}
+\begin{calcul}
+S(n+1) &= \underbrace{1+2+\dots+n}_{S(n)}+(n+1) \why{عدد إضافي في المجموع}\\
+&= \frac{n(n+1)}{2}+(n+1) \why{أعوّض $S(n)$: الفرضية}\\
+&= \frac{n(n+1)}{2}+\frac{2(n+1)}{2} \why{لأنّ $\frac{2}{2}=1$: نفس المقام}\\
+&= \frac{n(n+1)+2(n+1)}{2} \why{أجمع الكسرين}\\
+&= \frac{(n+1)(n+2)}{2} \why{$(n+1)$ عامل مشترك}
+\end{calcul}
+
+\textbf{الخطوة 5: هل هي الصيغة الصحيحة؟} آخذ $\dfrac{n(n+1)}{2}$ وأعوّض $n$ بـ $n+1$:
+\begin{calcul}
+\frac{(n+1)\bigl((n+1)+1\bigr)}{2} &= \frac{(n+1)(n+2)}{2} \why{لأنّ $n+1+1=n+2$}
+\end{calcul}
+هي نفس النتيجة التي وجدناها في الخطوة 4.
+
+\textbf{الخلاصة.} الصيغة صحيحة من أجل 1، وإذا كانت صحيحة من أجل $n$، فهي صحيحة من أجل $n+1$. إذن $S(n)=\dfrac{n(n+1)}{2}$ من أجل كلّ $n\ge1$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ما هي اللغة الشكلية؟ & مجموعة من الكلمات تحدّدها قواعد دقيقة. \\ \hline
+2 & ما هما السؤالان الكبيران في الدرس؟ & كيف نصف لغة؟ كيف نتعرّف عليها؟ \\ \hline
+3 & ماذا تحتوي الخانة الأخيرة من كلمة بلغة \ltr{C}؟ & الرمز \cc{'\textbackslash 0'}. \\ \hline
+4 & $\{\tok{int},\tok{float}\}\cap\{\tok{char}\}$؟ & $\emptyset$: لا شيء مشترك. \\ \hline
+5 & 10 حروف مقروءة مع 4 حالات: ماذا يمكن أن نقول؟ & توجد حالة نراها مرّتين على الأقلّ (الأدراج). \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item الآلة لا تخمّن: هي \textbf{تتحقّق من القواعد}.
+  \item \textbf{نصف} لغة (نحو، تعبير) أو \textbf{نتعرّف} عليها (آلة).
+  \item بلغة \ltr{C}، نقرأ الكلمة خانة بعد خانة، حتّى \cc{'\textbackslash 0'}.
+  \item أداتان للبرهان: \textbf{الاستقراء} و\textbf{الخلف}.
+\end{itemize}
+\end{khulasa}

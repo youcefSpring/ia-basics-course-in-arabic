@@ -1,0 +1,348 @@
+\unwan{9}{Turing machine}{A very simple machine, as powerful as a computer}
+
+\bd{ch9}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item describe a Turing machine (TM);
+  \item follow a computation, cell by cell;
+  \item say when a word is accepted, rejected, or when the machine does not stop;
+  \item explain what no program can do.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The idea}
+
+In 1936, \textbf{Alan Turing} imagines a machine that works like a person with a sheet of squared paper.
+
+\cartes{prune/\faTape/{A tape}/{cells, without end on both sides}, rose/\faPencil*/{A head}/{it reads and writes one cell at a time}, menthe/\faCogs/{States}/{as in a finite automaton}}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|C{34mm}|C{34mm}|C{38mm}|}\hline
+\ras{} & \ras{Finite automaton} & \ras{Pushdown automaton} & \ras{Turing machine} \\ \hline
+Memory & the state & the state and a stack & the state and a tape \\ \hline
+Read backwards & \faux & \faux & \vrai \\ \hline
+Write & \faux & on the top & \textbf{everywhere} \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Definition}
+
+\begin{taarif}[Turing machine]
+$M=(Q,\Sigma,\Gamma,\delta,q_0,\square,F)$:
+\begin{itemize}
+  \item $Q$: the states; \ $q_0$: the initial state; \ $F$: the final states;
+  \item $\Sigma$: the alphabet of the input word;
+  \item $\Gamma$: the alphabet of the tape. It contains $\Sigma$, $\square$, and marks like \m{X};
+  \item $\square$: the \kalima{blank}, an empty cell. It is not in $\Sigma$;
+  \item $\delta(q,x)=(q',y,R)$: the transition function.
+\end{itemize}
+\end{taarif}
+
+\far{Read a transition}
+
+On the drawing, an arrow carries \m{x / y, R}. We read it in three steps:
+
+\etapes{prune/{Read \m{x}}/{if the cell under the head contains \m{x}}, rose/{Write \m{y}}/{we replace \m{x} with \m{y}}, menthe/{Move}/{\m{R} right, \m{L} left, \m{S} stay}}
+
+The machine is \textbf{deterministic}: at most one action for one state and one symbol.
+
+At the start, the word is written on the tape, the rest is blank, and the head is on the \textbf{first letter}.
+
+\begin{mithal}[A first machine: swap the 0 and the 1]
+\fig{mt_inverse}
+\begin{itemize}
+  \item If I read \m{0}, I write \m{1} and I move forward. If I read \m{1}, I write \m{0} and I move forward.
+  \item If I read a blank, the word is finished: I stop in $q_f$.
+\end{itemize}
+Here is the computation on \m{011}. The arrow shows the head, with the state next to it.
+
+@MT mt_inverse 011@
+
+The tape now contains \m{100}. This machine does not say yes or no: it \textbf{computes}.
+\end{mithal}
+
+\qism{Configuration, transition and computation}
+
+\begin{taarif}[Configuration]
+A \kalima{configuration} contains everything: the \textbf{state}, the \textbf{tape} and the \textbf{position} of the head.
+
+We write it $u\,q\,v$: the tape contains $uv$, and the head is on the \textbf{first letter of $v$}.
+\end{taarif}
+
+Example: \m{1}\,$q_0$\,\m{11} means: tape \m{111}, state $q_0$, head on the second cell.
+
+\begin{pasapas}
+  \item On the left of $q_0$, there is \m{1}: it is the cell \textbf{before} the head.
+  \item On the right of $q_0$, there is \m{11}: the first of these cells is \textbf{under} the head.
+  \item I join the two: \m{1} then \m{11}. The tape is \m{111}.
+\end{pasapas}
+
+The computation above is written: $q_0\m{011}\vdash\m{1}q_0\m{11}\vdash\m{10}q_0\m{1}\vdash\m{100}q_0\square\vdash\m{100}q_f\square$.
+
+\begin{mithal}[Add 1 to a binary number]
+We do it like at school: we start from the \textbf{right}, and we keep a \textbf{carry}.
+\begin{pasapas}
+  \item $q_0$: go right until the first blank, then move back one cell.
+  \item $q_1$, we read \m{1}: $1+1=10$. We write \m{0}, the carry goes left.
+  \item $q_1$, we read \m{0}: $0+1=1$. We write \m{1}, it is finished.
+  \item $q_1$, we read a blank: we are out of the number. We write the carry \m{1}.
+\end{pasapas}
+\fig{mt_plus1}
+\textbf{Reminder.} The places are worth 8, 4, 2, 1. So:
+\begin{calcul}
+\m{1011} &= 1\times8+0\times4+1\times2+1\times1 = 8+0+2+1 = 11
+\end{calcul}
+Here is the full computation:
+
+@MT mt_plus1 1011@
+
+I read the tape:
+\begin{calcul}
+\m{1100} &= 1\times8+1\times4+0\times2+0\times1 = 8+4 = 12 = 11+1 \why{correct}
+\end{calcul}
+\end{mithal}
+
+\far{The same machine in C}
+
+The tape is an array, the head is an index, the state is an integer.
+
+@C ch9_turing@
+@OUT ch9_turing@
+
+\begin{nasiha}
+Compare with the drawn computation: same sequence of states and same tapes.
+
+Here, the tape has 8 cells. A real Turing machine has \textbf{no limit}.
+\end{nasiha}
+
+\qism{Acceptance}
+
+\cartechemins{Run the machine on $w$}{menthe/{final state}/{The word is \textbf{accepted}.}, corail/{no transition}/{The machine is stuck: the word is \textbf{rejected}.}, soleil/{never finished}/{The machine \textbf{loops}. The word is not accepted, but we never know it.}}
+
+\begin{taarif}
+$L(M)$ is the set of the words that lead $M$ to a final state.
+\begin{itemize}
+  \item $L$ is \kalima{recursively enumerable} if there is a TM that accepts exactly its words.
+  \item $L$ is \kalima{decidable} (or recursive) if there is a TM that, in addition, \textbf{always stops}.
+\end{itemize}
+\end{taarif}
+
+\begin{intabih}
+The machine can accept \textbf{without reading the whole word}. This is different from the automata of chapters 4 and 8.
+\end{intabih}
+
+\begin{mithal}[Recognize $\{a^nb^n\mid n\ge1\}$]
+The idea: \textbf{cross out} one \m{a}, then cross out one \m{b}, and start again.
+\begin{pasapas}
+  \item $q_0$: read one \m{a}, cross it out with \m{X}, go right.
+  \item $q_1$: move forward to the first \m{b}, cross it out with \m{Y}, go back left.
+  \item $q_2$: move back to the \m{X}, then take one step right. We come back to $q_0$.
+  \item If there is no \m{a} left: $q_3$ checks that only some \m{Y} are left, then a blank.
+\end{pasapas}
+\fig{mt_anbn}
+\textbf{Each arrow of the drawing, in English:}
+\begin{center}\small
+\begin{tabular}{|c|L{60mm}|L{66mm}|}\hline
+\ras{state} & \ras{its job} & \ras{when it changes state} \\ \hline
+$q_0$ & take the next \m{a} & \m{a}: I cross it out, I go to $q_1$. \m{Y}: no \m{a} left, I go to $q_3$ \\ \hline
+$q_1$ & look for a \m{b} on the right, and skip the \m{a} and the \m{Y} & \m{b}: I cross it out, I go to $q_2$ \\ \hline
+$q_2$ & come back left, and skip the \m{a} and the \m{Y} & \m{X}: I take one step right, I go to $q_0$ \\ \hline
+$q_3$ & check that only some \m{Y} are left & blank: everything is crossed out, I go to $q_f$ \\ \hline
+\end{tabular}
+\end{center}
+Full computation on \m{ab}:
+
+@MT mt_anbn ab@
+
+\oui. And here is the full computation on \m{aabb}. No step is hidden:
+
+@MT mt_anbn aabb@
+
+All the \m{a} and all the \m{b} are crossed out: \oui.
+\end{mithal}
+
+\begin{mithal}[Why is \m{aab} rejected?]
+@MT mt_anbn aab@
+
+The second \m{a} looks for its \m{b}. It finds a blank, and $q_1$ has no transition for the blank: \non.
+\end{mithal}
+
+\begin{mithal}[Stronger than a stack: $\{a^nb^nc^n\mid n\ge1\}$]
+The same idea works: cross out one \m{a}, one \m{b}, one \m{c}, come back, start again.
+\begin{center}\input{\figs/mt_anbncn}\end{center}
+\textbf{The tape after each round}, with \m{aabbcc}:
+\begin{center}\small
+\begin{tabular}{|c|c|L{84mm}|}\hline
+\ras{moment} & \ras{tape} & \ras{what has changed} \\ \hline
+start & \m{aabbcc} & nothing is crossed out \\ \hline
+end of round 1 & \m{XaYbZc} & the first \m{a} becomes \m{X}, the first \m{b} becomes \m{Y}, the first \m{c} becomes \m{Z} \\ \hline
+end of round 2 & \m{XXYYZZ} & the same thing with the second letters \\ \hline
+check & \m{XXYYZZ} & no \m{a} left, no \m{b} left, no \m{c} left: \oui \\ \hline
+\end{tabular}
+\end{center}
+No pushdown automaton can do it. The Turing machine can \textbf{read} its tape \textbf{again} as many times as it wants.
+\end{mithal}
+
+\qism{What a machine can do, and cannot do}
+
+\begin{taarif}[Church-Turing thesis]
+Everything that we can compute with a precise method, a Turing machine can compute it.
+\end{taarif}
+
+Your C program, your phone, a supercomputer: \textbf{none} of them computes more things than it. They are only faster.
+
+It is a \textbf{thesis}, not a theorem: nobody has proved it, but nobody has found a counterexample.
+
+\far{The halting problem}
+
+\textbf{Question}: can we write a C function that says if a program will stop or run forever?
+
+\begin{taarif}[Theorem (Turing, 1936)]
+\textbf{No.} No machine can give the right answer for all programs. This problem is \kalima{undecidable}.
+\end{taarif}
+
+\begin{mithal}[The proof, with C]
+It is a proof by contradiction. \textbf{Suppose} that this function exists:
+\begin{ccode}
+int halts(char *program, char *input);         // 1 = stops, 0 = runs forever
+
+void trap(char *program) {                     // a program built on purpose
+    if (halts(program, program))               // the function says: it stops
+        while (1) { }                          // then I run forever
+}                                              // if not, I stop here
+\end{ccode}
+What happens if we give to \cc{trap} \textbf{its own text}?
+\begin{pasapas}
+  \item I run \cc{trap} with the text of \cc{trap}. The first thing it does: ask \cc{halts} “will \cc{trap} stop?”.
+  \item \cc{halts} must answer. There are only two answers: 1 or 0. I look at both.
+  \item \textbf{It answers 1}: “it stops”. The \cc{if} is true. \cc{trap} enters \cc{while (1)} and runs forever. So it does not stop: the answer is \textbf{wrong}.
+  \item \textbf{It answers 0}: “it runs forever”. The \cc{if} is false. \cc{trap} arrives at the last line and stops. The answer is \textbf{wrong}.
+  \item In both cases, \cc{halts} is wrong. But we supposed that it is never wrong: \textbf{contradiction}. It cannot exist.
+\end{pasapas}
+\end{mithal}
+
+\begin{pont}
+A compiler cannot tell you if your program will \textbf{always} stop. It is not a lack of work: it is impossible.
+
+So it only gives \textbf{warnings} in some simple cases.
+\end{pont}
+
+\qism{Summary of the course}
+
+\begin{center}\small
+\begin{tabular}{|C{11mm}|L{29mm}|L{31mm}|L{31mm}|L{40mm}|}\hline
+\ras{Type} & \ras{Languages} & \ras{Description} & \ras{Machine} & \ras{Typical example} \\ \hline
+3 & regular & regular expression & finite automaton & $a^*b^*$, variable names \\ \hline
+2 & context-free & grammar $A\fl\gamma$ & pushdown automaton & $a^nb^n$, parentheses \\ \hline
+1 & context-sensitive & rules that do not make the word shorter & Turing machine with a bounded tape & $a^nb^nc^n$ \\ \hline
+0 & recursively enumerable & free rules & Turing machine & programs that stop \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[khatwa=prune, text width=34mm, minimum height=14mm] (a) at (0,0) {Automata and expressions\\{\footnotesize\mdseries chapters 4, 5, 6}};
+  \node[khatwa=rose, text width=34mm, minimum height=14mm] (b) at (0,-22) {Grammars and stacks\\{\footnotesize\mdseries chapters 3, 7, 8}};
+  \node[khatwa=menthe, text width=48mm, minimum height=14mm] (c) at (85,0) {Lexical analysis\\{\footnotesize\mdseries Compilation, chapter 3}};
+  \node[khatwa=menthe, text width=48mm, minimum height=14mm] (d) at (85,-22) {Syntax analysis\\{\footnotesize\mdseries Compilation, chapters 4, 5, 6}};
+  \draw[sahm, line width=1.4pt] (a) -- (c); \draw[sahm, line width=1.4pt] (b) -- (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Are you ready for the Compilation course?]
+You must know how to do these five things without help:
+\begin{enumerate}
+  \item write a regular expression for a variable name;
+  \item determinize a small NFA and program it in C with a table;
+  \item do a leftmost derivation and its tree with the grammar $E$, $T$, $F$;
+  \item remove a left recursion;
+  \item follow a stack, step by step.
+\end{enumerate}
+\end{nasiha}
+
+\qism{Exercises}
+
+\begin{tamrin}[follow a computation]
+What does this machine do on \m{aa}? On \m{aaa}? What is its language?
+\fig{mt_pair}
+\end{tamrin}
+\begin{hall}
+On \m{aa}:
+
+@MT mt_pair aa@
+
+\oui. On \m{aaa}:
+
+@MT mt_pair aaa@
+
+In $q_1$, no transition for the blank: \non.
+
+\textbf{Why?} $q_0$ means “even number of \m{a} read”, $q_1$ means “odd number”. Each \m{a} makes us change state. We accept only if the word ends when we are in $q_0$. The language is $\{a^{2n}\mid n\ge0\}$. A finite automaton was enough!
+\end{hall}
+
+\begin{tamrin}[add 1]
+Give the computation of “add 1” on \m{11}. Why is the transition on the blank in $q_1$ necessary?
+\end{tamrin}
+\begin{hall}
+@MT mt_plus1 11@
+
+\m{11} is worth $2+1=3$. The result \m{100} is worth $4+0+0=4$. And $3+1=4$: correct.
+
+The result has \textbf{one more cell}. Without this transition, the machine is stuck and the carry is lost.
+\end{hall}
+
+\begin{tamrin}[build]
+Describe, with sentences, a TM that accepts the words $w\,c\,w$ with $w\in\{a,b\}^*$, like \m{abcab}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Read the first letter on the left that is not crossed out. Cross it out and \textbf{remember it in the state}: one state for \m{a}, another one for \m{b}.
+  \item Move forward to the \m{c}, then to the first letter after it that is not crossed out.
+  \item If it is the same letter, cross it out. If not, get stuck: rejected.
+  \item Come back left, and start again.
+  \item When there is no letter left before \m{c}, check that there is none left after it. Accept.
+\end{pasapas}
+\textbf{Example with \m{abcab}.} A crossed-out letter is written \m{X}.
+\begin{center}\small
+\begin{tabular}{|c|c|L{88mm}|}\hline
+\ras{moment} & \ras{tape} & \ras{what the machine does} \\ \hline
+start & \m{abcab} & nothing is crossed out \\ \hline
+round 1 & \m{XbcXb} & on the left: \m{a}. After \m{c}: \m{a}. It is the same, I cross out both \\ \hline
+round 2 & \m{XXcXX} & on the left: \m{b}. After \m{c}: \m{b}. It is the same, I cross out both \\ \hline
+end & \m{XXcXX} & no letter left before \m{c}, no letter left after: \oui \\ \hline
+\end{tabular}
+\end{center}
+This language is not context-free: a stack gives the word back \textbf{in reverse}, not in the right order.
+\end{hall}
+
+\begin{tamrin}[classify]
+Give the simplest machine for each language: a) $(ab)^*$ \ b) the palindromes \ c) $\{a^nb^nc^n\}$ \ d) the phone numbers.
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item a) $(ab)^*$ is a regular expression. So Kleene's theorem gives a \textbf{finite automaton}.
+  \item b) We must remember the first half to compare it with the second half: a finite number of states is not enough. A stack gives the letters back in reverse, it is perfect. So \textbf{pushdown automaton}, nondeterministic, because we must guess the middle.
+  \item c) The stack counts the \m{a} and becomes empty with the \m{b}. Nothing is left for the \m{c}. So \textbf{Turing machine} (with a bounded tape).
+  \item d) There are always 10 digits. One state for each digit read is enough. So \textbf{finite automaton}.
+\end{itemize}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What does \m{a / X, R} mean? & Read \m{a}, write \m{X}, go right. \\ \hline
+2 & What are the three possible results? & Accept, get stuck, run forever. \\ \hline
+3 & What does “decidable” mean? & A TM always answers, and always stops. \\ \hline
+4 & Is the halting problem decidable? & No. \\ \hline
+5 & Does a computer compute more things than a TM? & No, it is only faster. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A tape, a head, states: \textbf{read, write, move}.
+  \item The Turing machine is the model of \textbf{every} computation.
+  \item Some problems are \textbf{impossible} for all machines, like the halting problem.
+  \item You are ready for the next part: the \textbf{Compilation} course.
+\end{itemize}
+\end{khulasa}

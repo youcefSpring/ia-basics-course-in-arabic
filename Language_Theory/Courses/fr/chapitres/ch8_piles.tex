@@ -1,0 +1,541 @@
+\unwan{8}{Automates à pile}{Ajouter une mémoire pour compter et vérifier les imbrications}
+
+\bd{ch8}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item empiler et dépiler~;
+  \item définir un automate à pile (AP) et lire ses transitions~;
+  \item écrire un calcul, configuration par configuration~;
+  \item utiliser les deux critères d'acceptation~;
+  \item dire si un automate à pile est déterministe.
+\end{itemize}
+\end{ahdaf}
+
+\qism{La pile}
+
+\begin{taarif}
+Une \kalima{pile} est une mémoire où l'on touche seulement le \textbf{dessus}~:
+\begin{itemize}
+  \item \kalima{empiler}~: poser un symbole sur le dessus~;
+  \item \kalima{dépiler}~: enlever le symbole du dessus.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[x=9mm,y=6.5mm, c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=6mm, font=\ttfamily}]
+  \foreach \x/\t/\l in {0/{pile de départ}/{Z}, 4/{empiler A}/{Z,A}, 8/{empiler A}/{Z,A,A}, 12/{dépiler}/{Z,A}}{
+    \foreach \s [count=\i from 0] in \l {\node[c] at (\x,\i) {\s};}
+    \node[font=\small, text=gris] at (\x,-1) {\t};}
+  \foreach \x in {1,5,9} \draw[sahm] (\x,.5) -- ++(2,0);
+\end{tikzpicture}
+\end{center}
+
+\begin{simple}
+Une pile d'assiettes. On pose la nouvelle au-dessus. On prend toujours celle du dessus.
+
+Le dernier arrivé est le premier sorti.
+\end{simple}
+
+\begin{nasiha}[Vous l'utilisez déjà en C]
+Quand \cc{main} appelle \cc{f}, qui appelle \cc{g}, la machine empile \cc{main}, \cc{f}, \cc{g}. Elle termine \cc{g} en premier.
+\end{nasiha}
+
+\Needspace*{22\baselineskip}\far{Vérifier des parenthèses en C}
+
+L'idée~: \textbf{ouvrir = empiler}, \textbf{fermer = dépiler}, et vérifier que les deux vont ensemble.
+
+\begin{ccode}
+#include <stdio.h>                                    // printf
+
+int verifie(const char *mot) {                        // 1 = bien fermé, 0 = erreur
+    char pile[100];                                   // la pile (100 cases)
+    int hauteur = 0;                                  // 0 = pile vide
+    for (int i = 0; mot[i] != '\0'; i++) {            // lit chaque caractère
+        char lu = mot[i];                             // le caractère lu
+        if (lu == '(' || lu == '{') {                 // un symbole ouvrant
+            if (hauteur == 100) return 0;             // pile pleine : on arrête
+            pile[hauteur++] = lu;                     // EMPILER
+        } else {                                      // un symbole fermant
+            if (hauteur == 0) return 0;               // rien à fermer : erreur
+            char ouvrant = pile[--hauteur];           // DÉPILER
+            if (lu == ')' && ouvrant != '(') return 0; // mauvais couple
+            if (lu == '}' && ouvrant != '{') return 0; // mauvais couple
+        }                                             // fin du choix
+    }                                                 // fin de la lecture
+    return hauteur == 0;                              // accepté si pile vide
+}                                                     // fin de verifie
+
+int main(void) {                                      // début du programme
+    const char *mots[] = {"{()}", "(()", "({)}", "())"}; // les mots à tester
+    for (int i = 0; i < 4; i++)                       // pour chaque mot
+        printf("%-5s %s\n", mots[i],                  // affiche le mot
+               verifie(mots[i]) ? "oui" : "non");     // et la réponse
+    return 0;                                         // fin normale
+}                                                     // fin du programme
+\end{ccode}
+\begin{sortie}
+{()}  oui
+(()   non
+({)}  non
+())   non
+\end{sortie}
+
+\begin{mithal}[Les quatre réponses, expliquées]
+\begin{center}\small
+\begin{tabular}{|C{18mm}|C{20mm}|L{94mm}|}\hline
+\ras{Mot} & \ras{Réponse} & \ras{Pourquoi} \\ \hline
+\m{\{()\}} & oui & chaque fermeture trouve son ouverture, et la pile finit vide \\ \hline
+\m{(()} & non & à la fin, il reste un \m{(} dans la pile \\ \hline
+\m{(\{)\}} & non & on lit \m{)}, mais le dessus est \m{\{}~: mauvais couple \\ \hline
+\m{())} & non & le dernier \m{)} arrive quand la pile est vide \\ \hline
+\end{tabular}
+\end{center}
+Voici chaque mot, lettre par lettre. Dans la pile, le \textbf{dessus est à gauche}.
+
+\textbf{Le mot \m{\{()\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{pas} & \ras{je lis} & \ras{ce que je fais} & \ras{pile} \\ \hline
+1 & \m{\{} & il ouvre~: j'empile \m{\{} & \m{\{} \\ \hline
+2 & \m{(} & il ouvre~: j'empile \m{(} par-dessus & \m{(\{} \\ \hline
+3 & \m{)} & il ferme~: j'enlève le dessus, \m{(}. \m{(} et \m{)} vont ensemble & \m{\{} \\ \hline
+4 & \m{\}} & il ferme~: j'enlève le dessus, \m{\{}. \m{\{} et \m{\}} vont ensemble & vide \\ \hline
+\end{tabular}\end{center}
+Tout est lu et la pile est vide~: \oui.
+
+\textbf{Le mot \m{(()}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{pas} & \ras{je lis} & \ras{ce que je fais} & \ras{pile} \\ \hline
+1 & \m{(} & il ouvre~: j'empile \m{(} & \m{(} \\ \hline
+2 & \m{(} & il ouvre~: j'empile \m{(} & \m{((} \\ \hline
+3 & \m{)} & il ferme~: j'enlève le dessus, \m{(}. Ils vont ensemble & \m{(} \\ \hline
+\end{tabular}\end{center}
+Tout est lu, mais il reste \m{(} dans la pile~: une parenthèse n'est pas fermée~: \non.
+
+\textbf{Le mot \m{(\{)\}}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{pas} & \ras{je lis} & \ras{ce que je fais} & \ras{pile} \\ \hline
+1 & \m{(} & il ouvre~: j'empile \m{(} & \m{(} \\ \hline
+2 & \m{\{} & il ouvre~: j'empile \m{\{} par-dessus & \m{\{(} \\ \hline
+3 & \m{)} & il ferme~: j'enlève le dessus, \m{\{}. \m{\{} et \m{)} ne vont \textbf{pas} ensemble & \m{(} \\ \hline
+\end{tabular}\end{center}
+Mauvais couple~: le programme s'arrête tout de suite~: \non.
+
+\textbf{Le mot \m{())}.}
+\begin{center}\small\begin{tabular}{|c|c|L{84mm}|c|}\hline
+\ras{pas} & \ras{je lis} & \ras{ce que je fais} & \ras{pile} \\ \hline
+1 & \m{(} & il ouvre~: j'empile \m{(} & \m{(} \\ \hline
+2 & \m{)} & il ferme~: j'enlève le dessus, \m{(}. Ils vont ensemble & vide \\ \hline
+3 & \m{)} & il ferme, mais la pile est vide~: rien à enlever & vide \\ \hline
+\end{tabular}\end{center}
+Il n'y a rien à fermer~: \non.
+\end{mithal}
+
+\qism{Définition}
+
+\begin{taarif}[Automate à pile]
+Un \kalima{AP} est $M=(Q,\Sigma,\Gamma,\delta,q_0,Z,F)$~:
+\begin{itemize}
+  \item $Q$, $\Sigma$, $q_0$, $F$~: comme pour un automate fini~;
+  \item $\Gamma$~: l'\kalima{alphabet de pile}, les symboles qu'on peut empiler~;
+  \item $Z\in\Gamma$~: le \kalima{fond de pile}, seul dans la pile au départ~;
+  \item $\delta$~: les transitions.
+\end{itemize}
+\end{taarif}
+
+\far{Lire une transition}
+
+Une transition s'écrit $\delta(p,\ x,\ X)\ni(q,\ \gamma)$. Sur le dessin~: \quad $x,\ X\ /\ \gamma$.
+
+\begin{center}
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}]
+  \node[etat] (p) at (0,0) {$p$}; \node[etat] (q) at (6,0) {$q$};
+  \draw[fleche] (p) edge node[above, font=\large\ttfamily] {a, X / $\gamma$} (q);
+  \node[font=\small, text=prune, align=center] (l) at (1.1,1.7) {lettre lue\\(ou $\eps$)}; \node[font=\small, text=corail, align=center] (s) at (3.1,1.7) {dessus de pile,\\il est enlevé}; \node[font=\small, text=menthe, align=center] (g) at (5.4,1.7) {ce qu'on pose\\à la place};
+  \draw[prune, thin] (l) -- (2.35,.6); \draw[corail, thin] (s) -- (3,.6); \draw[menthe, thin] (g) -- (3.75,.6);
+\end{tikzpicture}
+\end{center}
+
+On écrit la pile avec le \textbf{dessus à gauche}. Voici les trois cas utiles~:
+
+\begin{center}\small
+\begin{tabular}{|C{30mm}|L{36mm}|L{36mm}|C{34mm}|}\hline
+\ras{Étiquette} & \ras{Action} & \ras{Pourquoi} & \ras{Pile~: avant $\to$ après} \\ \hline
+\m{a, X / AX} & \textbf{empiler} \m{A} & on remet \m{X}, puis \m{A} dessus & \m{XZ} $\to$ \m{AXZ} \\ \hline
+\m{a, X /} $\eps$ & \textbf{dépiler} & on ne remet rien & \m{XZ} $\to$ \m{Z} \\ \hline
+\m{a, X / X} & \textbf{ne rien changer} & on remet le même & \m{XZ} $\to$ \m{XZ} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Le dessus est \textbf{toujours} enlevé d'abord. Pour le garder, il faut le remettre~: \m{AX}, pas seulement \m{A}.
+\end{intabih}
+
+\begin{mithal}[Un AP pour $\{a^nb^n\mid n\ge1\}$]
+\begin{pasapas}
+  \item Pour chaque \m{a} lu, on empile un \m{A}. La pile \textbf{compte} les \m{a}.
+  \item Au premier \m{b}, on passe dans $q_1$. On ne pourra plus lire de \m{a}.
+  \item Pour chaque \m{b} lu, on dépile un \m{A}.
+  \item Si on revoit le fond \m{Z}, il y avait autant de \m{a} que de \m{b}~: on va dans $q_2$, final.
+\end{pasapas}
+\fig{ap_anbn}
+\textbf{Chaque étiquette du dessin, en français~:}
+\begin{center}\small
+\begin{tabular}{|c|c|L{98mm}|}\hline
+\ras{flèche} & \ras{étiquette} & \ras{ce que cela veut dire} \\ \hline
+$q_0\to q_0$ & \m{a, Z / AZ} & premier \m{a}~: le dessus est \m{Z}. Je remets \m{Z}, puis je pose \m{A} \\ \hline
+$q_0\to q_0$ & \m{a, A / AA} & un autre \m{a}~: le dessus est \m{A}. Je le remets, puis je pose un nouveau \m{A} \\ \hline
+$q_0\to q_1$ & \m{b, A /} $\eps$ & premier \m{b}~: j'enlève un \m{A}. Je change d'état \\ \hline
+$q_1\to q_1$ & \m{b, A /} $\eps$ & un autre \m{b}~: j'enlève un \m{A} \\ \hline
+$q_1\to q_2$ & $\eps$, \m{Z / Z} & je ne lis rien. Je vois le fond \m{Z}~: tous les \m{A} sont partis. J'ai gagné \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{Configuration, transition et calcul}
+
+\begin{taarif}[Configuration]
+Une \kalima{configuration} est une photo de la machine~: $(q,\ w,\ \gamma)$.
+\begin{itemize}
+  \item $q$~: l'état actuel~; \quad $w$~: ce qui \textbf{reste à lire}~; \quad $\gamma$~: la pile, dessus à gauche.
+\end{itemize}
+La configuration de départ est $(q_0,\ w,\ Z)$.
+\end{taarif}
+
+Un pas de calcul s'écrit $\vdash$. Un \kalima{calcul} est une suite de pas.
+
+\begin{mithal}[Le calcul complet de \m{aabb}]
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{aabb} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{abb} & \m{AZ} \\ \hline
+2 & je lis \m{a}, le dessus est \m{A}~: je pose \m{A} dessus & $q_0$ & \m{bb} & \m{AAZ} \\ \hline
+3 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A}, je passe dans $q_1$ & $q_1$ & \m{b} & \m{AZ} \\ \hline
+4 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A} & $q_1$ & $\eps$ & \m{Z} \\ \hline
+5 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_2$ & $q_2$ & $\eps$ & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{aabb},\m{Z})$ $\vdash$ $(q_0,\m{abb},\m{AZ})$ $\vdash$ $(q_0,\m{bb},\m{AAZ})$ $\vdash$ $(q_1,\m{b},\m{AZ})$ $\vdash$ $(q_1,\eps,\m{Z})$ $\vdash$ $(q_2,\eps,\m{Z})$}
+
+Le mot est entièrement lu, et $q_2$ est final~: \oui.
+
+\begin{itemize}
+  \item Pas 0 à 2~: deux \m{a} lus, deux \m{A} empilés.
+  \item Pas 3 et 4~: deux \m{b} lus, deux \m{A} dépilés.
+  \item Pas 5~: le fond \m{Z} est visible. Transition $\eps$ vers $q_2$, sans rien lire.
+\end{itemize}
+\end{mithal}
+
+\begin{mithal}[Un mot refusé~: \m{aab}]
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{aab} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{ab} & \m{AZ} \\ \hline
+2 & je lis \m{a}, le dessus est \m{A}~: je pose \m{A} dessus & $q_0$ & \m{b} & \m{AAZ} \\ \hline
+3 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A}, je passe dans $q_1$ & $q_1$ & $\eps$ & \m{AZ} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{aab},\m{Z})$ $\vdash$ $(q_0,\m{ab},\m{AZ})$ $\vdash$ $(q_0,\m{b},\m{AAZ})$ $\vdash$ $(q_1,\eps,\m{AZ})$}
+
+Le mot est lu, mais $q_1$ n'est pas final, et aucune flèche n'est possible avec \m{A} au-dessus~: \non.
+
+Tout est lu, mais il reste un \m{A} dans la pile. Aucune transition n'est possible, et $q_1$ n'est pas final.
+\end{mithal}
+
+\begin{mithal}[Un autre refus~: \m{abb}]
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{abb} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{bb} & \m{AZ} \\ \hline
+2 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A}, je passe dans $q_1$ & $q_1$ & \m{b} & \m{Z} \\ \hline
+3 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_2$ & $q_2$ & \m{b} & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{abb},\m{Z})$ $\vdash$ $(q_0,\m{bb},\m{AZ})$ $\vdash$ $(q_1,\m{b},\m{Z})$ $\vdash$ $(q_2,\m{b},\m{Z})$}
+
+Il reste \m{b} à lire, mais aucune flèche n'est possible depuis $q_2$ avec \m{Z} au-dessus~: \non.
+
+La machine arrive dans $q_2$, mais il reste un \m{b} à lire. Il faut \textbf{tout lire} pour accepter.
+\end{mithal}
+
+\qism{Critères d'acceptation}
+
+\cartechemins{Le mot est lu en entier}{prune/{état final}/{\textbf{Critère 1}~: on est dans un état de $F$. La pile peut contenir n'importe quoi.}, rose/{pile vide}/{\textbf{Critère 2}~: la pile est complètement vide, même sans \m{Z}. L'état n'a pas d'importance.}}
+
+\begin{taarif}[Théorème]
+Les deux critères ont la \textbf{même puissance}~: un AP avec un critère peut être transformé en un AP avec l'autre.
+\end{taarif}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[$\{a^nb^n\mid n\ge1\}$ avec le critère «~pile vide »]
+\fig{ap_vide}
+Il n'y a plus d'état final. La dernière transition enlève le fond \m{Z} au lieu de changer d'état.
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{aabb} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{abb} & \m{AZ} \\ \hline
+2 & je lis \m{a}, le dessus est \m{A}~: je pose \m{A} dessus & $q_0$ & \m{bb} & \m{AAZ} \\ \hline
+3 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A}, je passe dans $q_1$ & $q_1$ & \m{b} & \m{AZ} \\ \hline
+4 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A} & $q_1$ & $\eps$ & \m{Z} \\ \hline
+5 & je ne lis rien ($\eps$), le dessus est \m{Z}~: j'enlève \m{Z} & $q_1$ & $\eps$ & $\eps$ \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{aabb},\m{Z})$ $\vdash$ $(q_0,\m{abb},\m{AZ})$ $\vdash$ $(q_0,\m{bb},\m{AAZ})$ $\vdash$ $(q_1,\m{b},\m{AZ})$ $\vdash$ $(q_1,\eps,\m{Z})$ $\vdash$ $(q_1,\eps,\eps)$}
+
+Le mot est entièrement lu, et la pile est vide~: \oui.
+
+\end{mithal}
+
+\begin{nasiha}[Passer d'un critère à l'autre]
+\begin{itemize}
+  \item État final $\to$ pile vide~: depuis chaque état final, des transitions $\eps$ vident la pile.
+  \item Pile vide $\to$ état final~: on place un \textbf{nouveau fond} sous \m{Z}. Quand on le voit, on va dans un état final.
+\end{itemize}
+Dans le premier cas aussi, un nouveau fond évite de vider la pile par accident.
+\end{nasiha}
+
+\qism{Grammaire et automate à pile}
+
+\begin{taarif}[Théorème]
+Un langage est algébrique \textbf{si et seulement si} il est reconnu par un automate à pile.
+\end{taarif}
+
+La construction est très simple~: \textbf{un seul état}, et la grammaire dans la pile.
+
+\begin{algo}[de la grammaire à l'AP, critère pile vide]
+\begin{enumerate}
+  \item La pile contient l'axiome $S$ au départ.
+  \item Si le dessus est un non-terminal $A$~: le remplacer par une règle, $\eps,\ A\ /\ \gamma$ pour chaque $A\fl\gamma$.
+  \item Si le dessus est une lettre $a$~: lire la même lettre dans le mot et la dépiler, $a,\ a\ /\ \eps$.
+\end{enumerate}
+\end{algo}
+
+\Needspace*{16\baselineskip}
+\begin{mithal}[Avec $S\fl aSb\mid\eps$]
+\fig{ap_gram}
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q$ & \m{aabb} & \m{S} \\ \hline
+1 & je ne lis rien ($\eps$), le dessus est \m{S}~: je le remplace par \m{aSb} & $q$ & \m{aabb} & \m{aSb} \\ \hline
+2 & je lis \m{a}, le dessus est \m{a}~: j'enlève \m{a} & $q$ & \m{abb} & \m{Sb} \\ \hline
+3 & je ne lis rien ($\eps$), le dessus est \m{S}~: je le remplace par \m{aSb} & $q$ & \m{abb} & \m{aSbb} \\ \hline
+4 & je lis \m{a}, le dessus est \m{a}~: j'enlève \m{a} & $q$ & \m{bb} & \m{Sbb} \\ \hline
+5 & je ne lis rien ($\eps$), le dessus est \m{S}~: j'enlève \m{S} & $q$ & \m{bb} & \m{bb} \\ \hline
+6 & je lis \m{b}, le dessus est \m{b}~: j'enlève \m{b} & $q$ & \m{b} & \m{b} \\ \hline
+7 & je lis \m{b}, le dessus est \m{b}~: j'enlève \m{b} & $q$ & $\eps$ & $\eps$ \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q,\m{aabb},\m{S})$ $\vdash$ $(q,\m{aabb},\m{aSb})$ $\vdash$ $(q,\m{abb},\m{Sb})$ $\vdash$ $(q,\m{abb},\m{aSbb})$ $\vdash$ $(q,\m{bb},\m{Sbb})$ $\vdash$ $(q,\m{bb},\m{bb})$ $\vdash$ $(q,\m{b},\m{b})$ $\vdash$ $(q,\eps,\eps)$}
+
+Le mot est entièrement lu, et la pile est vide~: \oui.
+
+Quand $S$ est remplacé, c'est un pas de \textbf{dérivation gauche}. Quand on lit une lettre, c'est une \textbf{vérification}.
+\end{mithal}
+
+\begin{pont}
+C'est exactement l'analyseur \textbf{LL(1)} du chapitre 5 de Compilation.
+
+La seule différence~: l'analyseur regarde la prochaine lettre pour \textbf{choisir la bonne règle}, sans deviner.
+\end{pont}
+
+\qism{Automates à pile déterministes}
+
+\begin{taarif}
+Un AP est \kalima{déterministe} (APD) s'il n'a \textbf{jamais} deux choix~:
+\begin{itemize}
+  \item pour un état, une lettre et un dessus de pile~: au plus une transition~;
+  \item si une transition $\eps$ est possible pour $(q,X)$, alors aucune lettre n'est possible pour $(q,X)$.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Déterministe~: les mots $w\,c\,w^R$]
+\m{abcba}~: un mot, un \m{c} au milieu, puis le miroir du mot.
+\begin{center}\input{\figs/ap_wcw}\end{center}
+\begin{pasapas}
+  \item Dans $q_0$, on empile chaque lettre lue~: \m{A} pour \m{a}, \m{B} pour \m{b}. Les étiquettes traitent tous les dessus possibles.
+  \item Le \m{c} dit~: «~le milieu est ici~». On passe dans $q_1$ sans changer la pile.
+  \item Dans $q_1$, chaque lettre doit \textbf{aller avec le dessus}~: \m{a} avec \m{A}, \m{b} avec \m{B}. La pile rend le mot à l'envers~: c'est le miroir~!
+\end{pasapas}
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{abcba} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{bcba} & \m{AZ} \\ \hline
+2 & je lis \m{b}, le dessus est \m{A}~: je pose \m{B} dessus & $q_0$ & \m{cba} & \m{BAZ} \\ \hline
+3 & je lis \m{c}, le dessus est \m{B}~: je laisse \m{B}, je passe dans $q_1$ & $q_1$ & \m{ba} & \m{BAZ} \\ \hline
+4 & je lis \m{b}, le dessus est \m{B}~: j'enlève \m{B} & $q_1$ & \m{a} & \m{AZ} \\ \hline
+5 & je lis \m{a}, le dessus est \m{A}~: j'enlève \m{A} & $q_1$ & $\eps$ & \m{Z} \\ \hline
+6 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_2$ & $q_2$ & $\eps$ & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{abcba},\m{Z})$ $\vdash$ $(q_0,\m{bcba},\m{AZ})$ $\vdash$ $(q_0,\m{cba},\m{BAZ})$ $\vdash$ $(q_1,\m{ba},\m{BAZ})$ $\vdash$ $(q_1,\m{a},\m{AZ})$ $\vdash$ $(q_1,\eps,\m{Z})$ $\vdash$ $(q_2,\eps,\m{Z})$}
+
+Le mot est entièrement lu, et $q_2$ est final~: \oui.
+
+\end{mithal}
+
+\begin{mithal}[Non déterministe~: les mots $w\,w^R$]
+Sans le \m{c}, où est le milieu de \m{abba}~? La machine ne le voit pas. Elle doit \textbf{deviner}.
+
+On remplace la lettre \m{c} par $\eps$~: à chaque pas, la machine peut continuer à empiler, ou décider «~c'est le milieu~».
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{abba} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{A} dessus & $q_0$ & \m{bba} & \m{AZ} \\ \hline
+2 & je lis \m{b}, le dessus est \m{A}~: je pose \m{B} dessus & $q_0$ & \m{ba} & \m{BAZ} \\ \hline
+3 & je ne lis rien ($\eps$), le dessus est \m{B}~: je laisse \m{B}, je passe dans $q_1$ & $q_1$ & \m{ba} & \m{BAZ} \\ \hline
+4 & je lis \m{b}, le dessus est \m{B}~: j'enlève \m{B} & $q_1$ & \m{a} & \m{AZ} \\ \hline
+5 & je lis \m{a}, le dessus est \m{A}~: j'enlève \m{A} & $q_1$ & $\eps$ & \m{Z} \\ \hline
+6 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_2$ & $q_2$ & $\eps$ & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{abba},\m{Z})$ $\vdash$ $(q_0,\m{bba},\m{AZ})$ $\vdash$ $(q_0,\m{ba},\m{BAZ})$ $\vdash$ $(q_1,\m{ba},\m{BAZ})$ $\vdash$ $(q_1,\m{a},\m{AZ})$ $\vdash$ $(q_1,\eps,\m{Z})$ $\vdash$ $(q_2,\eps,\m{Z})$}
+
+Le mot est entièrement lu, et $q_2$ est final~: \oui.
+
+\textbf{Et si elle devine mal~?} Elle dit par exemple «~c'est le milieu~» après le premier \m{a}. La pile est \m{AZ}. La lettre suivante est \m{b}, mais le dessus est \m{A}~: elle est bloquée. Ce calcul échoue.
+
+Le calcul du tableau est le bon choix, parmi plusieurs. Comme pour un AFN, il suffit d'\textbf{un} calcul qui réussit.
+\end{mithal}
+
+\begin{taarif}[Une grande différence avec les automates finis]
+AFN = AFD. Mais les APD sont \textbf{moins puissants} que les AP.
+
+$\{ww^R\}$ est algébrique, et aucun APD ne le reconnaît.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}
+  \draw[fill=rose!10, draw=rose, thick] (0,0) ellipse (6.4 and 2);
+  \draw[fill=soleil!12, draw=soleil, thick] (0,-.4) ellipse (4.7 and 1.35);
+  \draw[fill=prune!15, draw=prune, thick] (0,-.85) ellipse (2.9 and .65);
+  \node[font=\small, text=rose!80!black] at (0,1.45) {\textbf{algébriques} (AP)~: $ww^R$}; \node[font=\small, text=soleil!80!black] at (0,.35) {\textbf{déterministes} (APD)~: $a^nb^n$, $wcw^R$}; \node[font=\small, text=prune] at (0,-.85) {\textbf{réguliers} (AFD)~: $a^*b^*$};
+\end{tikzpicture}
+\end{center}
+
+\begin{pont}
+Les langages de programmation sont conçus pour être analysés de façon \textbf{déterministe}.
+
+LL(1) et LR(1) sont deux façons de construire un APD à partir d'une grammaire.
+\end{pont}
+
+\far{Ce qu'une pile ne peut pas faire}
+
+$\{a^nb^nc^n\}$ n'est \textbf{pas} algébrique. La pile compte les \m{a}, et se vide avec les \m{b}.
+
+Quand les \m{c} arrivent, l'information est \textbf{perdue}. Il faut une mémoire plus libre~: chapitre 9.
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[lire un calcul]
+Voici un AP pour les parenthèses. Donnez le calcul de \m{(())}, puis celui de \m{())}.
+\fig{ap_paren}
+\end{tamrin}
+\begin{hall}
+Un \m{P} dans la pile représente une parenthèse ouverte.
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{(())} & \m{Z} \\ \hline
+1 & je lis \m{(}, le dessus est \m{Z}~: je pose \m{P} dessus & $q_0$ & \m{())} & \m{PZ} \\ \hline
+2 & je lis \m{(}, le dessus est \m{P}~: je pose \m{P} dessus & $q_0$ & \m{))} & \m{PPZ} \\ \hline
+3 & je lis \m{)}, le dessus est \m{P}~: j'enlève \m{P} & $q_0$ & \m{)} & \m{PZ} \\ \hline
+4 & je lis \m{)}, le dessus est \m{P}~: j'enlève \m{P} & $q_0$ & $\eps$ & \m{Z} \\ \hline
+5 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_1$ & $q_1$ & $\eps$ & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{(())},\m{Z})$ $\vdash$ $(q_0,\m{())},\m{PZ})$ $\vdash$ $(q_0,\m{))},\m{PPZ})$ $\vdash$ $(q_0,\m{)},\m{PZ})$ $\vdash$ $(q_0,\eps,\m{Z})$ $\vdash$ $(q_1,\eps,\m{Z})$}
+
+Le mot est entièrement lu, et $q_1$ est final~: \oui.
+
+Pour \m{())}~:
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{())} & \m{Z} \\ \hline
+1 & je lis \m{(}, le dessus est \m{Z}~: je pose \m{P} dessus & $q_0$ & \m{))} & \m{PZ} \\ \hline
+2 & je lis \m{)}, le dessus est \m{P}~: j'enlève \m{P} & $q_0$ & \m{)} & \m{Z} \\ \hline
+3 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_1$ & $q_1$ & \m{)} & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{())},\m{Z})$ $\vdash$ $(q_0,\m{))},\m{PZ})$ $\vdash$ $(q_0,\m{)},\m{Z})$ $\vdash$ $(q_1,\m{)},\m{Z})$}
+
+Il reste \m{)} à lire, mais aucune flèche n'est possible depuis $q_1$ avec \m{Z} au-dessus~: \non.
+
+Il reste une parenthèse à lire, et plus aucun \m{P} à dépiler~: la machine est bloquée.
+\end{hall}
+
+\begin{tamrin}[construire]
+Donnez un AP pour $\{a^nb^{2n}\mid n\ge1\}$ et le calcul de \m{abb}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Un \m{a} doit être suivi, plus tard, de \textbf{deux} \m{b}.
+  \item Chaque \m{b} enlève un seul \m{A}. Pour attendre deux \m{b}, je pose donc \textbf{deux} \m{A} pour chaque \m{a}.
+  \item Premier \m{a}, le dessus est \m{Z}~: \m{a, Z / AAZ}. Autre \m{a}, le dessus est \m{A}~: \m{a, A / AAA}. Je remets le \m{A} enlevé et j'en ajoute deux.
+  \item Chaque \m{b} dépile un \m{A}. Quand je revois \m{Z}, le compte est bon.
+\end{pasapas}
+\fig{ap_a2b}
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q_0$ & \m{abb} & \m{Z} \\ \hline
+1 & je lis \m{a}, le dessus est \m{Z}~: je pose \m{AA} dessus & $q_0$ & \m{bb} & \m{AAZ} \\ \hline
+2 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A}, je passe dans $q_1$ & $q_1$ & \m{b} & \m{AZ} \\ \hline
+3 & je lis \m{b}, le dessus est \m{A}~: j'enlève \m{A} & $q_1$ & $\eps$ & \m{Z} \\ \hline
+4 & je ne lis rien ($\eps$), le dessus est \m{Z}~: je laisse \m{Z}, je passe dans $q_2$ & $q_2$ & $\eps$ & \m{Z} \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q_0,\m{abb},\m{Z})$ $\vdash$ $(q_0,\m{bb},\m{AAZ})$ $\vdash$ $(q_1,\m{b},\m{AZ})$ $\vdash$ $(q_1,\eps,\m{Z})$ $\vdash$ $(q_2,\eps,\m{Z})$}
+
+Le mot est entièrement lu, et $q_2$ est final~: \oui.
+
+\end{hall}
+
+\begin{tamrin}[déterministe ?]
+L'AP de $\{a^nb^n\}$ avec état final est-il déterministe~? Et l'AP obtenu à partir de $S\fl aSb\mid\eps$~?
+\end{tamrin}
+\begin{hall}
+\begin{itemize}
+  \item \textbf{Le premier~: oui.} Je vérifie chaque état.\\
+        $q_0$ avec \m{Z}~: seulement la lettre \m{a}. $q_0$ avec \m{A}~: \m{a} ou \m{b}, une flèche pour chaque lettre.\\
+        $q_1$ avec \m{A}~: seulement \m{b}. $q_1$ avec \m{Z}~: seulement $\eps$, et aucune lettre. Jamais deux choix.
+  \item \textbf{Le second~: non.} Avec $S$ au-dessus, je peux le remplacer par $aSb$, ou l'enlever. Les deux se font sans lire de lettre~: il y a deux choix.
+\end{itemize}
+\end{hall}
+
+\begin{tamrin}[de la grammaire à l'AP]
+Donnez les transitions de l'AP pour $E\fl{+}EE\mid n$ (écriture préfixe). Faites le calcul de \m{+nn}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Un seul état $q$. Au départ, la pile contient l'axiome $E$.
+  \item Une transition $\eps$ par règle. $E\fl{+}EE$ donne~: remplacer $E$ par \m{+EE}. $E\fl n$ donne~: remplacer $E$ par \m{n}.
+  \item Une transition par lettre. Je lis \m{+} et j'enlève \m{+}. Je lis \m{n} et j'enlève \m{n}.
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|}\hline
+\ras{remplacer} & \ras{remplacer} & \ras{lire +} & \ras{lire n} \\ \hline
+$\eps$, \m{E / +EE} & $\eps$, \m{E / n} & \m{+, + /} $\eps$ & \m{n, n /} $\eps$ \\ \hline
+\end{tabular}
+\end{center}
+\Needspace*{8\baselineskip}\begin{center}\small\begin{tabular}{|c|L{78mm}|c|c|c|}\hline
+\ras{pas} & \ras{ce que je fais} & \ras{état} & \ras{reste à lire} & \ras{pile} \\ \hline
+0 & départ~: rien n'est lu & $q$ & \m{+nn} & \m{E} \\ \hline
+1 & je ne lis rien ($\eps$), le dessus est \m{E}~: je le remplace par \m{+EE} & $q$ & \m{+nn} & \m{+EE} \\ \hline
+2 & je lis \m{+}, le dessus est \m{+}~: j'enlève \m{+} & $q$ & \m{nn} & \m{EE} \\ \hline
+3 & je ne lis rien ($\eps$), le dessus est \m{E}~: je le remplace par \m{n} & $q$ & \m{nn} & \m{nE} \\ \hline
+4 & je lis \m{n}, le dessus est \m{n}~: j'enlève \m{n} & $q$ & \m{n} & \m{E} \\ \hline
+5 & je ne lis rien ($\eps$), le dessus est \m{E}~: je le remplace par \m{n} & $q$ & \m{n} & \m{n} \\ \hline
+6 & je lis \m{n}, le dessus est \m{n}~: j'enlève \m{n} & $q$ & $\eps$ & $\eps$ \\ \hline
+\end{tabular}\end{center}
+\par En notation~: \nopagebreak\suite{$(q,\m{+nn},\m{E})$ $\vdash$ $(q,\m{+nn},\m{+EE})$ $\vdash$ $(q,\m{nn},\m{EE})$ $\vdash$ $(q,\m{nn},\m{nE})$ $\vdash$ $(q,\m{n},\m{E})$ $\vdash$ $(q,\m{n},\m{n})$ $\vdash$ $(q,\eps,\eps)$}
+
+Le mot est entièrement lu, et la pile est vide~: \oui.
+
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Que veut dire \m{a, X / AX}~? & Lire \m{a}, avec \m{X} au-dessus, et empiler \m{A}. \\ \hline
+2 & Que contient une configuration~? & L'état, le reste à lire, la pile. \\ \hline
+3 & Quels sont les deux critères~? & État final, ou pile vide. \\ \hline
+4 & APD et AP ont-ils la même puissance~? & Non, l'APD est plus faible. \\ \hline
+5 & $\{a^nb^nc^n\}$ avec une pile~? & Impossible. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Automate fini + \textbf{pile} = automate à pile = langage algébrique.
+  \item Empiler pour \textbf{se souvenir}, dépiler pour \textbf{vérifier}.
+  \item Une grammaire se met directement dans la pile~: c'est la base de l'analyse \textbf{LL}.
+  \item Ici, le non-déterminisme donne \textbf{plus} de puissance.
+\end{itemize}
+\end{khulasa}
