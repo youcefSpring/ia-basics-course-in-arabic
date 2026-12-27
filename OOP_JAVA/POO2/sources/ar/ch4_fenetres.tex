@@ -1,0 +1,541 @@
+\unwan{4}{البرمجة الحدثية والواجهات الرسومية}{\ltr{AWT} و\ltr{Swing} ثم \ltr{JavaFX}}
+
+\bd{ch4}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تشرح ما هو البرنامج الحدثي؛
+  \item تنشئ نافذة \ltr{Swing} وترتّب مكوّناتها؛
+  \item تجيب عن نقرة بواسطة مستمع؛
+  \item تثبّت \ltr{JavaFX} وتعيد نفس العمل؛
+  \item تبني \textbf{نافذة محادثة} لوكيل ذكي؛
+  \item تتبّع حدثًا في \ltr{JavaFX}: النزول والصعود والترشيح.
+\end{itemize}
+\end{ahdaf}
+
+\qism{عموميات حول الواجهات الرسومية}
+
+\far{من يقرّر؟}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{56mm}|L{58mm}|}\hline
+\ras{} & \ras{برنامج في الطرفية} & \ras{برنامج حدثي} \\ \hline
+من يقرّر ما يأتي بعد ذلك؟ & البرنامج & \textbf{المستخدم} \\ \hline
+سير العمل & سطر بعد سطر & \textbf{ينتظر} ثم يجيب \\ \hline
+مثال & «اكتب سعرًا:» & نقرة، أو مفتاح، أو فأرة تتحرّك \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}
+\begin{itemize}
+  \item \kalima{الحدث} \ltr{(event)}: شيء يقع (نقرة، ضغط على مفتاح).
+  \item \kalima{المصدر} \ltr{(source)}: المكوّن الذي لمسه المستخدم (زرّ).
+  \item \kalima{المستمع} \ltr{(listener)}: الكائن الذي \textbf{يجيب}. هو يوقّع عقدًا، كما في الفصل 1.
+\end{itemize}
+\end{taarif}
+
+\begin{simple}
+جرس الباب. الإصبع الذي يضغط هو الحدث. والجرس هو المصدر. والشخص الذي يفتح الباب هو المستمع.
+\end{simple}
+
+\etapes{soleil/{النقرة}/{المستخدم يتصرّف}, prune/{المصدر}/{الزرّ يُعلم \ltr{Java}}, rose/{المستمع}/{\ltr{Java} تستدعي طريقتك}, menthe/{الجواب}/{الشاشة تتغيّر}}
+
+\far{مكتبات \ltr{Java} الثلاث}
+
+\cartes{gris/\faHistory/{\ltr{AWT (1995)}}/{أوّل المكوّنات، يرسمها نظام التشغيل}, prune/\faWindowMaximize/{\ltr{Swing (1998)}}/{ترسمها \ltr{Java}: نفس الشكل في كلّ مكان. موجودة في \ltr{JDK}}, menthe/\faPaintBrush/{\ltr{JavaFX (2008)}}/{أحدث: أنماط \ltr{CSS} وحركات. يجب تثبيتها}}
+
+\qism{المكوّنات والحاويات والمستمعون}
+
+\begin{taarif}
+\begin{itemize}
+  \item \kalima{المكوّن} \ltr{(component)} شيء نراه ونستعمله: زرّ، نصّ، خانة اختيار.
+  \item \kalima{الحاوية} \ltr{(container)} تحتوي مكوّنات، أو حاويات أخرى.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small}, sahm2/.style={thick, gris}]
+  \node[b=prune] (f) at (0,0) {\ltr{\textbf{JFrame}}: النافذة};
+  \node[b=rose] (p) at (-3.4,-1.6) {\ltr{\textbf{JPanel}}: الخانات}; \node[b=rose] (q) at (3.4,-1.6) {\ltr{\textbf{JPanel}}: الأزرار};
+  \node[b=menthe] (a) at (-5,-3.2) {\ltr{JLabel “Name”}}; \node[b=menthe] (c) at (-1.7,-3.2) {\ltr{JTextField}};
+  \node[b=menthe] (d) at (2,-3.2) {\ltr{JButton “Cancel”}}; \node[b=menthe] (e) at (5.9,-3.2) {\ltr{JButton “OK”}};
+  \foreach \x/\y in {f/p,f/q,p/a,p/c,q/d,q/e} \draw[sahm2] (\x.south) -- (\y.north);
+\end{tikzpicture}
+\end{center}
+النافذة \textbf{شجرة}: حاوية، ثم لوحات، ثم مكوّنات.
+
+\far{الأصناف الأساسية في \ltr{AWT} و\ltr{Swing}}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=gris] (co) at (0,0) {\ltr{Component}}; \node[c=gris] (ct) at (0,-1.3) {\ltr{Container}};
+  \node[c=gris] (w) at (-4,-2.6) {\ltr{Window}}; \node[c=gris] (fr) at (-4,-3.9) {\ltr{Frame}}; \node[c=prune] (jf) at (-4,-5.2) {\ltr{JFrame}};
+  \node[c=prune] (jc) at (3,-2.6) {\ltr{JComponent}};
+  \node[c=prune] (a) at (-.8,-4.3) {\ltr{JPanel}}; \node[c=prune] (b) at (1.4,-4.3) {\ltr{JLabel}}; \node[c=prune] (d) at (4.2,-4.3) {\ltr{AbstractButton}}; \node[c=prune] (e) at (7.6,-4.3) {\ltr{JTextComponent}};
+  \node[c=prune] (g) at (4.2,-5.6) {\ltr{JButton}}; \node[c=prune] (i) at (7.6,-5.6) {\ltr{JTextField}};
+  \foreach \x/\y in {ct/co,w/ct,fr/w,jf/fr,jc/ct,a/jc,b/jc,d/jc,e/jc,g/d,i/e} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+
+{\small بالرمادي: \ltr{\texttt{java.awt}}. وبالبنفسجي، مع حرف \ltr{\textbf{J}}: \ltr{\texttt{javax.swing}}. مكتبة \ltr{Swing} مبنيّة \textbf{فوق} \ltr{AWT}.}
+\end{center}
+
+\qism{\ltr{Swing}: إنشاء نافذة وعرضها}
+
+@J ch4/PremiereFenetre@
+@IMG ch4/PremiereFenetre 6.5@
+
+\begin{center}\small
+\begin{tabular}{|L{54mm}|L{96mm}|}\hline
+\ras{إذا نسينا...} & \ras{ماذا يحدث} \\ \hline
+\cc{setSize} (أو \cc{pack()}) & نافذة صغيرة جدًّا: لا نرى إلّا الشريط \\ \hline
+\cc{setDefaultCloseOperation} & تنغلق النافذة، لكنّ البرنامج \textbf{ما زال يعمل} \\ \hline
+\cc{setVisible(true)} & لا يظهر شيء \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[لماذا \ltr{invokeLater}؟]
+لمكتبة \ltr{Swing} عامل واحد للشاشة. \cc{invokeLater} تعطيه العمل: «أنشئ هذه النافذة عندما تكون جاهزًا». بدونها، يرسم عاملان في نفس الوقت، وقد تتجمّد الشاشة.
+\end{nasiha}
+
+\far{مظهر حديث}
+
+مظهر \ltr{Swing} الأصلي يشبه برامج التسعينيات. المكتبة الحرّة \kalima{\ltr{FlatLaf}} تغيّر هذا المظهر \textbf{دون أن تلمس الكود}. صور هذا الدرس تستعملها.
+
+\begin{pasapas}
+  \item افتح \ltr{\texttt{central.sonatype.com}}. ابحث عن \ltr{\texttt{com.formdev flatlaf}}. حمّل الملفّ \ltr{\texttt{.jar}}.
+  \item ضعه بجانب برنامجك. غيّر اسمه إلى \ltr{\texttt{flatlaf.jar}}.
+  \item ترجم، ثم شغّل بهذه الخيارات:
+\end{pasapas}
+
+\begin{commande}
+javac FirstWindow.java            # translates, as usual
+# -cp: search here (.) and in flatlaf.jar; -D: chooses the look
+java -cp .:flatlaf.jar -Dswing.defaultlaf=com.formdev.flatlaf.FlatLightLaf FirstWindow
+\end{commande}
+
+الخيار \cc{-cp} يقول أين نبحث: هنا (النقطة) وفي \ltr{\texttt{flatlaf.jar}}. والخيار \cc{-D} يختار المظهر.
+
+على \ltr{Windows}، اكتب \ltr{\texttt{".;flatlaf.jar"}}: فاصلة منقوطة، مع علامتي الاقتباس. لمظهر داكن، ضع \ltr{\texttt{FlatDarkLaf}} مكان \ltr{\texttt{FlatLightLaf}}.
+
+\far{المكوّنات المفيدة}
+
+@IMG ch4/Composants 8.5@
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{54mm}|L{58mm}|}\hline
+\ras{الصنف} & \ras{الدور} & \ras{قراءة القيمة أو تغييرها} \\ \hline
+\cc{JLabel} & نصّ ثابت & \cc{setText("...")} \\ \hline
+\cc{JTextField} & سطر واحد نملؤه & \cc{getText()} \\ \hline
+\cc{JTextArea} & عدّة أسطر & \cc{getText()} \\ \hline
+\cc{JButton} & زرّ & \cc{addActionListener(...)} \\ \hline
+\cc{JCheckBox} & خانة نؤشّر عليها & \cc{isSelected()} \\ \hline
+\cc{JRadioButton} & خيار واحد من عدّة خيارات & \cc{isSelected()} مع \cc{ButtonGroup} \\ \hline
+\cc{JComboBox} & قائمة تنفتح & \cc{getSelectedItem()} \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch4/Composants@
+
+\qism{ترتيب المكوّنات}
+
+\begin{taarif}
+\kalima{مدير التخطيط} \ltr{(layout manager)} يضع المكوّنات في مكانها \textbf{بدلًا منك}. إذا كبرت النافذة، يعيد حساب كلّ شيء.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|C{58mm}|L{58mm}|}\hline
+\ras{التخطيط} & \ras{النتيجة} & \ras{الفكرة} \\ \hline
+\cc{FlowLayout} & \rule{0pt}{17mm}\capturein{ch4_DispoFlow.png}{4.6}\rule[-13mm]{0pt}{1mm} & واحد بعد الآخر، مثل كلمات الجملة. هو التخطيط الأصلي في \cc{JPanel} \\ \hline
+\cc{BorderLayout} & \rule{0pt}{17mm}\capturein{ch4_DispoBorder.png}{4.6}\rule[-15mm]{0pt}{1mm} & خمس مناطق؛ يأخذ الوسط المكان الفارغ. هو التخطيط الأصلي في \cc{JFrame} \\ \hline
+\cc{GridLayout} & \rule{0pt}{17mm}\capturein{ch4_DispoGrid.png}{4.6}\rule[-13mm]{0pt}{1mm} & جدول خاناته \textbf{متساوية} \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch4/DispoBorder 6-16@
+@J ch4/DispoGrid 6-14@
+
+\begin{intabih}
+في \cc{BorderLayout}، تحتوي كلّ منطقة مكوّنًا \textbf{واحدًا فقط}. إذا كتبنا \cc{add} مرّتين في الوسط، نرى المكوّن الأخير فقط. الحلّ: نضع \cc{JPanel} في المنطقة.
+\end{intabih}
+
+\far{لوحات داخل لوحات}
+
+@J ch4/PanneauxImbriques@
+@IMG ch4/PanneauxImbriques 6.5@
+
+\begin{mithal}[نبني نافذة في ثلاث خطوات]
+\begin{pasapas}
+  \item أرسم النافذة على الورق. أحيط المجموعات بدوائر: \textit{الخانات} و\textit{الأزرار}.
+  \item لكلّ مجموعة \cc{JPanel} واحد مع تخطيطه: شبكة للخانات، وصفّ للأزرار.
+  \item أضع كلّ لوحة في منطقة من النافذة: \cc{CENTER} و\cc{SOUTH}.
+\end{pasapas}
+\end{mithal}
+
+\qism{\ltr{Swing}: معالجة الأحداث}
+
+\far{مستمع لزرّ واحد}
+
+@J ch4/ClicBouton@
+النافذة بعد ثلاث نقرات:
+@IMG ch4/ClicBouton 6@
+
+\begin{mithal}[ماذا يحدث عند كلّ نقرة]
+\begin{center}\small
+\begin{tabular}{|C{14mm}|L{76mm}|C{20mm}|L{34mm}|}\hline
+\ras{النقرة} & \ras{\ltr{Java} تستدعي \ltr{actionPerformed}} & \ras{\ltr{count}} & \ras{الشاشة} \\ \hline
+البداية & لا شيء & 0 & \ltr{Cart: 0} \\ \hline
+1 & \cc{count++} ثم \cc{setText} & 1 & \ltr{Cart: 1} \\ \hline
+2 & \cc{count++} ثم \cc{setText} & 2 & \ltr{Cart: 2} \\ \hline
+3 & \cc{count++} ثم \cc{setText} & 3 & \ltr{Cart: 3} \\ \hline
+\end{tabular}
+\end{center}
+أنت \textbf{لا} تستدعي \cc{actionPerformed} بنفسك أبدًا. \ltr{Java} هي التي تستدعيها.
+\end{mithal}
+
+بتعبير لامدا، يكفي سطر واحد لكتابة المستمع:
+
+\begin{javacode}
+b.addActionListener(e -> text.setText("Cart: " + ++count));   // same work
+\end{javacode}
+
+\far{مستمع مشترك}
+
+هنا، النافذة \textbf{نفسها} توقّع العقد \cc{ActionListener}. وهي تستمع إلى زرّين.
+
+@J ch4/EcouteurPartage@
+بعد ثلاث نقرات على \ltr{\texttt{+}} ونقرة على \ltr{\texttt{-}}: \ltr{$0+1+1+1-1=2$}.
+@IMG ch4/EcouteurPartage 6@
+
+\far{المستمعون الأكثر استعمالًا}
+
+\begin{center}\small
+\begin{tabular}{|L{38mm}|L{50mm}|L{58mm}|}\hline
+\ras{المستمع} & \ras{ماذا يسمع} & \ras{الطريقة} \\ \hline
+\cc{ActionListener} & نقرة على زرّ، أو \ltr{Enter} في خانة & \cc{actionPerformed} \\ \hline
+\cc{MouseListener} & الفأرة & \cc{mouseClicked} و\cc{mouseEntered}... (5 طرق) \\ \hline
+\cc{KeyListener} & لوحة المفاتيح & \cc{keyPressed} و\cc{keyReleased} و\cc{keyTyped} \\ \hline
+\cc{WindowListener} & النافذة & \cc{windowClosing}... (7 طرق) \\ \hline
+\cc{ItemListener} & خانة اختيار أو قائمة & \cc{itemStateChanged} \\ \hline
+\end{tabular}
+\end{center}
+
+\cc{MouseListener} يفرض علينا كتابة خمس طرق. \kalima{المُكيِّف} \ltr{(adapter)} كتبها من قبل، فارغة. نعوّض فقط الطريقة التي نحتاجها.
+
+@J ch4/Souris@
+@IMG ch4/Souris 6@
+\begin{pont}
+بعض المواقع تسجّل أين ينقر الزوّار. بهذه النقاط \ltr{(x, y)} نرسم \textbf{خريطة حرارية}: تبيّن المناطق التي ينظر إليها الجميع.
+\end{pont}
+
+\far{تطبيق صغير كامل}
+
+@J ch4/Caisse@
+@IMG ch4/Caisse 6.5@
+
+\begin{mithal}[الدرس كلّه في صفحة واحدة]
+\begin{itemize}
+  \item \textbf{الوراثة}: \cc{Checkout extends JFrame}.
+  \item \textbf{الواجهة وتعبير لامدا}: مستمع الزرّ.
+  \item \textbf{الاستثناء}: \cc{NumberFormatException}، إذا كتب الزبون \ltr{\texttt{abc}}.
+\end{itemize}
+\end{mithal}
+
+\far{في علم البيانات: نرسم رسمًا بيانيًّا}
+
+الرقم نقرؤه. أمّا الرسم البياني \textbf{فنفهمه}. هذه مجاميع الفصل 3، مرسومة يدويًّا في \cc{JPanel}.
+
+@J ch4/Graphique@
+@IMG ch4/Graphique 6@
+
+\begin{mithal}[حساب عمود واحد: \ltr{Fashion}، حيث \ltr{i = 1}]
+\begin{calcul}
+\text{\RL{الارتفاع}} &= 8000\div 80=100 \why{كلّ \ltr{80 DA} بيكسل واحد}\\
+x &= 30+90\times 1=120 \why{العمود الثاني}\\
+\text{\RL{أعلى العمود}} &= 125-100=25 \why{على الشاشة، \ltr{y = 0} في \textbf{الأعلى}}
+\end{calcul}
+\end{mithal}
+
+\qism{\ltr{JavaFX}: التثبيت والبداية}
+
+\far{الفرق مع \ltr{AWT} و\ltr{Swing}}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{36mm}|L{36mm}|L{38mm}|}\hline
+\ras{} & \ras{\ltr{AWT}} & \ras{\ltr{Swing}} & \ras{\ltr{JavaFX}} \\ \hline
+موجودة في \ltr{JDK}؟ & نعم & نعم & \textbf{لا}، يجب تثبيتها \\ \hline
+النافذة & \cc{Frame} & \cc{JFrame} & \cc{Stage} \\ \hline
+المحتوى & \cc{Panel} & \cc{JPanel} & \cc{Scene} مع العُقَد \\ \hline
+المظهر & مظهر نظام التشغيل & \ltr{look and feel} & \textbf{\ltr{CSS}}، مثل الويب \\ \hline
+وصف الشاشة & بلغة \ltr{Java} & بلغة \ltr{Java} & بلغة \ltr{Java} أو \textbf{\ltr{FXML}} \\ \hline
+الحركات والتأثيرات & لا & يدويًّا & \textbf{نعم}، جاهزة \\ \hline
+رحلة الأحداث & لا & لا & \textbf{نعم}: نزول وصعود \\ \hline
+\end{tabular}
+\end{center}
+
+\far{التثبيت على \ltr{Linux (Ubuntu, Mint)}}
+
+\begin{commande}
+sudo apt install openjfx              # installs JavaFX
+ls /usr/share/openjfx/lib             # checks: some files javafx.*.jar
+\end{commande}
+
+السطر الأوّل يثبّت \ltr{JavaFX}، والثاني يتحقّق: يجب أن ترى ملفّات \ltr{\texttt{javafx.*.jar}}.
+
+\far{التثبيت على \ltr{Windows}}
+
+\begin{pasapas}
+  \item الموقع \ltr{\texttt{gluonhq.com/products/javafx}}. خذ \ltr{\textbf{JavaFX 21}}، النظام \ltr{Windows}، المعمارية \ltr{x64}، النوع \ltr{\textbf{SDK}}.
+  \item انقر باليمين على الملفّ \ltr{\texttt{.zip}}، ثم \ltr{\textit{Extract All}}. اختر \ltr{\texttt{C:\textbackslash}}.
+  \item تحقّق: المجلّد \ltr{\texttt{C:\textbackslash javafx-sdk-21...\textbackslash lib}} فيه ملفّات \ltr{\texttt{.jar}}. سجّل اسمه بالضبط.
+\end{pasapas}
+
+\far{الترجمة والتشغيل}
+
+يجب أن نقول لـ \ltr{Java} \textbf{أين} توجد \ltr{JavaFX} و\textbf{أيّ} وحدة نستعمل. على \ltr{Linux}:
+
+\begin{commande}
+FX=/usr/share/openjfx/lib                      # the folder of the .jar files
+javac --module-path $FX --add-modules javafx.controls WindowFX.java
+java  --module-path $FX --add-modules javafx.controls WindowFX
+\end{commande}
+
+السطر الأوّل يحفظ مسار مجلّد الملفّات \ltr{\texttt{.jar}}. ثم نترجم، ثم نشغّل.
+
+على \ltr{Windows}، ضع مسار المجلّد \ltr{\texttt{lib}} مكان \ltr{\texttt{\$FX}}، بين علامتي اقتباس.
+
+\begin{intabih}[فخّان]
+\begin{itemize}
+  \item الرسالة \ltr{\texttt{package javafx... does not exist}}: الخيار \cc{--module-path} ناقص أو مساره خاطئ.
+  \item الاختصار \cc{java WindowFX.java} يفشل مع \cc{ClassNotFoundException}. مع \ltr{JavaFX}، ترجم أوّلًا بـ \cc{javac}.
+\end{itemize}
+\end{intabih}
+
+\far{النافذة الأولى}
+
+@J ch4/FenetreFX@
+@IMG ch4/FenetreFX 6@
+
+\far{المسرح: \ltr{Stage} و\ltr{Scene} والعُقَد}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum height=9mm, inner xsep=3mm, align=center, font=\small}, l/.style={thick, gris}]
+  \node[b=prune] (s) at (0,0) {\ltr{\textbf{Stage}}: النافذة (المسرح)};
+  \node[b=rose] (c) at (0,-1.5) {\ltr{\textbf{Scene}}: المحتوى (المشهد)};
+  \node[b=soleil] (v) at (0,-3) {\ltr{\textbf{VBox}}: الجذر (حاوية)};
+  \node[b=menthe] (m) at (-2.6,-4.5) {\ltr{\textbf{Label}}}; \node[b=menthe] (n) at (2.6,-4.5) {\ltr{\textbf{Button}}};
+  \foreach \x/\y in {s/c,c/v,v/m,v/n} \draw[l] (\x) -- (\y);
+  \node[anchor=west, font=\small, text=gris] at (3.6,-3) {هذه الكائنات \textbf{عُقَد} \ltr{(Node)} \faArrowLeft};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[بيان المشهد]
+يحتوي المشهد \textbf{شجرة} من العُقَد \ltr{(nodes)}. لها جذر واحد فقط. العُقدة التي تحتوي عُقَدًا أخرى تُسمّى \kalima{أبًا} \ltr{(parent)}.
+\end{taarif}
+
+\far{شجرة أصناف الكائنات الرسومية}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (n) at (0,0) {\ltr{Node}};
+  \node[c=soleil] (s) at (-5,-1.4) {\ltr{Shape}\\\normalfont\footnotesize \ltr{Circle, Rectangle, Text}}; \node[c=prune] (p) at (0,-1.4) {\ltr{Parent}}; \node[c=gris] (i) at (4.6,-1.4) {\ltr{ImageView}};
+  \node[c=prune] (r) at (0,-2.7) {\ltr{Region}};
+  \node[c=rose] (a) at (-3.6,-4.2) {\ltr{Pane}\\\normalfont\footnotesize \ltr{HBox, VBox, GridPane, BorderPane}}; \node[c=menthe] (k) at (3.6,-4.2) {\ltr{Control}\\\normalfont\footnotesize \ltr{Button, Label, TextField, ComboBox}};
+  \foreach \x/\y in {s/n,p/n,i/n,r/p,a/r,k/r} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\far{مديرو التخطيط}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{66mm}|L{48mm}|}\hline
+\ras{\ltr{JavaFX}} & \ras{الفكرة} & \ras{ما يشبهه في \ltr{Swing}} \\ \hline
+\cc{HBox} و\cc{VBox} & صفّ واحد؛ عمود واحد & -- \\ \hline
+\cc{FlowPane} & واحد بعد الآخر & \cc{FlowLayout} \\ \hline
+\cc{BorderPane} & خمس مناطق & \cc{BorderLayout} \\ \hline
+\cc{GridPane} & صفوف وأعمدة بأحجام حرّة & \cc{GridLayout} \\ \hline
+\cc{StackPane} & واحد \textbf{فوق} الآخر & -- \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch4/DispoFX@
+@IMG ch4/DispoFX 5.6@
+
+\begin{intabih}
+في \cc{grid.add(node, column, row)}، يأتي \textbf{العمود} أوّلًا. هذا عكس الجدول في \ltr{Java}: \cc{t[row][column]}.
+\end{intabih}
+
+\far{رسم بياني جاهز}
+
+تعرف \ltr{JavaFX} كيف ترسم الأعمدة والمحاور والسلالم. نعطيها البيانات فقط.
+
+@J ch4/GraphiqueFX@
+@IMG ch4/GraphiqueFX 6@
+
+\cartes{prune/\faChartBar/{\ltr{BarChart}}/{نقارن بين فئات}, rose/\faChartLine/{\ltr{LineChart}}/{نتابع المبيعات عبر الزمن}, menthe/\faChartPie/{\ltr{PieChart}}/{نبيّن أجزاء المجموع}}
+
+\far{نافذة محادثة للوكيل الذكي}
+
+نجمع كلّ شيء: فقاعات (\cc{Label} مع \ltr{CSS})، وخانة، وزرّ، وعقل محاكى.
+
+@J ch4/ChatFX@
+@IMG ch4/ChatFX 7@
+
+\begin{mithal}[نقرة على \ltr{Send}، خطوة بخطوة]
+\begin{pasapas}
+  \item تستدعي \ltr{Java} المستمع. \cc{input.getText()} تُرجع «\ltr{Are there bags left?}»، أي «هل بقيت حقائب؟».
+  \item \cc{bubble(..., true)} تضيف فقاعة بنفسجية على اليمين: الزبون.
+  \item \cc{reply(...)} تجد الكلمة \ltr{\texttt{left}}. ثم \cc{bubble(..., false)} تضيف جوابها على اليسار.
+  \item \cc{input.clear()} تفرّغ الخانة. يستطيع الزبون أن يواصل الكتابة.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[النموذج الحقيقي بطيء]
+قد يستغرق عدّة ثوانٍ. إذا انتظرناه داخل المستمع، \textbf{تتجمّد} النافذة. لذلك نعمل في خيط آخر (\cc{Thread.startVirtualThread})، ثم نعرض الجواب بواسطة \cc{Platform.runLater}.
+\end{intabih}
+
+\qism{\ltr{JavaFX}: الأحداث}
+
+\far{أنواع الأحداث}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{52mm}|L{62mm}|}\hline
+\ras{النوع} & \ras{متى؟} & \ras{الطريقة السريعة} \\ \hline
+\cc{ActionEvent} & نقرة على زرّ، أو \ltr{Enter} في خانة & \cc{setOnAction} \\ \hline
+\cc{MouseEvent} & نقر، دخول، خروج، سحب & \cc{setOnMouseClicked} و\cc{setOnMouseEntered} \\ \hline
+\cc{KeyEvent} & مفتاح من لوحة المفاتيح & \cc{setOnKeyPressed} \\ \hline
+\cc{ScrollEvent} & عجلة الفأرة & \cc{setOnScroll} \\ \hline
+\cc{WindowEvent} & النافذة تنغلق & \cc{setOnCloseRequest} \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch4/TypesFX@
+نكتب «\ltr{Bag}» في الخانة، وننقر على «\ltr{Target}»، ثم نضغط \ltr{Enter}:
+@OUT ch4/TypesFX@
+
+\begin{nasiha}[كلمتان متقاربتان]
+\begin{itemize}
+  \item \textbf{المعالج} (\cc{EventHandler}) يجيب عن \textbf{حدث}: نقرة.
+  \item \textbf{المستمع} (\cc{ChangeListener}) يراقب \textbf{قيمة}: النصّ تغيّر.
+\end{itemize}
+\end{nasiha}
+
+\far{ثلاث طرق للاستماع}
+
+\cartes{prune/\faUser/{بسيط}/{مستمع لزرّ واحد فقط}, rose/\faUsers/{مشترك}/{مستمع لعدّة أزرار؛ \ltr{\texttt{getSource()}} تقول أيّ زرّ}, menthe/\faUserCheck/{ذاتي}/{المكوّن يستمع إلى نفسه: \ltr{\texttt{setOnAction(this)}}}}
+
+@J ch4/EcouteursFX@
+ننقر على \ltr{Simple} ثم \ltr{A} ثم \ltr{B}، ثم مرّتين على \ltr{Auto}:
+@OUT ch4/EcouteursFX@
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{58mm}|}\hline
+\ras{المستمع} & \ras{الفائدة} & \ras{نختاره إذا...} \\ \hline
+بسيط & واضح جدًّا & كان لكلّ زرّ عمل مختلف \\ \hline
+مشترك & لا كود مكرّر & كانت الأزرار متشابهة (من 0 إلى 9) \\ \hline
+ذاتي & نعيد استعماله في مكان آخر & كانت للمكوّن ذاكرته الخاصّة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الانتشار: رحلة الحدث}
+
+النقرة على نصّ هي أيضًا نقرة على علبته، وعلى المشهد. من يجيب؟ \textbf{الجميع}، بترتيب محدّد.
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=46mm, minimum height=10mm, font=\small\bfseries}]
+  \node[b=prune] (s) at (0,0) {المشهد \ltr{(Scene)}}; \node[b=rose] (v) at (0,-1.9) {العلبة \ltr{(VBox)}}; \node[b=menthe] (t) at (0,-3.8) {الهدف: \ltr{Label “Pay”}};
+  \draw[sahm, line width=1.6pt, soleil] ([xshift=-14mm]s.south) -- ([xshift=-14mm]v.north);
+  \node[anchor=east, font=\small, text=soleil] at (-1.6,-0.95) {1. مرشّح المشهد};
+  \draw[sahm, line width=1.6pt, soleil] ([xshift=-14mm]v.south) -- ([xshift=-14mm]t.north);
+  \node[anchor=east, font=\small, text=soleil] at (-1.6,-2.85) {2. مرشّح العلبة};
+  \draw[sahm, line width=1.6pt, menthe] ([xshift=14mm]t.north) -- ([xshift=14mm]v.south);
+  \node[anchor=west, font=\small, text=menthe] at (1.6,-2.85) {3. النصّ، ثم 4. العلبة};
+  \draw[sahm, line width=1.6pt, menthe] ([xshift=14mm]v.north) -- ([xshift=14mm]s.south);
+  \node[anchor=west, font=\small, text=menthe] at (1.6,-0.95) {5. المشهد};
+  \node[font=\small\bfseries, text=soleil] at (-6.4,.2) {\faArrowDown\ النزول: المرشّحات}; \node[font=\small\bfseries, text=menthe] at (6.4,.2) {\faArrowUp\ الصعود: المعالجات};
+\end{tikzpicture}
+\end{center}
+
+@J ch4/PropagationFX@
+نقرة واحدة فقط على «\ltr{Pay}»:
+@OUT ch4/PropagationFX@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{56mm}|L{54mm}|}\hline
+\ras{} & \ras{\ltr{addEventFilter}} & \ras{\ltr{addEventHandler}} \\ \hline
+متى؟ & عند \textbf{النزول}، قبل الهدف & عند \textbf{الصعود}، بعد الهدف \\ \hline
+بالإنجليزية & \ltr{\textit{capturing}} & \ltr{\textit{bubbling}} \\ \hline
+الفائدة & المراقبة والمنع & الجواب \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الترشيح: إيقاف الرحلة}
+
+\cc{e.consume()} توقف الحدث. من يأتي بعدها لا يراه.
+
+@J ch4/BloquerFX@
+ننقر على «\ltr{Pay}». لا تظهر «\ltr{Payment!}» أبدًا:
+@OUT ch4/BloquerFX@
+
+\begin{intabih}[الزرّ يحتفظ بنقرته]
+في \ltr{JavaFX}، يستهلك \cc{Button} أحداث الفأرة بنفسه. إذن المعالج الموضوع على علبته \textbf{لا} يرى النقرة. لهذا يستعمل مثال الانتشار \cc{Label}. أمّا \textbf{المرشّح} الموضوع على العلبة فيراها، لأنه يمرّ قبل الزرّ.
+\end{intabih}
+
+\begin{pont}
+استمارة الدفع تضع مرشّحًا على النافذة كلّها. أثناء الإرسال، يمنع المرشّح كلّ النقرات. فلا يستطيع الزبون أن يدفع مرّتين.
+\end{pont}
+
+\qism{تمارين}
+
+\begin{tamrin}[مستمع مشترك في \ltr{Swing}]
+ثلاثة أزرار، \ltr{\textit{Pink}} (وردي) و\ltr{\textit{Blue}} (أزرق) و\ltr{\textit{White}} (أبيض)، تغيّر مظهر المتجر (لون الخلفية). اكتب مستمعًا \textbf{واحدًا فقط}.
+\end{tamrin}
+\begin{hall}
+الأزرار الثلاثة تفعل نفس الشيء تقريبًا: أستعمل مستمعًا مشتركًا. \cc{getActionCommand()} تُرجع نصّ الزرّ الذي نقرنا عليه. وحلقة تنشئ الأزرار الثلاثة.
+@J exos/E41@
+بعد نقرة على \ltr{\textit{Blue}}:
+@IMG exos/E41 5.5@
+\end{hall}
+
+\begin{tamrin}[توقّع]
+اكتب نافذة تتوقّع مبيعات أسبوع، بمستقيم الفصل 1: المبيعات = 8 + \ltr{3.5} × الأسبوع. إذا لم يكن النصّ عددًا، اعرض رسالة مساعدة.
+\end{tamrin}
+\begin{hall}
+تصبح العبارة \cc{8 + 3.5 * d}. تجربة باليد: الأسبوع 4 يعطي \ltr{$8+14=22$}. قد ترمي \cc{parseDouble} الاستثناء \cc{NumberFormatException}: ألتقطه.
+@J exos/E42@
+كتبنا \ltr{\texttt{abc}}:
+@IMG exos/E42 7@
+\end{hall}
+
+\begin{tamrin}[سلّة في \ltr{JavaFX}]
+نصّ (عدد السلع)، وزرّ \ltr{\textit{+1}}، وزرّ \ltr{\textit{Reset}} (تفريغ). يبقى العدّاد في وسط النافذة.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item الشجرة: \cc{VBox} فيها \cc{text} و\cc{HBox}؛ و\cc{HBox} فيها \cc{plus} و\cc{clear}.
+  \item القيمة \cc{n} \textbf{صفة}: لا يستطيع تعبير لامدا أن يغيّر متغيّرًا محلّيًّا.
+  \item \cc{setAlignment(Pos.CENTER)} تضع كلّ شيء في الوسط.
+\end{pasapas}
+@J exos/E43@
+@IMG exos/E43 5@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & من يستدعي \cc{actionPerformed}؟ & \ltr{Java}، عند كلّ نقرة \\ \hline
+2 & ما هو التخطيط الأصلي في \cc{JFrame}؟ & \cc{BorderLayout} \\ \hline
+3 & ما فائدة المُكيِّف؟ & نكتب طريقة واحدة فقط من المستمع \\ \hline
+4 & ما اسم النافذة في \ltr{JavaFX}؟ & \cc{Stage} \\ \hline
+5 & المرشّح أم المعالج: من يمرّ أوّلًا؟ & المرشّح، عند النزول \\ \hline
+6 & كيف نوقف حدثًا؟ & \cc{e.consume()} \\ \hline
+7 & لماذا لا ننتظر نموذجًا داخل المستمع؟ & لأن النافذة تتجمّد \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{المصدر} \faArrowLeft\ \textbf{الحدث} \faArrowLeft\ \textbf{المستمع}: البرنامج ينتظر ثم يجيب.
+  \item \ltr{Swing}: \cc{JFrame}، و\cc{JPanel} مع تخطيط، و\cc{addActionListener}.
+  \item \ltr{JavaFX}: \cc{Stage} و\cc{Scene} وشجرة عُقَد و\cc{setOnAction}.
+  \item الحدث ينزل (المرشّحات)، ويصل إلى الهدف، ثم يصعد (المعالجات).
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,69 @@
+\unwan{2}{محفظة الزبون}{دفع يصمد أمام الأخطاء}
+
+\fichetp{التقاط عدّة استثناءات، وإنشاء استثناء خاصّ ورميه، وتنظيف البيانات}{الفصل 2}{3 ساعات}
+
+\qism{الجزء النظري (على الورق)}
+
+\begin{tamrin}[أيّ استثناء؟]
+اكتب اسم الاستثناء الذي يرميه كلّ سطر.
+\begin{enumerate}
+  \item \cc{Integer.parseInt("2 000")}
+  \item \cc{int[] v = new int[7]; v[7] = 1200;}
+  \item \cc{String name = null; name.length();}
+  \item \cc{int mean = 5000 / 0;}
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[بأيّ ترتيب؟]
+لدينا ثلاثة أنواع: \cc{Exception} و\cc{NumberFormatException} و\cc{IllegalArgumentException}. أيّ \cc{catch} نكتبها أوّلًا، ثم ثانيًا، ثم أخيرًا؟ مساعدة: انظر إلى الشجرة في الفصل 2.
+\end{tamrin}
+
+\begin{tamrin}[تتبّع برنامج]
+عند زبون \ltr{10000 DA}. يحاول أن يدفع 3000، ثم \ltr{\texttt{abc}}، ثم \ltr{-5}، ثم 9000، ثم 2000. الدفع المستحيل لا يغيّر شيئًا. ما هو الرصيد بعد كلّ محاولة؟
+\end{tamrin}
+
+\qism{الجزء العملي (على الحاسوب)}
+
+\Etape{1}{الاستثناء الخاصّ بك}
+اكتب \cc{InsufficientBalanceException} (استثناء مُراقَب). هو يحفظ المبلغ \textbf{الناقص}.
+
+\Etape{2}{الصنف \ltr{Balance}}
+الطريقة \cc{pay(int amount)} ترمي:
+\begin{itemize}
+  \item \cc{IllegalArgumentException} إذا كان المبلغ سالبًا أو صفرًا؛
+  \item \cc{InsufficientBalanceException} إذا كان مال الزبون لا يكفي.
+\end{itemize}
+
+\Etape{3}{المشتريات الخمسة}
+في \cc{Wallet}، مُرّ على النصوص الخمسة. أعطِ جوابًا \textbf{مختلفًا} لكلّ خطأ. أرسل دائمًا وصلًا، بواسطة \cc{finally}. النتيجة المنتظرة:
+@OUT tp/Portefeuille@
+
+\Etape{4}{ركن علم البيانات}
+هذا عمود من العلامات: \ltr{\texttt{"5", "NA", "2", "50", "4"}}. اتّبع نموذج الدرس (\cc{Cleaning})، واحسب عدد العلامات الصحيحة والغائبة والمستحيلة. احسب المعدّل \textbf{باليد} أوّلًا.
+
+\begin{intabih}
+كتلة \cc{catch} الفارغة تُخفي الخطأ. هي ممنوعة في هذا العمل.
+\end{intabih}
+
+\begin{corrige}
+\textbf{أيّ استثناء؟} 1. \cc{NumberFormatException} (بسبب الفراغ). 2. \cc{ArrayIndexOutOfBoundsException} (الخانات من 0 إلى 6). 3. \cc{NullPointerException}. 4. \cc{ArithmeticException}.
+
+\textbf{الترتيب.} \cc{NumberFormatException}، ثم \cc{IllegalArgumentException}، ثم \cc{Exception}: من الابن إلى الجدّ.
+
+\textbf{تتبّع الرصيد.}
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{76mm}|C{24mm}|}\hline
+\ras{المحاولة} & \ras{السبب} & \ras{الرصيد} \\ \hline
+3000 & \ltr{$3000\le 10000$}: دفع مقبول، \ltr{$10000-3000$} & 7000 \\ \hline
+\ltr{\texttt{abc}} & ليس عددًا & 7000 \\ \hline
+\ltr{-5} & \ltr{$-5\le 0$}: مرفوض & 7000 \\ \hline
+9000 & \ltr{$9000>7000$}: ينقص \ltr{$9000-7000=2000$} & 7000 \\ \hline
+2000 & \ltr{$2000\le 7000$}: دفع مقبول، \ltr{$7000-2000$} & 5000 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{الخطوة 4.} الصحيحة: 5 و2 و4، إذن عددها 3. الغائبة: \ltr{\texttt{NA}}. المستحيلة: 50. المعدّل: \ltr{$(5+2+4)\div 3=11\div 3\approx 3.67$}.
+
+\textbf{الخطوات من 1 إلى 3.}
+@J tp/Portefeuille@
+\end{corrige}

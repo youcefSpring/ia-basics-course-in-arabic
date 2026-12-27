@@ -1,0 +1,104 @@
+\unwan{0}{The shop stock}{Install Java and review OOP 1}
+
+\fichetp{run a Java program; write a class and a child class}{chapter 0}{1 h 30}
+
+\qism{Paper part}
+
+\begin{tamrin}[vocabulary]
+For each sentence, write the right word: \textit{class}, \textit{object}, \textit{attribute}, \textit{method}, \textit{constructor}.
+\begin{enumerate}
+  \item It runs at the moment of \cc{new}.
+  \item It is the mould.
+  \item The price of an item is one.
+  \item \cc{lower(200)} calls one.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[predict]
+A normal item is worth \textit{price × quantity}. A fragile item adds 100 DA of packing per piece. Compute the value of 4 bags at 3500 DA, then of 3 fragile vases at 2000 DA.
+\end{tamrin}
+
+\qism{Computer part}
+
+\Etape{1}{Check the installation}
+\begin{commande}
+javac -version     # must show javac 21 (or more); if not: chapter 0
+mkdir lab0         # creates the folder of the lab
+cd lab0            # goes inside
+\end{commande}
+
+\Etape{2}{The class Item}
+In \texttt{SimpleStock.java}, write \cc{Item}: private \cc{name} and \cc{price}, protected \cc{quantity}, a constructor, \cc{value()} and \cc{toString()}.
+
+\Etape{3}{The class FragileItem}
+It inherits from \cc{Item}. It replaces \textbf{only one} method. Which one? Use \cc{super.value()}.
+
+\Etape{4}{The main program}
+Put the 4 bags and the 3 vases in an \cc{ArrayList<Item>}. Show each item, then the total value. You must get:
+\begin{sortie}
+Bag: 14000 DA
+Vase: 6300 DA
+Stock value: 20300 DA
+\end{sortie}
+
+\begin{nasiha}[I finished before the others]
+Add a class \cc{SaleItem}: 20\% discount on the value.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Vocabulary.} 1. constructor; 2. class; 3. attribute; 4. method.
+\begin{calcul}
+\text{bags} &= 3500\times 4=14000 \why{normal item}\\
+\text{vases} &= 2000\times 3+100\times 3=6000+300=6300 \why{price, then packing}\\
+\text{total} &= 14000+6300=20300 \why{the value of the stock}
+\end{calcul}
+\begin{javacode}[1]
+import java.util.ArrayList;                              // a list
+
+public class SimpleStock {                               // the program
+    public static void main(String[] args) {             // start
+        ArrayList<Item> stock = new ArrayList<>();       // the stock
+        stock.add(new Item("Bag", 3500, 4));             // 4 bags
+        stock.add(new FragileItem("Vase", 2000, 3));     // 3 vases, fragile
+        int total = 0;                                   // the sum
+        for (Item a : stock) {                           // each item
+            System.out.println(a);                       // calls toString()
+            total = total + a.value();                   // each one computes in its own way
+        }                                                // end of for
+        System.out.println("Stock value: " + total + " DA");  // the summary
+    }                                                    // end of main
+}                                                        // end of class SimpleStock
+
+class Item {                                             // the parent
+    private String name;                                 // hidden
+    private int price;                                   // hidden
+    protected int quantity;                              // the children can see it
+
+    Item(String name, int price, int quantity) {         // constructor
+        this.name = name;                                // fills the name
+        this.price = price;                              // fills the price
+        this.quantity = quantity;                        // fills the quantity
+    }                                                    // end of Item
+
+    int value() {                                        // the value in stock
+        return price * quantity;                         // price x quantity
+    }                                                    // end of value
+
+    @Override                                            // I replace the inherited method
+    public String toString() {                           // the text of the object
+        return name + ": " + value() + " DA";            // example: Bag: 14000 DA
+    }                                                    // end of toString
+}                                                        // end of class Item
+
+class FragileItem extends Item {                         // a fragile item IS AN item
+    FragileItem(String name, int price, int quantity) {  // constructor
+        super(name, price, quantity);                    // the parent fills
+    }                                                    // end of FragileItem
+
+    @Override                                            // I replace the inherited method
+    int value() {                                        // other calculation
+        return super.value() + 100 * quantity;           // + 100 DA of packing per piece
+    }                                                    // end of value
+}                                                        // end of class FragileItem
+\end{javacode}
+\end{corrige}

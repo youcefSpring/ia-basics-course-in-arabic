@@ -1,0 +1,215 @@
+\unwan{1}{إعلام الزبائن}{أصناف مجرّدة وواجهات وصنف مجهول وحُزَم}
+
+\fichetp{الاختيار بين الصنف المجرّد والواجهة، وترتيب مشروع في حُزَم}{الفصل 1}{3 ساعات}
+
+\qism{الجزء النظري (على الورق)}
+
+\begin{tamrin}[صنف مجرّد أم واجهة؟]
+اختر، وقل لماذا في جملة واحدة.
+\begin{enumerate}
+  \item \cc{Customer}، وله ابنان \cc{SimpleCustomer} و\cc{LoyalCustomer} لكلّ منهما اسم وبريد إلكتروني.
+  \item \cc{Exportable}: منتج أو فاتورة أو تقرير، كلّها تستطيع أن تُكتَب بصيغة \ltr{CSV}.
+  \item \cc{Model}: كلّ ما يعرف \cc{train} و\cc{predict}.
+  \item \cc{Tool}: كلّ ما يستطيع وكيل ذكي أن يستعمله بـ \cc{use}: البحث في المخزون، حساب سعر.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[البحث عن الأخطاء]
+في هذا الكود ثلاثة أخطاء. جدها.
+\begin{javacode}
+abstract class Discount { abstract int compute(int price) { } }   // line 1
+class BigSale extends Discount { }                                // line 2
+Discount r = new Discount();                                      // line 3
+\end{javacode}
+\end{tamrin}
+
+\qism{الجزء العملي: الرسائل}
+
+\Etape{1}{الأساس المشترك}
+يرسل المتجر رسائل قصيرة \ltr{(SMS)} ورسائل إلكترونية. اكتب الصنف المجرّد \cc{Message}: عنوان، ونصّ، و\cc{channel()} مجرّدة (وسيلة الإرسال)، و\cc{send()} التي تعرض كلّ شيء.
+
+\Etape{2}{الابنان والعقد}
+اكتب \cc{Sms} و\cc{Email}. اكتب الواجهة \cc{Urgent} وفيها \cc{int level()}. يوقّعها \cc{Sms} فقط.
+
+\Etape{3}{صنف مجهول}
+اكتب الواجهة \cc{Filter} وفيها \cc{boolean keep(Message m)}. في \cc{main}، أنشئ مرشّحًا مجهولًا: 10 حروف على الأكثر. النتيجة المنتظرة:
+\begin{sortie}
+SMS to 0550000001: Bag ready
+  level 1
+E-mail to amine@example.dz: Your invoice
+Bag ready -> true
+Your invoice -> false
+\end{sortie}
+
+\qism{الجزء العملي: المشروع في حُزَم}
+
+\Etape{4}{إنشاء المجلّدات}
+على \ltr{Linux}:
+\begin{commande}
+mkdir -p agency/model agency/service agency/app    # three packages
+\end{commande}
+على \ltr{Windows}:
+\begin{commande}
+mkdir agency\model agency\service agency\app
+\end{commande}
+
+\Etape{5}{كتابة ثلاثة أصناف}
+\begin{center}\small
+\begin{tabular}{|L{48mm}|L{98mm}|}\hline
+\ras{الصنف} & \ras{الدور} \\ \hline
+\cc{agency.model.Parcel} & مدينة ووزن، مع طرق للقراءة \ltr{(getters)} \\ \hline
+\cc{agency.service.Rate} & السعر = \ltr{400 DA} + \ltr{50 DA} لكلّ كيلوغرام \\ \hline
+\cc{agency.app.Start} & يصنع طردًا وزنه \ltr{3 kg} إلى سطيف، ويعرض سعره \\ \hline
+\end{tabular}
+\end{center}
+
+\Etape{6}{الترجمة والتشغيل}
+ابقَ في المجلّد الذي \textbf{يحتوي} \ltr{\texttt{agency}}. الأمر الأوّل يترجم الحُزَم الثلاث، والثاني يشغّل بالاسم الكامل.
+\begin{commande}
+# translates the three packages, puts the result in classes/
+javac -d classes agency/model/*.java agency/service/*.java agency/app/*.java
+# runs with the full name
+java -cp classes agency.app.Start
+\end{commande}
+\begin{sortie}
+Setif: 550 DA
+\end{sortie}
+
+\Etape{7}{نُفسد لكي نفهم}
+احذف \cc{public} التي قبل \cc{getWeight()}. ترجم من جديد. ماذا تقول \ltr{Java}؟ لماذا؟ أعد \cc{public} إلى مكانها.
+
+\begin{corrige}
+\textbf{صنف مجرّد أم واجهة؟} 1. صنف مجرّد: الأبناء يتقاسمون صفات. 2. واجهة: قدرة مشتركة بين أصناف لا رابط بينها. 3 و4. واجهة: عقد.
+
+\textbf{الأخطاء الثلاثة.} السطر 1: الطريقة المجرّدة ليس لها جسم، نكتب \cc{;}. السطر 2: يجب على \cc{BigSale} أن يكتب \cc{compute}. السطر 3: لا نستعمل \cc{new} مع صنف مجرّد.
+
+\textbf{الخطوة 7.} تصبح \cc{getWeight()} ظاهرة في \cc{agency.model} فقط. والصنف \cc{Rate} في حزمة أخرى. إذن تجيب \ltr{Java}:
+
+\ltr{\textit{getWeight() is not public in Parcel; cannot be accessed from outside package}}
+
+\textbf{الخطوات من 1 إلى 3.}
+\begin{javacode}[1]
+import java.util.ArrayList;                             // a list
+
+public class Messages {                                 // the program
+    public static void main(String[] args) {            // start
+        ArrayList<Message> queue = new ArrayList<>();   // the queue
+        queue.add(new Sms("0550000001", "Bag ready"));  // a text message
+        queue.add(new Email("amine@example.dz", "Your invoice"));  // an e-mail
+        for (Message m : queue) {                       // each message
+            m.send();                                   // each in its own way
+            if (m instanceof Urgent u) {                // did it sign Urgent?
+                System.out.println("  level " + u.level());  // yes: its level
+            }                                           // end of if
+        }                                               // end of for
+        Filter shortOnes = new Filter() {               // an anonymous class
+            @Override                                   // I replace the inherited method
+            public boolean keep(Message m) {            // the promised method
+                return m.text.length() <= 10;           // 10 letters at most
+            }                                           // end of keep
+        };                                              // end of the class with no name
+        for (Message m : queue) {                       // second pass
+            System.out.println(m.text + " -> " + shortOnes.keep(m));  // true or false
+        }                                               // end of for
+    }                                                   // end of main
+}                                                       // end of class Messages
+
+abstract class Message {                                // the shared base
+    protected final String address;                     // to whom
+    protected final String text;                        // what
+
+    Message(String address, String text) {              // constructor
+        this.address = address;                         // fills the address
+        this.text = text;                               // fills the text
+    }                                                   // end of Message
+
+    abstract String channel();                          // empty box: each child answers
+
+    void send() {                                       // shared method
+        System.out.println(channel() + " to " + address + ": " + text);  // uses the empty box
+    }                                                   // end of send
+}                                                       // end of class Message
+
+interface Urgent {                                      // a contract
+    int level();                                        // 1 = very urgent
+}                                                       // end of interface Urgent
+
+interface Filter {                                      // another contract
+    boolean keep(Message m);                            // do we keep this message?
+}                                                       // end of interface Filter
+
+class Sms extends Message implements Urgent {           // a parent AND a contract
+    Sms(String address, String text) {                  // constructor
+        super(address, text);                           // the parent fills
+    }                                                   // end of Sms
+
+    @Override                                           // I replace the inherited method
+    String channel() {                                  // fills the empty box
+        return "SMS";                                   // the displayed word
+    }                                                   // end of mean
+
+    @Override                                           // I replace the inherited method
+    public int level() {                                // keeps the promise
+        return 1;                                       // very urgent
+    }                                                   // end of level
+}                                                       // end of class Sms
+
+class Email extends Message {                           // only a parent
+    Email(String address, String text) {                // constructor
+        super(address, text);                           // the parent fills
+    }                                                   // end of Email
+
+    @Override                                           // I replace the inherited method
+    String channel() {                                  // fills the empty box
+        return "E-mail";                                // the displayed word
+    }                                                   // end of mean
+}                                                       // end of class Email
+\end{javacode}
+\textbf{الخطوة 5.}
+\begin{javacode}[1]
+package agency.model;                         // the folder agency/model
+
+public class Parcel {                         // public: visible everywhere
+    private final String city;                // hidden
+    private final int weight;                 // in kilos
+
+    public Parcel(String city, int weight) {  // public: made elsewhere
+        this.city = city;                     // fills the city
+        this.weight = weight;                 // fills the weight
+    }                                         // end of Parcel
+
+    public String getCity() {                 // getter
+        return city;                          // returns the city
+    }                                         // end of getCity
+
+    public int getWeight() {                  // getter
+        return weight;                        // returns the weight
+    }                                         // end of getWeight
+}                                             // end of class Parcel
+\end{javacode}
+\begin{javacode}[1]
+package agency.service;                   // another folder
+
+import agency.model.Parcel;               // I fetch Parcel
+
+public class Rate {                       // the price calculation
+    public int price(Parcel c) {          // 400 DA + 50 DA per kilo
+        return 400 + 50 * c.getWeight();  // the getter is public: allowed
+    }                                     // end of price
+}                                         // end of class Rate
+\end{javacode}
+\begin{javacode}[1]
+package agency.app;                           // the start-up folder
+
+import agency.model.Parcel;                   // comes from model
+import agency.service.Rate;                   // comes from service
+
+public class Start {                          // the class to run
+    public static void main(String[] args) {  // start
+        Parcel c = new Parcel("Setif", 3);    // a parcel of 3 kg
+        int price = new Rate().price(c);      // 400 + 50 x 3
+        System.out.println(c.getCity() + ": " + price + " DA");  // the result
+    }                                         // end of main
+}                                             // end of class Start
+\end{javacode}
+\end{corrige}

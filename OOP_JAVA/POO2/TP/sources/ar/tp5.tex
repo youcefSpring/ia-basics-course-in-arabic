@@ -1,0 +1,81 @@
+\unwan{5}{وكيل المتجر}{بناء وكيل ذكي: عقل وأدوات وذاكرة}
+
+\fichetp{جمع الواجهات والاستثناءات والملفّات في وكيل واحد}{الفصل 1، ثم الفصلين 2 و3}{3 ساعات}
+
+\begin{simple}
+يكتب زبون إلى المتجر في الليل. لا أحد يجيب. وكيلك يقرأ السؤال، ويختار أداة، ويجيب، ويسجّل كلّ شيء في سجلّ.
+\end{simple}
+
+\etapes{prune/{السؤال}/{«\ltr{stock Bag}»}, rose/{القرار}/{أيّ أداة؟}, soleil/{الأداة}/{تعمل أو ترفض}, menthe/{الجواب}/{وسطر في السجلّ}}
+
+\qism{الجزء النظري (على الورق)}
+
+\begin{tamrin}[من يفعل ماذا؟]
+لكلّ جملة، اكتب: عقل، أو أداة، أو ذاكرة.
+\begin{enumerate}
+  \item يبحث عن كمّية منتج.
+  \item يقرّر: هل نبحث أم نتكلّم؟
+  \item يحفظ أسئلة الأمس.
+  \item يحسب سعر التوصيل.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[توقّع]
+الكلمة الأولى هي اسم الأداة. الأدوات هي \ltr{\texttt{stock}} و\ltr{\texttt{delivery}}. يحتوي المخزون فقط على \ltr{Bag (4)} و\ltr{Headset (0)}. بماذا يجب أن يجيب الوكيل عن \ltr{\texttt{stock Bag}} و\ltr{\texttt{stock Bike}} و\ltr{\texttt{dance}}؟
+\end{tamrin}
+
+\begin{tamrin}[مسموح أم لا؟]
+يريد الوكيل أن: يقرأ سعرًا؛ يُرجع \ltr{50000 DA} إلى زبون؛ يرسل رقم هاتف زبون إلى زبون آخر. لكلّ فعل: هل هو مسموح، أم يجب أن يوافق إنسان؟ لماذا؟
+\end{tamrin}
+
+\qism{الجزء العملي (على الحاسوب)}
+
+\Etape{1}{عقد الأداة}
+اكتب الواجهة \cc{Tool}: فيها طريقة واحدة \cc{String use(String request)}. قد ترمي \cc{ToolException}، وهو استثناء مُراقَب تنشئه أنت.
+
+\Etape{2}{القرارات}
+اكتب الواجهة \cc{Decision} من النوع \cc{sealed}، مع صنفين \cc{record}:
+\begin{itemize}
+  \item \cc{Call(String tool, String request)}؛
+  \item \cc{Say(String text)}.
+\end{itemize}
+
+\Etape{3}{العقل المحاكى}
+في \cc{Agent}، اكتب \cc{choose(String question)}. إذا بدأ السؤال بـ \ltr{\texttt{thank}}، يتكلّم الوكيل. وإلّا، فالكلمة الأولى هي الأداة، والثانية هي الطلب.
+
+\Etape{4}{الجواب دون تعطّل}
+اكتب \cc{reply} مع \cc{switch} على القرار. إذا كانت الأداة غير موجودة أو رفضت، يقول الوكيل جملة \textbf{مهذّبة}، ولا يتوقّف أبدًا.
+
+\Etape{5}{الذاكرة}
+بعد كلّ جواب، أضف سطرًا إلى \ltr{\texttt{journal.txt}}: السؤال، ثم فاصلة منقوطة، ثم الجواب. على الشاشة:
+@OUT tp/AgentBoutique@
+وفي \ltr{\texttt{journal.txt}}:
+@OUT tp/AgentBoutique.journal.txt@
+
+\Etape{6}{ركن علم البيانات}
+اقرأ السجلّ بواسطة \cc{Files.readAllLines}. احسب عدد الأجوبة التي تحتوي \ltr{\texttt{Sorry}}. ما هي النسبة المئوية للأسئلة الفاشلة؟ احسبها \textbf{باليد} أوّلًا.
+
+\begin{nasiha}[أنهيت قبل الآخرين]
+أضف أداة \ltr{\texttt{refund}} ترفض دائمًا، مع الرسالة «\ltr{a human must approve}» (يجب أن يوافق إنسان). كم سطرًا غيّرت في \cc{Agent}؟ الجواب الصحيح هو صفر.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{من يفعل ماذا؟} 1. أداة؛ 2. عقل؛ 3. ذاكرة؛ 4. أداة.
+
+\textbf{توقّع.} الأوّل: \ltr{\texttt{4 in stock}}. الثاني: رفض مهذّب، المنتج غير معروف. الثالث: رفض مهذّب، الأداة غير موجودة.
+
+\textbf{مسموح أم لا؟} قراءة سعر: مسموحة، لا شيء يتغيّر. إرجاع المال: يوافق إنسان، لأنّ المال يخرج. رقم الهاتف: ممنوع، فهو معلومة شخصية.
+
+\textbf{الخطوة 6.} جوابان فيهما «\ltr{Sorry}» من خمسة أسئلة:
+\begin{calcul}
+\text{\RL{نسبة الفشل}} &= 2\div 5=0.4 \why{السؤالان \ltr{Bike} و\ltr{dance}}\\
+&= 40\ \% \why{\ltr{0.4 × 100}}
+\end{calcul}
+في \ltr{Java}، إذا كان \cc{lines} يحتوي السجلّ، فهذا السطر يُرجع 2:
+\begin{javacode}
+lines.stream().filter(l -> l.contains("Sorry")).count();   // keeps, then counts
+\end{javacode}
+
+\textbf{الخطوات من 1 إلى 5.}
+@J tp/AgentBoutique@
+\end{corrige}

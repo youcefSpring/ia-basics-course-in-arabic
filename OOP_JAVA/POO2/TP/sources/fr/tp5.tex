@@ -1,0 +1,81 @@
+\unwan{5}{L'agent de la boutique}{Construire un agent IA : un cerveau, des outils, une mémoire}
+
+\fichetp{réunir interfaces, exceptions et fichiers dans un agent}{chapitre 1, puis les chapitres 2 et 3}{3 h}
+
+\begin{simple}
+Un client écrit à la boutique la nuit. Personne ne répond. Votre agent lit la question, choisit un outil, répond, et note tout dans un journal.
+\end{simple}
+
+\etapes{prune/{Question}/{« stock Sac »}, rose/{Décision}/{quel outil ?}, soleil/{Outil}/{il travaille ou refuse}, menthe/{Réponse}/{et une ligne au journal}}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[qui fait quoi ?]
+Pour chaque phrase, écrivez : \textit{cerveau}, \textit{outil} ou \textit{mémoire}.
+\begin{enumerate}
+  \item Il cherche la quantité d'un produit.
+  \item Il décide s'il faut chercher ou parler.
+  \item Il garde les questions d'hier.
+  \item Il calcule le prix d'une livraison.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[prévoir]
+Le premier mot est le nom de l'outil. Les outils sont \texttt{stock} et \texttt{livraison}. Le stock contient seulement Sac (4) et Casque (0). Que doit répondre l'agent à \texttt{stock Sac}, \texttt{stock Vélo}, \texttt{danser} ?
+\end{tamrin}
+
+\begin{tamrin}[permis ou pas ?]
+L'agent veut : lire un prix ; rembourser 50000 DA ; envoyer le numéro de téléphone d'un client à un autre. Pour chaque action : permise, ou un humain doit valider ? Pourquoi ?
+\end{tamrin}
+
+\qism{Partie machine}
+
+\Etape{1}{Le contrat d'un outil}
+Écrivez l'interface \cc{Outil} : une méthode \cc{String utiliser(String demande)}. Elle peut lancer \cc{OutilException}, une exception contrôlée que vous créez.
+
+\Etape{2}{Les décisions}
+Écrivez l'interface \cc{Decision}, \cc{sealed}, et ses deux \cc{record} :
+\begin{itemize}
+  \item \cc{Appeler(String outil, String demande)} ;
+  \item \cc{Dire(String texte)}.
+\end{itemize}
+
+\Etape{3}{Le cerveau simulé}
+Dans \cc{Agent}, écrivez \cc{choisir(String question)}. Si la question commence par \texttt{merci}, l'agent parle. Sinon, le premier mot est l'outil, le deuxième est la demande.
+
+\Etape{4}{Répondre sans planter}
+Écrivez \cc{repondre} avec un \cc{switch} sur la décision. Un outil absent ou qui refuse donne une phrase \textbf{polie}, jamais un arrêt.
+
+\Etape{5}{La mémoire}
+Après chaque réponse, ajoutez une ligne à \texttt{journal.txt} : la question, un point-virgule, la réponse. À l'écran :
+@OUT tp/AgentBoutique@
+Dans \texttt{journal.txt} :
+@OUT tp/AgentBoutique.journal.txt@
+
+\Etape{6}{Le coin data science}
+Lisez le journal avec \cc{Files.readAllLines}. Comptez les réponses qui contiennent \texttt{Désolé}. Quel pourcentage des questions a échoué ? Calculez-le \textbf{à la main} d'abord.
+
+\begin{nasiha}[J'ai fini avant les autres]
+Ajoutez un outil \texttt{rembourser} qui refuse toujours, avec le message « un humain doit valider ». Combien de lignes de \cc{Agent} avez-vous changées ? La bonne réponse est zéro.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Qui fait quoi ?} 1. outil ; 2. cerveau ; 3. mémoire ; 4. outil.
+
+\textbf{Prévoir.} \texttt{4 en stock} ; un refus poli : produit inconnu ; un refus poli : outil absent.
+
+\textbf{Permis ou pas ?} Lire un prix : permis, rien ne change. Rembourser : un humain valide, car l'argent part. Le téléphone : interdit, c'est une donnée privée.
+
+\textbf{Étape 6.} Deux « Désolé » sur cinq questions :
+\begin{calcul}
+\text{échecs} &= 2\div 5=0{,}4 \why{Vélo et danser}\\
+&= 40\ \% \why{0,4 × 100}
+\end{calcul}
+En Java, avec \cc{lignes} qui contient le journal, ceci rend 2 :
+\begin{javacode}
+lignes.stream().filter(l -> l.contains("Désolé")).count();   // garde, puis compte
+\end{javacode}
+
+\textbf{Étapes 1 à 5.}
+@J tp/AgentBoutique@
+\end{corrige}

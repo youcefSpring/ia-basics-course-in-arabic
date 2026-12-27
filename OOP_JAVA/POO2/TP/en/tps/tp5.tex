@@ -1,0 +1,187 @@
+\unwan{5}{The shop agent}{Build an AI agent: a brain, tools, a memory}
+
+\fichetp{put interfaces, exceptions and files together in one agent}{chapter 1, then chapters 2 and 3}{3 h}
+
+\begin{simple}
+A customer writes to the shop at night. Nobody answers. Your agent reads the question, chooses a tool, answers, and writes everything in a journal.
+\end{simple}
+
+\etapes{prune/{Question}/{“stock Bag”}, rose/{Decision}/{which tool?}, soleil/{Tool}/{it works or refuses}, menthe/{Answer}/{and one line in the journal}}
+
+\qism{Paper part}
+
+\begin{tamrin}[who does what?]
+For each sentence, write: \textit{brain}, \textit{tool} or \textit{memory}.
+\begin{enumerate}
+  \item It looks for the quantity of a product.
+  \item It decides: search or speak?
+  \item It keeps yesterday's questions.
+  \item It computes the price of a delivery.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[predict]
+The first word is the name of the tool. The tools are \texttt{stock} and \texttt{delivery}. The stock contains only Bag (4) and Headset (0). What must the agent answer to \texttt{stock Bag}, \texttt{stock Bike}, \texttt{dance}?
+\end{tamrin}
+
+\begin{tamrin}[allowed or not?]
+The agent wants to: read a price; refund 50000 DA; send a customer's phone number to another customer. For each action: is it allowed, or must a human approve? Why?
+\end{tamrin}
+
+\qism{Computer part}
+
+\Etape{1}{The contract of a tool}
+Write the interface \cc{Tool}: one method \cc{String use(String request)}. It can throw \cc{ToolException}, a checked exception that you create.
+
+\Etape{2}{The decisions}
+Write the interface \cc{Decision}, \cc{sealed}, and its two \cc{record}:
+\begin{itemize}
+  \item \cc{Call(String tool, String request)};
+  \item \cc{Say(String text)}.
+\end{itemize}
+
+\Etape{3}{The simulated brain}
+In \cc{Agent}, write \cc{choose(String question)}. If the question starts with \texttt{thank}, the agent speaks. Otherwise, the first word is the tool, the second one is the request.
+
+\Etape{4}{Answer without crashing}
+Write \cc{reply} with a \cc{switch} on the decision. If a tool is missing or refuses, the agent says a \textbf{polite} sentence. It never stops.
+
+\Etape{5}{The memory}
+After each answer, add one line to \texttt{journal.txt}: the question, a semicolon, the answer. On the screen:
+\begin{sortie}
+stock Bag -> 4 in stock
+delivery Oran -> 700 DA
+stock Bike -> Sorry, unknown product: Bike
+dance -> Sorry, I do not have the tool dance
+thank you -> You are welcome!
+\end{sortie}
+In \texttt{journal.txt}:
+\begin{sortie}
+stock Bag;4 in stock
+delivery Oran;700 DA
+stock Bike;Sorry, unknown product: Bike
+dance;Sorry, I do not have the tool dance
+thank you;You are welcome!
+\end{sortie}
+
+\Etape{6}{The data science corner}
+Read the journal with \cc{Files.readAllLines}. Count the answers that contain \texttt{Sorry}. What percentage of the questions failed? Compute it \textbf{by hand} first.
+
+\begin{nasiha}[I finished before the others]
+Add a tool \texttt{refund} that always refuses, with the message “a human must approve”. How many lines of \cc{Agent} did you change? The right answer is zero.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Who does what?} 1. tool; 2. brain; 3. memory; 4. tool.
+
+\textbf{Predict.} \texttt{4 in stock}; a polite refusal: unknown product; a polite refusal: missing tool.
+
+\textbf{Allowed or not?} Read a price: allowed, nothing changes. Refund: a human approves, because money goes out. The phone number: forbidden, it is private data.
+
+\textbf{Step 6.} Two “Sorry” out of five questions:
+\begin{calcul}
+\text{failures} &= 2\div 5=0.4 \why{Bike and dance}\\
+&= 40\ \% \why{0.4 × 100}
+\end{calcul}
+In Java, with \cc{lines} that contains the journal, this returns 2:
+\begin{javacode}
+lines.stream().filter(l -> l.contains("Sorry")).count();   // keeps, then counts
+\end{javacode}
+
+\textbf{Steps 1 to 5.}
+\begin{javacode}[1]
+import java.io.IOException;                             // disk problem
+import java.nio.file.*;                                 // Path, Files, StandardOpenOption
+import java.util.*;                                     // List, Map
+
+public class ShopAgent {                                // the program
+    public static void main(String[] args) {            // start
+        Map<String, Integer> stock = Map.of("Bag", 4, "Headset", 0);  // the data
+        Tool find = name -> {                           // tool 1: the stock
+            if (!stock.containsKey(name)) {             // product not in the catalogue
+                throw new ToolException("unknown product: " + name);  // I refuse
+            }                                           // end of if
+            return stock.get(name) + " in stock";       // the answer
+        };                                              // end of the lambda
+        // tool 2: the rate
+        Tool deliver = city -> city.equals("Alger") ? "400 DA" : "700 DA";
+        // the toolbox
+        Map<String, Tool> tools = Map.of("stock", find, "delivery", deliver);
+        Agent agent = new Agent(tools, Path.of("journal.txt"));  // the agent
+        // five questions
+        List<String> questions = List.of("stock Bag", "delivery Oran", "stock Bike",
+                "dance", "thank you");                  // a missing tool, a polite word
+        for (String q : questions) {                    // one by one
+            System.out.println(q + " -> " + agent.reply(q));  // question and answer
+        }                                               // end of for
+    }                                                   // end of main
+}                                                       // end of class ShopAgent
+
+interface Tool {                                        // contract of a tool
+    String use(String request) throws ToolException;    // it can refuse
+}                                                       // end of interface Tool
+
+class ToolException extends Exception {                 // the error of a tool
+    ToolException(String message) {                     // constructor
+        super(message);                                 // stored by the parent
+    }                                                   // end of ToolException
+}                                                       // end of class ToolException
+
+sealed interface Decision permits Call, Say { }         // two possible decisions
+
+record Call(String tool, String request) implements Decision { }  // use a tool
+
+record Say(String text) implements Decision { }         // speak
+
+class Agent {                                           // it decides, acts and remembers
+    private final Map<String, Tool> tools;              // its toolbox
+    private final Path journal;                         // its memory
+
+    Agent(Map<String, Tool> tools, Path journal) {      // constructor
+        this.tools = tools;                             // keeps the tools
+        this.journal = journal;                         // keeps the path
+    }                                                   // end of Agent
+
+    private Decision choose(String question) {          // the simulated brain
+        String[] words = question.split(" ");           // cuts at the spaces
+        if (question.startsWith("thank")) {             // politeness
+            return new Say("You are welcome!");         // it speaks
+        }                                               // end of if
+        return new Call(words[0], words.length > 1 ? words[1] : "");  // first word: the tool
+    }                                                   // end of choose
+
+    String reply(String question) {                     // a question -> an answer
+        String answer;                                  // filled below
+        try {                                           // a tool can break
+            answer = switch (choose(question)) {        // which decision?
+                case Say d -> d.text();                 // it speaks
+                case Call a -> call(a);                 // it acts
+            };                                          // end of switch
+        } catch (ToolException e) {                     // the tool refused
+            answer = "Sorry, " + e.getMessage();        // polite answer, no crash
+        }                                               // end of catch
+        write(question + ";" + answer);                 // it remembers
+        return answer;                                  // the final answer
+    }                                                   // end of reply
+
+    private String call(Call a) throws ToolException {  // uses a tool
+        Tool tool = tools.get(a.tool());                // looks up by name
+        if (tool == null) {                             // not in the box
+            throw new ToolException("I do not have the tool " + a.tool());  // I refuse
+        }                                               // end of if
+        return tool.use(a.request());                   // the work
+    }                                                   // end of call
+
+    private void write(String line) {                   // a line in the journal
+        try {                                           // the disk can refuse
+            Files.writeString(journal, line + "\n",     // one line
+                    // creates or adds at the end
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {                       // journal impossible
+            // we continue anyway
+            System.out.println("Journal impossible: " + e.getMessage());
+        }                                               // end of catch
+    }                                                   // end of write
+}                                                       // end of class Agent
+\end{javacode}
+\end{corrige}

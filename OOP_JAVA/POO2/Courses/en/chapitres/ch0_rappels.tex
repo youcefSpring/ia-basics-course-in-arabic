@@ -1,0 +1,446 @@
+\unwan{0}{OOP 1 Review}{Install Java, then review the basics before moving on}
+
+\bd{ch0}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item install Java and run a program;
+  \item read a class: attributes, constructor, methods;
+  \item explain inheritance and polymorphism with an example;
+  \item tell the difference between \cc{==} and \cc{equals};
+  \item write \textbf{modern Java} (version 21);
+  \item say what an \textbf{AI agent} is.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The plan of the course}
+
+\etapes{gris/{Ch. 0}/{review}, prune/{Ch. 1}/{interfaces, packages}, rose/{Ch. 2}/{exceptions}, menthe/{Ch. 3}/{files}, soleil/{Ch. 4}/{windows}}
+
+The whole course tells one single story: an \textbf{online shop}. We write its program (\textbf{e-commerce}), we study its sales (\textbf{data science}), and we give it an assistant that answers the customers (\textbf{AI agent}).
+
+\begin{center}\small
+\begin{tabular}{|C{8mm}|L{34mm}|L{34mm}|L{32mm}|L{32mm}|}\hline
+\ras{Ch.} & \ras{Problem} & \ras{Solution in Java} & \ras{Data science} & \ras{AI agent} \\ \hline
+1 & the code is copied everywhere & abstract classes, interfaces, packages & predict the sales & a brain and tools \\ \hline
+2 & one typing mistake stops the checkout & exceptions & clean the data & retry, or stop \\ \hline
+3 & everything disappears when we turn off & files and streams & analyze a CSV & keep a memory \\ \hline
+4 & the customer is afraid of the black screen & windows & draw a chart & a chat window \\ \hline
+\end{tabular}
+\end{center}
+
+\far{What is an AI agent?}
+
+\begin{taarif}
+An \kalima{AI agent} is a program that receives a request, \textbf{chooses} an action, does it with a \textbf{tool}, then answers.
+\end{taarif}
+
+\begin{simple}
+Think of a seller on the phone. They listen to the question. They open the right notebook: the stock, or the rates. They read, then they answer. The seller is the \textbf{brain}, the notebooks are the \textbf{tools}.
+\end{simple}
+
+\etapes{prune/{Question}/{“Are there bags left?”}, rose/{Brain}/{chooses the \textit{stock} tool}, soleil/{Tool}/{returns “4”}, menthe/{Answer}/{“4 left”}}
+
+\begin{nasiha}[A simulated brain]
+In a real application, the brain is a large language model, on the Internet. Here, we \textbf{imitate} it with a few \cc{if}. So the course works with no Internet, no account and nothing to pay. The rest of the code is the same.
+\end{nasiha}
+
+\qism{Install Java}
+
+You need the \kalima{JDK} (\textit{Java Development Kit}): it contains \cc{javac}, which translates the program, and \cc{java}, which runs it. The course uses version \textbf{21}.
+
+\far{On Linux (Ubuntu, Mint)}
+
+Open the terminal with \texttt{Ctrl + Alt + T}. Type one line, then \texttt{Enter}:
+
+\begin{commande}
+sudo apt update                    # updates the list of software
+sudo apt install openjdk-21-jdk    # installs Java 21 (type your password)
+javac -version                     # checks: must show javac 21...
+\end{commande}
+
+\far{On Windows}
+
+\begin{pasapas}
+  \item Open the site \texttt{adoptium.net}. Choose \textbf{Temurin 21 (LTS)} for Windows, file \texttt{.msi}.
+  \item Open the downloaded file. Click \textit{Next}.
+  \item Check that the option \textbf{Add to PATH} is active. It lets you type \cc{javac} anywhere.
+  \item Click \textit{Install}, then \textit{Finish}.
+  \item Press the \textbf{Windows} key, type \texttt{cmd}, press \textbf{Enter}. Type \cc{javac -version}.
+\end{pasapas}
+
+\begin{intabih}[If it does not work]
+\begin{itemize}
+  \item \cc{javac} is not found: close the terminal and open a new one. If it still fails, install again with \textbf{Add to PATH}.
+  \item The version shown is old (8, 11): another Java is already there. Uninstall it.
+\end{itemize}
+\end{intabih}
+
+\far{The editor}
+
+Write your programs with \textbf{VS Code} (site \texttt{code.visualstudio.com}) and its extension \textit{Extension Pack for Java}. IntelliJ IDEA or Eclipse are fine too.
+
+\far{The first program}
+
+\begin{pasapas}
+  \item Create a folder \texttt{oop2}, for example on the Desktop.
+  \item Inside, create the file \texttt{Hello.java}. The name of the file is \textbf{the same} as the name of the class, with the same capital letter.
+  \item Copy this program, then save.
+\end{pasapas}
+
+\begin{javacode}[1]
+public class Hello {                          // a class: the box of the program
+    public static void main(String[] args) {  // the program starts here
+        System.out.println("Hello OOP 2!");   // shows a sentence
+    }                                         // end of main
+}                                             // end of class Hello
+\end{javacode}
+
+Open a terminal \textbf{in this folder} (right click, then \textit{Open in Terminal}), and type:
+
+\begin{commande}
+javac Hello.java     # translates: creates the file Hello.class
+java Hello           # runs the class Hello (without .class)
+java Hello.java      # shortcut: translates and runs, for one single file
+\end{commande}
+\begin{sortie}
+Hello OOP 2!
+\end{sortie}
+
+\etapes{prune/{Hello.java}/{your text}, rose/{javac}/{the translator}, menthe/{Hello.class}/{the bytecode}, soleil/{java}/{the virtual machine runs it}}
+
+\begin{nasiha}
+The programs of this course are in the folder \texttt{java\_en/}. The class to run is always the \textbf{first} one in the file: \cc{java Name.java} is enough.
+\end{nasiha}
+
+\qism{Class and object}
+
+\begin{taarif}[Two words not to mix up]
+\begin{itemize}
+  \item A \kalima{class} is a \textbf{mould}: it says what the object knows (attributes) and what it does (methods).
+  \item An \kalima{object} is made with this mould, by \cc{new}.
+\end{itemize}
+\end{taarif}
+
+\begin{javacode}[1]
+public class ClassRecap {                          // the program
+    public static void main(String[] args) {       // start
+        Product p = new Product("Charger", 1500);  // new makes an object
+        p.lower(200);                              // I ask the object to change its price
+        System.out.println(p);                     // Java calls p.toString()
+        p.lower(5000);                             // refused: the price would be negative
+        System.out.println(p.getPrice());          // I read the price with the getter
+    }                                              // end of main
+}                                                  // end of class ClassRecap
+
+class Product {                                    // the mould
+    private String name;                           // hidden attribute
+    private int price;                             // hidden attribute, in dinars
+
+    Product(String name, int price) {              // constructor: fills the object
+        // this.name = the attribute; name = the parameter
+        this.name = name;
+        this.price = price;                        // same for the price
+    }                                              // end of Product
+
+    int getPrice() {                               // getter: read, do not change
+        return price;                              // returns the value
+    }                                              // end of getPrice
+
+    void lower(int amount) {                       // a method: an action
+        if (amount <= price) {                     // I protect the attribute
+            price = price - amount;                // new price
+        }                                          // end of if
+    }                                              // end of lower
+
+    @Override                                      // I replace the inherited method
+    public String toString() {                     // the text of the object
+        return name + ": " + price + " DA";        // example: Charger: 1300 DA
+    }                                              // end of toString
+}                                                  // end of class Product
+\end{javacode}
+\begin{sortie}
+Charger: 1300 DA
+1300
+\end{sortie}
+
+\begin{mithal}[The program, line by line]
+\begin{center}\small
+\begin{tabular}{|L{44mm}|L{74mm}|C{30mm}|}\hline
+\ras{Statement} & \ras{What happens} & \ras{price of the object} \\ \hline
+\cc{new Product(...)} & the constructor fills \cc{name} and \cc{price} & 1500 \\ \hline
+\cc{p.lower(200)} & 200 $\le$ 1500: true, so $1500-200$ & 1300 \\ \hline
+\cc{println(p)} & Java calls \cc{p.toString()} & 1300 \\ \hline
+\cc{p.lower(5000)} & 5000 $\le$ 1300: false, nothing changes & 1300 \\ \hline
+\cc{p.getPrice()} & returns a copy of the value & 1300 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{simple}
+\cc{private} is a locked drawer. To change the price, you must \textbf{ask} the object. The object can refuse.
+\end{simple}
+
+\far{The four ideas of OOP}
+
+\cartes{prune/\faLock/{Encapsulation}/{hide the attributes, show methods}, rose/\faSitemap/{Inheritance}/{a class receives everything from another one}, menthe/\faMask/{Polymorphism}/{same call, different answers}, soleil/\faFilter/{Abstraction}/{keep what matters, forget the details}}
+
+\qism{Inheritance and polymorphism}
+
+\begin{javacode}[1]
+import java.util.ArrayList;                              // a list that grows
+
+public class InheritanceRecap {                          // the program
+    public static void main(String[] args) {             // start
+        ArrayList<Assistant> team = new ArrayList<>();   // a list of assistants
+        team.add(new Assistant("Front desk"));           // a simple assistant
+        team.add(new SalesAssistant("Seller", "Bag"));   // a seller IS an assistant
+        for (Assistant a : team) {                       // for each assistant
+            System.out.println(a.reply());               // each one replies in its own way
+        }                                                // end of for
+    }                                                    // end of main
+}                                                        // end of class InheritanceRecap
+
+class Assistant {                                        // the parent class
+    // protected: the children see it too
+    protected String name;
+
+    Assistant(String name) {                             // constructor
+        this.name = name;                                // fills the name
+    }                                                    // end of Assistant
+
+    String reply() {                                     // the basic answer
+        return name + ": hello!";                        // example: Front desk: hello!
+    }                                                    // end of reply
+}                                                        // end of class Assistant
+
+class SalesAssistant extends Assistant {                 // the child class
+    private String advice;                               // what it adds
+
+    SalesAssistant(String name, String advice) {         // constructor of the child
+        super(name);                                     // first calls the parent's one
+        this.advice = advice;                            // then fills the rest
+    }                                                    // end of SalesAssistant
+
+    @Override                                            // I replace the inherited method
+    String reply() {                                     // same name, other answer
+        return super.reply() + " I suggest: " + advice;  // the parent + the advice
+    }                                                    // end of reply
+}                                                        // end of class SalesAssistant
+\end{javacode}
+\begin{sortie}
+Front desk: hello!
+Seller: hello! I suggest: Bag
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}]
+  \node[c] (p) at (0,0) {\textbf{Assistant}\\name\\reply()};
+  \node[c, draw=rose, fill=blush] (v) at (0,-3) {\textbf{SalesAssistant}\\+ advice\\reply() \textit{replaced}};
+  \draw[-{Triangle[open, length=3mm, width=3mm]}, thick, prune] (v) -- node[right=2mm, font=\small, text=gris] {extends = “is a”} (p);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[How Java chooses reply()]
+The variable \cc{a} has the type \cc{Assistant}. But Java looks at \textbf{the object}, not at the variable.
+\begin{pasapas}
+  \item First turn: the object is an \cc{Assistant}. Java runs \cc{Assistant.reply()}.
+  \item Second turn: the object is a \cc{SalesAssistant}. Java runs \textbf{its own} method.
+  \item This method calls \cc{super.reply()}: the text of the parent, \texttt{Seller: hello!}
+  \item It adds \texttt{I suggest: Bag}. This is \kalima{polymorphism}.
+\end{pasapas}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{120mm}|}\hline
+\ras{Word} & \ras{It is used to...} \\ \hline
+\cc{extends} & say “this class is a kind of ...” \\ \hline
+\cc{super(...)} & call the constructor of the parent, on the \textbf{first} line \\ \hline
+\cc{super.m()} & call the method of the parent \\ \hline
+\cc{protected} & let the children see an attribute \\ \hline
+\cc{@Override} & ask Java to check that we really replace a method \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Two traps: == and static}
+
+\begin{javacode}[1]
+public class EqualityRecap {                  // the program
+    static int count = 0;                     // static: one single box for the whole class
+
+    public static void main(String[] args) {  // start
+        String a = new String("bag");         // a first object
+        String b = new String("bag");         // a second object, same text
+        System.out.println(a == b);           // the SAME object? no
+        System.out.println(a.equals(b));      // the same CONTENT? yes
+        count();                              // first call
+        count();                              // second call
+        System.out.println(count);            // the shared box holds 2
+    }                                         // end of main
+
+    static void count() {                     // called without an object
+        count++;                              // adds 1
+    }                                         // end of count
+}                                             // end of class EqualityRecap
+\end{javacode}
+\begin{sortie}
+false
+true
+2
+\end{sortie}
+
+\cartechemins{Compare two texts}{corail/{==}/{\textbf{The same object?} Two identical bags are two bags: \cc{false}.}, menthe/{equals}/{\textbf{The same content?} The letters are the same: \cc{true}.}}
+
+\begin{intabih}
+For texts, \textbf{always} use \cc{equals}. Keep \cc{==} for \cc{int}, \cc{double}, \cc{char}, \cc{boolean} and \cc{null}.
+\end{intabih}
+
+A \cc{static} member belongs to \textbf{the class}, not to an object. There is only one copy of it. We call it with the name of the class: \cc{Math.max(3, 5)}.
+
+\qism{Modern Java}
+
+Java has changed a lot. Old books write ten lines where one is enough. Here are four recent tools. This course uses them everywhere.
+
+\cartes{prune/\faDatabase/{record}/{a data class in one line}, rose/\faMagic/{var}/{Java guesses the type of a local variable}, menthe/\faRandom/{switch}/{it returns a value, with arrows}, soleil/\faQuoteRight/{text block}/{several lines between triple quotes}}
+
+\begin{javacode}[1]
+import java.util.List;                        // a list
+
+public class ModernJava {                     // the program
+    public static void main(String[] args) {  // start
+        // List.of: a ready-made list
+        var products = List.of(new Item("Headset", 3000), new Item("Mouse", 1200));
+        for (var a : products) {              // var: Java guesses the type
+            // name() and price() are free
+            System.out.println(a.name() + ": " + a.price() + " DA");
+        }                                     // end of for
+        System.out.println(products.get(0));  // toString() is free too
+        System.out.println("Oran: " + delivery("Oran") + " DA");  // calls the switch
+        // three quotes: a text on several lines
+        String instruction = """
+            You help the customers of the shop.
+            You speak in short sentences.
+            """;                              // end of the text block
+        System.out.print(instruction);        // shows both lines
+    }                                         // end of main
+
+    static int delivery(String city) {        // a city -> a price
+        return switch (city) {                // the switch RETURNS a value
+            case "Alger", "Blida" -> 400;     // two cities, one answer
+            case "Oran" -> 700;               // no break
+            default -> 800;                   // all the others
+        };                                    // the ; ends the return
+    }                                         // end of delivery
+}                                             // end of class ModernJava
+
+record Item(String name, int price) { }       // a data class, in one line
+\end{javacode}
+\begin{sortie}
+Headset: 3000 DA
+Mouse: 1200 DA
+Item[name=Headset, price=3000]
+Oran: 700 DA
+You help the customers of the shop.
+You speak in short sentences.
+\end{sortie}
+
+\begin{mithal}[What record writes for you]
+\cc{record Item(String name, int price) \{ \}} replaces a whole class:
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{96mm}|}\hline
+\ras{Free with record} & \ras{Example} \\ \hline
+two attributes that never change & \cc{name}, \cc{price} \\ \hline
+the constructor & \cc{new Item("Headset", 3000)} \\ \hline
+one method to read each value & \cc{a.name()}, and not \cc{a.getName()} \\ \hline
+\cc{toString()} & \texttt{Item[name=Headset, price=3000]} \\ \hline
+\cc{equals()}, which compares the content & two items with the same values are equal \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\cartechemins{record or class?}{menthe/{record}/{The object \textbf{carries} fixed values: an item, a message, a review.}, prune/{class}/{The object \textbf{changes} and protects its data: a stock, a cart.}}
+
+\begin{intabih}[var is not a free type]
+\cc{var x = 5;}: \cc{x} is an \cc{int} forever. Writing \cc{x = "five";} after that is refused.
+\end{intabih}
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[a bookshop]
+A bookshop sells books (title, price). An \textbf{e-book} is a book, but it costs half the price. Put a book of 1800 DA and an e-book of 1800 DA in a list. Show each price, then the total.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item “An e-book \textbf{is a} book”: I think of \cc{extends}.
+  \item Only the calculation of the price changes: I replace \textbf{one} method, \cc{price()}.
+  \item The list contains \cc{Book} objects: it also accepts the children.
+\end{pasapas}
+\end{hall}
+\begin{javacode}[1]
+import java.util.ArrayList;                             // a list
+
+public class E01 {                                      // the program
+    public static void main(String[] args) {            // start
+        ArrayList<Book> books = new ArrayList<>();      // the shelf
+        books.add(new Book("Easy Java", 1800));         // first book
+        books.add(new EBook("Java as PDF", 1800));      // second: digital version
+        int total = 0;                                  // the sum
+        for (Book l : books) {                          // each book
+            System.out.println(l.title + ": " + l.price() + " DA");  // its own price
+            total = total + l.price();                  // I add
+        }                                               // end of for
+        System.out.println("Total: " + total + " DA");  // 1800 + 900
+    }                                                   // end of main
+}                                                       // end of class E01
+
+class Book {                                            // the parent
+    protected String title;                             // the title
+    protected int price;                                // the basic price
+
+    Book(String title, int price) {                     // constructor
+        this.title = title;                             // fills the title
+        this.price = price;                             // fills the price
+    }                                                   // end of Book
+
+    int price() {                                       // the price to pay
+        return price;                                   // the basic price
+    }                                                   // end of price
+}                                                       // end of class Book
+
+class EBook extends Book {                              // the child
+    EBook(String title, int price) {                    // constructor
+        super(title, price);                            // the parent fills
+    }                                                   // end of EBook
+
+    @Override                                           // I replace the inherited method
+    int price() {                                       // other answer
+        return price / 2;                               // half price: no paper
+    }                                                   // end of price
+}                                                       // end of class EBook
+\end{javacode}
+\begin{sortie}
+Easy Java: 1800 DA
+Java as PDF: 900 DA
+Total: 2700 DA
+\end{sortie}
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Which command translates the program? & \cc{javac} \\ \hline
+2 & What is \cc{new} for? & to make an object \\ \hline
+3 & Who chooses the method: the variable or the object? & the object \\ \hline
+4 & How do we compare two texts? & with \cc{equals} \\ \hline
+5 & \cc{record P(int x) \{ \}}: how do we read \cc{x}? & \cc{p.x()} \\ \hline
+6 & An AI agent = a brain and...? & tools \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Class = mould; object = made with \cc{new}.
+  \item \cc{private} protects; the methods control.
+  \item \cc{record} to carry data; \cc{switch} with \cc{->} to choose a value.
+  \item \cc{extends} = “is a”; \cc{@Override} = same name, other answer.
+\end{itemize}
+\end{khulasa}

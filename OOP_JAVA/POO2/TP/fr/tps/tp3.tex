@@ -1,0 +1,113 @@
+\unwan{3}{Les avis des clients}{Lire, nettoyer et résumer un fichier CSV}
+
+\fichetp{filtrer des noms de fichiers~; lire et écrire du texte ligne par ligne}{chapitre 3}{3 h}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[quel flux ?]
+Pour chaque travail, choisissez~: \cc{FileReader}, \cc{FileWriter}, \cc{FileInputStream}, \cc{FileOutputStream}.
+\begin{enumerate}
+  \item Lire un fichier \texttt{avis.csv}.
+  \item Lire la photo d'un produit.
+  \item Écrire un rapport en texte.
+  \item Écrire une copie de la photo.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[aligner]
+Que montre \cc{printf("|\%-8s|\%5d|", "Sac", 42)}~? Dessinez les cases, avec un point pour chaque espace.
+\end{tamrin}
+
+\begin{tamrin}[à la main]
+Avis reçus~: Sac 4, Montre 2, Vase absent, Casque 5. Calculez la moyenne des avis donnés.
+\end{tamrin}
+
+\qism{Partie machine}
+
+\Etape{1}{Préparer les données}
+Dans un dossier \texttt{tp3}, créez \texttt{avis.csv} avec ces quatre lignes. Créez aussi \texttt{stock.csv} avec la ligne \texttt{Sac;4}.
+\begin{sortie}
+Sac;4
+Montre;2
+Vase;absent
+Casque;5
+\end{sortie}
+
+\Etape{2}{Trouver les fichiers CSV}
+Dans \texttt{Avis.java}, listez seulement les noms qui finissent par \texttt{.csv}. Le point \cc{"."} désigne le dossier courant.
+
+\Etape{3}{Lire et écrire en même temps}
+Ouvrez \texttt{avis.csv} en lecture et \texttt{resultats.txt} en écriture, dans \textbf{un seul} \cc{try ( )}. Pour chaque ligne~: le nom, la note, et \textit{bon} si la note est au moins 3, sinon \textit{faible}.
+
+\Etape{4}{Résister aux lignes fausses}
+\texttt{absent} n'est pas un nombre. Placez un petit \cc{try} dans la boucle. Terminez par la moyenne. À l'écran~:
+\begin{sortie}
+Fichiers : [avis.csv, stock.csv]
+3 avis lus
+\end{sortie}
+Dans \texttt{resultats.txt}~:
+\begin{sortie}
+Sac      4 bon
+Montre   2 faible
+Vase     - absent
+Casque   5 bon
+Moyenne : 3,67
+\end{sortie}
+
+\Etape{5}{Rediriger}
+\begin{commande}
+java Avis.java > ecran.txt      # ce qui allait à l'écran va dans ecran.txt
+\end{commande}
+Ouvrez \texttt{ecran.txt}. Que contient-il~? Et \texttt{resultats.txt}, a-t-il changé~?
+
+\begin{nasiha}[J'ai fini avant les autres]
+Ajoutez la meilleure note et l'écart type (chapitre 3).
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Quel flux~?} 1. \cc{FileReader}~; 2. \cc{FileInputStream}~; 3. \cc{FileWriter}~; 4. \cc{FileOutputStream}.
+
+\textbf{Aligner.} \texttt{|Sac·····|···42|}~: 3 lettres et 5 espaces font 8~; 3 espaces et 2 chiffres font 5.
+
+\textbf{Moyenne.} $(4+2+5)\div 3=11\div 3\approx 3{,}67$. On divise par 3, pas par 4~: le vase n'a pas d'avis.
+
+\textbf{Étape 5.} \texttt{ecran.txt} contient les deux lignes de l'écran. \texttt{resultats.txt} est réécrit, avec le même contenu~: la redirection change seulement \cc{System.out}.
+
+\begin{javacode}[1]
+import java.io.*;                                       // tout java.io
+import java.util.Arrays;                                // pour trier
+
+public class Avis {                                     // le programme
+    public static void main(String[] args) {            // départ
+        String[] csv = new File(".").list((d, nom) -> nom.endsWith(".csv"));  // le filtre
+        Arrays.sort(csv);                               // ordre alphabétique
+        System.out.println("Fichiers : " + Arrays.toString(csv));  // la liste
+        int somme = 0;                                  // total des notes
+        int nombre = 0;                                 // combien de notes
+        try (BufferedReader in = new BufferedReader(new FileReader("avis.csv"));  // je lis ici
+             // j'écris là
+             PrintWriter out = new PrintWriter(new FileWriter("resultats.txt"))) {
+            String ligne = in.readLine();               // première ligne
+            while (ligne != null) {                     // jusqu'à la fin
+                String[] m = ligne.split(";");          // coupe au point-virgule
+                try {                                   // un petit filet
+                    int note = Integer.parseInt(m[1]);  // peut casser
+                    // aligné
+                    out.printf("%-8s %d %s%n", m[0], note, note >= 3 ? "bon" : "faible");
+                    somme = somme + note;               // j'ajoute
+                    nombre++;                           // un de plus
+                } catch (NumberFormatException e) {     // « absent »
+                    out.printf("%-8s - %s%n", m[0], m[1]);  // on le note quand même
+                }                                       // fin du catch
+                ligne = in.readLine();                  // ligne suivante
+            }                                           // fin du while
+            // (double) : garde la virgule
+            out.printf("Moyenne : %.2f%n", (double) somme / nombre);
+        } catch (IOException e) {                       // fichier absent
+            System.out.println("Erreur : " + e.getMessage());  // j'explique
+        }                                               // fin du catch
+        System.out.println(nombre + " avis lus");       // le bilan
+    }                                                   // fin de main
+}                                                       // fin de la classe Avis
+\end{javacode}
+\end{corrige}

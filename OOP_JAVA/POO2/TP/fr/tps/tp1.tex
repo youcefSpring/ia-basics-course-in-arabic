@@ -1,0 +1,213 @@
+\unwan{1}{Prévenir les clients}{Classes abstraites, interfaces, classe anonyme et paquets}
+
+\fichetp{choisir entre classe abstraite et interface~; ranger un projet en paquets}{chapitre 1}{3 h}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[classe abstraite ou interface ?]
+Choisissez, et dites pourquoi en une phrase.
+\begin{enumerate}
+  \item \cc{Client}, avec deux filles \cc{ClientSimple} et \cc{ClientFidele} qui ont un nom et un e-mail.
+  \item \cc{Exportable}~: un produit, une facture ou un rapport savent s'écrire en CSV.
+  \item \cc{Modele}~: tout ce qui sait \cc{entrainer} et \cc{predire}.
+  \item \cc{Outil}~: tout ce qu'un agent IA peut \cc{utiliser}~: chercher un stock, calculer un prix.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[trouver les erreurs]
+Ce code a trois erreurs. Trouvez-les.
+\begin{javacode}
+abstract class Remise { abstract int calculer(int prix) { } }   // ligne 1
+class Soldes extends Remise { }                                 // ligne 2
+Remise r = new Remise();                                        // ligne 3
+\end{javacode}
+\end{tamrin}
+
+\qism{Partie machine~: les messages}
+
+\Etape{1}{La base commune}
+La boutique envoie des SMS et des e-mails. Écrivez la classe abstraite \cc{Message}~: une adresse, un texte, \cc{moyen()} abstraite, et \cc{envoyer()} qui affiche tout.
+
+\Etape{2}{Les deux filles et un contrat}
+Écrivez \cc{Sms} et \cc{Email}. Écrivez l'interface \cc{Urgent} avec \cc{int niveau()}. Seul \cc{Sms} la signe.
+
+\Etape{3}{Une classe anonyme}
+Écrivez l'interface \cc{Filtre} avec \cc{boolean garder(Message m)}. Dans \cc{main}, créez un filtre anonyme~: 10 lettres au plus. Résultat attendu~:
+\begin{sortie}
+SMS à 0550000001 : Colis prêt
+  niveau 1
+E-mail à amine@exemple.dz : Votre facture
+Colis prêt -> true
+Votre facture -> false
+\end{sortie}
+
+\qism{Partie machine~: le projet en paquets}
+
+\Etape{4}{Créer les dossiers}
+Sur Linux~:
+\begin{commande}
+mkdir -p agence/modele agence/service agence/app    # trois paquets
+\end{commande}
+Sur Windows~:
+\begin{commande}
+mkdir agence\modele agence\service agence\app
+\end{commande}
+
+\Etape{5}{Écrire trois classes}
+\begin{center}\small
+\begin{tabular}{|L{48mm}|L{98mm}|}\hline
+\ras{Classe} & \ras{Rôle} \\ \hline
+\cc{agence.modele.Colis} & une ville et un poids, avec des getters \\ \hline
+\cc{agence.service.Tarif} & prix = 400 DA + 50 DA par kilo \\ \hline
+\cc{agence.app.Depart} & crée un colis de 3 kg pour Sétif, affiche son prix \\ \hline
+\end{tabular}
+\end{center}
+
+\Etape{6}{Compiler et lancer}
+Restez dans le dossier qui \textbf{contient} \texttt{agence}.
+\begin{commande}
+# traduit les trois paquets, range le résultat dans classes/
+javac -d classes agence/modele/*.java agence/service/*.java agence/app/*.java
+# lance avec le nom complet
+java -cp classes agence.app.Depart
+\end{commande}
+\begin{sortie}
+Sétif : 550 DA
+\end{sortie}
+
+\Etape{7}{Casser pour comprendre}
+Enlevez \cc{public} devant \cc{getPoids()}. Recompilez. Que dit Java~? Pourquoi~? Remettez \cc{public}.
+
+\begin{corrige}
+\textbf{Abstraite ou interface~?} 1. Classe abstraite~: les filles partagent des attributs. 2. Interface~: un savoir-faire commun à des classes sans lien. 3. et 4. Interface~: un contrat.
+
+\textbf{Les trois erreurs.} Ligne 1~: une méthode abstraite n'a pas de corps, on écrit \cc{;}. Ligne 2~: \cc{Soldes} doit écrire \cc{calculer}. Ligne 3~: pas de \cc{new} avec une classe abstraite.
+
+\textbf{Étape 7.} \cc{getPoids()} devient visible seulement dans \cc{agence.modele}. \cc{Tarif} est dans un autre paquet~: Java répond \textit{getPoids() is not public in Colis; cannot be accessed from outside package}.
+
+\textbf{Étapes 1 à 3.}
+\begin{javacode}[1]
+import java.util.ArrayList;                             // une liste
+
+public class Messages {                                 // le programme
+    public static void main(String[] args) {            // départ
+        ArrayList<Message> file = new ArrayList<>();    // la file d'attente
+        file.add(new Sms("0550000001", "Colis prêt"));  // un SMS
+        file.add(new Email("amine@exemple.dz", "Votre facture"));  // un e-mail
+        for (Message m : file) {                        // chaque message
+            m.envoyer();                                // chacun à sa façon
+            if (m instanceof Urgent u) {                // a-t-il signé Urgent ?
+                System.out.println("  niveau " + u.niveau());  // oui : son niveau
+            }                                           // fin du if
+        }                                               // fin du for
+        Filtre court = new Filtre() {                   // une classe anonyme
+            @Override                                   // je remplace la méthode héritée
+            public boolean garder(Message m) {          // la méthode promise
+                return m.texte.length() <= 10;          // 10 lettres au plus
+            }                                           // fin de garder
+        };                                              // fin de la classe sans nom
+        for (Message m : file) {                        // deuxième passage
+            System.out.println(m.texte + " -> " + court.garder(m));  // true ou false
+        }                                               // fin du for
+    }                                                   // fin de main
+}                                                       // fin de la classe Messages
+
+abstract class Message {                                // la base commune
+    protected final String adresse;                     // à qui
+    protected final String texte;                       // quoi
+
+    Message(String adresse, String texte) {             // constructeur
+        this.adresse = adresse;                         // remplit l'adresse
+        this.texte = texte;                             // remplit le texte
+    }                                                   // fin de Message
+
+    abstract String moyen();                            // case vide : chaque fille répond
+
+    void envoyer() {                                    // méthode commune
+        System.out.println(moyen() + " à " + adresse + " : " + texte);  // utilise la case vide
+    }                                                   // fin de envoyer
+}                                                       // fin de la classe Message
+
+interface Urgent {                                      // un contrat
+    int niveau();                                       // 1 = très urgent
+}                                                       // fin de l'interface Urgent
+
+interface Filtre {                                      // un autre contrat
+    boolean garder(Message m);                          // garde-t-on ce message ?
+}                                                       // fin de l'interface Filtre
+
+class Sms extends Message implements Urgent {           // une mère ET un contrat
+    Sms(String adresse, String texte) {                 // constructeur
+        super(adresse, texte);                          // la mère remplit
+    }                                                   // fin de Sms
+
+    @Override                                           // je remplace la méthode héritée
+    String moyen() {                                    // remplit la case vide
+        return "SMS";                                   // le mot affiché
+    }                                                   // fin de moyen
+
+    @Override                                           // je remplace la méthode héritée
+    public int niveau() {                               // tient la promesse
+        return 1;                                       // très urgent
+    }                                                   // fin de niveau
+}                                                       // fin de la classe Sms
+
+class Email extends Message {                           // une mère seulement
+    Email(String adresse, String texte) {               // constructeur
+        super(adresse, texte);                          // la mère remplit
+    }                                                   // fin de Email
+
+    @Override                                           // je remplace la méthode héritée
+    String moyen() {                                    // remplit la case vide
+        return "E-mail";                                // le mot affiché
+    }                                                   // fin de moyen
+}                                                       // fin de la classe Email
+\end{javacode}
+\textbf{Étape 5.}
+\begin{javacode}[1]
+package agence.modele;                       // le dossier agence/modele
+
+public class Colis {                         // public : visible partout
+    private final String ville;              // caché
+    private final int poids;                 // en kilos
+
+    public Colis(String ville, int poids) {  // public : fabriqué ailleurs
+        this.ville = ville;                  // remplit la ville
+        this.poids = poids;                  // remplit le poids
+    }                                        // fin de Colis
+
+    public String getVille() {               // getter
+        return ville;                        // rend la ville
+    }                                        // fin de getVille
+
+    public int getPoids() {                  // getter
+        return poids;                        // rend le poids
+    }                                        // fin de getPoids
+}                                            // fin de la classe Colis
+\end{javacode}
+\begin{javacode}[1]
+package agence.service;                  // un autre dossier
+
+import agence.modele.Colis;              // je vais chercher Colis
+
+public class Tarif {                     // le calcul du prix
+    public int prix(Colis c) {           // 400 DA + 50 DA par kilo
+        return 400 + 50 * c.getPoids();  // le getter est public : permis
+    }                                    // fin de prix
+}                                        // fin de la classe Tarif
+\end{javacode}
+\begin{javacode}[1]
+package agence.app;                           // le dossier du démarrage
+
+import agence.modele.Colis;                   // vient de modele
+import agence.service.Tarif;                  // vient de service
+
+public class Depart {                         // la classe à lancer
+    public static void main(String[] args) {  // départ
+        Colis c = new Colis("Sétif", 3);      // un colis de 3 kg
+        int prix = new Tarif().prix(c);       // 400 + 50 x 3
+        System.out.println(c.getVille() + " : " + prix + " DA");  // le résultat
+    }                                         // fin de main
+}                                             // fin de la classe Depart
+\end{javacode}
+\end{corrige}

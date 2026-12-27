@@ -1,0 +1,397 @@
+\unwan{2}{التعامل مع الاستثناءات}{برنامج يصمد أمام الأخطاء}
+
+\bd{ch2}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تميّز بين أنواع الأخطاء الثلاثة؛
+  \item تقرأ رسالة الاستثناء؛
+  \item تلتقط استثناءً واحدًا أو عدّة استثناءات بواسطة \cc{try ... catch}؛
+  \item تترك استثناءً يمرّ (\cc{throws}) أو ترمي استثناءً (\cc{throw})؛
+  \item تنشئ استثناءً خاصًّا بك.
+\end{itemize}
+\end{ahdaf}
+
+\qism{أنواع الأخطاء}
+
+\cartes{prune/\faSpellCheck/{الترجمة}/{لا تفهم \ltr{Java} النصّ. يرفض \ltr{\texttt{javac}} البرنامج. مثال: نسيان «\ltr{;}»}, corail/\faBomb/{التنفيذ}/{يبدأ البرنامج ثم يتعطّل. مثال: القسمة على صفر}, soleil/\faQuestion/{المنطق}/{لا شيء يتعطّل، لكنّ النتيجة خاطئة. مثال: \ltr{+} بدل \ltr{-}}}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{40mm}|L{40mm}|L{40mm}|}\hline
+\ras{الخطأ} & \ras{متى؟} & \ras{من يجده؟} & \ras{ماذا نفعل؟} \\ \hline
+الترجمة & قبل التشغيل & المترجم & نصحّح السطر \\ \hline
+التنفيذ & أثناء التشغيل & المستخدم & \textbf{الاستثناءات} \\ \hline
+المنطق & لا يُعلَن عنه أبدًا & اختباراتك & نتحقّق باليد \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{ما هو الاستثناء؟}
+
+\begin{taarif}
+\kalima{الاستثناء} \ltr{(exception)} \textbf{كائن} يصف خطأً أثناء التنفيذ. \ltr{Java} \textbf{ترميه}. إذا لم يلتقطه أحد، يتوقّف البرنامج.
+\end{taarif}
+
+\begin{simple}
+قِدر تحترق في المطبخ: يصرخ أحدهم. إذا لم يأتِ أحد، يجب أن يخرج الجميع من البيت. وإذا أطفأ أحدهم النار، تستمرّ الحياة.
+\end{simple}
+
+\textbf{المشكلة.} \kalima{معدّل السلّة} = المبيعات ÷ عدد الزبائن. اليوم: صفر زبون.
+
+@J ch2/SansGestion@
+@OUT ch2/SansGestion@
+
+\begin{mithal}[نقرأ رسالة الخطأ]
+نقرؤها على مرحلتين: \textbf{ماذا} حدث، ثم \textbf{أين}.
+\begin{center}\small
+\begin{tabular}{|L{70mm}|L{80mm}|}\hline
+\ras{الجزء} & \ras{المعنى} \\ \hline
+\ltr{\texttt{ArithmeticException}} & \textbf{ماذا}: خطأ في الحساب \\ \hline
+\ltr{\texttt{/ by zero}} & التفصيل: قسمة على صفر \\ \hline
+\ltr{\texttt{at ...averageCart(NoHandling.java:9)}} & \textbf{أين}: الطريقة \cc{averageCart}، السطر 9 \\ \hline
+\ltr{\texttt{at ...main(NoHandling.java:4)}} & \textbf{استدعتها} \cc{main}، السطر 4 \\ \hline
+\end{tabular}
+\end{center}
+لا تظهر الكلمة «\ltr{End}» أبدًا: توقّف البرنامج في السطر 9.
+\end{mithal}
+
+\begin{nasiha}
+ابحث عن \textbf{أوّل} سطر \ltr{\texttt{at}} يذكر \textbf{ملفّك أنت}. الخطأ موجود هناك في أغلب الأحيان.
+\end{nasiha}
+
+\qism{شجرة عائلة الاستثناءات}
+
+الاستثناءات أصناف. إذن هي مرتّبة في عائلة، بواسطة \cc{extends}.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (t) at (0,0) {\ltr{\texttt{Throwable}}};
+  \node[c=gris] (er) at (-5,-1.5) {\ltr{\texttt{Error}}\\الجهاز معطّل};
+  \node[c=prune] (ex) at (2,-1.5) {\ltr{\texttt{Exception}}};
+  \node[c=menthe] (io) at (-1.7,-3.3) {\ltr{\texttt{IOException}}\\مُراقَب};
+  \node[c=rose] (rt) at (4.4,-3.3) {\ltr{\texttt{RuntimeException}}\\غير مُراقَب};
+  \node[c=menthe] (fn) at (-1.7,-5.2) {\ltr{\texttt{FileNotFound-}}\\\ltr{\texttt{Exception}}};
+  \node[c=gris] (oo) at (-5.6,-3.3) {\ltr{\texttt{OutOfMemoryError}}};
+  \node[c=rose] (a) at (1.6,-5.2) {\ltr{\texttt{Arithmetic-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (n) at (4.4,-5.2) {\ltr{\texttt{NullPointer-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (i) at (7.4,-5.2) {\ltr{\texttt{IllegalArgument-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (nf) at (7.4,-7) {\ltr{\texttt{NumberFormat-}}\\\ltr{\texttt{Exception}}};
+  \foreach \x/\y in {er/t, ex/t, io/ex, rt/ex, fn/io, oo/er, a/rt, n/rt, i/rt, nf/i} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{62mm}|}\hline
+\ras{العائلة} & \ras{مثال} & \ras{ماذا تطلب \ltr{Java}؟} \\ \hline
+\cc{Error} & امتلأت الذاكرة & لا شيء: لا نستطيع الإصلاح \\ \hline
+\textbf{مُراقَب} & الملفّ غير موجود & \textbf{إجباري}: \cc{try/catch} أو \cc{throws} \\ \hline
+\textbf{غير مُراقَب} & قسمة على صفر، \cc{null} & لا شيء: هو غالبًا خطؤنا \textbf{نحن} \\ \hline
+\end{tabular}
+\end{center}
+
+\far{الاستثناءات الأكثر انتشارًا}
+
+\begin{center}\small
+\begin{tabular}{|L{66mm}|L{84mm}|}\hline
+\ras{الاستثناء} & \ras{سبب ممكن} \\ \hline
+\cc{ArithmeticException} & \cc{10 / 0} مع أعداد صحيحة \\ \hline
+\cc{NumberFormatException} & \cc{Integer.parseInt("two")} \\ \hline
+\cc{NullPointerException} & \cc{s.length()} عندما تكون قيمة \cc{s} هي \cc{null} \\ \hline
+\cc{ArrayIndexOutOfBoundsException} & \cc{t[5]} في جدول من 5 خانات (من 0 إلى 4) \\ \hline
+\cc{ClassCastException} & معاملة \cc{Assistant} كأنّه \cc{SalesAssistant} \\ \hline
+\cc{FileNotFoundException} & فتح ملفّ غير موجود \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{الالتقاط: \ltr{try ... catch}}
+
+@J ch2/AvecTry@
+@OUT ch2/AvecTry@
+
+\begin{mithal}[طريق البرنامج]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{66mm}|L{70mm}|}\hline
+\ras{السطر} & \ras{التعليمة} & \ras{ماذا يحدث} \\ \hline
+3 & \cc{println("Start")} & تعرض «\ltr{Start}» \\ \hline
+6 & \cc{9000 / customers} & \ltr{$9000\div 0$}: تنشئ \ltr{Java} كائنًا \cc{ArithmeticException} \\ \hline
+7 & \cc{println("Average...")} & \textbf{لا تُنفَّذ}: نغادر \cc{try} فورًا \\ \hline
+8 & \cc{catch (ArithmeticException e)} & النوع مناسب: ندخل، و\cc{e} هو كائن الخطأ \\ \hline
+9 & \cc{e.getMessage()} & تُرجع النصّ \cc{/ by zero} \\ \hline
+11 & \cc{println("End")} & تستمرّ الحياة: تعرض «\ltr{End}» \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\etapes{prune/{\ltr{try}}/{أحاول}, corail/{خطأ}/{ترمي \ltr{Java} كائنًا}, rose/{\ltr{catch}}/{ألتقطه وأجيب}, menthe/{البقيّة}/{يواصل البرنامج}}
+
+\begin{intabih}[أسوأ \ltr{catch} في العالم]
+مع \cc{catch (Exception e) \{ \}} يحدث خطأ ولا يعرف به أحد. اكتب \textbf{دائمًا} رسالة واحدة على الأقلّ.
+\end{intabih}
+
+ثلاث طرق مفيدة للكائن \cc{e}:
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{النداء} & \ras{النتيجة} \\ \hline
+\cc{e.getMessage()} & التفصيل باختصار، للمستخدم \\ \hline
+\cc{e.toString()} & النوع والتفصيل \\ \hline
+\cc{e.printStackTrace()} & الرسالة الكاملة مع أرقام الأسطر، للمبرمج \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{عدّة استثناءات في كتلة واحدة}
+
+قد يتعطّل نفس \cc{try} بعدّة أشكال. نكتب \textbf{\cc{catch} واحدًا لكلّ جواب}.
+
+@J ch2/PlusieursCatch@
+@OUT ch2/PlusieursCatch@
+
+\begin{mithal}[أيّ \ltr{catch} لأيّ إدخال؟]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{24mm}|L{56mm}|L{52mm}|}\hline
+\ras{\ltr{i}} & \ras{\ltr{inputs[i]}} & \ras{ما الذي يتعطّل} & \ras{الجواب المعروض} \\ \hline
+0 & \ltr{\texttt{"3"}} & لا شيء: \ltr{$9000\div 3=3000$} & \ltr{Average cart: 3000} \\ \hline
+1 & \ltr{\texttt{"zero"}} & \cc{parseInt}: ليس عددًا & \ltr{Type a number} \\ \hline
+2 & \ltr{\texttt{"0"}} & \ltr{$9000\div 0$} & \ltr{No zero} \\ \hline
+3 & \ltr{\texttt{null}} & \cc{null.trim()} & \ltr{Nothing to read (NullPointer...)} \\ \hline
+4 & لا توجد خانة 4 & الخانات من 0 إلى 3 & \ltr{Nothing to read (ArrayIndex...)} \\ \hline
+\end{tabular}
+\end{center}
+في كلّ دورة يُنفَّذ \cc{catch} \textbf{واحد فقط}. العلامة \cc{|} تعني «أو».
+\end{mithal}
+
+\far{الترتيب مهمّ}
+
+تجرّب \ltr{Java} كتل \cc{catch} من الأعلى إلى الأسفل، وتأخذ \textbf{أوّل} كتلة مناسبة. الكتلة \cc{catch (Exception e)} تلتقط كلّ شيء. إذا وضعناها في البداية، تصبح الكتل الأخرى بلا فائدة:
+
+@J ch2/OrdreCatch 4-9@
+@OUT ch2/OrdreCatch@
+العبارة «\ltr{\textit{has already been caught}}» تعني: هذا الاستثناء تلتقطه كتلة أخرى فوقه.
+
+\begin{nasiha}[القاعدة]
+من \textbf{الأدقّ} (الابن) إلى \textbf{الأوسع} (الأب).
+\end{nasiha}
+
+\qism{تُنفَّذ دائمًا: \ltr{finally}}
+
+@J ch2/Toujours@
+@OUT ch2/Toujours@
+
+\cartechemins{يبدأ \ltr{try}}{menthe/{لا يوجد خطأ}/{\cc{try} كاملة، ثم \cc{finally}.}, rose/{خطأ مُلتقَط}/{بداية \cc{try}، ثم \cc{catch}، ثم \cc{finally}.}, corail/{خطأ غير مُلتقَط}/{بداية \cc{try}، ثم \cc{finally}، ثم يواصل الخطأ طريقه.}}
+
+\far{الإغلاق دون أن نفكّر فيه}
+
+ملفّ، أو اتّصال، أو جلسة مع نموذج ذكاء اصطناعي: يجب أن نغلقها دائمًا. تستطيع \ltr{Java} أن تفعل ذلك \textbf{بدلًا منك}، إذا وقّع الكائن العقد \cc{AutoCloseable}.
+
+@J ch2/Ressource@
+@OUT ch2/Ressource@
+
+\begin{simple}
+يحسب نموذج الذكاء الاصطناعي \kalima{بالوحدات} \ltr{(tokens)}: وهي أجزاء من الكلمات. كلّ سؤال يستهلك منها. الميزانية تجنّبنا المفاجآت: \ltr{$2000-500=1500$}، ثم \ltr{$9000>1500$}، إذن الطلب مرفوض.
+\end{simple}
+
+انظر إلى الترتيب: تظهر «\ltr{Session closed}» \textbf{قبل} رسالة \cc{catch}. سنستعمل \kalima{\ltr{try} مع مورد} \ltr{(try with resource)} لكلّ ملفّات الفصل 3.
+
+\qism{نتركه يمرّ: \ltr{throws}}
+
+\far{لا نستطيع أن ننسى استثناءً مُراقَبًا}
+
+@J ch2/ControleeOubliee 1-7@
+@OUT ch2/ControleeOubliee@
+
+المعنى: «لا أحد يعالج الاستثناء \cc{FileNotFoundException}: يجب أن \textbf{تلتقطه} أو أن \textbf{تصرّح به}». إذن أمامك خياران.
+
+\cartechemins{قد يحدث خطأ}{menthe/{أعرف ماذا أفعل}/{\cc{try ... catch}: أجيب هنا.}, soleil/{لا أعرف}/{\cc{throws}: أُنبّه. والطريقة التي تستدعيني هي التي تقرّر.}}
+
+@J ch2/Propagation@
+@OUT ch2/Propagation@
+
+\far{الاستثناء يصعد عبر النداءات}
+
+@J ch2/Sauts@
+@OUT ch2/Sauts@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=52mm, minimum height=9mm, align=center, font=\small}]
+  \node[c=menthe] (m) at (0,0) {\ltr{\texttt{main}}: يوجد \ltr{\texttt{catch}} هنا};
+  \node[c=gris] (a) at (0,-1.5) {\ltr{\texttt{report}}: بلا شبكة أمان};
+  \node[c=corail] (b) at (0,-3) {\ltr{\texttt{average}}: \ltr{9000 / 0}، يحدث الخطأ};
+  \draw[sahm] (m.west) to[bend right=50] node[left=1mm, font=\small, text=gris] {1. تستدعي} (a.west);
+  \draw[sahm] (a.west) to[bend right=50] node[left=1mm, font=\small, text=gris] {2. تستدعي} (b.west);
+  \draw[sahm, corail] (b.east) to[bend right=50] node[right=1mm, font=\small, text=corail] {3. يصعد الخطأ} (a.east);
+  \draw[sahm, corail] (a.east) to[bend right=50] node[right=1mm, font=\small, text=corail] {4. يصعد الخطأ ثم يُلتقَط} (m.east);
+\end{tikzpicture}
+\end{center}
+
+لا تظهر «\ltr{average ends}» ولا «\ltr{report ends}»: نغادر هاتين الطريقتين قبل نهايتهما.
+
+\qism{نرمي استثناءً خاصًّا بنا: \ltr{throw}}
+
+نبيع 4 كوابل وبقي منها 2 فقط: بالنسبة إلى \ltr{Java}، كلّ شيء عادي. وبالنسبة إلى المتجر، هذا خطأ. \textbf{نحن} من يجب أن يرميه.
+
+@J ch2/MonException@
+@OUT ch2/MonException@
+
+\begin{mithal}[عمليّتا البيع بالحساب]
+\begin{calcul}
+\text{sell}(3) &: 3>5 \ \text{\RL{خطأ}} \why{المخزون يكفي}\\
+\text{\RL{المخزون}} &= 5-3=2 \why{أطرح الكمّية}\\
+\text{sell}(4) &: 4>2 \ \text{\RL{صحيح}} \why{المخزون لا يكفي}\\
+\text{\RL{النقص}} &= 4-2=2 \why{محفوظ داخل الاستثناء}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{58mm}|L{64mm}|}\hline
+\ras{الكلمة} & \ras{أين؟} & \ras{المعنى} \\ \hline
+\cc{throw} & داخل جسم الطريقة & \textbf{أرمي} كائن خطأ الآن \\ \hline
+\cc{throws} & بعد قوسي الطريقة & \textbf{أُنبّه}: قد أرمي هذا النوع \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[\ltr{Exception} أم \ltr{RuntimeException}؟]
+\begin{itemize}
+  \item \cc{extends Exception}: \textbf{يجب} على من يستدعي الطريقة أن يعالجه. خيار جيّد لقاعدة من قواعد المتجر.
+  \item \cc{extends RuntimeException}: المعالجة اختيارية. خيار جيّد لخطأ من المبرمج.
+\end{itemize}
+\end{nasiha}
+
+\qism{التوقّف الانتقائي}
+
+لا تستحقّ كلّ الأخطاء نفس الجواب. نحن \textbf{نختار}: نتجاهل الأخطاء الصغيرة، ونتوقّف عند الأخطاء الخطيرة.
+
+@J ch2/ArretSelectif@
+@OUT ch2/ArretSelectif@
+
+\begin{mithal}[دورة بعد دورة]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{26mm}|L{74mm}|C{26mm}|}\hline
+\ras{الدورة} & \ras{السطر المقروء} & \ras{ماذا يحدث} & \ras{\ltr{total}} \\ \hline
+1 & \ltr{\texttt{1200}} & \ltr{$0+1200$} & 1200 \\ \hline
+2 & \ltr{\texttt{free}} & خطأ صغير: رسالة ثم نواصل & 1200 \\ \hline
+3 & \ltr{\texttt{800}} & \ltr{$1200+800$} & 2000 \\ \hline
+4 & \ltr{\texttt{-50}} & خطأ خطير: رسالة ثم \cc{break} & 2000 \\ \hline
+-- & \ltr{\texttt{300}} & لا يُقرأ أبدًا & 2000 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[لماذا هذا الترتيب؟]
+الصنف \cc{NumberFormatException} \textbf{ابن} للصنف \cc{IllegalArgumentException} (انظر إلى الشجرة). إذن يجب أن نكتبه أوّلًا.
+\end{intabih}
+
+\cartechemins{أين نضع \ltr{try}؟}{menthe/{داخل الحلقة}/{الخطأ يُفسد \textbf{دورة واحدة}. وتستمرّ الدورات الأخرى.}, corail/{حول الحلقة}/{الخطأ يوقف الحلقة \textbf{كلّها}.}}
+
+\far{في علم البيانات: تنظيف البيانات}
+
+\textbf{المشكلة.} أعطى ستّة زبائن نجومًا، من 1 إلى 5. لكنّ عمود البيانات الحقيقي \textbf{غير نظيف}: خانات فارغة، و\ltr{\texttt{NA}} (\ltr{\textit{not available}}، أي «غير متوفّر»)، وقيمة مستحيلة هي 12.
+
+@J ch2/Nettoyage@
+@OUT ch2/Nettoyage@
+
+\begin{mithal}[العمود خانة بعد خانة]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|L{66mm}|C{20mm}|L{40mm}|}\hline
+\ras{الخانة} & \ras{ماذا يحدث} & \ras{\ltr{sum}} & \ras{العدّاد} \\ \hline
+\ltr{\texttt{4}} & عدد بين 1 و5 & \ltr{$0+4=4$} & \ltr{valid = 1} \\ \hline
+\ltr{\texttt{NA}} & يحدث خطأ في \cc{parseInt}: ليس عددًا & 4 & \ltr{missing = 1} \\ \hline
+\ltr{\texttt{5}} & صحيح & \ltr{$4+5=9$} & \ltr{valid = 2} \\ \hline
+(فارغة) & يحدث خطأ في \cc{parseInt} أيضًا & 9 & \ltr{missing = 2} \\ \hline
+\ltr{\texttt{12}} & \ltr{$12>5$}: نستعمل \cc{throw} & 9 & \ltr{wrong = 1} \\ \hline
+\ltr{\texttt{3}} & صحيح & \ltr{$9+3=12$} & \ltr{valid = 3} \\ \hline
+\end{tabular}
+\end{center}
+المعدّل: \ltr{$12\div 3=4$}. لو أدخلنا القيمة 12، لوجدنا \ltr{$24\div 4=6$} نجوم من 5!
+\end{mithal}
+
+\qism{وكيل ذكي يصمد أمام الأخطاء}
+
+يعمل الوكيل \textbf{وحده}. قد تنقطع الشبكة. قد يطلب أداة غير موجودة. وقد يريد أن يُرجع المال لكلّ الزبائن! إذن نحتاج إلى ثلاثة أجوبة.
+
+\cartes{menthe/\faRedo/{نعيد المحاولة}/{العطل قصير: الشبكة}, soleil/\faForward/{نتجاهل}/{الأداة غير موجودة: ننتقل إلى التالية}, corail/\faHandPaper/{نتوقّف}/{الفعل خطير: إنسان يقرّر}}
+
+\far{إعادة المحاولة: ثلاث محاولات على الأكثر}
+
+@J ch2/Reessayer@
+@OUT ch2/Reessayer@
+
+\begin{mithal}[الحلقة محاولة بعد محاولة]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|C{18mm}|L{64mm}|L{46mm}|}\hline
+\ras{المحاولة} & \ras{\ltr{calls}} & \ras{ماذا يحدث} & \ras{بعد ذلك} \\ \hline
+1 & 1 & \ltr{$1<3$}: \cc{IOException} & \cc{catch} ثم المحاولة 2 \\ \hline
+2 & 2 & \ltr{$2<3$}: \cc{IOException} & \cc{catch} ثم المحاولة 3 \\ \hline
+3 & 3 & \ltr{$3<3$} خطأ: يصل الجواب & \cc{break}: انتهينا \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[نضع حدًّا دائمًا]
+بدون الحدّ الأقصى (ثلاث محاولات)، يجعل العطل الحقيقي الحلقة تدور \textbf{إلى الأبد}.
+\end{intabih}
+
+\far{نتجاهل أو نتوقّف}
+
+@J ch2/AgentPrudent@
+@OUT ch2/AgentPrudent@
+
+الخطوة الأخيرة \ltr{\texttt{stock}} لا تُنفَّذ أبدًا: \cc{break} أوقفت الوكيل. هذا هو التوقّف الانتقائي، مع \textbf{استثناءين من صنعنا}.
+
+\begin{pont}
+يستقبل موقع بيع 1000 طلب. طلب واحد فقط عنوانه خاطئ. نسجّله في سجلّ، ونعالج الطلبات الأخرى وعددها 999.
+\end{pont}
+
+\qism{تمارين}
+
+\begin{tamrin}[أوّل قيمة صحيحة]
+عمود «الكمّية» يحتوي \ltr{\texttt{NA}}، ثم خانة فارغة، ثم \ltr{\texttt{21}}. جِد أوّل قيمة صحيحة.
+\end{tamrin}
+\begin{hall}
+الكتلة \cc{try} موجودة \textbf{داخل} الحلقة: لكلّ خانة شبكة أمان. لا تُنفَّذ \cc{break} إلّا إذا لم ترمِ \cc{parseInt} شيئًا.
+@J exos/E21@
+@OUT exos/E21@
+\end{hall}
+
+\begin{tamrin}[استثناء من صنعي]
+رأي الزبون من نجمة واحدة إلى 5 نجوم. اكتب \cc{check(int rating)} التي ترمي \cc{InvalidRatingException} إذا كانت العلامة مستحيلة. جرّب 4 و9 و1.
+\end{tamrin}
+\begin{hall}
+العلامة صحيحة إذا كانت بين 1 و5. والعكس هو: \cc{rating < 1 || rating > 5}.
+@J exos/E22@
+@OUT exos/E22@
+\end{hall}
+
+\begin{tamrin}[القراءة بلا حاسوب]
+لا تشغّل هذا البرنامج. اكتب ما يعرضه.
+@J exos/E23@
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item \cc{average(2)}: لدينا \ltr{$9000\div 2=4500$}، إذن \ltr{\texttt{A 4500}}. ثم \cc{return}، لكنّ \cc{finally} تُنفَّذ \textbf{قبل} الخروج، إذن \ltr{\texttt{C}}.
+  \item \cc{main} تعرض القيمة المُرجَعة: \ltr{\texttt{normal return}}.
+  \item \cc{average(0)}: يحدث الخطأ في \ltr{$9000\div 0$} \textbf{قبل} العرض. لا يظهر \ltr{\texttt{A}}. وتعرض \cc{catch} الحرف \ltr{\texttt{B}}.
+  \item \cc{finally} تعرض \ltr{\texttt{C}}، ثم تعرض \cc{main} النصّ \ltr{\texttt{catch return}}.
+\end{pasapas}
+@OUT exos/E23@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ما هو الاستثناء في \ltr{Java}؟ & كائن يصف خطأً \\ \hline
+2 & بعد الخطأ، هل نُكمل \cc{try}؟ & لا، نقفز إلى \cc{catch} \\ \hline
+3 & بأيّ ترتيب نكتب كتل \cc{catch}؟ & من الأدقّ إلى الأوسع \\ \hline
+4 & متى تُنفَّذ \cc{finally}؟ & في كلّ الحالات \\ \hline
+5 & \cc{throw} أم \cc{throws} للرمي؟ & \cc{throw} \\ \hline
+6 & هل \cc{IOException} مُراقَب أم لا؟ & مُراقَب \\ \hline
+7 & يريد الوكيل أن يُرجع المال: ماذا نفعل؟ & نوقفه، وإنسان يوافق \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{try}: أحاول. \cc{catch}: أجيب. \cc{finally}: أرتّب المكان دائمًا.
+  \item استثناء مُراقَب: ألتقطه، أو أصرّح به بواسطة \cc{throws}.
+  \item \cc{throw new MyException(...)} لقواعد عملي.
+  \item الوكيل الذكي: يعيد المحاولة (مع حدّ)، أو يتجاهل، أو يتوقّف.
+  \item التوقّف الانتقائي: جواب مختلف لكلّ درجة خطورة.
+\end{itemize}
+\end{khulasa}

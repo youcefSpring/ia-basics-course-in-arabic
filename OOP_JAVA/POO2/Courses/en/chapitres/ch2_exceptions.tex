@@ -1,0 +1,868 @@
+\unwan{2}{Handling Exceptions}{A program that survives errors}
+
+\bd{ch2}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item recognize the three types of errors;
+  \item read the message of an exception;
+  \item catch one or several exceptions with \cc{try ... catch};
+  \item let an exception pass (\cc{throws}) or throw one (\cc{throw});
+  \item create your own exception.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The types of errors}
+
+\cartes{prune/\faSpellCheck/{Compilation}/{Java does not understand the text. \texttt{javac} refuses. Example: a forgotten “;”}, corail/\faBomb/{Execution}/{The program starts, then breaks. Example: divide by zero}, soleil/\faQuestion/{Logic}/{Nothing breaks, but the result is wrong. Example: + instead of -}}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{40mm}|L{40mm}|L{40mm}|}\hline
+\ras{Error} & \ras{When?} & \ras{Who finds it?} & \ras{What to do?} \\ \hline
+compilation & before we run & the compiler & fix the line \\ \hline
+execution & while it runs & the user & \textbf{exceptions} \\ \hline
+logic & never reported & your tests & check by hand \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{What is an exception?}
+
+\begin{taarif}
+An \kalima{exception} is an \textbf{object} that describes an error during the run. Java \textbf{throws} it. If nobody catches it, the program stops.
+\end{taarif}
+
+\begin{simple}
+A pan is burning in the kitchen: someone shouts. If nobody comes, everyone must leave the house. If someone puts out the fire, life goes on.
+\end{simple}
+
+\textbf{The problem.} The \kalima{average cart} = the sales ÷ the number of customers. Today: zero customers.
+
+\begin{javacode}[1]
+public class NoHandling {                               // the program
+    public static void main(String[] args) {            // start
+        System.out.println("Start");                    // is displayed
+        int mean = averageCart(9000, 0);                // zero customers!
+        System.out.println("End: " + mean);             // never executed
+    }                                                   // end of main
+
+    static int averageCart(int sales, int customers) {  // sales per customer
+        return sales / customers;                       // division by zero: it breaks here
+    }                                                   // end of averageCart
+}                                                       // end of class NoHandling
+\end{javacode}
+\begin{sortie}
+Start
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+    at NoHandling.averageCart(NoHandling.java:9)
+    at NoHandling.main(NoHandling.java:4)
+\end{sortie}
+
+\begin{mithal}[Read the error message]
+We read it in two steps: \textbf{what}, then \textbf{where}.
+\begin{center}\small
+\begin{tabular}{|L{70mm}|L{80mm}|}\hline
+\ras{Piece} & \ras{Meaning} \\ \hline
+\texttt{ArithmeticException} & \textbf{what}: a calculation error \\ \hline
+\texttt{/ by zero} & the detail: division by zero \\ \hline
+\texttt{at ...averageCart(NoHandling.java:9)} & \textbf{where}: method \cc{averageCart}, line 9 \\ \hline
+\texttt{at ...main(NoHandling.java:4)} & \textbf{called by} \cc{main}, line 4 \\ \hline
+\end{tabular}
+\end{center}
+“End” is never displayed: the program died at line 9.
+\end{mithal}
+
+\begin{nasiha}
+Look for the \textbf{first} \texttt{at} line that names \textbf{your} file. The error is almost always there.
+\end{nasiha}
+
+\qism{The family tree of exceptions}
+
+Exceptions are classes. So they form a family, with \cc{extends}.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (t) at (0,0) {Throwable};
+  \node[c=gris] (er) at (-5,-1.5) {Error\\\normalfont\footnotesize broken machine};
+  \node[c=prune] (ex) at (2,-1.5) {Exception};
+  \node[c=menthe] (io) at (-1.7,-3.3) {IOException\\\normalfont\footnotesize checked};
+  \node[c=rose] (rt) at (4.4,-3.3) {RuntimeException\\\normalfont\footnotesize unchecked};
+  \node[c=menthe] (fn) at (-1.7,-5.2) {FileNotFound-\\Exception};
+  \node[c=gris] (oo) at (-5.6,-3.3) {OutOfMemoryError};
+  \node[c=rose] (a) at (1.6,-5.2) {Arithmetic-\\Exception};
+  \node[c=rose] (n) at (4.4,-5.2) {NullPointer-\\Exception};
+  \node[c=rose] (i) at (7.4,-5.2) {IllegalArgument-\\Exception};
+  \node[c=rose] (nf) at (7.4,-7) {NumberFormat-\\Exception};
+  \foreach \x/\y in {er/t, ex/t, io/ex, rt/ex, fn/io, oo/er, a/rt, n/rt, i/rt, nf/i} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{62mm}|}\hline
+\ras{Family} & \ras{Example} & \ras{What does Java ask?} \\ \hline
+\cc{Error} & no more memory & nothing: we cannot repair it \\ \hline
+\textbf{checked} & the file does not exist & \textbf{you must} use \cc{try/catch} or \cc{throws} \\ \hline
+\textbf{unchecked} & division by zero, \cc{null} & nothing: it is often \textbf{our} mistake \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{The most common ones}
+
+\begin{center}\small
+\begin{tabular}{|L{66mm}|L{84mm}|}\hline
+\ras{Exception} & \ras{One cause} \\ \hline
+\cc{ArithmeticException} & \cc{10 / 0} with integers \\ \hline
+\cc{NumberFormatException} & \cc{Integer.parseInt("two")} \\ \hline
+\cc{NullPointerException} & \cc{s.length()} when \cc{s} is \cc{null} \\ \hline
+\cc{ArrayIndexOutOfBoundsException} & \cc{t[5]} in an array of 5 boxes (0 to 4) \\ \hline
+\cc{ClassCastException} & use an \cc{Assistant} as a \cc{SalesAssistant} \\ \hline
+\cc{FileNotFoundException} & open a missing file \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Catch: try ... catch}
+
+\begin{javacode}[1]
+public class WithTry {                                    // the program
+    public static void main(String[] args) {              // start
+        System.out.println("Start");                      // step 1
+        try {                                             // I try
+            int customers = 0;                            // no customer today
+            int mean = 9000 / customers;                  // it breaks: we jump to the catch
+            System.out.println("Average cart: " + mean);  // skipped
+        } catch (ArithmeticException e) {                 // I catch this error
+            System.out.println("Impossible: " + e.getMessage());  // I explain
+        }                                                 // end of catch
+        System.out.println("End");                        // the program continues
+    }                                                     // end of main
+}                                                         // end of class WithTry
+\end{javacode}
+\begin{sortie}
+Start
+Impossible: / by zero
+End
+\end{sortie}
+
+\begin{mithal}[The path of the program]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{66mm}|L{70mm}|}\hline
+\ras{Line} & \ras{Statement} & \ras{What happens} \\ \hline
+3 & \cc{println("Start")} & shows “Start” \\ \hline
+6 & \cc{9000 / customers} & 9000 / 0: Java creates an \cc{ArithmeticException} \\ \hline
+7 & \cc{println("Average...")} & \textbf{skipped}: we leave the \cc{try} at once \\ \hline
+8 & \cc{catch (ArithmeticException e)} & the type is right: we go in; \cc{e} is the error object \\ \hline
+9 & \cc{e.getMessage()} & returns “/ by zero” \\ \hline
+11 & \cc{println("End")} & life goes on: shows “End” \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\etapes{prune/{try}/{I try}, corail/{error}/{Java throws an object}, rose/{catch}/{I catch it and I answer}, menthe/{next}/{the program continues}}
+
+\begin{intabih}[The worst catch in the world]
+\cc{catch (Exception e) \{ \}}: an error arrives, and nobody knows. \textbf{Always} write at least one message.
+\end{intabih}
+
+Three useful methods of the object \cc{e}:
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{Call} & \ras{Result} \\ \hline
+\cc{e.getMessage()} & the detail, short, for the user \\ \hline
+\cc{e.toString()} & the type and the detail \\ \hline
+\cc{e.printStackTrace()} & the full message with the lines, for the developer \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Several exceptions in one block}
+
+The same \cc{try} can break in several ways. We write \textbf{one \cc{catch} per answer}.
+
+\begin{javacode}[1]
+public class SeveralCatches {                            // the program
+    public static void main(String[] args) {             // start
+        String[] inputs = { "3", "zero", "0", null };    // four customers type
+        for (int i = 0; i <= inputs.length; i++) {       // <=: one box too many, on purpose
+            test(inputs, i);                             // one try per turn
+        }                                                // end of for
+    }                                                    // end of main
+
+    static void test(String[] inputs, int i) {           // can break in 4 ways
+        try {                                            // I try
+            int n = Integer.parseInt(inputs[i].trim());  // text -> integer
+            System.out.println("Average cart: " + 9000 / n);  // division
+        } catch (NumberFormatException e) {              // the text is not a number
+            System.out.println("Type a number");         // answer 1
+        } catch (ArithmeticException e) {                // division by zero
+            System.out.println("No zero");               // answer 2
+        // two types, 1 answer
+        } catch (NullPointerException | ArrayIndexOutOfBoundsException e) {
+            // answer 3
+            System.out.println("Nothing to read (" + e.getClass().getSimpleName() + ")");
+        }                                                // end of catch
+    }                                                    // end of test
+}                                                        // end of class SeveralCatches
+\end{javacode}
+\begin{sortie}
+Average cart: 3000
+Type a number
+No zero
+Nothing to read (NullPointerException)
+Nothing to read (ArrayIndexOutOfBoundsException)
+\end{sortie}
+
+\begin{mithal}[Which catch for which input?]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{24mm}|L{56mm}|L{52mm}|}\hline
+\ras{i} & \ras{inputs[i]} & \ras{What breaks} & \ras{Answer} \\ \hline
+0 & \texttt{"3"} & nothing: $9000\div 3=3000$ & Average cart: 3000 \\ \hline
+1 & \texttt{"zero"} & \cc{parseInt}: it is not a number & Type a number \\ \hline
+2 & \texttt{"0"} & $9000\div 0$ & No zero \\ \hline
+3 & \texttt{null} & \cc{null.trim()} & Nothing to read (NullPointer...) \\ \hline
+4 & no box 4 & the boxes go from 0 to 3 & Nothing to read (ArrayIndex...) \\ \hline
+\end{tabular}
+\end{center}
+\textbf{Only one} \cc{catch} runs in each turn. The bar \cc{|} means “or”.
+\end{mithal}
+
+\far{The order matters}
+
+Java tries the \cc{catch} blocks from top to bottom. It takes the \textbf{first} one that fits.
+
+\cc{catch (Exception e)} catches everything. If it is first, the others are useless:
+
+\begin{javacode}[4]
+            System.out.println(9000 / args.length);  // can divide by zero
+        } catch (Exception e) {                      // the WIDEST net first
+            System.out.println("An error");          // catches everything
+        } catch (ArithmeticException e) {            // nothing arrives here any more
+            System.out.println("No zero");           // useless code: refused
+        }                                            // end of catch
+\end{javacode}
+\begin{sortie}
+CatchOrder.java:7: error: exception ArithmeticException has already been caught
+        } catch (ArithmeticException e) {            // nothing arrives here any more
+          ^
+1 error
+\end{sortie}
+“\textit{has already been caught}”: a \cc{catch} above already takes this exception.
+
+\begin{nasiha}[The rule]
+From the most \textbf{precise} (the child) to the \textbf{widest} (the parent).
+\end{nasiha}
+
+\qism{Always executed: finally}
+
+\begin{javacode}[1]
+public class Always {                                 // the program
+    public static void main(String[] args) {          // start
+        order("5");                                   // a good customer
+        order("five");                                // a careless customer
+    }                                                 // end of main
+
+    static void order(String text) {                  // processes an order
+        System.out.println("Connection open");        // at the start
+        try {                                         // I try
+            System.out.println("Quantity: " + Integer.parseInt(text));  // can break
+        } catch (NumberFormatException e) {           // if the text is bad
+            System.out.println("Invalid quantity");   // I explain
+        } finally {                                   // in ALL cases
+            System.out.println("Connection closed");  // I tidy up
+        }                                             // end of finally
+    }                                                 // end of order
+}                                                     // end of class Always
+\end{javacode}
+\begin{sortie}
+Connection open
+Quantity: 5
+Connection closed
+Connection open
+Invalid quantity
+Connection closed
+\end{sortie}
+
+\cartechemins{The try starts}{menthe/{no error}/{the whole \cc{try}, then \cc{finally}.}, rose/{error caught}/{start of the \cc{try}, \cc{catch}, then \cc{finally}.}, corail/{error not caught}/{start of the \cc{try}, \cc{finally}, then the error continues its way.}}
+
+\Needspace*{16\baselineskip}\far{Close without thinking about it}
+
+A file, a connection, a session with an AI model: we must always close them. Java can do it \textbf{for you}, if the object signs the contract \cc{AutoCloseable}.
+
+\begin{javacode}[1]
+public class Resource {                         // the program
+    public static void main(String[] args) {    // start
+        try (Session s = new Session()) {       // opened here, closed alone at the end
+            s.ask(500);                         // it works
+            s.ask(9000);                        // it breaks
+        } catch (IllegalStateException e) {     // after the closing
+            System.out.println("Error: " + e.getMessage());  // I explain
+        }                                       // end of catch
+    }                                           // end of main
+}                                               // end of class Resource
+
+class Session implements AutoCloseable {        // contract: "I can close myself"
+    // allowed tokens (a token = a piece of a word)
+    private int budget = 2000;
+
+    Session() {                                 // constructor
+        System.out.println("Session open");     // we start
+    }                                           // end of Session
+
+    void ask(int tokens) {                      // a question to the AI model
+        if (tokens > budget) {                  // too expensive
+            throw new IllegalStateException("budget exceeded");  // refuses
+        }                                       // end of if
+        budget = budget - tokens;               // removes from the budget
+        System.out.println("Left: " + budget);  // confirms
+    }                                           // end of ask
+
+    @Override                                   // I replace the inherited method
+    public void close() {                       // called automatically
+        System.out.println("Session closed");   // we tidy up
+    }                                           // end of close
+}                                               // end of class Session
+\end{javacode}
+\begin{sortie}
+Session open
+Left: 1500
+Session closed
+Error: budget exceeded
+\end{sortie}
+
+\begin{simple}
+An AI model counts in \kalima{tokens}: pieces of words. Each question uses some. A budget avoids bad surprises: $2000-500=1500$, then $9000>1500$, refused.
+\end{simple}
+
+Look at the order: “Session closed” comes \textbf{before} the message of the \cc{catch}. We will use this \kalima{try with resource} for all the files of chapter 3.
+
+\qism{Let it pass: throws}
+
+\Needspace*{16\baselineskip}\far{You cannot forget a checked exception}
+
+\begin{javacode}[1]
+import java.io.FileReader;                            // to read a file
+
+public class ForgottenChecked {                       // this program is wrong on purpose
+    public static void main(String[] args) {          // start
+        FileReader f = new FileReader("prices.txt");  // the file may be missing!
+    }                                                 // end of main
+}                                                     // end of class ForgottenChecked
+\end{javacode}
+\begin{sortie}
+ForgottenChecked.java:5: error: unreported exception FileNotFoundException; must be caught or declared to be thrown
+        FileReader f = new FileReader("prices.txt");  // the file may be missing!
+                       ^
+1 error
+\end{sortie}
+
+In simple words: “nobody handles the exception \cc{FileNotFoundException}: you must \textbf{catch} it or \textbf{declare} it”. So you have two choices.
+
+\cartechemins{It can break}{menthe/{I know what to do}/{\cc{try ... catch}: I answer here.}, soleil/{I do not know}/{\cc{throws}: I warn. The method that calls me will decide.}}
+
+\begin{javacode}[1]
+import java.io.FileNotFoundException;         // the "file missing" exception
+import java.io.FileReader;                    // to read a file
+
+public class Propagation {                    // the program
+    public static void main(String[] args) {  // start
+        try {                                 // main handles the problem
+            open("prices.txt");               // can throw the exception
+            System.out.println("Open");       // only if all is well
+        } catch (FileNotFoundException e) {   // the exception comes up to here
+            System.out.println("File missing: prices.txt");  // answer
+        }                                     // end of catch
+    }                                         // end of main
+
+    // I warn: it can break
+    static void open(String name) throws FileNotFoundException {
+        FileReader f = new FileReader(name);  // breaks here: I let it go up
+        System.out.println("Reading " + name + " " + (f != null));  // skipped
+    }                                         // end of open
+}                                             // end of class Propagation
+\end{javacode}
+\begin{sortie}
+File missing: prices.txt
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{The exception goes up the calls}
+
+\begin{javacode}[1]
+public class Jumps {                             // follow the path of an exception
+    public static void main(String[] args) {     // start
+        try {                                    // the net is here
+            report();                            // I call report
+        } catch (ArithmeticException e) {        // the first net found
+            System.out.println("main catches");  // the error ends here
+        }                                        // end of catch
+        System.out.println("next");              // the program continues
+    }                                            // end of main
+
+    static void report() {                       // no net
+        average();                               // I call average
+        System.out.println("report ends");       // skipped
+    }                                            // end of report
+
+    static void average() {                      // no net
+        int customers = 0;                       // no customer
+        System.out.println(9000 / customers);    // 9000 / 0: it breaks
+        System.out.println("average ends");      // skipped
+    }                                            // end of average
+}                                                // end of class Jumps
+\end{javacode}
+\begin{sortie}
+main catches
+next
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=52mm, minimum height=9mm, align=center, font=\small}]
+  \node[c=menthe] (m) at (0,0) {\texttt{main}: a \texttt{catch} here};
+  \node[c=gris] (a) at (0,-1.5) {\texttt{report}: no net};
+  \node[c=corail] (b) at (0,-3) {\texttt{average}: 9000 / 0, it breaks};
+  \draw[sahm] (m.west) to[bend right=50] node[left=1mm, font=\small, align=right] {1. calls} (a.west);
+  \draw[sahm] (a.west) to[bend right=50] node[left=1mm, font=\small] {2. calls} (b.west);
+  \draw[sahm, corail] (b.east) to[bend right=50] node[right=1mm, font=\small] {3. the error goes up} (a.east);
+  \draw[sahm, corail] (a.east) to[bend right=50] node[right=1mm, font=\small] {4. the error goes up, caught} (m.east);
+\end{tikzpicture}
+\end{center}
+
+“average ends” and “report ends” are not displayed: we leave these two methods in the middle.
+
+\qism{Throw your own exception: throw}
+
+Sell 4 cables when only 2 are left: for Java, all is well. For the shop, it is an error. \textbf{We} must throw it.
+
+\begin{javacode}[1]
+public class MyException {                                // the program
+    public static void main(String[] args) {              // start
+        Item cable = new Item("Cable", 5);                // 5 in stock
+        try {                                             // I try to sell
+            cable.sell(3);                                // 5 - 3 = 2: possible
+            cable.sell(4);                                // 4 > 2: refused
+            System.out.println("All sold");               // skipped
+        } catch (InsufficientStockException e) {          // my type of error
+            System.out.println(e.getMessage());           // my message
+            System.out.println("Missing: " + e.getMissing());  // my information
+        }                                                 // end of catch
+    }                                                     // end of main
+}                                                         // end of class MyException
+
+class InsufficientStockException extends Exception {      // an exception is a class
+    private final int missing;                            // one more piece of information
+
+    InsufficientStockException(String name, int missing) {  // constructor
+        super("Not enough stock: " + name);               // the message, stored by the parent
+        this.missing = missing;                           // keeps the number
+    }                                                     // end of InsufficientStockException
+
+    int getMissing() {                                    // getter
+        return missing;                                   // returns the number
+    }                                                     // end of getMissing
+}                                                         // end of class
+
+class Item {                                              // an item we sell
+    private final String name;                            // its name
+    private int stock;                                    // its quantity
+
+    Item(String name, int stock) {                        // constructor
+        this.name = name;                                 // fills the name
+        this.stock = stock;                               // fills the stock
+    }                                                     // end of Item
+
+    void sell(int n) throws InsufficientStockException {  // throws: warns
+        if (n > stock) {                                  // not enough
+            throw new InsufficientStockException(name, n - stock);  // throw: throws the error
+        }                                                 // end of if
+        stock = stock - n;                                // otherwise, I remove
+        System.out.println("Sold: " + n + ", left " + stock);  // I confirm
+    }                                                     // end of sell
+}                                                         // end of class Item
+\end{javacode}
+\begin{sortie}
+Sold: 3, left 2
+Not enough stock: Cable
+Missing: 2
+\end{sortie}
+
+\begin{mithal}[The two sales, in numbers]
+\begin{calcul}
+\text{sell}(3) &: 3>5 \text{ is false} \why{enough stock}\\
+\text{stock} &= 5-3=2 \why{I remove}\\
+\text{sell}(4) &: 4>2 \text{ is true} \why{not enough}\\
+\text{missing} &= 4-2=2 \why{kept in the exception}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{58mm}|L{64mm}|}\hline
+\ras{Word} & \ras{Where?} & \ras{Meaning} \\ \hline
+\cc{throw} & in the body & I \textbf{throw} an error object, now \\ \hline
+\cc{throws} & after the brackets of the method & I \textbf{warn}: I can throw this type \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Exception or RuntimeException?]
+\begin{itemize}
+  \item \cc{extends Exception}: the caller \textbf{must} handle it. A good choice for a business rule.
+  \item \cc{extends RuntimeException}: free. A good choice for a programmer's mistake.
+\end{itemize}
+\end{nasiha}
+
+\qism{Selective stop}
+
+Not all errors need the same answer. We \textbf{choose}: ignore the small ones, stop for the serious ones.
+
+\begin{javacode}[1]
+public class SelectiveStop {                          // the program
+    public static void main(String[] args) {          // start
+        String[] lines = { "1200", "free", "800", "-50", "300" };  // prices to add up
+        int total = 0;                                // the sum
+        for (String l : lines) {                      // each line
+            try {                                     // the try is INSIDE the loop
+                int price = Integer.parseInt(l);      // can throw NumberFormatException
+                if (price < 0) {                      // a negative price is serious
+                    throw new IllegalArgumentException("negative price " + price);  // I throw
+                }                                     // end of if
+                total = total + price;                // I add
+            } catch (NumberFormatException e) {       // small error: I ignore the line
+                System.out.println("Ignored: " + l);  // and the loop continues
+            } catch (IllegalArgumentException e) {    // serious error
+                System.out.println("Stop: " + e.getMessage());  // I explain
+                break;                                // I leave the loop
+            }                                         // end of catch
+        }                                             // end of for
+        System.out.println("Total: " + total);        // 1200 + 800
+    }                                                 // end of main
+}                                                     // end of class SelectiveStop
+\end{javacode}
+\begin{sortie}
+Ignored: free
+Stop: negative price -50
+Total: 2000
+\end{sortie}
+
+\begin{mithal}[Turn by turn]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{26mm}|L{74mm}|C{26mm}|}\hline
+\ras{Turn} & \ras{Line read} & \ras{What happens} & \ras{total} \\ \hline
+1 & \texttt{1200} & $0+1200$ & 1200 \\ \hline
+2 & \texttt{free} & small error: a message, we continue & 1200 \\ \hline
+3 & \texttt{800} & $1200+800$ & 2000 \\ \hline
+4 & \texttt{-50} & serious error: a message, then \cc{break} & 2000 \\ \hline
+-- & \texttt{300} & never read & 2000 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[Why this order of catch?]
+\cc{NumberFormatException} is a \textbf{child} of \cc{IllegalArgumentException} (look at the tree). So we must write it first.
+\end{intabih}
+
+\cartechemins{Where do we put the try?}{menthe/{inside the loop}/{An error spoils \textbf{one turn}. The others continue.}, corail/{around the loop}/{An error stops the \textbf{whole} loop.}}
+
+\Needspace*{16\baselineskip}\far{In data science: clean the data}
+
+\textbf{The problem.} Six customers gave stars, from 1 to 5. But a real data column is \textbf{dirty}: empty boxes, \texttt{NA} (\textit{not available}), and an impossible 12.
+
+\begin{javacode}[1]
+public class Cleaning {                             // clean a data column
+    public static void main(String[] args) {        // start
+        // the stars given by the customers
+        String[] review = { "4", "NA", "5", "", "12", "3" };
+        int sum = 0;                                // total of the valid ratings
+        int valid = 0;                              // how many valid ratings
+        int missing = 0;                            // how many empty boxes
+        int wrong = 0;                              // how many impossible ratings
+        for (String a : review) {                   // each box
+            try {                                   // one net per box
+                sum = sum + read(a);                // can break in two ways
+                valid++;                            // only if all is well
+            } catch (NumberFormatException e) {     // NA or empty
+                missing++;                          // a missing value
+            } catch (IllegalArgumentException e) {  // 12 stars
+                wrong++;                            // an impossible value
+            }                                       // end of catch
+        }                                           // end of for
+        // the summary
+        System.out.println(valid + " valid, " + missing + " missing");  // the summary
+        System.out.println(wrong + " impossible");  // rest of the summary
+        System.out.println("Average: " + (double) sum / valid);  // on the valid ones only
+    }                                               // end of main
+
+    static int read(String text) {                  // a box -> a rating
+        // NumberFormatException if it is not a number
+        int rating = Integer.parseInt(text);
+        if (rating < 1 || rating > 5) {             // outside the stars
+            throw new IllegalArgumentException("impossible rating: " + rating);  // I refuse
+        }                                           // end of if
+        return rating;                              // a real rating
+    }                                               // end of read
+}                                                   // end of class Cleaning
+\end{javacode}
+\begin{sortie}
+3 valid, 2 missing
+1 impossible
+Average: 4.0
+\end{sortie}
+
+\begin{mithal}[The column, box by box]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|L{66mm}|C{20mm}|L{40mm}|}\hline
+\ras{Box} & \ras{What happens} & \ras{sum} & \ras{Counter} \\ \hline
+\texttt{4} & a number between 1 and 5 & $0+4=4$ & valid = 1 \\ \hline
+\texttt{NA} & \cc{parseInt} breaks: not a number & 4 & missing = 1 \\ \hline
+\texttt{5} & correct & $4+5=9$ & valid = 2 \\ \hline
+(empty) & \cc{parseInt} breaks too & 9 & missing = 2 \\ \hline
+\texttt{12} & $12>5$: our \cc{throw} & 9 & wrong = 1 \\ \hline
+\texttt{3} & correct & $9+3=12$ & valid = 3 \\ \hline
+\end{tabular}
+\end{center}
+Average: $12\div 3=4$. With the 12 inside, we would get $24\div 4=6$ stars out of 5!
+\end{mithal}
+
+\qism{An AI agent that survives errors}
+
+An agent works \textbf{alone}. The network can go down. It can ask for a tool that does not exist. It may want to refund everyone! So we need three answers.
+
+\cartes{menthe/\faRedo/{Retry}/{the failure is short: the network}, soleil/\faForward/{Ignore}/{the tool does not exist: we go to the next one}, corail/\faHandPaper/{Stop}/{the action is serious: a human decides}}
+
+\Needspace*{16\baselineskip}\far{Retry: three attempts at most}
+
+\begin{javacode}[1]
+import java.io.IOException;                               // network or file error
+
+public class Retry {                                      // the program
+    private static int calls = 0;                         // how many times we called
+
+    public static void main(String[] args) {              // start
+        for (int attempt = 1; attempt <= 3; attempt++) {  // three attempts at most
+            try {                                         // I try
+                System.out.println("Answer: " + ask());   // can break
+                break;                                    // it worked: I stop the loop
+            } catch (IOException e) {                     // the network is down
+                System.out.println("Attempt " + attempt + ": " + e.getMessage());  // again
+            }                                             // end of catch
+        }                                                 // end of for
+    }                                                     // end of main
+
+    // imitates a far AI model: the first two calls fail
+    static String ask() throws IOException {
+        calls++;                                          // one more call
+        if (calls < 3) {                                  // calls 1 and 2
+            throw new IOException("network down");        // simulated failure
+        }                                                 // end of if
+        return "Your parcel arrives tomorrow.";           // call 3: it works
+    }                                                     // end of ask
+}                                                         // end of class Retry
+\end{javacode}
+\begin{sortie}
+Attempt 1: network down
+Attempt 2: network down
+Answer: Your parcel arrives tomorrow.
+\end{sortie}
+
+\begin{mithal}[The loop, attempt by attempt]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|C{18mm}|L{64mm}|L{46mm}|}\hline
+\ras{Attempt} & \ras{calls} & \ras{What happens} & \ras{Then} \\ \hline
+1 & 1 & $1<3$: \cc{IOException} & \cc{catch}, then attempt 2 \\ \hline
+2 & 2 & $2<3$: \cc{IOException} & \cc{catch}, then attempt 3 \\ \hline
+3 & 3 & $3<3$ is false: the answer arrives & \cc{break}: finished \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[Always a limit]
+Without the maximum of three attempts, a real failure would keep the loop running \textbf{forever}.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{Ignore or stop}
+
+\begin{javacode}[1]
+import java.util.List;                              // a list
+
+public class CarefulAgent {                         // the program
+    public static void main(String[] args) {        // start
+        // the agent's plan
+        List<String> plan = List.of("stock", "weather", "delivery", "refund", "stock");
+        for (String tool : plan) {                  // step by step
+            try {                                   // the net is INSIDE the loop
+                System.out.println(tool + ": " + use(tool));  // can break
+            } catch (UnknownToolException e) {      // small error
+                System.out.println(tool + ": ignored, " + e.getMessage());  // we continue
+            } catch (ForbiddenActionException e) {  // serious error
+                System.out.println(tool + ": STOP, " + e.getMessage());  // I explain
+                break;                              // the agent stops
+            }                                       // end of catch
+        }                                           // end of for
+    }                                               // end of main
+
+    // I warn: two possible errors
+    static String use(String name) throws UnknownToolException, ForbiddenActionException {
+        return switch (name) {                      // which tool?
+            case "stock" -> "4 bags left";          // no danger
+            case "delivery" -> "700 DA";            // no danger
+            // money!
+            case "refund" -> throw new ForbiddenActionException("a human must approve");
+            default -> throw new UnknownToolException("this tool does not exist");  // invented
+        };                                          // end of return
+    }                                               // end of use
+}                                                   // end of class CarefulAgent
+
+class UnknownToolException extends Exception {      // small error
+    UnknownToolException(String message) {          // constructor
+        super(message);                             // stored by the parent
+    }                                               // end of UnknownToolException
+}                                                   // end of class
+
+class ForbiddenActionException extends Exception {  // serious error
+    ForbiddenActionException(String message) {      // constructor
+        super(message);                             // stored by the parent
+    }                                               // end of ForbiddenActionException
+}                                                   // end of class
+\end{javacode}
+\begin{sortie}
+stock: 4 bags left
+weather: ignored, this tool does not exist
+delivery: 700 DA
+refund: STOP, a human must approve
+\end{sortie}
+
+The last step, \texttt{stock}, is never done: \cc{break} stopped the agent. This is the selective stop, with \textbf{two exceptions of our own}.
+
+\begin{pont}
+A shopping site receives 1000 orders. Only one has a bad address. We write it in a journal, and we process the other 999.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[first valid value]
+A “quantity” column contains \texttt{NA}, then nothing, then \texttt{21}. Find the first valid value.
+\end{tamrin}
+\begin{hall}
+The \cc{try} is \textbf{inside} the loop: each box has its net. \cc{break} runs only if \cc{parseInt} threw nothing.
+\end{hall}
+\begin{javacode}[1]
+// the first valid value of a column
+public class E21 {
+    public static void main(String[] args) {          // start
+        String[] column = { "NA", "", "21" };         // NA = missing value
+        int quantity = -1;                            // not found yet
+        for (String s : column) {                     // each value
+            try {                                     // can break
+                quantity = Integer.parseInt(s);       // text -> integer
+                break;                                // it worked: I leave the loop
+            } catch (NumberFormatException e) {       // failed
+                System.out.println("[" + s + "] ignored");  // I explain, and I start again
+            }                                         // end of catch
+        }                                             // end of for
+        System.out.println("Quantity: " + quantity);  // the result
+    }                                                 // end of main
+}                                                     // end of class E21
+\end{javacode}
+\begin{sortie}
+[NA] ignored
+[] ignored
+Quantity: 21
+\end{sortie}
+
+
+\begin{tamrin}[my exception]
+A customer review goes from 1 to 5 stars. Write \cc{check(int rating)}, which throws \cc{InvalidRatingException} if the rating is impossible. Test 4, 9 and 1.
+\end{tamrin}
+\begin{hall}
+A rating is good if it is between 1 and 5. The opposite: \cc{rating < 1 || rating > 5}.
+\end{hall}
+\begin{javacode}[1]
+public class E22 {                                      // the program
+    public static void main(String[] args) {            // start
+        int[] ratings = { 4, 9, 1 };                    // customer reviews
+        for (int n : ratings) {                         // each one
+            try {                                       // one try per rating
+                check(n);                               // can throw
+                System.out.println(n + ": accepted");   // only if there is no error
+            } catch (InvalidRatingException e) {        // my error
+                System.out.println(e.getMessage());     // my message
+            }                                           // end of catch
+        }                                               // end of for
+    }                                                   // end of main
+
+    static void check(int rating) throws InvalidRatingException {  // I warn
+        if (rating < 1 || rating > 5) {                 // outside the stars
+            throw new InvalidRatingException(rating);   // I throw
+        }                                               // end of if
+    }                                                   // end of check
+}                                                       // end of class E22
+
+class InvalidRatingException extends Exception {        // checked: we must handle it
+    InvalidRatingException(int rating) {                // constructor
+        super(rating + ": a rating goes from 1 to 5");  // the message
+    }                                                   // end of InvalidRatingException
+}                                                       // end of class
+\end{javacode}
+\begin{sortie}
+4: accepted
+9: a rating goes from 1 to 5
+1: accepted
+\end{sortie}
+
+
+\begin{tamrin}[read without a computer]
+Do not run this program. Write what it shows.
+\begin{javacode}[1]
+public class E23 {                                        // what will this program show?
+    public static void main(String[] args) {              // start
+        System.out.println(average(2));                   // first call
+        System.out.println(average(0));                   // second call
+    }                                                     // end of main
+
+    static String average(int customers) {                // returns a text
+        try {                                             // I try
+            System.out.println("A " + 9000 / customers);  // breaks if customers is 0
+            return "normal return";                       // normal end
+        } catch (ArithmeticException e) {                 // customers was 0
+            System.out.println("B");                      // trace
+            return "catch return";                        // end after an error
+        } finally {                                       // before giving back control, always
+            System.out.println("C");                      // trace
+        }                                                 // end of finally
+    }                                                     // end of average
+}                                                         // end of class E23
+\end{javacode}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item \cc{average(2)}: $9000\div 2=4500$, so \texttt{A 4500}. Then \cc{return}: but \cc{finally} runs \textbf{before} we leave, so \texttt{C}.
+  \item \cc{main} shows the returned value: \texttt{normal return}.
+  \item \cc{average(0)}: $9000\div 0$ breaks \textbf{before} the display. No \texttt{A}. The \cc{catch} shows \texttt{B}.
+  \item \cc{finally} shows \texttt{C}, then \cc{main} shows \texttt{catch return}.
+\end{pasapas}
+\begin{sortie}
+A 4500
+C
+normal return
+B
+C
+catch return
+\end{sortie}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What is an exception in Java? & an object that describes an error \\ \hline
+2 & After an error, do we finish the \cc{try}? & no, we jump to the \cc{catch} \\ \hline
+3 & In which order do we write the \cc{catch}? & from the most precise to the widest \\ \hline
+4 & When does \cc{finally} run? & in all cases \\ \hline
+5 & \cc{throw} or \cc{throws} to throw? & \cc{throw} \\ \hline
+6 & \cc{IOException}: checked or not? & checked \\ \hline
+7 & An agent wants to refund: what do we do? & stop, a human approves \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{try}: I try. \cc{catch}: I answer. \cc{finally}: I tidy up, always.
+  \item Checked: I catch, or I declare with \cc{throws}.
+  \item \cc{throw new MyException(...)} for the rules of my business.
+  \item AI agent: retry (with a limit), ignore, or stop.
+  \item Selective stop: a different answer for each level of danger.
+\end{itemize}
+\end{khulasa}

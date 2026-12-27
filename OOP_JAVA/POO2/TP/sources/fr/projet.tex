@@ -1,0 +1,134 @@
+\unwan{2}{Ma boutique}{Une vraie application, de l'idée à l'analyse des ventes}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{But} : réunir tout le module dans une seule application.
+  \item \textbf{Équipe} : 2 étudiants. \textbf{Durée} : 4 semaines.
+  \item \textbf{À rendre} : le code, un rapport de 5 pages au plus, une démonstration de 10 minutes.
+\end{itemize}
+\end{ahdaf}
+
+\begin{simple}
+Une petite boutique vend sur Internet. Elle perd son stock quand le PC s'éteint. Elle ne sait pas quel produit marche le mieux. Personne ne répond aux clients la nuit. Votre application règle ces trois problèmes.
+\end{simple}
+
+\etapes{prune/{Modèle}/{les produits}, rose/{Règles}/{vendre, refuser}, menthe/{Fichiers}/{ne rien perdre}, soleil/{Fenêtre}/{cliquer}, corail/{Analyse}/{comprendre}}
+
+\qism{Le cahier des charges}
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{84mm}|L{50mm}|}\hline
+\ras{N°} & \ras{L'application doit...} & \ras{Chapitre utilisé} \\ \hline
+1 & gérer deux sortes de produits : simple, et en solde (20 \% de remise) & 1 : classe abstraite \\ \hline
+2 & ranger les classes en paquets, un rôle par paquet & 1 : paquets \\ \hline
+3 & refuser une vente impossible, avec un message clair & 2 : exception du métier \\ \hline
+4 & garder le stock dans \texttt{stock.csv} & 3 : écrire et lire \\ \hline
+5 & ignorer une ligne fausse du fichier, sans s'arrêter & 2 et 3 \\ \hline
+6 & noter chaque vente dans \texttt{ventes.csv} & 3 : ajouter à la fin \\ \hline
+7 & montrer le stock et vendre avec une fenêtre & 4 : Swing ou JavaFX \\ \hline
+8 & afficher le total des ventes, le panier moyen, le meilleur produit & data science \\ \hline
+9 & répondre à une question sur le stock ou les ventes, avec un agent & 1 : \cc{sealed}, \cc{record} \\ \hline
+\end{tabular}
+\end{center}
+
+Voici la fenêtre attendue. Vous pouvez faire plus beau !
+@IMG projet 8.5@
+
+\qism{Partie conceptuelle : dessiner avant de coder}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=2mm, minimum width=36mm, font=\small}, d/.style={-{Stealth[length=2.6mm]}, thick, gris}]
+  \node[b=soleil] (ui) at (0,0) {\textbf{ui}\\FenetreBoutique}; \node[b=gris] (app) at (6,0) {\textbf{app}\\Essais};
+  \node[b=rose] (s) at (3,-2.1) {\textbf{service}\\Magasin, Analyse, Assistant};
+  \node[b=menthe] (st) at (-1.5,-4.3) {\textbf{stockage}\\Depot, DepotFichier,\\JournalVentes}; \node[b=prune] (m) at (3,-4.3) {\textbf{modele}\\Produit, ProduitSimple,\\ProduitSolde}; \node[b=corail] (e) at (7.5,-4.3) {\textbf{erreur}\\VenteException};
+  \draw[d] (ui) -- (s); \draw[d] (app) -- (s); \draw[d] (s) -- (st); \draw[d] (s) -- (m); \draw[d] (s) -- (e); \draw[d] (st) -- (m);
+\end{tikzpicture}
+
+{\small Une flèche veut dire « utilise ». Le paquet \texttt{modele} ne connaît personne.}
+\end{center}
+
+\begin{tamrin}[à rendre la semaine 1]
+\begin{enumerate}
+  \item Pourquoi \cc{Produit} est-elle abstraite ?
+  \item Pourquoi \cc{Depot} est-il une interface ?
+  \item Pourquoi la fenêtre ne doit-elle pas calculer elle-même le prix ?
+  \item Dessinez votre fenêtre sur papier. Entourez les panneaux.
+\end{enumerate}
+\end{tamrin}
+
+\qism{Partie pratique : semaine par semaine}
+
+\Etape{1}{Semaine 1 : le modèle et les règles}
+Écrivez \texttt{modele}, \texttt{erreur} et \cc{Magasin.vendre}. Testez dans \cc{Essais}, \textbf{sans fenêtre}.
+
+\Etape{2}{Semaine 2 : les fichiers}
+Écrivez \texttt{stockage}. Une ligne du stock : \texttt{simple;Sac;3500;4}. Fermez le programme, relancez-le : le stock doit être le même.
+
+\Etape{3}{Semaine 3 : la fenêtre}
+Écrivez \texttt{ui}. La fenêtre \textbf{demande} au magasin, puis affiche sa réponse.
+
+\Etape{4}{Semaine 4 : l'analyse, l'agent, le rapport et la démonstration}
+Écrivez \cc{Analyse}, puis \cc{Assistant}, l'agent (modèle : TP 5). Préparez cinq ventes. Vérifiez les chiffres \textbf{à la main}.
+
+\far{Le test de départ}
+
+Vos \cc{Essais} doivent donner cette sortie :
+@OUT projet@
+
+\begin{commande}
+javac -d classes boutique/*/*.java               # traduit tous les paquets (Linux)
+java -cp classes boutique.app.Essais             # les essais, sans fenêtre
+java -cp classes boutique.ui.FenetreBoutique     # la fenêtre
+\end{commande}
+
+\qism{Le barème}
+
+\begin{center}\small
+\begin{tabular}{|L{96mm}|C{24mm}|}\hline
+\ras{Critère} & \ras{Points} \\ \hline
+Conception : paquets, classe abstraite, interface, réponses de la semaine 1 & 4 \\ \hline
+Règles et exceptions : trois refus, messages clairs, aucun \cc{catch} vide & 4 \\ \hline
+Fichiers : stock gardé, ventes notées, ligne fausse ignorée & 4 \\ \hline
+Fenêtre : affichage juste, clics, erreurs montrées & 3 \\ \hline
+Analyse et agent : trois chiffres justes, vérifiés à la main ; réponses correctes & 2 \\ \hline
+Rapport et démonstration : clairs, chacun explique son code & 3 \\ \hline
+\textbf{Total} & \textbf{20} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Idées de bonus (2 points au plus)]
+\begin{itemize}
+  \item un graphique des ventes par produit (chapitre 4) ;
+  \item une prévision de la semaine suivante, avec la droite du chapitre 1 ;
+  \item une fenêtre de chat pour l'agent, en JavaFX (chapitre 4).
+\end{itemize}
+\end{nasiha}
+
+\begin{intabih}[Avant de rendre]
+Testez : une quantité \texttt{abc}, une quantité $-1$, trop de produits, un fichier absent, une ligne fausse dans \texttt{stock.csv}.
+\end{intabih}
+
+\begin{corrige}
+\textbf{Questions.} 1. Un produit est toujours simple ou en solde ; « produit » seul n'a pas de prix final. 2. On pourra remplacer le fichier par une base de données sans toucher à \cc{Magasin}. 3. La règle serait copiée dans chaque écran ; une seule erreur à corriger deviendrait trois.
+
+\textbf{Vérifier l'analyse à la main.}
+\begin{calcul}
+\text{Sac} &= 3\times 3500=10500 \why{prix normal}\\
+\text{Montre} &= 1\times(5000\times 80\div 100)=4000 \why{20 \% de remise}\\
+\text{total} &= 10500+4000=14500 \why{le chiffre d'affaires}\\
+\text{panier moyen} &= 14500\div 2=7250 \why{deux ventes}
+\end{calcul}
+
+@P projet/boutique/modele/Produit@
+@P projet/boutique/modele/ProduitSimple@
+@P projet/boutique/modele/ProduitSolde@
+@P projet/boutique/erreur/VenteException@
+@P projet/boutique/stockage/Depot@
+@P projet/boutique/stockage/DepotFichier@
+@P projet/boutique/stockage/JournalVentes@
+@P projet/boutique/service/Magasin@
+@P projet/boutique/service/Analyse@
+@P projet/boutique/service/Assistant@
+@P projet/boutique/app/Essais@
+@P projet/boutique/ui/FenetreBoutique@
+\end{corrige}

@@ -1,0 +1,397 @@
+\unwan{2}{Gestion des exceptions}{Un programme qui résiste aux erreurs}
+
+\bd{ch2}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item reconnaître les trois types d'erreurs ;
+  \item lire le message d'une exception ;
+  \item attraper une ou plusieurs exceptions avec \cc{try ... catch} ;
+  \item laisser passer une exception (\cc{throws}) ou en lancer une (\cc{throw}) ;
+  \item créer votre propre exception.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Les différents types d'erreurs}
+
+\cartes{prune/\faSpellCheck/{Compilation}/{Java ne comprend pas le texte. \texttt{javac} refuse. Exemple : un « ; » oublié}, corail/\faBomb/{Exécution}/{Le programme démarre, puis casse. Exemple : diviser par zéro}, soleil/\faQuestion/{Logique}/{Rien ne casse, mais le résultat est faux. Exemple : + au lieu de -}}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{40mm}|L{40mm}|L{40mm}|}\hline
+\ras{Erreur} & \ras{Quand ?} & \ras{Qui la trouve ?} & \ras{Que faire ?} \\ \hline
+compilation & avant de lancer & le compilateur & corriger la ligne \\ \hline
+exécution & pendant & l'utilisateur & \textbf{les exceptions} \\ \hline
+logique & jamais signalée & vos tests & vérifier à la main \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Qu'est-ce qu'une exception ?}
+
+\begin{taarif}
+Une \kalima{exception} est un \textbf{objet} qui décrit une erreur pendant l'exécution. Java le \textbf{lance}. Si personne ne l'attrape, le programme s'arrête.
+\end{taarif}
+
+\begin{simple}
+Une casserole brûle dans la cuisine : quelqu'un crie. Si personne ne vient, il faut évacuer la maison. Si quelqu'un éteint le feu, la vie continue.
+\end{simple}
+
+\textbf{Le problème.} Le \kalima{panier moyen} = les ventes ÷ le nombre de clients. Aujourd'hui : zéro client.
+
+@J ch2/SansGestion@
+@OUT ch2/SansGestion@
+
+\begin{mithal}[Lire le message d'erreur]
+On le lit en deux temps : \textbf{quoi}, puis \textbf{où}.
+\begin{center}\small
+\begin{tabular}{|L{62mm}|L{88mm}|}\hline
+\ras{Morceau} & \ras{Sens} \\ \hline
+\texttt{ArithmeticException} & \textbf{quoi} : une erreur de calcul \\ \hline
+\texttt{/ by zero} & le détail : division par zéro \\ \hline
+\texttt{at ...panierMoyen(SansGestion.java:9)} & \textbf{où} : méthode \cc{panierMoyen}, ligne 9 \\ \hline
+\texttt{at ...main(SansGestion.java:4)} & \textbf{appelée par} \cc{main}, ligne 4 \\ \hline
+\end{tabular}
+\end{center}
+« Fin » ne s'affiche jamais : le programme est mort à la ligne 9.
+\end{mithal}
+
+\begin{nasiha}
+Cherchez la \textbf{première} ligne \texttt{at} qui parle de \textbf{votre} fichier. L'erreur est presque toujours là.
+\end{nasiha}
+
+\qism{La hiérarchie des exceptions}
+
+Les exceptions sont des classes. Elles sont donc rangées en famille, avec \cc{extends}.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (t) at (0,0) {Throwable};
+  \node[c=gris] (er) at (-5,-1.5) {Error\\\normalfont\footnotesize machine en panne};
+  \node[c=prune] (ex) at (2,-1.5) {Exception};
+  \node[c=menthe] (io) at (-1.7,-3.3) {IOException\\\normalfont\footnotesize contrôlée};
+  \node[c=rose] (rt) at (4.4,-3.3) {RuntimeException\\\normalfont\footnotesize non contrôlée};
+  \node[c=menthe] (fn) at (-1.7,-5.2) {FileNotFound-\\Exception};
+  \node[c=gris] (oo) at (-5.6,-3.3) {OutOfMemoryError};
+  \node[c=rose] (a) at (1.6,-5.2) {Arithmetic-\\Exception};
+  \node[c=rose] (n) at (4.4,-5.2) {NullPointer-\\Exception};
+  \node[c=rose] (i) at (7.4,-5.2) {IllegalArgument-\\Exception};
+  \node[c=rose] (nf) at (7.4,-7) {NumberFormat-\\Exception};
+  \foreach \x/\y in {er/t, ex/t, io/ex, rt/ex, fn/io, oo/er, a/rt, n/rt, i/rt, nf/i} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{62mm}|}\hline
+\ras{Famille} & \ras{Exemple} & \ras{Que demande Java ?} \\ \hline
+\cc{Error} & plus de mémoire & rien : on ne peut pas réparer \\ \hline
+\textbf{contrôlée} & le fichier n'existe pas & \textbf{obligation} : \cc{try/catch} ou \cc{throws} \\ \hline
+\textbf{non contrôlée} & division par zéro, \cc{null} & rien : c'est souvent \textbf{notre} faute \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Les plus fréquentes}
+
+\begin{center}\small
+\begin{tabular}{|L{66mm}|L{84mm}|}\hline
+\ras{Exception} & \ras{Une cause} \\ \hline
+\cc{ArithmeticException} & \cc{10 / 0} avec des entiers \\ \hline
+\cc{NumberFormatException} & \cc{Integer.parseInt("deux")} \\ \hline
+\cc{NullPointerException} & \cc{s.length()} quand \cc{s} vaut \cc{null} \\ \hline
+\cc{ArrayIndexOutOfBoundsException} & \cc{t[5]} dans un tableau de 5 cases (0 à 4) \\ \hline
+\cc{ClassCastException} & traiter un \cc{Assistant} comme un \cc{AssistantVendeur} \\ \hline
+\cc{FileNotFoundException} & ouvrir un fichier absent \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Attraper : try ... catch}
+
+@J ch2/AvecTry@
+@OUT ch2/AvecTry@
+
+\begin{mithal}[Le chemin du programme]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{66mm}|L{70mm}|}\hline
+\ras{Ligne} & \ras{Instruction} & \ras{Ce qui se passe} \\ \hline
+3 & \cc{println("Début")} & affiche « Début » \\ \hline
+6 & \cc{9000 / clients} & 9000 / 0 : Java crée une \cc{ArithmeticException} \\ \hline
+7 & \cc{println("Panier...")} & \textbf{sautée} : on quitte le \cc{try} tout de suite \\ \hline
+8 & \cc{catch (ArithmeticException e)} & le type est le bon : on entre ; \cc{e} est l'objet erreur \\ \hline
+9 & \cc{e.getMessage()} & rend « / by zero » \\ \hline
+11 & \cc{println("Fin")} & la vie continue : affiche « Fin » \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\etapes{prune/{try}/{j'essaie}, corail/{erreur}/{Java lance un objet}, rose/{catch}/{j'attrape et je réponds}, menthe/{suite}/{le programme continue}}
+
+\begin{intabih}[Le pire catch du monde]
+\cc{catch (Exception e) \{ \}} : une erreur arrive, et personne ne le sait. Écrivez \textbf{toujours} au moins un message.
+\end{intabih}
+
+Trois méthodes utiles de l'objet \cc{e} :
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{Appel} & \ras{Résultat} \\ \hline
+\cc{e.getMessage()} & le détail, court, pour l'utilisateur \\ \hline
+\cc{e.toString()} & le type et le détail \\ \hline
+\cc{e.printStackTrace()} & le message complet avec les lignes, pour le développeur \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Plusieurs exceptions dans un bloc}
+
+Un même \cc{try} peut casser de plusieurs façons. On écrit \textbf{un \cc{catch} par réponse}.
+
+@J ch2/PlusieursCatch@
+@OUT ch2/PlusieursCatch@
+
+\begin{mithal}[Quel catch pour quelle saisie ?]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{24mm}|L{56mm}|L{52mm}|}\hline
+\ras{i} & \ras{saisies[i]} & \ras{Ce qui casse} & \ras{Réponse} \\ \hline
+0 & \texttt{"3"} & rien : $9000\div 3=3000$ & Panier moyen : 3000 \\ \hline
+1 & \texttt{"zéro"} & \cc{parseInt} : ce n'est pas un nombre & Tapez un nombre \\ \hline
+2 & \texttt{"0"} & $9000\div 0$ & Pas de zéro \\ \hline
+3 & \texttt{null} & \cc{null.trim()} & Rien à lire (NullPointer...) \\ \hline
+4 & pas de case 4 & les cases vont de 0 à 3 & Rien à lire (ArrayIndex...) \\ \hline
+\end{tabular}
+\end{center}
+Un \textbf{seul} \cc{catch} s'exécute à chaque tour. La barre \cc{|} veut dire « ou ».
+\end{mithal}
+
+\far{L'ordre compte}
+
+Java essaie les \cc{catch} de haut en bas, et prend le \textbf{premier} qui convient. Un \cc{catch (Exception e)} attrape tout. Placé en premier, il rend les autres inutiles :
+
+@J ch2/OrdreCatch 4-9@
+@OUT ch2/OrdreCatch@
+« \textit{has already been caught} » : cette exception est déjà attrapée au-dessus.
+
+\begin{nasiha}[La règle]
+Du plus \textbf{précis} (la fille) au plus \textbf{large} (la mère).
+\end{nasiha}
+
+\qism{Toujours exécuté : finally}
+
+@J ch2/Toujours@
+@OUT ch2/Toujours@
+
+\cartechemins{Le try est lancé}{menthe/{pas d'erreur}/{\cc{try} en entier, puis \cc{finally}.}, rose/{erreur attrapée}/{début du \cc{try}, \cc{catch}, puis \cc{finally}.}, corail/{erreur non attrapée}/{début du \cc{try}, \cc{finally}, puis l'erreur continue sa route.}}
+
+\far{Fermer sans y penser}
+
+Un fichier, une connexion, une session avec un modèle d'IA : il faut toujours les fermer. Java peut le faire \textbf{pour vous}, si l'objet signe le contrat \cc{AutoCloseable}.
+
+@J ch2/Ressource@
+@OUT ch2/Ressource@
+
+\begin{simple}
+Un modèle d'IA compte en \kalima{tokens} : des morceaux de mots. Chaque question en consomme. Un budget évite les mauvaises surprises : $2000-500=1500$, puis $9000>1500$, refusé.
+\end{simple}
+
+Regardez l'ordre : « Session fermée » arrive \textbf{avant} le message du \cc{catch}. Ce \kalima{try avec ressource} servira pour tous les fichiers du chapitre 3.
+
+\qism{Laisser passer : throws}
+
+\far{Une exception contrôlée ne se laisse pas oublier}
+
+@J ch2/ControleeOubliee 1-7@
+@OUT ch2/ControleeOubliee@
+
+Traduction : « exception \cc{FileNotFoundException} non traitée : il faut l'\textbf{attraper} ou la \textbf{déclarer} ». Vous avez donc deux choix.
+
+\cartechemins{Ça peut casser}{menthe/{je sais quoi faire}/{\cc{try ... catch} : je réponds ici.}, soleil/{je ne sais pas}/{\cc{throws} : je préviens. Celui qui m'appelle décidera.}}
+
+@J ch2/Propagation@
+@OUT ch2/Propagation@
+
+\far{L'exception remonte les appels}
+
+@J ch2/Sauts@
+@OUT ch2/Sauts@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=52mm, minimum height=9mm, align=center, font=\small}]
+  \node[c=menthe] (m) at (0,0) {\texttt{main} : un \texttt{catch} ici};
+  \node[c=gris] (a) at (0,-1.5) {\texttt{rapport} : pas de filet};
+  \node[c=corail] (b) at (0,-3) {\texttt{moyenne} : 9000 / 0, ça casse};
+  \draw[sahm] (m.west) to[bend right=50] node[left=1mm, font=\small, align=right] {1. appelle} (a.west);
+  \draw[sahm] (a.west) to[bend right=50] node[left=1mm, font=\small] {2. appelle} (b.west);
+  \draw[sahm, corail] (b.east) to[bend right=50] node[right=1mm, font=\small] {3. l'erreur monte} (a.east);
+  \draw[sahm, corail] (a.east) to[bend right=50] node[right=1mm, font=\small] {4. l'erreur monte, attrapée} (m.east);
+\end{tikzpicture}
+\end{center}
+
+« moyenne finit » et « rapport finit » ne s'affichent pas : ces deux méthodes sont quittées en plein milieu.
+
+\qism{Lancer sa propre exception : throw}
+
+Vendre 4 câbles quand il en reste 2 : pour Java, tout va bien. Pour la boutique, c'est une erreur. C'est à \textbf{nous} de la lancer.
+
+@J ch2/MonException@
+@OUT ch2/MonException@
+
+\begin{mithal}[Les deux ventes, en calcul]
+\begin{calcul}
+\text{vendre}(3) &: 3>5 \text{ est faux} \why{assez de stock}\\
+\text{stock} &= 5-3=2 \why{je retire}\\
+\text{vendre}(4) &: 4>2 \text{ est vrai} \why{pas assez}\\
+\text{manque} &= 4-2=2 \why{gardé dans l'exception}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{58mm}|L{64mm}|}\hline
+\ras{Mot} & \ras{Où ?} & \ras{Sens} \\ \hline
+\cc{throw} & dans le corps & je \textbf{lance} un objet erreur, maintenant \\ \hline
+\cc{throws} & après les parenthèses de la méthode & je \textbf{préviens} : je peux lancer ce type \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Exception ou RuntimeException ?]
+\begin{itemize}
+  \item \cc{extends Exception} : l'appelant \textbf{doit} s'en occuper. Bon choix pour une règle du métier.
+  \item \cc{extends RuntimeException} : libre. Bon choix pour une faute du programmeur.
+\end{itemize}
+\end{nasiha}
+
+\qism{Arrêt sélectif des erreurs}
+
+Toutes les erreurs ne méritent pas la même réponse. On \textbf{choisit} : ignorer les petites, arrêter pour les graves.
+
+@J ch2/ArretSelectif@
+@OUT ch2/ArretSelectif@
+
+\begin{mithal}[Tour par tour]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{26mm}|L{74mm}|C{26mm}|}\hline
+\ras{Tour} & \ras{Ligne lue} & \ras{Ce qui se passe} & \ras{total} \\ \hline
+1 & \texttt{1200} & $0+1200$ & 1200 \\ \hline
+2 & \texttt{gratuit} & petite erreur : message, on continue & 1200 \\ \hline
+3 & \texttt{800} & $1200+800$ & 2000 \\ \hline
+4 & \texttt{-50} & erreur grave : message, puis \cc{break} & 2000 \\ \hline
+-- & \texttt{300} & jamais lue & 2000 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[Pourquoi cet ordre des catch ?]
+\cc{NumberFormatException} est une \textbf{fille} de \cc{IllegalArgumentException} (regardez l'arbre). Elle doit donc être écrite en premier.
+\end{intabih}
+
+\cartechemins{Où placer le try ?}{menthe/{dans la boucle}/{Une erreur gâche \textbf{un tour}. Les autres continuent.}, corail/{autour de la boucle}/{Une erreur arrête \textbf{toute} la boucle.}}
+
+\far{En data science : nettoyer les données}
+
+\textbf{Le problème.} Six clients ont donné des étoiles, de 1 à 5. Mais une vraie colonne de données est \textbf{sale} : cases vides, \texttt{NA} (\textit{not available}, « absent »), et un impossible 12.
+
+@J ch2/Nettoyage@
+@OUT ch2/Nettoyage@
+
+\begin{mithal}[La colonne, case par case]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|L{66mm}|C{20mm}|L{40mm}|}\hline
+\ras{Case} & \ras{Ce qui se passe} & \ras{somme} & \ras{Compteur} \\ \hline
+\texttt{4} & un nombre entre 1 et 5 & $0+4=4$ & bonnes = 1 \\ \hline
+\texttt{NA} & \cc{parseInt} casse : pas un nombre & 4 & absentes = 1 \\ \hline
+\texttt{5} & correct & $4+5=9$ & bonnes = 2 \\ \hline
+(vide) & \cc{parseInt} casse aussi & 9 & absentes = 2 \\ \hline
+\texttt{12} & $12>5$ : notre \cc{throw} & 9 & fausses = 1 \\ \hline
+\texttt{3} & correct & $9+3=12$ & bonnes = 3 \\ \hline
+\end{tabular}
+\end{center}
+Moyenne : $12\div 3=4$. Avec le 12 dedans, on aurait trouvé $24\div 4=6$ étoiles sur 5 !
+\end{mithal}
+
+\qism{Un agent IA qui résiste aux erreurs}
+
+Un agent travaille \textbf{seul}. Le réseau peut couper. Il peut demander un outil qui n'existe pas. Il peut vouloir rembourser tout le monde ! Il faut donc trois réponses.
+
+\cartes{menthe/\faRedo/{Réessayer}/{la panne est courte : le réseau}, soleil/\faForward/{Ignorer}/{l'outil n'existe pas : on passe au suivant}, corail/\faHandPaper/{Arrêter}/{l'action est grave : un humain décide}}
+
+\far{Réessayer : trois essais au plus}
+
+@J ch2/Reessayer@
+@OUT ch2/Reessayer@
+
+\begin{mithal}[La boucle, essai par essai]
+\begin{center}\small
+\begin{tabular}{|C{14mm}|C{18mm}|L{66mm}|L{46mm}|}\hline
+\ras{Essai} & \ras{appels} & \ras{Ce qui se passe} & \ras{Ensuite} \\ \hline
+1 & 1 & $1<3$ : \cc{IOException} & \cc{catch}, puis essai 2 \\ \hline
+2 & 2 & $2<3$ : \cc{IOException} & \cc{catch}, puis essai 3 \\ \hline
+3 & 3 & $3<3$ est faux : la réponse arrive & \cc{break} : fini \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[Toujours une limite]
+Sans le maximum de trois essais, une vraie panne ferait tourner la boucle \textbf{pour toujours}.
+\end{intabih}
+
+\far{Ignorer ou arrêter}
+
+@J ch2/AgentPrudent@
+@OUT ch2/AgentPrudent@
+
+La dernière étape, \texttt{stock}, n'est jamais faite : \cc{break} a arrêté l'agent. C'est l'arrêt sélectif, avec \textbf{deux exceptions à nous}.
+
+\begin{pont}
+Un site de vente reçoit 1000 commandes. Une seule a une mauvaise adresse. On la note dans un journal, et on traite les 999 autres.
+\end{pont}
+
+\qism{Exercices}
+
+\begin{tamrin}[première valeur correcte]
+Une colonne « quantité » contient \texttt{NA}, puis rien, puis \texttt{21}. Trouvez la première valeur correcte.
+\end{tamrin}
+\begin{hall}
+Le \cc{try} est \textbf{dans} la boucle : chaque case a son filet. \cc{break} s'exécute seulement si \cc{parseInt} n'a rien lancé.
+@J exos/E21@
+@OUT exos/E21@
+\end{hall}
+
+\begin{tamrin}[mon exception]
+Un avis de client va de 1 à 5 étoiles. Écrivez \cc{verifier(int note)} qui lance \cc{NoteInvalideException} si la note est impossible. Testez 4, 9 et 1.
+\end{tamrin}
+\begin{hall}
+Une note est bonne si elle est entre 1 et 5. Le contraire : \cc{note < 1 || note > 5}.
+@J exos/E22@
+@OUT exos/E22@
+\end{hall}
+
+\begin{tamrin}[lire sans machine]
+Sans exécuter ce programme, écrivez ce qu'il affiche.
+@J exos/E23@
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item \cc{moyenne(2)} : $9000\div 2=4500$, donc \texttt{A 4500}. Puis \cc{return} : mais \cc{finally} passe \textbf{avant} de sortir, donc \texttt{C}.
+  \item \cc{main} affiche la valeur rendue : \texttt{retour normal}.
+  \item \cc{moyenne(0)} : $9000\div 0$ casse \textbf{avant} l'affichage. Pas de \texttt{A}. Le \cc{catch} affiche \texttt{B}.
+  \item \cc{finally} affiche \texttt{C}, puis \cc{main} affiche \texttt{retour catch}.
+\end{pasapas}
+@OUT exos/E23@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Une exception, c'est quoi en Java ? & un objet qui décrit une erreur \\ \hline
+2 & Après une erreur, finit-on le \cc{try} ? & non, on saute au \cc{catch} \\ \hline
+3 & Dans quel ordre écrire les \cc{catch} ? & du plus précis au plus large \\ \hline
+4 & Quand \cc{finally} s'exécute-t-il ? & dans tous les cas \\ \hline
+5 & \cc{throw} ou \cc{throws} pour lancer ? & \cc{throw} \\ \hline
+6 & \cc{IOException} : contrôlée ou non ? & contrôlée \\ \hline
+7 & Un agent veut rembourser : que faire ? & arrêter, un humain valide \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{try} : j'essaie. \cc{catch} : je réponds. \cc{finally} : je range, toujours.
+  \item Contrôlée : j'attrape ou je déclare avec \cc{throws}.
+  \item \cc{throw new MonException(...)} pour les règles de mon métier.
+  \item Agent IA : réessayer (avec une limite), ignorer, ou arrêter.
+  \item Arrêt sélectif : une réponse différente pour chaque gravité.
+\end{itemize}
+\end{khulasa}

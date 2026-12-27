@@ -1,0 +1,1081 @@
+\unwan{1}{Structures avancées et modularité}{Classes abstraites, interfaces, classes internes et paquets}
+
+\bd{ch1}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item écrire une classe abstraite et ses classes filles~;
+  \item écrire une interface et choisir entre les deux~;
+  \item utiliser une classe interne et une classe anonyme~;
+  \item ranger vos classes dans des paquets, et compiler le tout.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Les classes abstraites}
+
+\far{Le problème}
+
+La boutique a deux agents~: un pour le \textbf{stock}, un pour la \textbf{livraison}. Les deux ont un nom et affichent leur réponse de la même façon. Mais «~un agent~» tout court n'existe pas~: que répondrait-il~?
+
+\begin{taarif}
+\begin{itemize}
+  \item Une \kalima{classe abstraite} (\cc{abstract class}) est une classe \textbf{incomplète}~: on ne peut pas faire \cc{new} avec elle.
+  \item Une \kalima{méthode abstraite} n'a pas de corps~: elle finit par «~\cc{;}~». Chaque fille \textbf{doit} l'écrire.
+\end{itemize}
+\end{taarif}
+
+\begin{simple}
+C'est un formulaire avec une case vide. Le formulaire est commun à tous. Chacun remplit la case vide.
+\end{simple}
+
+\begin{javacode}[1]
+public class Agents {                           // le programme
+    public static void main(String[] args) {    // départ
+        // deux agents différents dans un même tableau
+        Agent[] equipe = { new AgentStock("Stock"), new AgentLivraison("Livraison") };
+        for (Agent a : equipe) {                // pour chaque agent
+            a.discuter("Mon sac ?");            // la même question pour tous
+        }                                       // fin du for
+    }                                           // fin de main
+}                                               // fin de la classe Agents
+
+abstract class Agent {                          // abstract : on ne peut pas faire new Agent()
+    protected String nom;                       // un attribut normal
+
+    Agent(String nom) {                         // un constructeur, pour les filles
+        this.nom = nom;                         // remplit le nom
+    }                                           // fin de Agent
+
+    abstract String repondre(String question);  // pas de corps : chaque fille DOIT l'écrire
+
+    void discuter(String question) {            // méthode normale, avec un corps
+        System.out.println(nom + " > " + repondre(question));  // utilise repondre() de la fille
+    }                                           // fin de discuter
+}                                               // fin de la classe Agent
+
+class AgentStock extends Agent {                // une fille concrète
+    AgentStock(String nom) {                    // son constructeur
+        super(nom);                             // passe le nom à la mère
+    }                                           // fin de AgentStock
+
+    @Override                                   // je remplace la méthode héritée
+    String repondre(String question) {          // la méthode promise
+        return "il en reste 4";                 // il connaît le stock
+    }                                           // fin de repondre
+}                                               // fin de la classe AgentStock
+
+class AgentLivraison extends Agent {            // une autre fille
+    AgentLivraison(String nom) {                // son constructeur
+        super(nom);                             // passe le nom à la mère
+    }                                           // fin de AgentLivraison
+
+    @Override                                   // je remplace la méthode héritée
+    String repondre(String question) {          // la méthode promise
+        return "en 2 jours";                    // il connaît les délais
+    }                                           // fin de repondre
+}                                               // fin de la classe AgentLivraison
+\end{javacode}
+\begin{sortie}
+Stock > il en reste 4
+Livraison > en 2 jours
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}, h/.style={-{Triangle[open, length=3mm, width=3mm]}, thick, prune}]
+  \node[c, dashed] (l) at (0,0) {\textit{\textbf{Agent}} (abstraite)\\nom\\\textit{repondre()}~: case vide\\discuter()};
+  \node[c, draw=rose, fill=blush] (d) at (-3.4,-3.4) {\textbf{AgentStock}\\repondre()~: le stock};
+  \node[c, draw=menthe, fill=brume] (r) at (3.4,-3.4) {\textbf{AgentLivraison}\\repondre()~: le délai};
+  \draw[h] (d) -- (l); \draw[h] (r) -- (l);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[L'appel a.discuter("Mon sac ?"), pas à pas]
+\begin{pasapas}
+  \item \cc{a} contient un objet \cc{AgentStock}. Java cherche \cc{discuter} dans \cc{AgentStock}~: elle n'y est pas.
+  \item Java monte dans la mère, \cc{Agent}~: \cc{discuter} est là. Il l'exécute.
+  \item Dedans, il faut \cc{repondre}. Java repart de \textbf{l'objet}~: \cc{AgentStock.repondre} rend «~il en reste 4~».
+  \item Il affiche \texttt{Stock > il en reste 4}.
+\end{pasapas}
+La mère utilise une méthode qu'elle n'a pas écrite. Elle sait seulement que chaque fille l'aura.
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{Et si on essaie new Agent()~?}
+
+\begin{javacode}[2]
+    public static void main(String[] args) {    // départ
+        Agent a = new Agent();                  // interdit : la classe est abstraite
+    }                                           // fin de main
+\end{javacode}
+Le compilateur refuse. Voici son message, et sa traduction~:
+\begin{sortie}
+ErreurAbstraite.java:3: error: Agent is abstract; cannot be instantiated
+        Agent a = new Agent();                  // interdit : la classe est abstraite
+                  ^
+1 error
+\end{sortie}
+«~\textit{Agent is abstract; cannot be instantiated}~»~: \cc{Agent} est abstraite, on ne peut pas en fabriquer.
+
+\begin{center}\small
+\begin{tabular}{|L{100mm}|C{44mm}|}\hline
+\ras{Une classe abstraite peut avoir...} & \ras{Réponse} \\ \hline
+des attributs et un constructeur & \vrai\ oui \\ \hline
+des méthodes normales, avec un corps & \vrai\ oui \\ \hline
+zéro, une ou plusieurs méthodes abstraites & \vrai\ oui \\ \hline
+un objet créé avec \cc{new} & \faux\ non \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Une fille qui n'écrit pas \textbf{toutes} les méthodes abstraites doit être abstraite elle aussi.
+\end{intabih}
+
+\qism{Les interfaces}
+
+\far{Le problème}
+
+On peut payer avec la carte Edahabia ou en espèces. Ces deux choses ne sont pas de la même famille. Elles ont seulement un \textbf{savoir-faire} commun~: payer.
+
+\begin{taarif}
+Une \kalima{interface} est un \textbf{contrat}~: une liste de méthodes sans corps. Une classe le signe avec \cc{implements} et \textbf{doit} écrire toutes ces méthodes.
+\end{taarif}
+
+\begin{simple}
+Une prise électrique est une interface. Le mur ne connaît pas l'appareil. Si la fiche respecte la forme, ça marche.
+\end{simple}
+
+\begin{javacode}[1]
+public class Paiements {                              // le programme
+    public static void main(String[] args) {          // départ
+        payer(new CarteEdahabia(), 2500);             // un objet qui sait payer
+        payer(new Especes(), 2500);                   // un autre, très différent
+    }                                                 // fin de main
+
+    static void payer(Paiement moyen, int montant) {  // accepte TOUT objet Paiement
+        // sans savoir lequel
+        System.out.println(moyen.nom() + " : " + moyen.total(montant) + " DA");
+    }                                                 // fin de payer
+}                                                     // fin de la classe Paiements
+
+// un contrat : la liste de ce qu'il faut savoir faire
+interface Paiement {
+    String nom();                                     // promesse 1 : donner son nom
+
+    int frais(int montant);                           // promesse 2 : donner les frais
+
+    default int total(int montant) {                  // default : méthode déjà écrite, offerte
+        return montant + frais(montant);              // utilise la promesse 2
+    }                                                 // fin de total
+}                                                     // fin de l'interface Paiement
+
+class CarteEdahabia implements Paiement {             // je signe le contrat
+    @Override                                         // je remplace la méthode héritée
+    public String nom() {                             // public est obligatoire ici
+        return "Carte Edahabia";                      // promesse 1 tenue
+    }                                                 // fin de nom
+
+    @Override                                         // je remplace la méthode héritée
+    public int frais(int montant) {                   // promesse 2
+        return 0;                                     // pas de frais dans notre exemple
+    }                                                 // fin de frais
+}                                                     // fin de la classe CarteEdahabia
+
+class Especes implements Paiement {                   // un autre signataire
+    @Override                                         // je remplace la méthode héritée
+    public String nom() {                             // promesse 1
+        return "Espèces à la livraison";              // son nom
+    }                                                 // fin de nom
+
+    @Override                                         // je remplace la méthode héritée
+    public int frais(int montant) {                   // promesse 2
+        return montant * 2 / 100;                     // 2 % : le livreur transporte l'argent
+    }                                                 // fin de frais
+}                                                     // fin de la classe Especes
+\end{javacode}
+\begin{sortie}
+Carte Edahabia : 2500 DA
+Espèces à la livraison : 2550 DA
+\end{sortie}
+
+\begin{mithal}[Le calcul pour les espèces]
+\begin{calcul}
+\text{frais}(2500) &= 2500\times 2\div 100 \why{la méthode frais de Especes}\\
+&= 50 \why{2 \% de 2500}\\
+\text{total}(2500) &= 2500+\text{frais}(2500) \why{la méthode default du contrat}\\
+&= 2500+50=2550 \why{affiché à l'écran}
+\end{calcul}
+\end{mithal}
+
+\far{Les règles d'une interface}
+
+\cartes{prune/\faGlobe/{public}/{ses méthodes sont toujours publiques~: écrivez \texttt{public} dans la classe}, rose/\faBan/{pas de new}/{une interface ne fabrique pas d'objet}, menthe/\faGift/{default}/{une méthode offerte, déjà écrite}, soleil/\faThumbtack/{constantes}/{ses attributs sont toujours \texttt{public static final}}, corail/\faLayerGroup/{plusieurs}/{une classe peut signer 2, 3... contrats}, gris/\faSitemap/{extends}/{une interface peut en agrandir une autre}}
+
+\Needspace*{16\baselineskip}\far{Une mère, plusieurs contrats}
+
+En Java, une classe a \textbf{une seule} mère. Mais elle peut signer plusieurs interfaces.
+
+\begin{javacode}[1]
+public class PlusieursInterfaces {                        // le programme
+    public static void main(String[] args) {              // départ
+        AssistantVocal a = new AssistantVocal("Vocal");   // un objet
+        a.ecouter("Où est mon colis ?");                  // savoir-faire 1
+        a.parler("Il arrive demain.");                    // savoir-faire 2
+        // le même objet, vu seulement comme « sait parler »
+        SaitParler p = a;
+        p.parler("Autre chose ?");                        // permis
+        System.out.println(a instanceof SaitEcouter);     // a-t-il signé ce contrat ?
+    }                                                     // fin de main
+}                                                         // fin de la classe 
+
+interface SaitEcouter {                                   // premier contrat
+    void ecouter(String phrase);                          // une seule promesse
+}                                                         // fin de l'interface SaitEcouter
+
+interface SaitParler {                                    // deuxième contrat
+    void parler(String phrase);                           // une seule promesse
+}                                                         // fin de l'interface SaitParler
+
+class Assistant {                                         // la classe mère
+    protected final String nom;                           // visible par les filles
+
+    Assistant(String nom) {                               // constructeur
+        this.nom = nom;                                   // remplit le nom
+    }                                                     // fin de Assistant
+}                                                         // fin de la classe Assistant
+
+// 1 mère, 2 contrats
+class AssistantVocal extends Assistant implements SaitEcouter, SaitParler {
+    AssistantVocal(String nom) {                          // constructeur
+        super(nom);                                       // passe le nom à la mère
+    }                                                     // fin de AssistantVocal
+
+    @Override                                             // je remplace la méthode héritée
+    public void ecouter(String phrase) {                  // promesse du contrat 1
+        System.out.println(nom + " entend : " + phrase);  // nom vient de la mère
+    }                                                     // fin de ecouter
+
+    @Override                                             // je remplace la méthode héritée
+    public void parler(String phrase) {                   // promesse du contrat 2
+        System.out.println(nom + " dit : " + phrase);     // affiche la réponse
+    }                                                     // fin de parler
+}                                                         // fin de la classe AssistantVocal
+\end{javacode}
+\begin{sortie}
+Vocal entend : Où est mon colis ?
+Vocal dit : Il arrive demain.
+Vocal dit : Autre chose ?
+true
+\end{sortie}
+
+\begin{nasiha}[Le type de la variable change ce qu'on voit]
+\cc{a} et \cc{p} montrent le \textbf{même} objet. Avec \cc{p}, Java permet seulement les méthodes de \cc{SaitParler}. \cc{p.ecouter(...)} serait refusé.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{Classe abstraite ou interface~?}
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{54mm}|L{54mm}|}\hline
+\ras{Question} & \ras{Classe abstraite} & \ras{Interface} \\ \hline
+Quelle idée~? & «~est une sorte de~» & «~sait faire~» \\ \hline
+Mot dans la classe & \cc{extends} (une seule) & \cc{implements} (plusieurs) \\ \hline
+Attributs d'objet & oui & non, seulement des constantes \\ \hline
+Constructeur & oui & non \\ \hline
+Méthodes avec corps & oui & oui, avec \cc{default} \\ \hline
+Exemple & \cc{Agent} & \cc{Paiement} \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{J'hésite...}{prune/{attributs communs}/{Les classes partagent des données et du code~: \textbf{classe abstraite}.}, menthe/{savoir-faire commun}/{Les classes n'ont rien d'autre en commun~: \textbf{interface}.}}
+
+\far{En data science~: deux modèles, un contrat}
+
+\textbf{Le problème.} La boutique a vendu 12, 14, puis 19 sacs en trois semaines. Combien la semaine 4~?
+
+Un \kalima{modèle} apprend avec des données, puis il prévoit. Il y a beaucoup de modèles. Tous savent faire deux choses~: \cc{entrainer} et \cc{predire}. C'est une interface~!
+
+\begin{javacode}[1]
+public class Prevision {                              // prévoir les ventes de la semaine 4
+    public static void main(String[] args) {          // départ
+        int[] semaines = { 1, 2, 3 };                 // x : le numéro de la semaine
+        int[] ventes = { 12, 14, 19 };                // y : les ventes de cette semaine
+        // deux modèles, un contrat
+        Modele[] modeles = { new ModeleMoyenne(), new ModeleDroite() };
+        for (Modele m : modeles) {                    // chacun
+            m.entrainer(semaines, ventes);            // il apprend
+            // il prévoit
+            System.out.println(m.getClass().getSimpleName() + " : " + m.predire(4));
+        }                                             // fin du for
+    }                                                 // fin de main
+}                                                     // fin de la classe Prevision
+
+interface Modele {                                    // le contrat de tout modèle
+    void entrainer(int[] x, int[] y);                 // apprendre avec les données
+
+    double predire(int x);                            // prévoir une valeur
+
+    static double moyenne(int[] t) {                  // un outil, partagé
+        double somme = 0;                             // au départ
+        for (int v : t) {                             // chaque valeur
+            somme = somme + v;                        // j'ajoute
+        }                                             // fin du for
+        return somme / t.length;                      // somme / nombre
+    }                                                 // fin de moyenne
+}                                                     // fin de l'interface Modele
+
+class ModeleMoyenne implements Modele {               // le modèle le plus simple
+    private double moyenne;                           // ce qu'il retient
+
+    @Override                                         // je remplace la méthode héritée
+    public void entrainer(int[] x, int[] y) {         // promesse 1
+        moyenne = Modele.moyenne(y);                  // la moyenne des ventes
+    }                                                 // fin de entrainer
+
+    @Override                                         // je remplace la méthode héritée
+    public double predire(int x) {                    // promesse 2
+        return moyenne;                               // toujours la même réponse
+    }                                                 // fin de predire
+}                                                     // fin de la classe ModeleMoyenne
+
+class ModeleDroite implements Modele {                // une droite : y = base + pente * x
+    private double pente;                             // ventes en plus par semaine
+    private double base;                              // le départ de la droite
+
+    @Override                                         // je remplace la méthode héritée
+    public void entrainer(int[] x, int[] y) {         // promesse 1
+        double mx = Modele.moyenne(x);                // moyenne des semaines
+        double my = Modele.moyenne(y);                // moyenne des ventes
+        double haut = 0;                              // le haut de la fraction
+        double bas = 0;                               // le bas de la fraction
+        for (int i = 0; i < x.length; i++) {          // chaque semaine
+            haut = haut + (x[i] - mx) * (y[i] - my);  // écart de x fois écart de y
+            bas = bas + (x[i] - mx) * (x[i] - mx);    // écart de x au carré
+        }                                             // fin du for
+        pente = haut / bas;                           // la pente
+        base = my - pente * mx;                       // la base
+    }                                                 // fin de entrainer
+
+    @Override                                         // je remplace la méthode héritée
+    public double predire(int x) {                    // promesse 2
+        return base + pente * x;                      // la formule de la droite
+    }                                                 // fin de predire
+}                                                     // fin de la classe ModeleDroite
+\end{javacode}
+\begin{sortie}
+ModeleMoyenne : 15.0
+ModeleDroite : 22.0
+\end{sortie}
+
+\begin{mithal}[Le calcul de la droite, pas à pas]
+\begin{pasapas}
+  \item Les deux moyennes~: semaines $(1+2+3)\div 3=2$~; ventes $(12+14+19)\div 3=45\div 3=15$.
+  \item Pour chaque semaine, je calcule les écarts à la moyenne~:
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|C{10mm}|C{10mm}|C{27mm}|C{28mm}|C{32mm}|C{25mm}|}\hline
+\ras{x} & \ras{y} & \ras{écart de x} & \ras{écart de y} & \ras{produit} & \ras{carré} \\ \hline
+1 & 12 & $1-2=-1$ & $12-15=-3$ & $(-1)\times(-3)=3$ & $(-1)^2=1$ \\ \hline
+2 & 14 & $2-2=0$ & $14-15=-1$ & $0\times(-1)=0$ & $0^2=0$ \\ \hline
+3 & 19 & $3-2=1$ & $19-15=4$ & $1\times 4=4$ & $1^2=1$ \\ \hline
+\multicolumn{4}{|r|}{\textbf{somme}} & $3+0+4=7$ & $1+0+1=2$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{pente} &= 7\div 2=3{,}5 \why{produits ÷ carrés~: 3,5 ventes de plus par semaine}\\
+\text{base} &= 15-3{,}5\times 2=15-7=8 \why{moyenne de y - pente × moyenne de x}\\
+\text{predire}(4) &= 8+3{,}5\times 4=8+14=22 \why{la prévision}
+\end{calcul}
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=16mm,y=1.7mm]
+  \draw[->, thick, gris] (0,0) -- (5,0) node[right, font=\small] {semaine}; \draw[->, thick, gris] (0,0) -- (0,27) node[above, font=\small] {ventes};
+  \foreach \x in {1,...,4} \draw[gris] (\x,.6) -- (\x,-.6) node[below, font=\small] {\x};
+  \foreach \y in {5,10,15,20,25} \draw[gris] (.06,\y) -- (-.06,\y) node[left, font=\small] {\y};
+  \draw[menthe, very thick] (0,8) -- (4.4,23.4) node[right, font=\small] {ModeleDroite}; \draw[soleil, very thick, dashed] (0,15) -- (4.4,15) node[right, font=\small] {ModeleMoyenne};
+  \foreach \x/\y in {1/12,2/14,3/19} \fill[prune] (\x,\y) circle (2.6pt);
+  \draw[rose, very thick] (4,22) circle (4pt) node[above left=1mm, font=\small] {22~?};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Pourquoi une interface ici ?]
+La boucle du \cc{main} ne change jamais. Demain, vous ajoutez un troisième modèle~: une classe de plus, c'est tout.
+\end{nasiha}
+
+\far{Un agent IA avec des outils}
+
+\textbf{Le problème.} Un agent doit chercher dans le stock, calculer une livraison, et demain autre chose. Si tout est dans une seule classe, chaque ajout risque de tout casser.
+
+\textbf{La solution.} Deux contrats~: \cc{Cerveau} décide, \cc{Outil} travaille. L'agent relie les deux.
+
+\begin{javacode}[1]
+import java.util.Map;                                    // nom -> outil
+
+public class AgentOutils {                               // le programme
+    public static void main(String[] args) {             // départ
+        Outil stock = produit -> "il reste 4 " + produit;  // un outil, écrit en lambda
+        Outil livraison = ville -> "700 DA pour " + ville;  // un autre outil
+        // la boîte à outils
+        Map<String, Outil> outils = Map.of("stock", stock, "livraison", livraison);
+        Agent agent = new Agent(new CerveauSimule(), outils);  // un cerveau et des outils
+        System.out.println(agent.repondre("Il reste des sacs ?"));  // question 1
+        System.out.println(agent.repondre("Combien pour livrer à Oran ?"));  // question 2
+        System.out.println(agent.repondre("Bonjour"));   // question 3
+    }                                                    // fin de main
+}                                                        // fin de la classe AgentOutils
+
+// contrat : « je sais faire un travail »
+interface Outil {
+    String utiliser(String demande);                     // une seule méthode : lambda permise
+}                                                        // fin de l'interface Outil
+
+interface Cerveau {                                      // contrat : « je sais décider »
+    Decision choisir(String question);                   // que faire ?
+}                                                        // fin de l'interface Cerveau
+
+// sealed : deux décisions, pas une de plus
+sealed interface Decision permits Appeler, Dire { }
+
+record Appeler(String outil, String demande) implements Decision { }  // « utilise cet outil »
+
+record Dire(String texte) implements Decision { }        // « réponds directement »
+
+// il imite un modèle d'IA avec des règles
+class CerveauSimule implements Cerveau {
+    @Override                                            // je remplace la méthode héritée
+    public Decision choisir(String question) {           // la promesse
+        if (question.contains("reste")) {                // on parle du stock
+            return new Appeler("stock", "sacs");         // il choisit l'outil stock
+        }                                                // fin du if
+        if (question.contains("livrer")) {               // on parle de livraison
+            return new Appeler("livraison", "Oran");     // il choisit l'outil livraison
+        }                                                // fin du if
+        return new Dire("Bonjour ! Que cherchez-vous ?");  // sinon, il parle
+    }                                                    // fin de choisir
+}                                                        // fin de la classe CerveauSimule
+
+class Agent {                                            // cerveau + outils
+    private final Cerveau cerveau;                       // qui décide
+    private final Map<String, Outil> outils;             // qui travaille
+
+    Agent(Cerveau cerveau, Map<String, Outil> outils) {  // constructeur
+        this.cerveau = cerveau;                          // garde le cerveau
+        this.outils = outils;                            // garde les outils
+    }                                                    // fin de Agent
+
+    String repondre(String question) {                   // une question -> une réponse
+        return switch (cerveau.choisir(question)) {      // quelle sorte de décision ?
+            case Dire d -> d.texte();                    // il parle : on rend son texte
+            // il veut un outil : on le trouve par son nom, on l'utilise
+            case Appeler a -> a.outil() + " : " + outils.get(a.outil()).utiliser(a.demande());
+        // les deux cas suffisent : pas de default
+        };
+    }                                                    // fin de repondre
+}                                                        // fin de la classe Agent
+\end{javacode}
+\begin{sortie}
+stock : il reste 4 sacs
+livraison : 700 DA pour Oran
+Bonjour ! Que cherchez-vous ?
+\end{sortie}
+
+\begin{mithal}[La question «~Il reste des sacs~?~», pas à pas]
+\begin{pasapas}
+  \item L'agent demande au cerveau~: \cc{choisir(question)}.
+  \item Le texte contient \texttt{reste}. Le cerveau rend \cc{new Appeler("stock", "sacs")}.
+  \item Le \cc{switch} regarde la \textbf{classe} de l'objet~: c'est un \cc{Appeler}. Il le nomme \cc{a}.
+  \item \cc{outils.get("stock")} trouve l'outil. \cc{utiliser("sacs")} rend \texttt{il reste 4 sacs}.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[sealed~: un contrat fermé]
+\cc{sealed interface Decision permits Appeler, Dire}~: \textbf{seules} ces deux classes peuvent signer. Java connaît donc tous les cas, et le \cc{switch} n'a pas besoin de \cc{default}.
+\end{taarif}
+
+\cartes{prune/\faBrain/{Changer le cerveau}/{une nouvelle classe signe \texttt{Cerveau}~: elle appelle un vrai modèle}, menthe/\faTools/{Ajouter un outil}/{une ligne de plus dans la \texttt{Map}}, soleil/\faLock/{Rien d'autre ne bouge}/{la classe \texttt{Agent} reste la même}}
+
+\begin{pont}
+\cc{ArrayList} signe le contrat \cc{List}. Au chapitre 2, \cc{AutoCloseable} dit «~je sais me fermer~». Au chapitre 4, \cc{ActionListener} dit «~je sais répondre à un clic~».
+\end{pont}
+
+\qism{Les classes internes}
+
+\begin{taarif}
+Une \kalima{classe interne} est écrite \textbf{dans} une autre classe. Elle voit tout ce que contient la classe externe, même \cc{private}.
+\end{taarif}
+
+Un message n'a pas de sens sans sa conversation. On le cache dedans.
+
+\begin{javacode}[1]
+import java.util.ArrayList;                             // une liste
+
+public class ConversationInterne {                      // le programme
+    public static void main(String[] args) {            // départ
+        Conversation c = new Conversation("Amine");     // une discussion
+        c.ajouter("client", "Le casque est là ?");      // un message
+        c.ajouter("assistant", "Oui, il en reste 2.");  // un autre
+        c.afficher();                                   // montre tout
+    }                                                   // fin de main
+}                                                       // fin de la classe 
+
+class Conversation {                                    // la classe externe
+    private String client;                              // privé, mais visible par Message
+    private ArrayList<Message> messages = new ArrayList<>();  // la mémoire de la discussion
+
+    Conversation(String client) {                       // constructeur
+        this.client = client;                           // remplit le client
+    }                                                   // fin de Conversation
+
+    void ajouter(String auteur, String texte) {         // un message de plus
+        messages.add(new Message(auteur, texte));       // crée un objet interne
+    }                                                   // fin de ajouter
+
+    void afficher() {                                   // montre la discussion
+        for (Message m : messages) {                    // chaque message
+            m.afficher();                               // s'affiche lui-même
+        }                                               // fin du for
+    }                                                   // fin de afficher
+
+    // classe INTERNE : cachée dans Conversation
+    private class Message {
+        String auteur;                                  // client ou assistant
+        String texte;                                   // ce qui est dit
+
+        Message(String auteur, String texte) {          // constructeur
+            this.auteur = auteur;                       // remplit l'auteur
+            this.texte = texte;                         // remplit le texte
+        }                                               // fin de Message
+
+        // utilise client, privé, de la conversation autour
+        void afficher() {
+            System.out.println("[" + client + "] " + auteur + " : " + texte);  // une ligne
+        }                                               // fin de afficher
+    }                                                   // fin de la classe Message
+}                                                       // fin de la classe Conversation
+\end{javacode}
+\begin{sortie}
+[Amine] client : Le casque est là ?
+[Amine] assistant : Oui, il en reste 2.
+\end{sortie}
+
+\begin{mithal}[Où est client ?]
+\cc{Message} n'a pas d'attribut \cc{client}. Quand il écrit \cc{client}, Java cherche~:
+\begin{pasapas}
+  \item dans l'objet \cc{Message}~: absent~;
+  \item dans l'objet \cc{Conversation} qui l'a créé~: trouvé, c'est \texttt{Amine}.
+\end{pasapas}
+Un objet interne garde donc toujours un lien vers son objet externe.
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{Quatre sortes de classes dans une classe}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{64mm}|}\hline
+\ras{Sorte} & \ras{Où l'écrire~?} & \ras{À savoir} \\ \hline
+interne & dans la classe & liée à un \textbf{objet} externe \\ \hline
+interne \cc{static} & dans la classe, avec \cc{static} & pas besoin d'objet externe~; ne voit que les membres \cc{static} \\ \hline
+locale & dans une méthode & existe seulement dans cette méthode \\ \hline
+anonyme & dans une expression & sans nom, un seul objet \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+public class InterneStatique {                     // le programme
+    private static int numero = 0;                 // compteur partagé
+
+    static class Ticket {                          // static : pas besoin d'objet externe
+        int n;                                     // le numéro de cette demande d'aide
+
+        Ticket() {                                 // constructeur
+            // on voit seulement les membres static de la classe externe
+            numero++;                              // un ticket de plus
+            n = numero;                            // je garde mon numéro
+        }                                          // fin de Ticket
+    }                                              // fin de la classe Ticket
+
+    public static void main(String[] args) {       // départ
+        Ticket a = new InterneStatique.Ticket();   // nom complet : Externe.Interne
+        Ticket b = new Ticket();                   // nom court : on est dans la classe
+        System.out.println(a.n + " puis " + b.n);  // les deux numéros
+
+        // record LOCAL : il existe seulement dans main
+        record Avis(int etoiles, String texte) { }
+        System.out.println(new Avis(5, "Réponse rapide"));  // affiche ses deux valeurs
+    }                                              // fin de main
+}                                                  // fin de la classe InterneStatique
+\end{javacode}
+\begin{sortie}
+1 puis 2
+Avis[etoiles=5, texte=Réponse rapide]
+\end{sortie}
+
+\begin{nasiha}[Quand utiliser une classe interne ?]
+Quand elle sert à \textbf{une seule} classe. Si deux classes en ont besoin, donnez-lui son propre fichier.
+\end{nasiha}
+
+\qism{Les classes anonymes}
+
+\far{Le problème}
+
+Une remise de soldes sert une seule fois. Créer un fichier et trouver un nom, c'est beaucoup.
+
+\begin{taarif}
+Une \kalima{classe anonyme} est une classe \textbf{sans nom}. On l'écrit juste après \cc{new Contrat()}, et on crée son unique objet en même temps.
+\end{taarif}
+
+\begin{javacode}[1]
+public class Anonyme {                                    // le programme
+    public static void main(String[] args) {              // départ
+        // une classe sans nom, qui signe Remise
+        Remise soldes = new Remise() {
+            @Override                                     // je remplace la méthode héritée
+            public int appliquer(int prix) {              // la méthode promise
+                return prix / 2;                          // moitié prix
+            }                                             // fin de appliquer
+        // fin de la classe sans nom ; le « ; » finit l'instruction
+        };
+        // la même idée, en une ligne : une lambda
+        Remise fidele = prix -> prix - 300;
+
+        System.out.println(soldes.appliquer(4000));       // 4000 / 2
+        System.out.println(fidele.appliquer(4000));       // 4000 - 300
+        System.out.println(soldes.getClass().getName());  // le nom inventé par Java
+    }                                                     // fin de main
+}                                                         // fin de la classe Anonyme
+
+interface Remise {                                        // un contrat avec UNE seule méthode
+    int appliquer(int prix);                              // prix avant -> prix après
+}                                                         // fin de l'interface Remise
+\end{javacode}
+\begin{sortie}
+2000
+3700
+Anonyme$1
+\end{sortie}
+
+\begin{mithal}[Lire new Remise() \{ ... \}]
+\begin{pasapas}
+  \item \cc{Remise} est une interface~: \cc{new Remise()} seul serait interdit.
+  \item Les accolades qui suivent contiennent la classe. Elle signe le contrat \cc{Remise}.
+  \item Java lui invente un nom~: \cc{Anonyme\$1}, la première classe anonyme de \cc{Anonyme}.
+  \item Le point-virgule après l'accolade termine l'instruction \cc{Remise soldes = ...;}.
+\end{pasapas}
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{La forme courte~: la lambda}
+
+Si l'interface a \textbf{une seule} méthode à écrire, on peut garder seulement l'essentiel~:
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{108mm}|}\hline
+\ras{Morceau} & \ras{Sens} \\ \hline
+\cc{prix} & le paramètre de la méthode \\ \hline
+\cc{->} & «~donne~» \\ \hline
+\cc{prix - 300} & la valeur rendue~; pas besoin de \cc{return} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{pont}
+Dans les fenêtres (chapitre 4), chaque bouton a son écouteur. On l'écrit presque toujours avec une classe anonyme ou une lambda.
+\end{pont}
+
+\qism{Les paquets}
+
+\far{Le problème}
+
+Un projet a vite 50 classes. Dans un seul dossier, on se perd. Et deux classes ne peuvent pas porter le même nom.
+
+\begin{taarif}
+Un \kalima{paquet} (\textit{package}) est un \textbf{dossier de classes}. Le nom complet d'une classe est \cc{paquet.Classe}, par exemple \cc{java.util.Scanner}.
+\end{taarif}
+
+\Needspace*{16\baselineskip}\far{Des paquets utiles, déjà dans Java}
+
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{54mm}|}\hline
+\ras{Paquet} & \ras{Contenu} & \ras{import~?} \\ \hline
+\cc{java.lang} & \cc{String}, \cc{Math}, \cc{Integer}, \cc{System}, \cc{Object}, \cc{Exception} & non~: toujours là \\ \hline
+\cc{java.util} & \cc{List}, \cc{ArrayList}, \cc{Map}, \cc{HashMap}, \cc{Scanner} & oui \\ \hline
+\cc{java.io} & \cc{File}, \cc{FileReader}, \cc{PrintWriter} & oui (chapitre 3) \\ \hline
+\cc{java.nio.file} & \cc{Path}, \cc{Files}~: les fichiers, version moderne & oui (chapitre 3) \\ \hline
+\cc{javax.swing} & \cc{JFrame}, \cc{JButton} & oui (chapitre 4) \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{java.lang en pratique}
+\begin{javacode}[1]
+// aucun import : java.lang est toujours là
+public class OutilsLang {
+    public static void main(String[] args) {             // départ
+        String question = "Où est mon colis ?";          // la classe String
+        // longueur, majuscules
+        System.out.println(question.length() + " " + question.toUpperCase());
+        System.out.println(question.contains("colis"));  // le mot est-il dedans ?
+        System.out.println(question.split(" ").length + " morceaux");  // coupe aux espaces
+        int prix = Integer.parseInt("2500");             // texte -> entier
+        System.out.println(Math.max(prix, 3000) + " " + Math.round(2.6));  // la classe Math
+        StringBuilder contexte = new StringBuilder();    // un texte qu'on peut modifier
+        for (int i = 1; i <= 3; i++) {                   // trois messages
+            contexte.append("message").append(i).append(" ");  // ajoute au bout
+        }                                                // fin du for
+        System.out.println(contexte);                    // affiche le texte final
+    }                                                    // fin de main
+}                                                        // fin de la classe OutilsLang
+\end{javacode}
+\begin{sortie}
+18 OÙ EST MON COLIS ?
+true
+5 morceaux
+3000 3
+message1 message2 message3
+\end{sortie}
+
+\begin{nasiha}[Pourquoi StringBuilder ?]
+Un \cc{String} ne change jamais~: chaque \cc{+} fabrique un nouveau texte. Un agent relit toute la discussion à chaque question~: avec \cc{StringBuilder}, on évite ce gaspillage.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{java.util en pratique}
+\begin{javacode}[1]
+import java.util.ArrayList;                       // une liste
+import java.util.HashMap;                         // un dictionnaire : clé -> valeur
+import java.util.List;                            // le contrat des listes
+
+public class OutilsUtil {                         // le programme
+    public static void main(String[] args) {      // départ
+        // une liste modifiable
+        List<String> villes = new ArrayList<>(List.of("Oran", "Alger", "Batna"));
+        villes.sort(null);                        // null : l'ordre normal, alphabétique
+        System.out.println(villes + " " + villes.size());  // la liste, sa taille
+        HashMap<String, Integer> stock = new HashMap<>();  // produit -> quantité
+        stock.put("Souris", 12);                  // range 12 sous « Souris »
+        stock.put("Souris", 11);                  // même clé : remplace
+        System.out.println(stock.get("Souris"));  // lit la valeur
+        System.out.println(stock.get("Écran"));   // clé absente : null
+        System.out.println(stock.getOrDefault("Écran", 0));  // clé absente : 0
+    }                                             // fin de main
+}                                                 // fin de la classe OutilsUtil
+\end{javacode}
+\begin{sortie}
+[Alger, Batna, Oran] 3
+11
+null
+0
+\end{sortie}
+
+\cartechemins{Quelle collection~?}{prune/{une suite}/{\cc{ArrayList}~: on cherche par \textbf{position} (0, 1, 2...).}, rose/{un dictionnaire}/{\cc{HashMap}~: on cherche par \textbf{clé} («~Souris~»).}}
+
+\qism{Organiser ses classes en paquets}
+
+Voici la boutique rangée en trois paquets. Chaque paquet a \textbf{un seul} rôle.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ boutique};
+  \foreach \y/\n/\c/\r in {1.2/modele/Produit.java/les données, 0/service/Caisse.java/les calculs, -1.2/app/Principal.java/le démarrage}{
+    \node[d, minimum width=28mm] (x) at (4.2,\y) {\faFolder\ \n}; \node[f, minimum width=38mm] (y) at (8.6,\y) {\faFile\ \c}; \node[anchor=west, font=\small, text=gris] at (10.9,\y) {\r};
+    \draw[gris, thick] (b.east) -- ++(.5,0) |- (x.west); \draw[gris, thick] (x) -- (y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{pasapas}
+  \item Le \textbf{dossier} et le \textbf{paquet} ont le même nom~: \texttt{boutique/modele/} et \cc{boutique.modele}.
+  \item La \textbf{première ligne} du fichier dit le paquet~: \cc{package boutique.modele;}
+  \item Pour utiliser une classe d'un autre paquet~: \cc{import boutique.modele.Produit;}
+\end{pasapas}
+
+\begin{javacode}[1]
+package boutique.modele;                    // 1re ligne : le dossier de cette classe
+
+public class Produit {                      // public : visible dans tous les paquets
+    private final String nom;               // caché
+    private final int prix;                 // caché
+    // rien devant : visible seulement dans boutique.modele
+    int stock = 10;
+
+    public Produit(String nom, int prix) {  // public : on peut le fabriquer ailleurs
+        this.nom = nom;                     // remplit le nom
+        this.prix = prix;                   // remplit le prix
+    }                                       // fin de Produit
+
+    public String getNom() {                // getter public
+        return nom;                         // rend le nom
+    }                                       // fin de getNom
+
+    public int getPrix() {                  // getter public
+        return prix;                        // rend le prix
+    }                                       // fin de getPrix
+}                                           // fin de la classe Produit
+\end{javacode}
+\begin{javacode}[1]
+package boutique.service;                     // un autre dossier
+
+import boutique.modele.Produit;               // je vais chercher Produit dans son paquet
+import java.util.List;                        // et List dans java.util
+
+public class Caisse {                         // public : utilisée par app
+    public int total(List<Produit> panier) {  // additionne les prix
+        int somme = 0;                        // au départ
+        for (Produit p : panier) {            // chaque produit
+            somme = somme + p.getPrix();      // getPrix est public : permis
+        }                                     // fin du for
+        return somme;                         // le résultat
+    }                                         // fin de total
+}                                             // fin de la classe Caisse
+\end{javacode}
+\begin{javacode}[1]
+package boutique.app;                         // le paquet du programme
+
+import boutique.modele.Produit;               // vient de modele
+import boutique.service.Caisse;               // vient de service
+import java.util.List;                        // vient de Java
+
+public class Principal {                      // la classe à lancer
+    public static void main(String[] args) {  // départ
+        // 2 produits
+        List<Produit> panier = List.of(new Produit("Sac", 3500), new Produit("Montre", 4200));
+        // le service calcule
+        System.out.println("Total : " + new Caisse().total(panier) + " DA");
+    }                                         // fin de main
+}                                             // fin de la classe Principal
+\end{javacode}
+
+\far{Compiler et lancer}
+
+Placez le terminal dans le dossier qui \textbf{contient} \texttt{boutique}, pas dedans.
+
+\begin{commande}
+javac -d classes boutique/*/*.java          # traduit tout, range dans classes/
+java -cp classes boutique.app.Principal     # nom complet ; -cp dit où chercher
+\end{commande}
+\begin{sortie}
+Total : 7700 DA
+\end{sortie}
+
+Sur Windows, \cc{javac} ne comprend pas toujours \texttt{*/*}. Écrivez les trois dossiers~:
+
+\begin{commande}
+javac -d classes boutique\modele\*.java boutique\service\*.java boutique\app\*.java
+java -cp classes boutique.app.Principal
+\end{commande}
+
+\Needspace*{16\baselineskip}\far{Qui voit quoi~?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|C{26mm}|C{26mm}|C{32mm}|C{26mm}|}\hline
+\ras{Mot devant} & \ras{La classe} & \ras{Le paquet} & \ras{Une fille, autre paquet} & \ras{Tout le monde} \\ \hline
+\cc{private} & \vrai & \faux & \faux & \faux \\ \hline
+\textit{(rien)} & \vrai & \vrai & \faux & \faux \\ \hline
+\cc{protected} & \vrai & \vrai & \vrai & \faux \\ \hline
+\cc{public} & \vrai & \vrai & \vrai & \vrai \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Dans notre projet]
+\cc{Caisse} est dans \cc{boutique.service}. Elle veut lire un \cc{Produit} de \cc{boutique.modele}.
+\begin{itemize}
+  \item \cc{p.getPrix()}~: \cc{public}, donc permis.
+  \item \cc{p.stock}~: rien devant, donc visible seulement dans \cc{boutique.modele}. Refusé ici.
+  \item \cc{p.prix}~: \cc{private}. Refusé partout, sauf dans \cc{Produit}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}[Deux erreurs classiques]
+\begin{itemize}
+  \item \texttt{package does not exist}~: le dossier et la ligne \cc{package} n'ont pas le même nom.
+  \item \texttt{Could not find or load main class}~: vous êtes \textbf{dans} le dossier \texttt{boutique}, ou le nom complet est faux.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[classe abstraite]
+La boutique veut des statistiques sur ses ventes~: 1200, 3000 et 500 DA. Écrivez une classe abstraite \cc{Statistique} (un nom, \cc{calculer} abstraite, \cc{afficher}) et deux filles~: \cc{Moyenne} et \cc{Maximum}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Commun à toutes~: le nom et l'affichage. Je les mets dans la mère.
+  \item Différent pour chacune~: la formule. Je mets \cc{abstract}.
+  \item Moyenne~: $(1200+3000+500)\div 3=4700\div 3\approx 1566{,}67$. Maximum~: 3000.
+\end{pasapas}
+\end{hall}
+\begin{javacode}[1]
+public class E11 {                            // le programme
+    public static void main(String[] args) {  // départ
+        int[] ventes = { 1200, 3000, 500 };   // les données
+        Statistique[] liste = { new Moyenne(), new Maximum() };  // deux calculs
+        for (Statistique s : liste) {         // chaque calcul
+            s.afficher(ventes);               // la méthode de la mère
+        }                                     // fin du for
+    }                                         // fin de main
+}                                             // fin de la classe E11
+
+abstract class Statistique {                  // « une statistique » seule n'existe pas
+    private final String nom;                 // son nom
+
+    Statistique(String nom) {                 // constructeur
+        this.nom = nom;                       // remplit le nom
+    }                                         // fin de Statistique
+
+    abstract double calculer(int[] t);        // chaque fille calcule
+
+    void afficher(int[] t) {                  // commun à toutes
+        System.out.printf("%s : %.2f%n", nom, calculer(t));  // 2 chiffres après la virgule
+    }                                         // fin de afficher
+}                                             // fin de la classe Statistique
+
+class Moyenne extends Statistique {           // première fille
+    Moyenne() {                               // constructeur
+        super("Moyenne");                     // le nom, pour la mère
+    }                                         // fin de Moyenne
+
+    @Override                                 // je remplace la méthode héritée
+    double calculer(int[] t) {                // sa formule
+        double somme = 0;                     // au départ
+        for (int v : t) {                     // chaque vente
+            somme = somme + v;                // j'ajoute
+        }                                     // fin du for
+        return somme / t.length;              // somme / nombre
+    }                                         // fin de calculer
+}                                             // fin de la classe Moyenne
+
+class Maximum extends Statistique {           // deuxième fille
+    Maximum() {                               // constructeur
+        super("Maximum");                     // le nom, pour la mère
+    }                                         // fin de Maximum
+
+    @Override                                 // je remplace la méthode héritée
+    double calculer(int[] t) {                // sa formule
+        int max = t[0];                       // je crois que c'est la première
+        for (int v : t) {                     // chaque vente
+            max = Math.max(max, v);           // je garde la plus grande
+        }                                     // fin du for
+        return max;                           // la plus grande
+    }                                         // fin de calculer
+}                                             // fin de la classe Maximum
+\end{javacode}
+\begin{sortie}
+Moyenne : 1566,67
+Maximum : 3000,00
+\end{sortie}
+
+
+\begin{tamrin}[interfaces]
+Tous les modèles savent prévoir. Seuls certains savent apprendre avec des données. Écrivez deux interfaces, \cc{Modele} et \cc{Entrainable}. Testez un modèle fixe (toujours 10) et un modèle qui apprend la moyenne de 12, 14, 19.
+\end{tamrin}
+\begin{hall}
+«~Prévoir~» et «~apprendre~» sont deux savoir-faire~: deux contrats. \cc{instanceof} demande à l'objet s'il a signé le second.
+\end{hall}
+\begin{javacode}[1]
+public class E13 {                                    // le programme
+    public static void main(String[] args) {          // départ
+        int[] ventes = { 12, 14, 19 };                // trois semaines
+        Modele[] modeles = { new ModeleFixe(), new ModeleMoyenne() };  // deux modèles
+        for (Modele m : modeles) {                    // chacun
+            if (m instanceof Entrainable e) {         // sait-il AUSSI apprendre ?
+                e.entrainer(ventes);                  // alors je lui donne les données
+            }                                         // fin du if
+            System.out.println("Prévision : " + m.predire());  // le contrat commun
+        }                                             // fin du for
+    }                                                 // fin de main
+}                                                     // fin de la classe E13
+
+interface Modele {                                    // premier contrat
+    double predire();                                 // donner une prévision
+}                                                     // fin de l'interface Modele
+
+interface Entrainable {                               // deuxième contrat
+    void entrainer(int[] donnees);                    // apprendre avec des données
+}                                                     // fin de l'interface Entrainable
+
+class ModeleFixe implements Modele {                  // un seul contrat
+    @Override                                         // je remplace la méthode héritée
+    public double predire() {                         // tenu
+        return 10;                                    // toujours 10, sans réfléchir
+    }                                                 // fin de predire
+}                                                     // fin de la classe ModeleFixe
+
+class ModeleMoyenne implements Modele, Entrainable {  // deux contrats
+    private double moyenne = 0;                       // ce qu'il a appris
+
+    @Override                                         // je remplace la méthode héritée
+    public void entrainer(int[] donnees) {            // contrat 2
+        double somme = 0;                             // au départ
+        for (int d : donnees) {                       // chaque semaine
+            somme = somme + d;                        // j'ajoute
+        }                                             // fin du for
+        moyenne = somme / donnees.length;             // il retient la moyenne
+    }                                                 // fin de entrainer
+
+    @Override                                         // je remplace la méthode héritée
+    public double predire() {                         // contrat 1
+        return moyenne;                               // il répond ce qu'il a appris
+    }                                                 // fin de predire
+}                                                     // fin de la classe ModeleMoyenne
+\end{javacode}
+\begin{sortie}
+Prévision : 10.0
+Prévision : 15.0
+\end{sortie}
+
+
+\begin{tamrin}[classe anonyme]
+Triez des produits du moins cher au plus cher. Aide~: \cc{Collections.sort(liste, comparateur)}, où le comparateur signe \cc{Comparator<Produit>}.
+\end{tamrin}
+\begin{javacode}[1]
+import java.util.ArrayList;                              // la liste
+import java.util.Collections;                            // sort : trier
+import java.util.Comparator;                             // le contrat « qui passe avant ? »
+
+public class E12 {                                       // le programme
+    public static void main(String[] args) {             // départ
+        ArrayList<Produit> l = new ArrayList<>();        // trois produits
+        l.add(new Produit("Sac", 3500));                 // le premier
+        l.add(new Produit("Câble", 500));                // le deuxième
+        l.add(new Produit("Montre", 4200));              // le troisième
+        Collections.sort(l, new Comparator<Produit>() {  // classe anonyme
+            @Override                                    // je remplace la méthode héritée
+            public int compare(Produit a, Produit b) {   // Java appelle pour chaque paire
+                return a.prix - b.prix;                  // négatif : a passe avant b
+            }                                            // fin de compare
+        });                                              // fin de la classe anonyme
+        for (Produit p : l) {                            // dans le nouvel ordre
+            System.out.println(p.nom + " " + p.prix);    // j'affiche
+        }                                                // fin du for
+    }                                                    // fin de main
+}                                                        // fin de la classe E12
+
+\end{javacode}
+\begin{sortie}
+Câble 500
+Sac 3500
+Montre 4200
+\end{sortie}
+Comment Java lit \cc{compare(a, b)}~:
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{40mm}|L{60mm}|}\hline
+\ras{a et b} & \ras{a.prix - b.prix} & \ras{Décision} \\ \hline
+Sac 3500, Câble 500 & $3500-500=3000>0$ & \cc{a} passe \textbf{après} \cc{b} \\ \hline
+Câble 500, Montre 4200 & $500-4200=-3700<0$ & \cc{a} passe \textbf{avant} \cc{b} \\ \hline
+\end{tabular}
+\end{center}
+En Java moderne~: \cc{l.sort(Comparator.comparingInt(p -> p.prix));} se lit «~trie par prix~».
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Peut-on écrire \cc{new} avec une classe abstraite~? & non \\ \hline
+2 & Combien de mères~? Combien d'interfaces~? & une seule mère~; autant d'interfaces qu'on veut \\ \hline
+3 & Quel mot pour signer un contrat~? & \cc{implements} \\ \hline
+4 & Une classe interne voit-elle les \cc{private} de l'externe~? & oui \\ \hline
+5 & Quel paquet est toujours importé~? & \cc{java.lang} \\ \hline
+6 & Rien devant un attribut~: qui le voit~? & les classes du même paquet \\ \hline
+7 & Que veut dire \cc{sealed}~? & seules les classes citées peuvent signer \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Classe abstraite}~: base commune avec une case vide. \textbf{Interface}~: contrat.
+  \item \textbf{Agent IA}~: un \cc{Cerveau} qui décide, des \cc{Outil} qui travaillent.
+  \item \textbf{Interne}~: cachée dans une autre. \textbf{Anonyme}~: sans nom, une seule fois.
+  \item \textbf{Paquet} = dossier. \cc{package} en première ligne, \cc{import} ensuite.
+\end{itemize}
+\end{khulasa}

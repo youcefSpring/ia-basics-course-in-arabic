@@ -1,0 +1,86 @@
+\unwan{1}{Prévenir les clients}{Classes abstraites, interfaces, classe anonyme et paquets}
+
+\fichetp{choisir entre classe abstraite et interface ; ranger un projet en paquets}{chapitre 1}{3 h}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[classe abstraite ou interface ?]
+Choisissez, et dites pourquoi en une phrase.
+\begin{enumerate}
+  \item \cc{Client}, avec deux filles \cc{ClientSimple} et \cc{ClientFidele} qui ont un nom et un e-mail.
+  \item \cc{Exportable} : un produit, une facture ou un rapport savent s'écrire en CSV.
+  \item \cc{Modele} : tout ce qui sait \cc{entrainer} et \cc{predire}.
+  \item \cc{Outil} : tout ce qu'un agent IA peut \cc{utiliser} : chercher un stock, calculer un prix.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[trouver les erreurs]
+Ce code a trois erreurs. Trouvez-les.
+\begin{javacode}
+abstract class Remise { abstract int calculer(int prix) { } }   // ligne 1
+class Soldes extends Remise { }                                 // ligne 2
+Remise r = new Remise();                                        // ligne 3
+\end{javacode}
+\end{tamrin}
+
+\qism{Partie machine : les messages}
+
+\Etape{1}{La base commune}
+La boutique envoie des SMS et des e-mails. Écrivez la classe abstraite \cc{Message} : une adresse, un texte, \cc{moyen()} abstraite, et \cc{envoyer()} qui affiche tout.
+
+\Etape{2}{Les deux filles et un contrat}
+Écrivez \cc{Sms} et \cc{Email}. Écrivez l'interface \cc{Urgent} avec \cc{int niveau()}. Seul \cc{Sms} la signe.
+
+\Etape{3}{Une classe anonyme}
+Écrivez l'interface \cc{Filtre} avec \cc{boolean garder(Message m)}. Dans \cc{main}, créez un filtre anonyme : 10 lettres au plus. Résultat attendu :
+@OUT tp/Messages@
+
+\qism{Partie machine : le projet en paquets}
+
+\Etape{4}{Créer les dossiers}
+Sur Linux :
+\begin{commande}
+mkdir -p agence/modele agence/service agence/app    # trois paquets
+\end{commande}
+Sur Windows :
+\begin{commande}
+mkdir agence\modele agence\service agence\app
+\end{commande}
+
+\Etape{5}{Écrire trois classes}
+\begin{center}\small
+\begin{tabular}{|L{48mm}|L{98mm}|}\hline
+\ras{Classe} & \ras{Rôle} \\ \hline
+\cc{agence.modele.Colis} & une ville et un poids, avec des getters \\ \hline
+\cc{agence.service.Tarif} & prix = 400 DA + 50 DA par kilo \\ \hline
+\cc{agence.app.Depart} & crée un colis de 3 kg pour Sétif, affiche son prix \\ \hline
+\end{tabular}
+\end{center}
+
+\Etape{6}{Compiler et lancer}
+Restez dans le dossier qui \textbf{contient} \texttt{agence}.
+\begin{commande}
+# traduit les trois paquets, range le résultat dans classes/
+javac -d classes agence/modele/*.java agence/service/*.java agence/app/*.java
+# lance avec le nom complet
+java -cp classes agence.app.Depart
+\end{commande}
+@OUT tp1@
+
+\Etape{7}{Casser pour comprendre}
+Enlevez \cc{public} devant \cc{getPoids()}. Recompilez. Que dit Java ? Pourquoi ? Remettez \cc{public}.
+
+\begin{corrige}
+\textbf{Abstraite ou interface ?} 1. Classe abstraite : les filles partagent des attributs. 2. Interface : un savoir-faire commun à des classes sans lien. 3. et 4. Interface : un contrat.
+
+\textbf{Les trois erreurs.} Ligne 1 : une méthode abstraite n'a pas de corps, on écrit \cc{;}. Ligne 2 : \cc{Soldes} doit écrire \cc{calculer}. Ligne 3 : pas de \cc{new} avec une classe abstraite.
+
+\textbf{Étape 7.} \cc{getPoids()} devient visible seulement dans \cc{agence.modele}. \cc{Tarif} est dans un autre paquet : Java répond \textit{getPoids() is not public in Colis; cannot be accessed from outside package}.
+
+\textbf{Étapes 1 à 3.}
+@J tp/Messages@
+\textbf{Étape 5.}
+@P tp1/agence/modele/Colis@
+@P tp1/agence/service/Tarif@
+@P tp1/agence/app/Depart@
+\end{corrige}

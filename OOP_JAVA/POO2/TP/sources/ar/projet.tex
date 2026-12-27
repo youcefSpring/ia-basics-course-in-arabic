@@ -1,0 +1,136 @@
+\unwan{2}{متجري}{تطبيق حقيقي، من الفكرة إلى تحليل المبيعات}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{الهدف}: نجمع كلّ المقياس في تطبيق واحد.
+  \item \textbf{الفريق}: طالبان. \textbf{المدّة}: 4 أسابيع.
+  \item \textbf{ما نسلّمه}: الكود، وتقرير من 5 صفحات على الأكثر، وعرض مدّته 10 دقائق.
+\end{itemize}
+\end{ahdaf}
+
+\begin{simple}
+متجر صغير يبيع على الإنترنت. يضيع مخزونه عندما ينطفئ الحاسوب. لا يعرف أيّ منتج يُباع أكثر. ولا أحد يجيب الزبائن ليلًا. تطبيقك يحلّ هذه المشاكل الثلاث.
+\end{simple}
+
+\etapes{prune/{النموذج}/{المنتجات}, rose/{القواعد}/{نبيع أو نرفض}, menthe/{الملفّات}/{لا نضيّع شيئًا}, soleil/{النافذة}/{ننقر}, corail/{التحليل}/{نفهم}}
+
+\qism{دفتر الشروط}
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{84mm}|L{50mm}|}\hline
+\ras{الرقم} & \ras{يجب على التطبيق أن...} & \ras{الفصل المستعمل} \\ \hline
+1 & يسيّر نوعين من المنتجات: عادي، ومخفّض (تخفيض \ltr{20\%}) & 1: صنف مجرّد \\ \hline
+2 & يرتّب الأصناف في حُزَم، لكلّ حزمة دور واحد & 1: الحُزَم \\ \hline
+3 & يرفض بيعًا مستحيلًا، مع رسالة واضحة & 2: استثناء خاصّ بنا \\ \hline
+4 & يحفظ المخزون في \ltr{\texttt{stock.csv}} & 3: الكتابة والقراءة \\ \hline
+5 & يتجاهل سطرًا خاطئًا في الملفّ، دون أن يتوقّف & 2 و3 \\ \hline
+6 & يسجّل كلّ بيع في \ltr{\texttt{sales.csv}} & 3: الإضافة في النهاية \\ \hline
+7 & يعرض المخزون ويبيع بواسطة نافذة & 4: \ltr{Swing} أو \ltr{JavaFX} \\ \hline
+8 & يعرض مجموع المبيعات، ومعدّل السلّة، وأفضل منتج & علم البيانات \\ \hline
+9 & يجيب عن سؤال حول المخزون أو المبيعات، بواسطة وكيل & 1: \cc{sealed} و\cc{record} \\ \hline
+\end{tabular}
+\end{center}
+
+هذه هي النافذة المطلوبة. تستطيع أن تصنع أجمل منها!
+@IMG projet 8.5@
+
+\qism{جزء التصميم: نرسم قبل أن نبرمج}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=2mm, minimum width=36mm, font=\small}, d/.style={-{Stealth[length=2.6mm]}, thick, gris}]
+  \node[b=soleil] (ui) at (0,0) {\ltr{\textbf{ui}}\\\ltr{ShopWindow}}; \node[b=gris] (app) at (6,0) {\ltr{\textbf{app}}\\\ltr{Trials}};
+  \node[b=rose] (s) at (3,-2.1) {\ltr{\textbf{service}}\\\ltr{Store, Analysis, Assistant}};
+  \node[b=menthe] (st) at (-2.1,-4.3) {\ltr{\textbf{storage}}\\\ltr{Repository, FileRepository,}\\\ltr{SalesJournal}}; \node[b=prune] (m) at (3,-4.3) {\ltr{\textbf{model}}\\\ltr{Product, SimpleProduct,}\\\ltr{SaleProduct}}; \node[b=corail] (e) at (7.5,-4.3) {\ltr{\textbf{error}}\\\ltr{SaleException}};
+  \draw[d] (ui) -- (s); \draw[d] (app) -- (s); \draw[d] (s) -- (st); \draw[d] (s) -- (m); \draw[d] (s) -- (e); \draw[d] (st) -- (m);
+\end{tikzpicture}
+
+{\small السهم يعني «يستعمل». الحزمة \ltr{\texttt{model}} لا تعرف أحدًا.}
+\end{center}
+
+\begin{tamrin}[يُسلَّم في الأسبوع الأوّل]
+\begin{enumerate}
+  \item لماذا الصنف \cc{Product} مجرّد؟
+  \item لماذا \cc{Repository} واجهة؟
+  \item لماذا يجب ألّا تحسب النافذة السعر بنفسها؟
+  \item ارسم نافذتك على الورق. أحط اللوحات بدوائر.
+\end{enumerate}
+\end{tamrin}
+
+\qism{الجزء العملي: أسبوعًا بعد أسبوع}
+
+\Etape{1}{الأسبوع 1: النموذج والقواعد}
+اكتب \ltr{\texttt{model}} و\ltr{\texttt{error}} و\cc{Store.sell}. جرّب في \cc{Trials}، \textbf{بلا نافذة}.
+
+\Etape{2}{الأسبوع 2: الملفّات}
+اكتب \ltr{\texttt{storage}}. سطر من المخزون: \ltr{\texttt{simple;Bag;3500;4}}. أغلق البرنامج، ثم شغّله من جديد: يجب أن يبقى المخزون كما كان.
+
+\Etape{3}{الأسبوع 3: النافذة}
+اكتب \ltr{\texttt{ui}}. النافذة \textbf{تطلب} من المتجر، ثم تعرض جوابه.
+
+\Etape{4}{الأسبوع 4: التحليل والوكيل والتقرير والعرض}
+اكتب \cc{Analysis}، ثم الوكيل \cc{Assistant} (النموذج في العمل التطبيقي 5). حضّر خمس عمليات بيع. تحقّق من الأرقام \textbf{باليد}.
+
+\far{اختبار البداية}
+
+يجب أن يعطي \cc{Trials} هذا الناتج:
+@OUT projet@
+
+\begin{commande}
+javac -d classes shop/*/*.java               # translates all the packages (Linux)
+java -cp classes shop.app.Trials             # the trials, without a window
+java -cp classes shop.ui.ShopWindow          # the window
+\end{commande}
+
+السطر الأوّل يترجم كلّ الحُزَم، والثاني يشغّل الاختبارات بلا نافذة، والثالث يفتح النافذة.
+
+\qism{سلّم التنقيط}
+
+\begin{center}\small
+\begin{tabular}{|L{96mm}|C{24mm}|}\hline
+\ras{المعيار} & \ras{النقاط} \\ \hline
+التصميم: حُزَم، صنف مجرّد، واجهة، أجوبة الأسبوع الأوّل & 4 \\ \hline
+القواعد والاستثناءات: ثلاث حالات رفض، رسائل واضحة، لا \cc{catch} فارغة & 4 \\ \hline
+الملفّات: مخزون محفوظ، مبيعات مسجّلة، سطر خاطئ متجاهَل & 4 \\ \hline
+النافذة: عرض صحيح، نقرات، أخطاء معروضة & 3 \\ \hline
+التحليل والوكيل: ثلاثة أرقام صحيحة، تحقّقنا منها باليد؛ أجوبة صحيحة & 2 \\ \hline
+التقرير والعرض: واضحان، وكلّ طالب يشرح الكود الذي كتبه & 3 \\ \hline
+\textbf{المجموع} & \textbf{20} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[أفكار لنقاط إضافية (نقطتان على الأكثر)]
+\begin{itemize}
+  \item رسم بياني للمبيعات حسب المنتج (الفصل 4)؛
+  \item توقّع مبيعات الأسبوع القادم، بمستقيم الفصل 1؛
+  \item نافذة محادثة للوكيل، بواسطة \ltr{JavaFX} (الفصل 4).
+\end{itemize}
+\end{nasiha}
+
+\begin{intabih}[قبل التسليم]
+جرّب: كمّية \ltr{\texttt{abc}}، وكمّية \ltr{$-1$}، وكمّية أكبر من المخزون، وملفًّا غير موجود، وسطرًا خاطئًا في \ltr{\texttt{stock.csv}}.
+\end{intabih}
+
+\begin{corrige}
+\textbf{الأسئلة.} 1. المنتج دائمًا عادي أو مخفّض؛ و«منتج» وحدها ليس لها سعر نهائي. 2. نستطيع أن نعوّض الملفّ بقاعدة بيانات دون أن نلمس \cc{Store}. 3. تصبح القاعدة منسوخة في كلّ شاشة؛ والخطأ الواحد الذي نصحّحه يصبح ثلاثة.
+
+\textbf{التحقّق من التحليل باليد.}
+\begin{calcul}
+\text{\RL{الحقيبة}} &= 3\times 3500=10500 \why{السعر العادي}\\
+\text{\RL{الساعة}} &= 1\times(5000\times 80\div 100)=4000 \why{تخفيض \ltr{20\%}}\\
+\text{\RL{المجموع}} &= 10500+4000=14500 \why{رقم الأعمال}\\
+\text{\RL{معدّل السلّة}} &= 14500\div 2=7250 \why{عمليتا بيع}
+\end{calcul}
+
+@P projet/boutique/modele/Produit@
+@P projet/boutique/modele/ProduitSimple@
+@P projet/boutique/modele/ProduitSolde@
+@P projet/boutique/erreur/VenteException@
+@P projet/boutique/stockage/Depot@
+@P projet/boutique/stockage/DepotFichier@
+@P projet/boutique/stockage/JournalVentes@
+@P projet/boutique/service/Magasin@
+@P projet/boutique/service/Analyse@
+@P projet/boutique/service/Assistant@
+@P projet/boutique/app/Essais@
+@P projet/boutique/ui/FenetreBoutique@
+\end{corrige}

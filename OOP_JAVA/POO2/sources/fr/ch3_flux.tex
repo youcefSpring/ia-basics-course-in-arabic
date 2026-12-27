@@ -1,0 +1,536 @@
+\unwan{3}{Flux d'entrées et de sorties}{Fichiers, écran, clavier : faire voyager les données}
+
+\bd{ch3}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item interroger un fichier ou un dossier avec la classe \cc{File} ;
+  \item afficher un tableau bien aligné avec \cc{printf} ;
+  \item lire au clavier sans que le programme casse ;
+  \item écrire et relire un fichier texte ;
+  \item utiliser la version moderne : \cc{Path} et \cc{Files} ;
+  \item donner une \textbf{mémoire} à un agent IA ;
+  \item rediriger un flux, et reconnaître les flux binaires.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Gestion des fichiers : la classe File}
+
+\begin{taarif}
+Un objet \cc{File} (paquet \cc{java.io}) représente le \textbf{nom} d'un fichier ou d'un dossier. Il ne contient \textbf{pas} le texte du fichier.
+\end{taarif}
+
+\begin{simple}
+\cc{File}, c'est l'étiquette collée sur la boîte. On peut lire l'étiquette, la changer, jeter la boîte. Pour voir \textbf{dedans}, il faut un flux.
+\end{simple}
+
+\begin{nasiha}[Avant de commencer]
+Les programmes de ce chapitre utilisent le dossier \texttt{java/ch3/donnees}. Lancez-les depuis ce dossier :
+\cc{java ../InfosFichier.java}
+\end{nasiha}
+
+Voici son contenu. \texttt{prix.txt} a trois lignes : \texttt{Souris;1200}, \texttt{Casque;3000}, \texttt{Câble;500}.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, minimum width=32mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ donnees};
+  \node[f] (v) at (4.6,2.2) {\faFile\ ventes.csv};
+  \node[f] (p) at (4.6,1.1) {\faFile\ prix.txt}; \node[f] (q) at (4.6,0) {\faFile\ prix\_faux.txt}; \node[d, minimum width=32mm] (h) at (4.6,-1.1) {\faFolder\ photos};
+  \node[f] (x) at (9.6,0) {\faImage\ montre.jpg}; \node[f] (y) at (9.6,-1.1) {\faFile\ notes.txt}; \node[f] (z) at (9.6,-2.2) {\faImage\ sac.jpg};
+  \foreach \n in {v,p,q,h} \draw[gris, thick] (b.east) -- ++(.6,0) |- (\n.west);
+  \foreach \n in {x,y,z} \draw[gris, thick] (h.east) -- ++(.6,0) |- (\n.west);
+\end{tikzpicture}
+\end{center}
+
+@J ch3/InfosFichier@
+@OUT ch3/InfosFichier@
+
+\far{Un chemin : où est le fichier ?}
+
+\cartechemins{Le chemin}{prune/{relatif}/{\texttt{photos/sac.jpg} : à partir du dossier où l'on \textbf{lance} le programme.}, rose/{absolu}/{\texttt{/home/amine/sac.jpg} ou \texttt{C:/Users/amine/sac.jpg} : le chemin complet.}}
+
+\begin{nasiha}
+Écrivez toujours \texttt{/} dans vos chemins, même sur Windows : Java comprend. Avec \texttt{\textbackslash}, il faudrait écrire \cc{"C:\textbackslash\textbackslash Users"}.
+\end{nasiha}
+
+\far{Les méthodes de la classe File}
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{Méthode} & \ras{Résultat} \\ \hline
+\cc{exists()} & \cc{true} si le fichier est sur le disque \\ \hline
+\cc{isFile()}, \cc{isDirectory()} & fichier ? dossier ? \\ \hline
+\cc{getName()}, \cc{getParent()} & le nom ; le dossier qui le contient \\ \hline
+\cc{getAbsolutePath()} & le chemin complet \\ \hline
+\cc{length()} & la taille, en octets \\ \hline
+\cc{canRead()}, \cc{canWrite()} & ai-je le droit de lire ? d'écrire ? \\ \hline
+\cc{createNewFile()}, \cc{mkdir()} & crée un fichier vide ; crée un dossier \\ \hline
+\cc{renameTo(f)}, \cc{delete()} & renomme ; supprime (sans corbeille !) \\ \hline
+\cc{list()}, \cc{listFiles()} & les noms ; les objets \cc{File} du dossier \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch3/CreerSupprimer@
+@OUT ch3/CreerSupprimer@
+
+\begin{mithal}[Pourquoi le deuxième createNewFile dit false ?]
+\begin{pasapas}
+  \item Premier appel : \texttt{f1.txt} n'existe pas. Java le crée et rend \cc{true}.
+  \item Deuxième appel : il existe déjà. Java ne touche à rien et rend \cc{false}.
+  \item \cc{dossier.delete()} : le dossier contient encore un fichier. Java refuse : \cc{false}.
+  \item On supprime d'abord le fichier, puis le dossier : \cc{true true}.
+\end{pasapas}
+Ces méthodes ne lancent pas d'exception pour dire « non » : lisez leur réponse.
+\end{mithal}
+
+\far{Lister un dossier}
+@J ch3/ListerDossier@
+@OUT ch3/ListerDossier@
+
+\far{Filtrer les noms de fichiers}
+
+On veut seulement les images. L'interface \cc{FilenameFilter} a une seule méthode, \cc{accept}. Elle répond : « je garde ce nom ? »
+
+@J ch3/FiltreNoms@
+@OUT ch3/FiltreNoms@
+
+\begin{mithal}[Java pose la question pour chaque nom]
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{60mm}|C{30mm}|}\hline
+\ras{nom} & \ras{nom.endsWith(".jpg")} & \ras{Gardé ?} \\ \hline
+\texttt{montre.jpg} & \cc{true} & \vrai \\ \hline
+\texttt{notes.txt} & \cc{false} & \faux \\ \hline
+\texttt{sac.jpg} & \cc{true} & \vrai \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{Qu'est-ce qu'un flux ?}
+
+\begin{taarif}
+Un \kalima{flux} (\textit{stream}) est un \textbf{tuyau}. Les données y passent \textbf{une par une, dans l'ordre}, entre le programme et l'extérieur.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=2mm, minimum width=34mm, minimum height=14mm, align=center, font=\small}]
+  \node[b=soleil] (s) at (-5.4,0) {\faKeyboard\ clavier\\\faFile\ fichier lu};
+  \node[b=prune] (p) at (0,0) {\textbf{Programme}\\mémoire};
+  \node[b=menthe] (d) at (5.4,0) {\faDesktop\ écran\\\faFile\ fichier écrit};
+  \draw[sahm, line width=2pt, soleil] (s) -- node[above, font=\small\bfseries] {entrée} (p);
+  \draw[sahm, line width=2pt, menthe] (p) -- node[above, font=\small\bfseries] {sortie} (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}[Entrée et sortie : du point de vue du programme]
+\textbf{Lire} un fichier, c'est une \textbf{entrée} : les données entrent dans le programme. \textbf{Écrire}, c'est une \textbf{sortie}.
+\end{intabih}
+
+\etapes{prune/{Ouvrir}/{\cc{new FileReader(...)}}, rose/{Lire ou écrire}/{dans une boucle}, menthe/{Fermer}/{\cc{close()}, ou tout seul avec \cc{try ( )}}}
+
+\far{Classer les flux}
+
+Deux questions suffisent. \textbf{Dans quel sens ?} \textbf{Des lettres ou des octets ?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{56mm}|L{60mm}|}\hline
+\ras{} & \ras{Caractères (texte)} & \ras{Binaire (octets)} \\ \hline
+\textbf{Entrée} & \cc{Reader} : \cc{FileReader}, \cc{BufferedReader} & \cc{InputStream} : \cc{FileInputStream}, \cc{System.in} \\ \hline
+\textbf{Sortie} & \cc{Writer} : \cc{FileWriter}, \cc{PrintWriter} & \cc{OutputStream} : \cc{FileOutputStream}, \cc{System.out} \\ \hline
+\textbf{Pour...} & \texttt{.txt}, \texttt{.csv}, \texttt{.html} & \texttt{.jpg}, \texttt{.pdf}, \texttt{.mp3} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Une astuce pour les noms]
+\cc{Reader} et \cc{Writer} : du \textbf{texte}. \cc{...Stream} : des \textbf{octets}.
+\end{nasiha}
+
+\qism{Flux d'écran}
+
+\far{La sortie standard}
+
+\cc{System.out} est un flux déjà ouvert vers l'écran. \cc{System.err} est un second flux, réservé aux erreurs.
+
+@J ch3/SortieStandard@
+@OUT ch3/SortieStandard@
+
+\far{Formater avec printf}
+
+@J ch3/Formatage@
+@OUT ch3/Formatage@
+
+\begin{mithal}[Lire \%-10s et \%8d]
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{52mm}|}\hline
+\ras{Code} & \ras{Sens} & \ras{Résultat (· = espace)} \\ \hline
+\cc{\%-10s} & un texte, 10 places, collé à \textbf{gauche} (le signe -) & \texttt{Souris····} \\ \hline
+\cc{\%8d} & un entier, 8 places, collé à \textbf{droite} & \texttt{····1200} \\ \hline
+\cc{\%.2f} & un réel, 2 chiffres après la virgule & \texttt{2133,33} \\ \hline
+\cc{\%04d} & un entier, 4 places, remplies par des 0 & \texttt{0007} \\ \hline
+\cc{\%n} & retour à la ligne & \\ \hline
+\cc{\%\%} & le signe \% & \texttt{\%} \\ \hline
+\end{tabular}
+\end{center}
+La virgule de \texttt{2133,33} vient de la langue du PC. Sur un PC en anglais, vous verrez \texttt{2133.33}.
+\end{mithal}
+
+\begin{intabih}
+\cc{printf("\%d", 4.5)} casse avec \cc{IllegalFormatConversionException} : \cc{\%d} veut un entier. Pour un réel, c'est \cc{\%f}.
+\end{intabih}
+
+\qism{Flux de clavier}
+
+\far{Lecture simple avec System.in}
+
+@J ch3/LireTouche@
+@OUT ch3/LireTouche@
+
+\cc{read()} rend un \textbf{nombre}, le code de la touche : 111 pour \texttt{o}. C'est long pour lire un mot. On préfère \cc{Scanner}.
+
+\far{Lecture typée avec Scanner}
+
+@J ch3/LireScanner@
+@OUT ch3/LireScanner@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{62mm}|}\hline
+\ras{Méthode} & \ras{Elle lit...} & \ras{Si ce n'est pas le bon type} \\ \hline
+\cc{nextLine()} & toute la ligne & toujours possible \\ \hline
+\cc{next()} & un mot, jusqu'à l'espace & toujours possible \\ \hline
+\cc{nextInt()} & un entier & \cc{InputMismatchException} \\ \hline
+\cc{nextDouble()} & un réel & \cc{InputMismatchException} \\ \hline
+\cc{hasNextInt()} & rien : elle \textbf{regarde} seulement & rend \cc{false} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le client tape « deux », puis 2]
+\begin{pasapas}
+  \item \cc{hasNextInt()} regarde \texttt{deux} : ce n'est pas un entier. On entre dans la boucle.
+  \item \cc{nextLine()} jette \texttt{deux}. Sans cette ligne, la boucle ne finirait jamais.
+  \item On redemande. \cc{hasNextInt()} regarde \texttt{2} : c'est un entier. On sort.
+  \item \cc{nextInt()} lit 2.
+\end{pasapas}
+\end{mithal}
+
+\far{Le piège : nextInt puis nextLine}
+
+@J ch3/PiegeScanner@
+@OUT ch3/PiegeScanner@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=8mm, font=\ttfamily, inner sep=0pt}]
+  \foreach \l [count=\i] in {3,\faLevelDown*,A,m,i,n,e} \node[c] (n\i) at (\i*.95,0) {\l};
+  \node[c, fill=rose!25] at (.95,0) {3}; \node[c, fill=soleil!25] at (1.9,0) {\small Ent.};
+  \draw[sahm, rose] (.95,-1) node[below, font=\small] {nextInt lit 3} -- (.95,-.5);
+  \draw[sahm, soleil] (3.6,1.1) node[right, font=\small] {la touche Entrée reste là : nextLine() la jette} -| (1.9,.5);
+\end{tikzpicture}
+\end{center}
+
+\qism{Flux de fichiers texte}
+
+\far{Écrire}
+
+@J ch3/EcrireTexte@
+@OUT ch3/EcrireTexte@
+Le fichier \texttt{commandes.txt} contient maintenant :
+@OUT ch3/EcrireTexte.commandes.txt@
+
+\cartechemins{new FileWriter}{corail/{("f.txt")}/{\textbf{Efface} l'ancien contenu, puis écrit.}, menthe/{("f.txt", true)}/{Écrit \textbf{à la suite} de l'ancien contenu.}}
+
+\begin{mithal}[Deux objets emboîtés : pourquoi ?]
+\cc{new PrintWriter(new FileWriter("commandes.txt"))}
+\begin{pasapas}
+  \item \cc{FileWriter} ouvre le fichier et sait écrire des caractères. C'est le tuyau.
+  \item \cc{PrintWriter} se pose dessus et ajoute \cc{println} et \cc{printf}. C'est le robinet pratique.
+  \item À la fin du \cc{try ( )}, fermer le robinet ferme aussi le tuyau.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[Oublier de fermer]
+Le texte attend dans une petite mémoire, le \textbf{tampon}. Sans fermeture, il peut ne jamais arriver sur le disque. Utilisez toujours \cc{try ( ... )}.
+\end{intabih}
+
+\far{Lire caractère par caractère}
+
+@J ch3/LireCaracteres@
+@OUT ch3/LireCaracteres@
+
+\begin{nasiha}[34 caractères, mais 35 octets ?]
+\cc{File.length()} disait 35. La lettre \texttt{â} de \texttt{Câble} compte pour \textbf{un} caractère, mais occupe \textbf{deux} octets. Voilà pourquoi Java a deux sortes de flux.
+\end{nasiha}
+
+\far{Lire ligne par ligne}
+
+@J ch3/LireLignes@
+@OUT ch3/LireLignes@
+
+\begin{mithal}[La boucle, tour par tour]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{30mm}|L{44mm}|L{52mm}|}\hline
+\ras{Tour} & \ras{ligne} & \ras{ligne.split(";")} & \ras{total} \\ \hline
+1 & \texttt{Souris;1200} & \texttt{Souris} et \texttt{1200} & $0+1200=1200$ \\ \hline
+2 & \texttt{Casque;3000} & \texttt{Casque} et \texttt{3000} & $1200+3000=4200$ \\ \hline
+3 & \texttt{Câble;500} & \texttt{Câble} et \texttt{500} & $4200+500=4700$ \\ \hline
+-- & \cc{null} & la fin : on sort & 4700 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{52mm}|L{52mm}|}\hline
+\ras{} & \ras{read()} & \ras{readLine()} \\ \hline
+Elle rend & un \cc{int}, le code & un \cc{String}, la ligne \\ \hline
+La fin du fichier & \cc{-1} & \cc{null} \\ \hline
+Bon choix pour & compter, analyser & presque tout le reste \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Les fichiers en Java moderne : Path et Files}
+
+Ouvrir, boucler, fermer : c'est utile à comprendre. Mais pour un petit fichier, Java moderne fait tout en \textbf{une ligne}.
+
+@J ch3/FichiersModernes@
+@OUT ch3/FichiersModernes@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{58mm}|L{56mm}|}\hline
+\ras{Travail} & \ras{Classique (\texttt{java.io})} & \ras{Moderne (\texttt{java.nio.file})} \\ \hline
+le chemin & \cc{new File("a.txt")} & \cc{Path.of("a.txt")} \\ \hline
+tout lire & boucle avec \cc{readLine()} & \cc{Files.readAllLines(p)} \\ \hline
+écrire & \cc{new PrintWriter(...)} & \cc{Files.writeString(p, texte)} \\ \hline
+supprimer & \cc{delete()} rend \cc{false} & \cc{Files.delete(p)} lance une exception \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{Lequel choisir ?}{menthe/{petit fichier}/{\cc{Files} : court et clair.}, prune/{fichier énorme}/{un flux, ligne par ligne : la mémoire ne se remplit pas.}}
+
+\far{Une mémoire pour l'agent IA}
+
+\textbf{Le problème.} Lundi, le client dit son nom. Mardi, l'agent a tout oublié : ses variables sont mortes avec le programme.
+
+\textbf{La solution.} Il écrit chaque message dans un fichier, et le relit au démarrage.
+
+@J ch3/MemoireAgent@
+@OUT ch3/MemoireAgent@
+Dans \texttt{memoire.txt} :
+@OUT ch3/MemoireAgent.memoire.txt@
+
+\begin{mithal}[Lire la ligne de chercher("appelle")]
+\begin{pasapas}
+  \item \cc{relire()} rend la liste des lignes ; \cc{.stream()} les fait défiler.
+  \item \cc{.filter(l -> l.contains("appelle"))} garde les lignes avec ce mot.
+  \item \cc{.findFirst()} prend la première.
+  \item \cc{.orElse("rien")} : s'il n'y en a pas, rend \texttt{rien}. Pas de \cc{null}, pas de plantage.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[Les données des clients]
+Une mémoire garde des informations \textbf{privées}. N'y écrivez jamais un mot de passe ou un numéro de carte.
+\end{intabih}
+
+\qism{En data science : analyser un fichier CSV}
+
+\begin{taarif}
+Un fichier \kalima{CSV} est un tableau en texte. Une ligne = une vente. Un point-virgule sépare les colonnes. Excel et Python (pandas) le lisent aussi.
+\end{taarif}
+
+\texttt{ventes.csv} a cinq ventes : \texttt{Mode;3500}, \texttt{Tech;1200}, \texttt{Mode;4500}, \texttt{Tech;3000}, \texttt{Maison;800}.
+
+@J ch3/AnalyseVentes@
+@OUT ch3/AnalyseVentes@
+
+\begin{mithal}[Les calculs à la main]
+\begin{calcul}
+\text{total} &= 3500+1200+4500+3000+800=13000 \why{le chiffre d'affaires}\\
+\text{moyenne} &= 13000\div 5=2600 \why{le panier moyen, 5 ventes}\\
+\text{Mode} &= 3500+4500=8000 \why{deux lignes « Mode »}\\
+\text{Tech} &= 1200+3000=4200 \why{deux lignes « Tech »}
+\end{calcul}
+\end{mithal}
+
+\begin{simple}
+L'\textbf{écart type} dit si les ventes se ressemblent. Petit : tous les clients dépensent presque pareil. Grand : il y a des petits et des gros paniers.
+\end{simple}
+
+\begin{mithal}[L'écart type, pas à pas]
+\begin{center}\small
+\begin{tabular}{|C{22mm}|C{48mm}|C{52mm}|}\hline
+\ras{vente} & \ras{écart à la moyenne} & \ras{écart au carré} \\ \hline
+3500 & $3500-2600=900$ & $900^2=810\,000$ \\ \hline
+1200 & $1200-2600=-1400$ & $(-1400)^2=1\,960\,000$ \\ \hline
+4500 & $4500-2600=1900$ & $1900^2=3\,610\,000$ \\ \hline
+3000 & $3000-2600=400$ & $400^2=160\,000$ \\ \hline
+800 & $800-2600=-1800$ & $(-1800)^2=3\,240\,000$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{somme des carrés} &= 9\,780\,000 \why{j'additionne la dernière colonne}\\
+\text{variance} &= 9\,780\,000\div 5=1\,956\,000 \why{la moyenne des carrés}\\
+\text{écart type} &= \sqrt{1\,956\,000}\approx 1398{,}57 \why{la racine carrée}
+\end{calcul}
+\end{mithal}
+
+\begin{nasiha}[Le compteur par catégorie]
+\cc{getOrDefault("Mode", 0)} rend l'ancien total, ou 0 la première fois. On ajoute la vente, puis \cc{put} range le nouveau total.
+\end{nasiha}
+
+\far{La même analyse, avec des streams}
+
+Un \cc{stream} de \cc{java.util} est un tapis roulant : les ventes passent, chaque étape fait \textbf{un seul} travail.
+
+\etapes{prune/{Lignes}/{\texttt{Mode;3500}}, rose/{map}/{transforme en \cc{Vente}}, soleil/{filter}/{garde certaines}, menthe/{sum, count}/{donne un chiffre}}
+
+@J ch3/AnalyseModerne@
+@OUT ch3/AnalyseModerne@
+
+Vérifions : 3500, 4500 et 3000 valent au moins 3000. Cela fait bien \textbf{3} ventes. Les totaux sont les mêmes qu'avant.
+
+\begin{intabih}[Deux mots « stream »]
+\cc{InputStream} transporte des \textbf{octets} depuis l'extérieur. \cc{liste.stream()} fait défiler des \textbf{objets} déjà en mémoire. Ce sont deux choses différentes.
+\end{intabih}
+
+\qism{Redirection de flux}
+
+\begin{taarif}
+\kalima{Rediriger} un flux, c'est changer le bout du tuyau : ce qui allait à l'écran va dans un fichier.
+\end{taarif}
+
+\far{Dans le programme}
+@J ch3/Redirection@
+@OUT ch3/Redirection@
+Et dans \texttt{journal.txt} :
+@OUT ch3/Redirection.journal.txt@
+
+\far{Depuis le terminal, sans changer le programme}
+
+\begin{commande}
+java Formatage.java > tableau.txt       # la sortie va dans tableau.txt (efface l'ancien)
+java Formatage.java >> tableau.txt      # la sortie s'ajoute à la fin
+java LireScanner.java < reponses.txt    # le fichier remplace le clavier
+java SansGestion.java 2> erreurs.txt    # seulement les erreurs (programme du ch. 2)
+\end{commande}
+
+Dans un programme, \cc{System.setIn(...)} et \cc{System.setErr(...)} font la même chose pour l'entrée et les erreurs.
+
+\qism{Les flux binaires}
+
+\far{La hiérarchie}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=soleil] (i) at (0,0) {InputStream \normalfont(abstraite)};
+  \node[c=soleil] (i1) at (-5.2,-1.6) {FileInputStream}; \node[c=soleil] (i2) at (0,-1.6) {FilterInputStream}; \node[c=soleil] (i3) at (5.2,-1.6) {ObjectInputStream};
+  \node[c=soleil] (i4) at (-2.2,-3.2) {BufferedInputStream}; \node[c=soleil] (i5) at (2.2,-3.2) {DataInputStream};
+  \foreach \x/\y in {i1/i,i2/i,i3/i,i4/i2,i5/i2} \draw[h] (\x) -- (\y);
+  \begin{scope}[yshift=-4.8cm]
+  \node[c=menthe] (o) at (0,0) {OutputStream \normalfont(abstraite)};
+  \node[c=menthe] (o1) at (-5.2,-1.6) {FileOutputStream}; \node[c=menthe] (o2) at (0,-1.6) {FilterOutputStream}; \node[c=menthe] (o3) at (5.2,-1.6) {ObjectOutputStream};
+  \node[c=menthe] (o4) at (-4.4,-3.2) {BufferedOutputStream}; \node[c=menthe] (o5) at (0,-3.2) {DataOutputStream}; \node[c=menthe] (o6) at (4.2,-3.2) {PrintStream \normalfont(System.out)};
+  \foreach \x/\y in {o1/o,o2/o,o3/o,o4/o2,o5/o2,o6/o2} \draw[h] (\x) -- (\y);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+C'est le chapitre 1 en action : \cc{InputStream} est une \textbf{classe abstraite}. Chaque fille écrit sa façon de lire.
+
+\far{Copier une image}
+@J ch3/CopieBinaire@
+@OUT ch3/CopieBinaire@
+
+\begin{simple}
+On ne vide pas une piscine goutte à goutte. On prend un \textbf{seau} de 4096 octets. Au dernier tour, le seau est à moitié plein : on verse seulement \cc{n} octets.
+\end{simple}
+
+\far{Des nombres : DataOutputStream}
+@J ch3/DonneesBinaires@
+@OUT ch3/DonneesBinaires@
+
+\begin{calcul}
+\text{taille} &= (2+6) + 4 + 8 \why{la longueur du texte (2), « Souris » (6), int (4), double (8)}\\
+&= 20 \why{octets}
+\end{calcul}
+
+\far{Un objet entier : la sérialisation}
+
+Entraîner un modèle peut durer des heures. On le fait une fois, on le \textbf{range} dans un fichier, et on le relit quand on veut.
+
+@J ch3/ObjetsFichier@
+@OUT ch3/ObjetsFichier@
+
+C'est la droite du chapitre 1 : $8+3{,}5\times 4=22$. Le programme n'a pas eu besoin de réapprendre.
+
+\begin{intabih}
+\begin{itemize}
+  \item Sans \cc{implements Serializable} : \cc{NotSerializableException}.
+  \item Ne relisez jamais un fichier d'objets venu d'un inconnu : il peut lancer du code caché.
+\end{itemize}
+\end{intabih}
+
+\qism{Pour aller plus loin : appeler un modèle par le réseau}
+
+Un vrai modèle d'IA est sur un \textbf{serveur}. On lui envoie une question, il renvoie une réponse : encore un flux ! Les données voyagent en \kalima{JSON}, un texte avec des noms et des valeurs.
+
+\etapes{prune/{Demande}/{la question en JSON}, rose/{HttpClient}/{envoie et attend}, soleil/{Serveur}/{le modèle réfléchit}, menthe/{Réponse}/{code 200 et un texte}}
+
+Ce programme lance son propre petit serveur. Il marche donc \textbf{sans Internet}.
+
+@J ch3/AppelModele@
+@OUT ch3/AppelModele@
+
+\begin{nasiha}[Avec un vrai modèle]
+Trois choses changent : l'adresse, le format du JSON (lisez la documentation du service) et une \textbf{clé secrète}. Ne l'écrivez jamais dans le code : lisez-la avec \cc{System.getenv("MA\_CLE")}.
+\end{nasiha}
+
+\begin{pont}
+Une boutique garde ses commandes dans un fichier texte simple. Une grande entreprise utilise une base de données. L'idée est la même : ouvrir, lire ou écrire, fermer.
+\end{pont}
+
+\qism{Exercices}
+
+\begin{tamrin}[filtrer]
+Une photo trop lourde ralentit le site. Affichez combien de fichiers du dossier \texttt{photos} dépassent 1 octet (nos photos d'essai sont minuscules). Le dossier peut être absent.
+\end{tamrin}
+\begin{hall}
+\cc{listFiles} accepte aussi un filtre qui reçoit un objet \cc{File} : on peut donc tester la taille. Tailles : 2, 5 et 1. Deux dépassent 1.
+@J exos/E31@
+@OUT exos/E31@
+\end{hall}
+
+\begin{tamrin}[numéroter]
+Recopiez \texttt{prix.txt} dans \texttt{numerote.txt}, avec le numéro devant chaque ligne.
+\end{tamrin}
+\begin{hall}
+Il faut \textbf{deux} flux en même temps : un qui lit, un qui écrit. Un seul \cc{try ( )} peut ouvrir les deux.
+@J exos/E32@
+Contenu de \texttt{numerote.txt} :
+@OUT exos/E32.numerote.txt@
+\end{hall}
+
+\begin{tamrin}[résister]
+\texttt{prix\_faux.txt} contient une mauvaise ligne : \texttt{Casque;trois mille}. Additionnez les autres prix, sans arrêter le programme.
+\end{tamrin}
+\begin{hall}
+Deux filets, l'un dans l'autre. Le grand : le fichier est absent. Le petit, \textbf{dans} la boucle : une ligne est fausse.
+@J exos/E33@
+@OUT exos/E33@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & \cc{new File("a.txt")} crée-t-il un fichier ? & non, seulement un nom \\ \hline
+2 & Lire un fichier : entrée ou sortie ? & entrée \\ \hline
+3 & Pour une photo : \cc{Reader} ou \cc{InputStream} ? & \cc{InputStream} \\ \hline
+4 & Que rend \cc{readLine()} à la fin ? & \cc{null} \\ \hline
+5 & Comment ajouter à la fin d'un fichier ? & \cc{new FileWriter(nom, true)} \\ \hline
+6 & Que fait \cc{> f.txt} dans le terminal ? & envoie la sortie dans \texttt{f.txt} \\ \hline
+7 & Lire tout un petit fichier en une ligne ? & \cc{Files.readAllLines(chemin)} \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{File} = l'étiquette. Un \textbf{flux} = le tuyau vers le contenu.
+  \item \cc{Reader}/\cc{Writer} pour le texte ; \cc{...Stream} pour les octets.
+  \item Toujours \cc{try ( ... )} : le flux se ferme tout seul.
+  \item Moderne : \cc{Path.of}, \cc{Files.readAllLines}, \cc{Files.writeString}.
+\end{itemize}
+\end{khulasa}

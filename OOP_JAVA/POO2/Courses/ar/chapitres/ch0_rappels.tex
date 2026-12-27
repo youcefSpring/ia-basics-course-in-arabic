@@ -1,0 +1,450 @@
+\unwan{0}{مراجعة البرمجة كائنية التوجه 1}{نثبّت \ltr{Java}، ثم نراجع الأساسيات قبل أن نتقدّم}
+
+\bd{ch0}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تثبّت \ltr{Java} وتشغّل برنامجًا؛
+  \item تقرأ صنفًا: الصفات والمُنشِئ والطرق؛
+  \item تشرح الوراثة وتعدّد الأشكال بمثال؛
+  \item تفرّق بين \cc{==} و\cc{equals}؛
+  \item تكتب \textbf{\ltr{Java} حديثة} (النسخة 21)؛
+  \item تقول ما هو \textbf{الوكيل الذكي}.
+\end{itemize}
+\end{ahdaf}
+
+\qism{خطّة الدرس}
+
+\etapes{gris/{الفصل 0}/{مراجعة}, prune/{الفصل 1}/{واجهات وحُزَم}, rose/{الفصل 2}/{استثناءات}, menthe/{الفصل 3}/{ملفّات}, soleil/{الفصل 4}/{نوافذ}}
+
+يحكي الدرس كلّه قصّة واحدة: \textbf{متجر على الإنترنت}. نكتب برنامجه (\textbf{التجارة الإلكترونية})، وندرس مبيعاته (\textbf{علم البيانات})، ونعطيه مساعدًا يجيب الزبائن (\textbf{وكيل ذكي}).
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{34mm}|L{34mm}|L{31mm}|L{31mm}|}\hline
+\ras{الفصل} & \ras{المشكلة} & \ras{الحلّ في \ltr{Java}} & \ras{علم البيانات} & \ras{الوكيل الذكي} \\ \hline
+1 & الكود منسوخ في كلّ مكان & أصناف مجرّدة وواجهات وحُزَم & توقّع المبيعات & عقل وأدوات \\ \hline
+2 & خطأ في الكتابة يوقف الصندوق & الاستثناءات & تنظيف البيانات & إعادة المحاولة أو التوقّف \\ \hline
+3 & كلّ شيء يختفي عندما نطفئ الحاسوب & الملفّات والتدفّقات & تحليل ملفّ \ltr{CSV} & حفظ ذاكرة \\ \hline
+4 & الزبون يخاف من الشاشة السوداء & النوافذ & رسم بياني & نافذة محادثة \\ \hline
+\end{tabular}
+\end{center}
+
+\far{ما هو الوكيل الذكي؟}
+
+\begin{taarif}
+\kalima{الوكيل الذكي} \ltr{(AI agent)} برنامج يستقبل طلبًا، و\textbf{يختار} فعلًا، وينفّذه بواسطة \textbf{أداة}، ثم يجيب.
+\end{taarif}
+
+\begin{simple}
+بائع على الهاتف. يسمع السؤال. يفتح الدفتر المناسب: المخزون أو الأسعار. يقرأ ثم يجيب. البائع هو \textbf{العقل}، والدفاتر هي \textbf{الأدوات}.
+\end{simple}
+
+\etapes{prune/{السؤال}/{«هل بقيت حقائب؟»}, rose/{العقل}/{يختار الأداة \ltr{stock}}, soleil/{الأداة}/{تُرجع «4»}, menthe/{الجواب}/{«بقيت أربع»}}
+
+\begin{nasiha}[عقل محاكى]
+في تطبيق حقيقي، العقل نموذج لغوي كبير على الإنترنت. هنا \textbf{نقلّده} ببعض تعليمات \cc{if}. إذن يعمل الدرس بلا إنترنت وبلا حساب وبلا دفع. وباقي الكود هو نفسه.
+\end{nasiha}
+
+\qism{تثبيت \ltr{Java}}
+
+نحتاج إلى \kalima{\ltr{JDK}} \ltr{(Java Development Kit)}: فيه \cc{javac} الذي يترجم البرنامج، و\cc{java} الذي يشغّله. يستعمل الدرس النسخة \textbf{21}.
+
+\far{على \ltr{Linux (Ubuntu, Mint)}}
+
+افتح الطرفية بـ \ltr{\texttt{Ctrl + Alt + T}}. اكتب سطرًا، ثم اضغط \ltr{\texttt{Enter}}:
+
+\begin{commande}
+sudo apt update                    # updates the list of software
+sudo apt install openjdk-21-jdk    # installs Java 21 (type your password)
+javac -version                     # checks: must show javac 21...
+\end{commande}
+
+السطر الأوّل يحدّث قائمة البرامج، والثاني يثبّت \ltr{Java 21} (اكتب كلمة السرّ)، والثالث يتحقّق.
+
+\far{على \ltr{Windows}}
+
+\begin{pasapas}
+  \item افتح الموقع \ltr{\texttt{adoptium.net}}. اختر \ltr{\textbf{Temurin 21 (LTS)}} لنظام \ltr{Windows}، الملفّ \ltr{\texttt{.msi}}.
+  \item افتح الملفّ الذي حمّلته. انقر \ltr{\textit{Next}}.
+  \item تأكّد أن الخيار \ltr{\textbf{Add to PATH}} مفعّل. هو يسمح بكتابة \cc{javac} في أيّ مكان.
+  \item انقر \ltr{\textit{Install}} ثم \ltr{\textit{Finish}}.
+  \item اضغط مفتاح \ltr{\textbf{Windows}}، اكتب \ltr{\texttt{cmd}}، ثم اضغط \ltr{\textbf{Enter}}. اكتب \cc{javac -version}.
+\end{pasapas}
+
+\begin{intabih}[إذا لم ينجح الأمر]
+\begin{itemize}
+  \item \cc{javac} غير موجود: أغلق الطرفية وافتح واحدة جديدة. وإلّا أعد التثبيت مع \ltr{\textbf{Add to PATH}}.
+  \item النسخة المعروضة قديمة (8 أو 11): توجد \ltr{Java} أخرى على جهازك. احذفها.
+\end{itemize}
+\end{intabih}
+
+\far{المحرّر}
+
+اكتب برامجك بواسطة \ltr{\textbf{VS Code}} (الموقع \ltr{\texttt{code.visualstudio.com}}) مع الإضافة \ltr{\textit{Extension Pack for Java}}. ويصلح أيضًا \ltr{IntelliJ IDEA} أو \ltr{Eclipse}.
+
+\far{البرنامج الأوّل}
+
+\begin{pasapas}
+  \item أنشئ مجلّدًا اسمه \ltr{\texttt{oop2}}، على سطح المكتب مثلًا.
+  \item داخله، أنشئ الملفّ \ltr{\texttt{Hello.java}}. اسم الملفّ هو \textbf{نفس} اسم الصنف، مع الحرف الكبير.
+  \item انسخ هذا البرنامج ثم احفظ.
+\end{pasapas}
+
+\begin{javacode}[1]
+public class Hello {                          // a class: the box of the program
+    public static void main(String[] args) {  // the program starts here
+        System.out.println("Hello OOP 2!");   // shows a sentence
+    }                                         // end of main
+}                                             // end of class Hello
+\end{javacode}
+
+افتح طرفية \textbf{في هذا المجلّد} (نقرة باليمين، ثم \ltr{\textit{Open in Terminal}})، واكتب:
+
+\begin{commande}
+javac Hello.java     # translates: creates the file Hello.class
+java Hello           # runs the class Hello (without .class)
+java Hello.java      # shortcut: translates and runs, for one single file
+\end{commande}
+\begin{sortie}
+Hello OOP 2!
+\end{sortie}
+
+السطر الأوّل يترجم، والثاني يشغّل الصنف (بلا \ltr{\texttt{.class}})، والثالث اختصار لملفّ واحد.
+
+\etapes{prune/{\ltr{Hello.java}}/{النصّ الذي كتبته}, rose/{\ltr{javac}}/{المترجم}, menthe/{\ltr{Hello.class}}/{\ltr{bytecode}}, soleil/{\ltr{java}}/{الآلة الافتراضية تنفّذه}}
+
+\begin{nasiha}
+برامج هذا الدرس في المجلّد \ltr{\texttt{java\_en/}}، والتعليقات فيها بإنجليزية سهلة. الصنف الذي نشغّله هو دائمًا \textbf{الأوّل} في الملفّ: يكفي \cc{java Name.java}.
+\end{nasiha}
+
+\qism{الصنف والكائن}
+
+\begin{taarif}[كلمتان لا نخلط بينهما]
+\begin{itemize}
+  \item \kalima{الصنف} \ltr{(class)} \textbf{قالب}: يقول ما يعرفه الكائن (الصفات) وما يفعله (الطرق).
+  \item \kalima{الكائن} \ltr{(object)} يُصنَع بهذا القالب، بواسطة \cc{new}.
+\end{itemize}
+\end{taarif}
+
+\begin{javacode}[1]
+public class ClassRecap {                          // the program
+    public static void main(String[] args) {       // start
+        Product p = new Product("Charger", 1500);  // new makes an object
+        p.lower(200);                              // I ask the object to change its price
+        System.out.println(p);                     // Java calls p.toString()
+        p.lower(5000);                             // refused: the price would be negative
+        System.out.println(p.getPrice());          // I read the price with the getter
+    }                                              // end of main
+}                                                  // end of class ClassRecap
+
+class Product {                                    // the mould
+    private String name;                           // hidden attribute
+    private int price;                             // hidden attribute, in dinars
+
+    Product(String name, int price) {              // constructor: fills the object
+        // this.name = the attribute; name = the parameter
+        this.name = name;
+        this.price = price;                        // same for the price
+    }                                              // end of Product
+
+    int getPrice() {                               // getter: read, do not change
+        return price;                              // returns the value
+    }                                              // end of getPrice
+
+    void lower(int amount) {                       // a method: an action
+        if (amount <= price) {                     // I protect the attribute
+            price = price - amount;                // new price
+        }                                          // end of if
+    }                                              // end of lower
+
+    @Override                                      // I replace the inherited method
+    public String toString() {                     // the text of the object
+        return name + ": " + price + " DA";        // example: Charger: 1300 DA
+    }                                              // end of toString
+}                                                  // end of class Product
+\end{javacode}
+\begin{sortie}
+Charger: 1300 DA
+1300
+\end{sortie}
+
+\begin{mithal}[البرنامج سطرًا سطرًا]
+\begin{center}\small
+\begin{tabular}{|L{44mm}|L{74mm}|C{30mm}|}\hline
+\ras{التعليمة} & \ras{ماذا يحدث} & \ras{سعر الكائن} \\ \hline
+\cc{new Product(...)} & المُنشِئ يملأ \cc{name} و\cc{price} & 1500 \\ \hline
+\cc{p.lower(200)} & \ltr{$200\le 1500$} صحيح، إذن \ltr{$1500-200$} & 1300 \\ \hline
+\cc{println(p)} & تستدعي \ltr{Java} الطريقة \cc{p.toString()} & 1300 \\ \hline
+\cc{p.lower(5000)} & \ltr{$5000\le 1300$} خطأ، لا شيء يتغيّر & 1300 \\ \hline
+\cc{p.getPrice()} & تُرجع نسخة من القيمة & 1300 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{simple}
+\cc{private} دُرج مغلق بمفتاح. لتغيير السعر، يجب أن \textbf{تطلب} ذلك من الكائن. ويستطيع الكائن أن يرفض.
+\end{simple}
+
+\far{الأفكار الأربع للبرمجة كائنية التوجه}
+
+\cartes{prune/\faLock/{التغليف}/{نخفي الصفات ونُظهر الطرق}, rose/\faSitemap/{الوراثة}/{صنف يأخذ كلّ شيء من صنف آخر}, menthe/\faMask/{تعدّد الأشكال}/{نفس النداء وأجوبة مختلفة}, soleil/\faFilter/{التجريد}/{نحتفظ بالمهمّ وننسى التفاصيل}}
+
+\qism{الوراثة وتعدّد الأشكال}
+
+\begin{javacode}[1]
+import java.util.ArrayList;                              // a list that grows
+
+public class InheritanceRecap {                          // the program
+    public static void main(String[] args) {             // start
+        ArrayList<Assistant> team = new ArrayList<>();   // a list of assistants
+        team.add(new Assistant("Front desk"));           // a simple assistant
+        team.add(new SalesAssistant("Seller", "Bag"));   // a seller IS an assistant
+        for (Assistant a : team) {                       // for each assistant
+            System.out.println(a.reply());               // each one replies in its own way
+        }                                                // end of for
+    }                                                    // end of main
+}                                                        // end of class InheritanceRecap
+
+class Assistant {                                        // the parent class
+    // protected: the children see it too
+    protected String name;
+
+    Assistant(String name) {                             // constructor
+        this.name = name;                                // fills the name
+    }                                                    // end of Assistant
+
+    String reply() {                                     // the basic answer
+        return name + ": hello!";                        // example: Front desk: hello!
+    }                                                    // end of reply
+}                                                        // end of class Assistant
+
+class SalesAssistant extends Assistant {                 // the child class
+    private String advice;                               // what it adds
+
+    SalesAssistant(String name, String advice) {         // constructor of the child
+        super(name);                                     // first calls the parent's one
+        this.advice = advice;                            // then fills the rest
+    }                                                    // end of SalesAssistant
+
+    @Override                                            // I replace the inherited method
+    String reply() {                                     // same name, other answer
+        return super.reply() + " I suggest: " + advice;  // the parent + the advice
+    }                                                    // end of reply
+}                                                        // end of class SalesAssistant
+\end{javacode}
+\begin{sortie}
+Front desk: hello!
+Seller: hello! I suggest: Bag
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}]
+  \node[c] (p) at (0,0) {\ltr{\textbf{Assistant}}\\\ltr{name}\\\ltr{reply()}};
+  \node[c, draw=rose, fill=blush] (v) at (0,-3) {\ltr{\textbf{SalesAssistant}}\\\ltr{+ advice}\\\ltr{reply()} مُعوَّضة};
+  \draw[-{Triangle[open, length=3mm, width=3mm]}, thick, prune] (v) -- node[right=2mm, font=\small, text=gris] {\ltr{extends} = «هو نوع من»} (p);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[كيف تختار \ltr{Java} الطريقة \ltr{reply()}]
+نوع المتغيّر \cc{a} هو \cc{Assistant}. لكن \ltr{Java} تنظر إلى \textbf{الكائن}، لا إلى المتغيّر.
+\begin{pasapas}
+  \item الدورة الأولى: الكائن \cc{Assistant}. تشغّل \ltr{Java} الطريقة \cc{Assistant.reply()}.
+  \item الدورة الثانية: الكائن \cc{SalesAssistant}. تشغّل \ltr{Java} طريقته \textbf{هو}.
+  \item هذه الطريقة تستدعي \cc{super.reply()}: نصّ الأب، \ltr{\texttt{Seller: hello!}}
+  \item ثم تضيف \ltr{\texttt{I suggest: Bag}}. هذا هو \kalima{تعدّد الأشكال} \ltr{(polymorphism)}.
+\end{pasapas}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{120mm}|}\hline
+\ras{الكلمة} & \ras{فائدتها...} \\ \hline
+\cc{extends} & نقول «هذا الصنف نوع من ...» \\ \hline
+\cc{super(...)} & نستدعي مُنشِئ الأب، في السطر \textbf{الأوّل} \\ \hline
+\cc{super.m()} & نستدعي طريقة الأب \\ \hline
+\cc{protected} & نسمح للأبناء برؤية صفة \\ \hline
+\cc{@Override} & نطلب من \ltr{Java} أن تتحقّق أننا نعوّض طريقة فعلًا \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{فخّان: \ltr{==} و\ltr{static}}
+
+\begin{javacode}[1]
+public class EqualityRecap {                  // the program
+    static int count = 0;                     // static: one single box for the whole class
+
+    public static void main(String[] args) {  // start
+        String a = new String("bag");         // a first object
+        String b = new String("bag");         // a second object, same text
+        System.out.println(a == b);           // the SAME object? no
+        System.out.println(a.equals(b));      // the same CONTENT? yes
+        count();                              // first call
+        count();                              // second call
+        System.out.println(count);            // the shared box holds 2
+    }                                         // end of main
+
+    static void count() {                     // called without an object
+        count++;                              // adds 1
+    }                                         // end of count
+}                                             // end of class EqualityRecap
+\end{javacode}
+\begin{sortie}
+false
+true
+2
+\end{sortie}
+
+\cartechemins{مقارنة نصّين}{corail/{\ltr{==}}/{\textbf{نفس الكائن؟} حقيبتان متشابهتان هما حقيبتان: \cc{false}.}, menthe/{\ltr{equals}}/{\textbf{نفس المحتوى؟} الحروف متشابهة: \cc{true}.}}
+
+\begin{intabih}
+مع النصوص، استعمل \textbf{دائمًا} \cc{equals}. واترك \cc{==} للأنواع \cc{int} و\cc{double} و\cc{char} و\cc{boolean} وللقيمة \cc{null}.
+\end{intabih}
+
+العنصر \cc{static} ملك \textbf{للصنف}، لا للكائن. توجد منه نسخة واحدة فقط. نستدعيه باسم الصنف: \cc{Math.max(3, 5)}.
+
+\qism{\ltr{Java} الحديثة}
+
+تغيّرت \ltr{Java} كثيرًا. الكتب القديمة تكتب عشرة أسطر حيث يكفي سطر واحد. إليك أربع أدوات حديثة، يستعملها هذا الدرس في كلّ مكان.
+
+\cartes{prune/\faDatabase/{\ltr{record}}/{صنف بيانات في سطر واحد}, rose/\faMagic/{\ltr{var}}/{تعرف \ltr{Java} نوع المتغيّر المحلّي وحدها}, menthe/\faRandom/{\ltr{switch}}/{تُرجع قيمة، بواسطة أسهم}, soleil/\faQuoteRight/{\ltr{text block}}/{عدّة أسطر بين علامات اقتباس ثلاثية}}
+
+\begin{javacode}[1]
+import java.util.List;                        // a list
+
+public class ModernJava {                     // the program
+    public static void main(String[] args) {  // start
+        // List.of: a ready-made list
+        var products = List.of(new Item("Headset", 3000), new Item("Mouse", 1200));
+        for (var a : products) {              // var: Java guesses the type
+            // name() and price() are free
+            System.out.println(a.name() + ": " + a.price() + " DA");
+        }                                     // end of for
+        System.out.println(products.get(0));  // toString() is free too
+        System.out.println("Oran: " + delivery("Oran") + " DA");  // calls the switch
+        // three quotes: a text on several lines
+        String instruction = """
+            You help the customers of the shop.
+            You speak in short sentences.
+            """;                              // end of the text block
+        System.out.print(instruction);        // shows both lines
+    }                                         // end of main
+
+    static int delivery(String city) {        // a city -> a price
+        return switch (city) {                // the switch RETURNS a value
+            case "Alger", "Blida" -> 400;     // two cities, one answer
+            case "Oran" -> 700;               // no break
+            default -> 800;                   // all the others
+        };                                    // the ; ends the return
+    }                                         // end of delivery
+}                                             // end of class ModernJava
+
+record Item(String name, int price) { }       // a data class, in one line
+\end{javacode}
+\begin{sortie}
+Headset: 3000 DA
+Mouse: 1200 DA
+Item[name=Headset, price=3000]
+Oran: 700 DA
+You help the customers of the shop.
+You speak in short sentences.
+\end{sortie}
+
+\begin{mithal}[ماذا يكتب \ltr{record} بدلًا منك]
+السطر \cc{record Item(String name, int price) \{ \}} يعوّض صنفًا كاملًا:
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{96mm}|}\hline
+\ras{جاهز مع \ltr{record}} & \ras{مثال} \\ \hline
+صفتان لا تتغيّران & \cc{name} و\cc{price} \\ \hline
+المُنشِئ & \cc{new Item("Headset", 3000)} \\ \hline
+طريقة لقراءة كلّ قيمة & \cc{a.name()} وليس \cc{a.getName()} \\ \hline
+\cc{toString()} & \ltr{\texttt{Item[name=Headset, price=3000]}} \\ \hline
+\cc{equals()} التي تقارن المحتوى & سلعتان لهما نفس القيم متساويتان \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\cartechemins{\ltr{record} أم \ltr{class}؟}{menthe/{\ltr{record}}/{الكائن \textbf{ينقل} قيمًا ثابتة: سلعة، رسالة، رأي.}, prune/{\ltr{class}}/{الكائن \textbf{يتغيّر} ويحمي بياناته: مخزون، سلّة.}}
+
+\begin{intabih}[\ltr{var} ليس نوعًا حرًّا]
+بعد \cc{var x = 5;} يبقى \cc{x} من النوع \cc{int} دائمًا. ثم كتابة \cc{x = "five";} مرفوضة.
+\end{intabih}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[مكتبة]
+تبيع مكتبة كتبًا (عنوان، سعر). \textbf{الكتاب الرقمي} كتاب، لكنه يكلّف نصف السعر. ضع كتابًا بـ \ltr{1800 DA} وكتابًا رقميًّا بـ \ltr{1800 DA} في قائمة. اعرض كلّ سعر، ثم المجموع.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item «الكتاب الرقمي \textbf{هو} كتاب»: أفكّر في \cc{extends}.
+  \item حساب السعر فقط يتغيّر: أعوّض طريقة \textbf{واحدة}، \cc{price()}.
+  \item القائمة تحتوي كائنات \cc{Book}: إذن تقبل الأبناء أيضًا.
+\end{pasapas}
+\end{hall}
+\begin{javacode}[1]
+import java.util.ArrayList;                             // a list
+
+public class E01 {                                      // the program
+    public static void main(String[] args) {            // start
+        ArrayList<Book> books = new ArrayList<>();      // the shelf
+        books.add(new Book("Easy Java", 1800));         // first book
+        books.add(new EBook("Java as PDF", 1800));      // second: digital version
+        int total = 0;                                  // the sum
+        for (Book l : books) {                          // each book
+            System.out.println(l.title + ": " + l.price() + " DA");  // its own price
+            total = total + l.price();                  // I add
+        }                                               // end of for
+        System.out.println("Total: " + total + " DA");  // 1800 + 900
+    }                                                   // end of main
+}                                                       // end of class E01
+
+class Book {                                            // the parent
+    protected String title;                             // the title
+    protected int price;                                // the basic price
+
+    Book(String title, int price) {                     // constructor
+        this.title = title;                             // fills the title
+        this.price = price;                             // fills the price
+    }                                                   // end of Book
+
+    int price() {                                       // the price to pay
+        return price;                                   // the basic price
+    }                                                   // end of price
+}                                                       // end of class Book
+
+class EBook extends Book {                              // the child
+    EBook(String title, int price) {                    // constructor
+        super(title, price);                            // the parent fills
+    }                                                   // end of EBook
+
+    @Override                                           // I replace the inherited method
+    int price() {                                       // other answer
+        return price / 2;                               // half price: no paper
+    }                                                   // end of price
+}                                                       // end of class EBook
+\end{javacode}
+\begin{sortie}
+Easy Java: 1800 DA
+Java as PDF: 900 DA
+Total: 2700 DA
+\end{sortie}
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & أيّ أمر يترجم البرنامج؟ & \cc{javac} \\ \hline
+2 & ما فائدة \cc{new}؟ & صنع كائن \\ \hline
+3 & من يختار الطريقة: المتغيّر أم الكائن؟ & الكائن \\ \hline
+4 & كيف نقارن نصّين؟ & بواسطة \cc{equals} \\ \hline
+5 & \cc{record P(int x) \{ \}}: كيف نقرأ \cc{x}؟ & \cc{p.x()} \\ \hline
+6 & الوكيل الذكي = عقل و...؟ & أدوات \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item الصنف = قالب؛ والكائن = يُصنَع بـ \cc{new}.
+  \item \cc{private} تحمي، والطرق تراقب.
+  \item \cc{record} لنقل البيانات؛ و\cc{switch} مع \cc{->} لاختيار قيمة.
+  \item \cc{extends} = «هو نوع من»؛ و\cc{@Override} = نفس الاسم وجواب آخر.
+\end{itemize}
+\end{khulasa}

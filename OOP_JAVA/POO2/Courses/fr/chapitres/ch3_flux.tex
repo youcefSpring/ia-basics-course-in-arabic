@@ -1,0 +1,1166 @@
+\unwan{3}{Flux d'entrées et de sorties}{Fichiers, écran, clavier~: faire voyager les données}
+
+\bd{ch3}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item interroger un fichier ou un dossier avec la classe \cc{File}~;
+  \item afficher un tableau bien aligné avec \cc{printf}~;
+  \item lire au clavier sans que le programme casse~;
+  \item écrire et relire un fichier texte~;
+  \item utiliser la version moderne~: \cc{Path} et \cc{Files}~;
+  \item donner une \textbf{mémoire} à un agent IA~;
+  \item rediriger un flux, et reconnaître les flux binaires.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Gestion des fichiers~: la classe File}
+
+\begin{taarif}
+Un objet \cc{File} (paquet \cc{java.io}) représente le \textbf{nom} d'un fichier ou d'un dossier. Il ne contient \textbf{pas} le texte du fichier.
+\end{taarif}
+
+\begin{simple}
+\cc{File}, c'est l'étiquette collée sur la boîte. On peut lire l'étiquette, la changer, jeter la boîte. Pour voir \textbf{dedans}, il faut un flux.
+\end{simple}
+
+\begin{nasiha}[Avant de commencer]
+Les programmes de ce chapitre utilisent le dossier \texttt{java/ch3/donnees}. Lancez-les depuis ce dossier~:
+\cc{java ../InfosFichier.java}
+\end{nasiha}
+
+Voici son contenu. \texttt{prix.txt} a trois lignes~: \texttt{Souris;1200}, \texttt{Casque;3000}, \texttt{Câble;500}.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, minimum width=32mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ donnees};
+  \node[f] (v) at (4.6,2.2) {\faFile\ ventes.csv};
+  \node[f] (p) at (4.6,1.1) {\faFile\ prix.txt}; \node[f] (q) at (4.6,0) {\faFile\ prix\_faux.txt}; \node[d, minimum width=32mm] (h) at (4.6,-1.1) {\faFolder\ photos};
+  \node[f] (x) at (9.6,0) {\faImage\ montre.jpg}; \node[f] (y) at (9.6,-1.1) {\faFile\ notes.txt}; \node[f] (z) at (9.6,-2.2) {\faImage\ sac.jpg};
+  \foreach \n in {v,p,q,h} \draw[gris, thick] (b.east) -- ++(.6,0) |- (\n.west);
+  \foreach \n in {x,y,z} \draw[gris, thick] (h.east) -- ++(.6,0) |- (\n.west);
+\end{tikzpicture}
+\end{center}
+
+\begin{javacode}[1]
+import java.io.File;                          // la classe File
+
+public class InfosFichier {                   // le programme
+    public static void main(String[] args) {  // départ
+        File f = new File("prix.txt");        // un NOM de fichier ; rien n'est ouvert
+        System.out.println(f.exists());       // existe-t-il sur le disque ?
+        System.out.println(f.getName() + " : " + f.length() + " octets");  // nom et taille
+        System.out.println(f.isFile() + " " + f.isDirectory());  // fichier ? dossier ?
+        System.out.println(f.canRead());      // ai-je le droit de lire ?
+        File absent = new File("rien.txt");   // on a le droit d'écrire un nom faux
+        System.out.println(absent.exists() + " " + absent.length());  // absent : false et 0
+    }                                         // fin de main
+}                                             // fin de la classe InfosFichier
+\end{javacode}
+\begin{sortie}
+true
+prix.txt : 35 octets
+true false
+true
+false 0
+\end{sortie}
+
+\far{Un chemin~: où est le fichier~?}
+
+\cartechemins{Le chemin}{prune/{relatif}/{\texttt{photos/sac.jpg}~: à partir du dossier où l'on \textbf{lance} le programme.}, rose/{absolu}/{\texttt{/home/amine/sac.jpg} ou \texttt{C:/Users/amine/sac.jpg}~: le chemin complet.}}
+
+\begin{nasiha}
+Écrivez toujours \texttt{/} dans vos chemins, même sur Windows~: Java comprend. Avec \texttt{\textbackslash}, il faudrait écrire \cc{"C:\textbackslash\textbackslash Users"}.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{Les méthodes de la classe File}
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{Méthode} & \ras{Résultat} \\ \hline
+\cc{exists()} & \cc{true} si le fichier est sur le disque \\ \hline
+\cc{isFile()}, \cc{isDirectory()} & fichier~? dossier~? \\ \hline
+\cc{getName()}, \cc{getParent()} & le nom~; le dossier qui le contient \\ \hline
+\cc{getAbsolutePath()} & le chemin complet \\ \hline
+\cc{length()} & la taille, en octets \\ \hline
+\cc{canRead()}, \cc{canWrite()} & ai-je le droit de lire~? d'écrire~? \\ \hline
+\cc{createNewFile()}, \cc{mkdir()} & crée un fichier vide~; crée un dossier \\ \hline
+\cc{renameTo(f)}, \cc{delete()} & renomme~; supprime (sans corbeille~!) \\ \hline
+\cc{list()}, \cc{listFiles()} & les noms~; les objets \cc{File} du dossier \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+import java.io.File;                                 // la classe File
+import java.io.IOException;                          // l'erreur possible
+
+public class CreerSupprimer {                        // le programme
+    public static void main(String[] args) throws IOException {  // createNewFile peut échouer
+        File dossier = new File("factures");         // un nom de dossier
+        System.out.println(dossier.mkdir());         // crée le dossier : true si réussi
+        File f = new File(dossier, "f1.txt");        // le fichier f1.txt DANS factures
+        System.out.println(f.createNewFile());       // crée un fichier vide
+        System.out.println(f.createNewFile());       // déjà là : false
+        File n = new File(dossier, "facture1.txt");  // le nouveau nom
+        System.out.println(f.renameTo(n));           // renomme
+        System.out.println(dossier.delete());        // refusé : le dossier n'est pas vide
+        System.out.println(n.delete() + " " + dossier.delete());  // le fichier d'abord
+    }                                                // fin de main
+}                                                    // fin de la classe CreerSupprimer
+\end{javacode}
+\begin{sortie}
+true
+true
+false
+true
+false
+true true
+\end{sortie}
+
+\begin{mithal}[Pourquoi le deuxième createNewFile dit false ?]
+\begin{pasapas}
+  \item Premier appel~: \texttt{f1.txt} n'existe pas. Java le crée et rend \cc{true}.
+  \item Deuxième appel~: il existe déjà. Java ne touche à rien et rend \cc{false}.
+  \item \cc{dossier.delete()}~: le dossier contient encore un fichier. Java refuse~: \cc{false}.
+  \item On supprime d'abord le fichier, puis le dossier~: \cc{true true}.
+\end{pasapas}
+Ces méthodes ne lancent pas d'exception pour dire «~non~»~: lisez leur réponse.
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{Lister un dossier}
+\begin{javacode}[1]
+import java.io.File;                               // la classe File
+import java.util.Arrays;                           // pour trier un tableau
+
+public class ListerDossier {                       // le programme
+    public static void main(String[] args) {       // départ
+        File dossier = new File("photos");         // un dossier
+        // ses fichiers ; null si ce n'est pas un dossier
+        File[] contenu = dossier.listFiles();
+        if (contenu == null) {                     // je vérifie toujours
+            System.out.println("Dossier absent");  // j'explique
+            return;                                // je m'arrête
+        }                                          // fin du if
+        // l'ordre du disque n'est pas garanti : je trie
+        Arrays.sort(contenu);
+        for (File f : contenu) {                   // chaque fichier
+            System.out.println(f.getName() + " " + f.length());  // nom et taille
+        }                                          // fin du for
+    }                                              // fin de main
+}                                                  // fin de la classe ListerDossier
+\end{javacode}
+\begin{sortie}
+montre.jpg 2
+notes.txt 5
+sac.jpg 1
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{Filtrer les noms de fichiers}
+
+On veut seulement les images. L'interface \cc{FilenameFilter} a une seule méthode, \cc{accept}. Elle répond~: «~je garde ce nom~?~»
+
+\begin{javacode}[1]
+import java.io.File;                                     // la classe File
+import java.io.FilenameFilter;                           // le contrat « garder ce nom ? »
+import java.util.Arrays;                                 // pour trier et afficher
+
+public class FiltreNoms {                                // le programme
+    public static void main(String[] args) {             // départ
+        File dossier = new File("photos");               // le dossier à regarder
+        FilenameFilter images = new FilenameFilter() {   // une classe anonyme
+            @Override                                    // je remplace la méthode héritée
+            public boolean accept(File d, String nom) {  // appelée pour CHAQUE nom
+                return nom.endsWith(".jpg");             // true : je garde
+            }                                            // fin de accept
+        };                                               // fin de la classe anonyme
+        String[] a = dossier.list(images);               // seulement les images
+        Arrays.sort(a);                                  // dans l'ordre
+        System.out.println(Arrays.toString(a));          // j'affiche
+        // le même travail, en lambda
+        String[] b = dossier.list((d, nom) -> nom.endsWith(".txt"));
+        System.out.println(Arrays.toString(b));          // j'affiche
+    }                                                    // fin de main
+}                                                        // fin de la classe FiltreNoms
+\end{javacode}
+\begin{sortie}
+[montre.jpg, sac.jpg]
+[notes.txt]
+\end{sortie}
+
+\begin{mithal}[Java pose la question pour chaque nom]
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{60mm}|C{30mm}|}\hline
+\ras{nom} & \ras{nom.endsWith(".jpg")} & \ras{Gardé~?} \\ \hline
+\texttt{montre.jpg} & \cc{true} & \vrai \\ \hline
+\texttt{notes.txt} & \cc{false} & \faux \\ \hline
+\texttt{sac.jpg} & \cc{true} & \vrai \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{Qu'est-ce qu'un flux~?}
+
+\begin{taarif}
+Un \kalima{flux} (\textit{stream}) est un \textbf{tuyau}. Les données y passent \textbf{une par une, dans l'ordre}, entre le programme et l'extérieur.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=2mm, minimum width=34mm, minimum height=14mm, align=center, font=\small}]
+  \node[b=soleil] (s) at (-5.4,0) {\faKeyboard\ clavier\\\faFile\ fichier lu};
+  \node[b=prune] (p) at (0,0) {\textbf{Programme}\\mémoire};
+  \node[b=menthe] (d) at (5.4,0) {\faDesktop\ écran\\\faFile\ fichier écrit};
+  \draw[sahm, line width=2pt, soleil] (s) -- node[above, font=\small\bfseries] {entrée} (p);
+  \draw[sahm, line width=2pt, menthe] (p) -- node[above, font=\small\bfseries] {sortie} (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}[Entrée et sortie~: du point de vue du programme]
+\textbf{Lire} un fichier, c'est une \textbf{entrée}~: les données entrent dans le programme. \textbf{Écrire}, c'est une \textbf{sortie}.
+\end{intabih}
+
+\etapes{prune/{Ouvrir}/{\cc{new FileReader(...)}}, rose/{Lire ou écrire}/{dans une boucle}, menthe/{Fermer}/{\cc{close()}, ou tout seul avec \cc{try ( )}}}
+
+\Needspace*{16\baselineskip}\far{Classer les flux}
+
+Deux questions suffisent. \textbf{Dans quel sens~?} \textbf{Des lettres ou des octets~?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{56mm}|L{60mm}|}\hline
+\ras{} & \ras{Caractères (texte)} & \ras{Binaire (octets)} \\ \hline
+\textbf{Entrée} & \cc{Reader}~: \cc{FileReader}, \cc{BufferedReader} & \cc{InputStream}~: \cc{FileInputStream}, \cc{System.in} \\ \hline
+\textbf{Sortie} & \cc{Writer}~: \cc{FileWriter}, \cc{PrintWriter} & \cc{OutputStream}~: \cc{FileOutputStream}, \cc{System.out} \\ \hline
+\textbf{Pour...} & \texttt{.txt}, \texttt{.csv}, \texttt{.html} & \texttt{.jpg}, \texttt{.pdf}, \texttt{.mp3} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Une astuce pour les noms]
+\cc{Reader} et \cc{Writer}~: du \textbf{texte}. \cc{...Stream}~: des \textbf{octets}.
+\end{nasiha}
+
+\qism{Flux d'écran}
+
+\Needspace*{16\baselineskip}\far{La sortie standard}
+
+\cc{System.out} est un flux déjà ouvert vers l'écran. \cc{System.err} est un second flux, réservé aux erreurs.
+
+\begin{javacode}[1]
+public class SortieStandard {                    // le programme
+    public static void main(String[] args) {     // départ
+        System.out.print("Total : ");            // sans retour à la ligne
+        System.out.print(1500);                  // reste sur la même ligne
+        System.out.println(" DA");               // avec retour à la ligne
+        System.out.println("Nom\tPrix");         // \t : une tabulation
+        System.out.println("Il dit \"merci\"");  // \" : un guillemet
+        System.err.println("Stock vide");        // la sortie des erreurs
+    }                                            // fin de main
+}                                                // fin de la classe SortieStandard
+\end{javacode}
+\begin{sortie}
+Total : 1500 DA
+Nom    Prix
+Il dit "merci"
+Stock vide
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{Formater avec printf}
+
+\begin{javacode}[1]
+public class Formatage {                             // le programme
+    public static void main(String[] args) {         // départ
+        System.out.printf("|%-10s|%8s|%n", "Article", "Prix");  // les titres
+        System.out.printf("|%-10s|%8d|%n", "Souris", 1200);  // %d : un entier
+        // mêmes largeurs : colonnes droites
+        System.out.printf("|%-10s|%8d|%n", "Casque", 3000);
+        // %.2f : 2 chiffres après la virgule
+        System.out.printf("Moyenne : %.2f DA%n", 6400 / 3.0);
+        System.out.printf("Remise : %d %%%n", 15);   // %% : le signe %
+        String code = String.format("CMD-%04d", 7);  // même travail, dans un texte
+        System.out.println(code);                    // 7 devient 0007
+    }                                                // fin de main
+}                                                    // fin de la classe Formatage
+\end{javacode}
+\begin{sortie}
+|Article   |    Prix|
+|Souris    |    1200|
+|Casque    |    3000|
+Moyenne : 2133,33 DA
+Remise : 15 %
+CMD-0007
+\end{sortie}
+
+\begin{mithal}[Lire \%-10s et \%8d]
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{52mm}|}\hline
+\ras{Code} & \ras{Sens} & \ras{Résultat (· = espace)} \\ \hline
+\cc{\%-10s} & un texte, 10 places, collé à \textbf{gauche} (le signe -) & \texttt{Souris····} \\ \hline
+\cc{\%8d} & un entier, 8 places, collé à \textbf{droite} & \texttt{····1200} \\ \hline
+\cc{\%.2f} & un réel, 2 chiffres après la virgule & \texttt{2133,33} \\ \hline
+\cc{\%04d} & un entier, 4 places, remplies par des 0 & \texttt{0007} \\ \hline
+\cc{\%n} & retour à la ligne & \\ \hline
+\cc{\%\%} & le signe \% & \texttt{\%} \\ \hline
+\end{tabular}
+\end{center}
+La virgule de \texttt{2133,33} vient de la langue du PC. Sur un PC en anglais, vous verrez \texttt{2133.33}.
+\end{mithal}
+
+\begin{intabih}
+\cc{printf("\%d", 4.5)} casse avec \cc{IllegalFormatConversionException}~: \cc{\%d} veut un entier. Pour un réel, c'est \cc{\%f}.
+\end{intabih}
+
+\qism{Flux de clavier}
+
+\Needspace*{16\baselineskip}\far{Lecture simple avec System.in}
+
+\begin{javacode}[1]
+import java.io.IOException;                             // System.in.read peut échouer
+
+public class LireTouche {                               // le programme
+    public static void main(String[] args) throws IOException {  // je préviens
+        System.out.print("Tapez o ou n : ");            // la question
+        int code = System.in.read();                    // lit UN octet : un nombre
+        System.out.println("Nombre : " + code);         // le code de la lettre
+        System.out.println("Lettre : " + (char) code);  // (char) : nombre -> lettre
+    }                                                   // fin de main
+}                                                       // fin de la classe LireTouche
+\end{javacode}
+\begin{sortie}
+Tapez o ou n : o
+Nombre : 111
+Lettre : o
+\end{sortie}
+
+\cc{read()} rend un \textbf{nombre}, le code de la touche~: 111 pour \texttt{o}. C'est long pour lire un mot. On préfère \cc{Scanner}.
+
+\Needspace*{16\baselineskip}\far{Lecture typée avec Scanner}
+
+\begin{javacode}[1]
+import java.util.Scanner;                           // lit des mots et des nombres
+
+public class LireScanner {                          // le programme
+    public static void main(String[] args) {        // départ
+        Scanner clavier = new Scanner(System.in);   // branché sur le clavier
+        System.out.print("Article : ");             // question 1
+        String nom = clavier.nextLine();            // toute la ligne
+        System.out.print("Quantité : ");            // question 2
+        while (!clavier.hasNextInt()) {             // la suite n'est PAS un entier ?
+            clavier.nextLine();                     // je jette la mauvaise ligne
+            System.out.print("Un nombre, svp : ");  // je redemande
+        }                                           // fin du while
+        int n = clavier.nextInt();                  // je lis l'entier
+        System.out.println(n + " x " + nom);        // réponse
+    }                                               // fin de main
+}                                                   // fin de la classe LireScanner
+\end{javacode}
+\begin{sortie}
+Article : Casque sans fil
+Quantité : deux
+Un nombre, svp : 2
+2 x Casque sans fil
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{62mm}|}\hline
+\ras{Méthode} & \ras{Elle lit...} & \ras{Si ce n'est pas le bon type} \\ \hline
+\cc{nextLine()} & toute la ligne & toujours possible \\ \hline
+\cc{next()} & un mot, jusqu'à l'espace & toujours possible \\ \hline
+\cc{nextInt()} & un entier & \cc{InputMismatchException} \\ \hline
+\cc{nextDouble()} & un réel & \cc{InputMismatchException} \\ \hline
+\cc{hasNextInt()} & rien~: elle \textbf{regarde} seulement & rend \cc{false} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Le client tape «~deux~», puis 2]
+\begin{pasapas}
+  \item \cc{hasNextInt()} regarde \texttt{deux}~: ce n'est pas un entier. On entre dans la boucle.
+  \item \cc{nextLine()} jette \texttt{deux}. Sans cette ligne, la boucle ne finirait jamais.
+  \item On redemande. \cc{hasNextInt()} regarde \texttt{2}~: c'est un entier. On sort.
+  \item \cc{nextInt()} lit 2.
+\end{pasapas}
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{Le piège~: nextInt puis nextLine}
+
+\begin{javacode}[1]
+import java.util.Scanner;                          // lit des mots et des nombres
+
+public class PiegeScanner {                        // le programme
+    public static void main(String[] args) {       // départ
+        Scanner clavier = new Scanner(System.in);  // branché sur le clavier
+        System.out.print("Quantité : ");           // question 1
+        int n = clavier.nextInt();                 // lit 3, mais laisse la touche Entrée
+        // je jette cet Entrée : sans cette ligne, le nom serait vide
+        clavier.nextLine();
+        System.out.print("Nom complet : ");        // question 2
+        String nom = clavier.nextLine();           // la vraie ligne
+        System.out.println(nom + " prend " + n + " sacs");  // réponse
+    }                                              // fin de main
+}                                                  // fin de la classe PiegeScanner
+\end{javacode}
+\begin{sortie}
+Quantité : 3
+Nom complet : Amine Haddad
+Amine Haddad prend 3 sacs
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=8mm, font=\ttfamily, inner sep=0pt}]
+  \foreach \l [count=\i] in {3,\faLevelDown*,A,m,i,n,e} \node[c] (n\i) at (\i*.95,0) {\l};
+  \node[c, fill=rose!25] at (.95,0) {3}; \node[c, fill=soleil!25] at (1.9,0) {\small Ent.};
+  \draw[sahm, rose] (.95,-1) node[below, font=\small] {nextInt lit 3} -- (.95,-.5);
+  \draw[sahm, soleil] (3.6,1.1) node[right, font=\small] {la touche Entrée reste là~: nextLine() la jette} -| (1.9,.5);
+\end{tikzpicture}
+\end{center}
+
+\qism{Flux de fichiers texte}
+
+\Needspace*{16\baselineskip}\far{Écrire}
+
+\begin{javacode}[1]
+import java.io.FileWriter;                              // écrit des caractères dans un fichier
+import java.io.IOException;                             // l'erreur possible
+import java.io.PrintWriter;                             // ajoute println et printf
+
+public class EcrireTexte {                              // le programme
+    public static void main(String[] args) {            // départ
+        try (PrintWriter f = new PrintWriter(new FileWriter("commandes.txt"))) {  // j'ouvre
+            f.println("Amine;Casque");                  // une ligne, comme à l'écran
+            f.println("Bilal;Souris");                  // une autre
+        } catch (IOException e) {                       // disque plein, dossier absent...
+            System.out.println("Écriture impossible");  // j'explique
+        // fin du catch ; le fichier est déjà fermé
+        }                                               // fin du catch
+        // true : à la suite
+        try (PrintWriter f = new PrintWriter(new FileWriter("commandes.txt", true))) {
+            f.println("Karim;Câble");                   // ajoutée à la fin
+        } catch (IOException e) {                       // même problème possible
+            System.out.println("Écriture impossible");  // j'explique
+        }                                               // fin du catch
+        System.out.println("Terminé");                  // dernier message
+    }                                                   // fin de main
+}                                                       // fin de la classe EcrireTexte
+\end{javacode}
+\begin{sortie}
+Terminé
+\end{sortie}
+Le fichier \texttt{commandes.txt} contient maintenant~:
+\begin{sortie}
+Amine;Casque
+Bilal;Souris
+Karim;Câble
+\end{sortie}
+
+\cartechemins{new FileWriter}{corail/{("f.txt")}/{\textbf{Efface} l'ancien contenu, puis écrit.}, menthe/{("f.txt", true)}/{Écrit \textbf{à la suite} de l'ancien contenu.}}
+
+\begin{mithal}[Deux objets emboîtés~: pourquoi ?]
+\cc{new PrintWriter(new FileWriter("commandes.txt"))}
+\begin{pasapas}
+  \item \cc{FileWriter} ouvre le fichier et sait écrire des caractères. C'est le tuyau.
+  \item \cc{PrintWriter} se pose dessus et ajoute \cc{println} et \cc{printf}. C'est le robinet pratique.
+  \item À la fin du \cc{try ( )}, fermer le robinet ferme aussi le tuyau.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[Oublier de fermer]
+Le texte attend dans une petite mémoire, le \textbf{tampon}. Sans fermeture, il peut ne jamais arriver sur le disque. Utilisez toujours \cc{try ( ... )}.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{Lire caractère par caractère}
+
+\begin{javacode}[1]
+import java.io.FileReader;                             // lit des caractères
+import java.io.IOException;                            // l'erreur possible
+
+public class LireCaracteres {                          // le programme
+    public static void main(String[] args) {           // départ
+        int lettres = 0, lignes = 0;                   // deux compteurs
+        try (FileReader f = new FileReader("prix.txt")) {  // j'ouvre
+            // premier caractère, sous forme de nombre
+            int c = f.read();
+            while (c != -1) {                          // -1 : la fin du fichier
+                lettres++;                             // un caractère de plus
+                if (c == '\n') {                       // fin de ligne ?
+                    lignes++;                          // une ligne de plus
+                }                                      // fin du if
+                c = f.read();                          // caractère suivant
+            }                                          // fin du while
+        } catch (IOException e) {                      // fichier absent...
+            System.out.println("Lecture impossible");  // j'explique
+        }                                              // fin du catch
+        System.out.println(lettres + " caractères, " + lignes + " lignes");  // le résultat
+    }                                                  // fin de main
+}                                                      // fin de la classe LireCaracteres
+\end{javacode}
+\begin{sortie}
+34 caractères, 3 lignes
+\end{sortie}
+
+\begin{nasiha}[34 caractères, mais 35 octets ?]
+\cc{File.length()} disait 35. La lettre \texttt{â} de \texttt{Câble} compte pour \textbf{un} caractère, mais occupe \textbf{deux} octets. Voilà pourquoi Java a deux sortes de flux.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{Lire ligne par ligne}
+
+\begin{javacode}[1]
+import java.io.BufferedReader;                         // lit ligne par ligne
+import java.io.FileReader;                             // ouvre le fichier texte
+import java.io.IOException;                            // l'erreur possible
+
+public class LireLignes {                              // le programme
+    public static void main(String[] args) {           // départ
+        int total = 0;                                 // la somme des prix
+        try (BufferedReader f = new BufferedReader(new FileReader("prix.txt"))) {  // j'ouvre
+            String ligne = f.readLine();               // première ligne
+            while (ligne != null) {                    // null : la fin du fichier
+                String[] morceaux = ligne.split(";");  // "Souris;1200" -> "Souris" et "1200"
+                total = total + Integer.parseInt(morceaux[1]);  // j'ajoute le prix
+                System.out.println(morceaux[0] + " -> " + total);  // je montre la somme
+                ligne = f.readLine();                  // ligne suivante
+            }                                          // fin du while
+        } catch (IOException e) {                      // fichier absent...
+            System.out.println("Lecture impossible");  // j'explique
+        }                                              // fin du catch
+    }                                                  // fin de main
+}                                                      // fin de la classe LireLignes
+\end{javacode}
+\begin{sortie}
+Souris -> 1200
+Casque -> 4200
+Câble -> 4700
+\end{sortie}
+
+\begin{mithal}[La boucle, tour par tour]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{30mm}|L{44mm}|L{52mm}|}\hline
+\ras{Tour} & \ras{ligne} & \ras{ligne.split(";")} & \ras{total} \\ \hline
+1 & \texttt{Souris;1200} & \texttt{Souris} et \texttt{1200} & $0+1200=1200$ \\ \hline
+2 & \texttt{Casque;3000} & \texttt{Casque} et \texttt{3000} & $1200+3000=4200$ \\ \hline
+3 & \texttt{Câble;500} & \texttt{Câble} et \texttt{500} & $4200+500=4700$ \\ \hline
+-- & \cc{null} & la fin~: on sort & 4700 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{52mm}|L{52mm}|}\hline
+\ras{} & \ras{read()} & \ras{readLine()} \\ \hline
+Elle rend & un \cc{int}, le code & un \cc{String}, la ligne \\ \hline
+La fin du fichier & \cc{-1} & \cc{null} \\ \hline
+Bon choix pour & compter, analyser & presque tout le reste \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Les fichiers en Java moderne~: Path et Files}
+
+Ouvrir, boucler, fermer~: c'est utile à comprendre. Mais pour un petit fichier, Java moderne fait tout en \textbf{une ligne}.
+
+\begin{javacode}[1]
+import java.io.IOException;                             // problème de disque
+import java.nio.file.*;                                 // Path, Files, StandardOpenOption
+
+public class FichiersModernes {                         // le programme
+    public static void main(String[] args) throws IOException {  // je préviens
+        Path f = Path.of("avis.txt");                   // le chemin
+        Files.writeString(f, "Sac;5\n");                // crée ou remplace le fichier
+        Files.writeString(f, "Casque;4\n", StandardOpenOption.APPEND);  // ajoute à la fin
+        System.out.print(Files.readString(f));          // tout le texte, d'un coup
+        for (String ligne : Files.readAllLines(f)) {    // ligne par ligne
+            System.out.println(ligne.split(";")[0]);    // la première colonne
+        }                                               // fin du for
+        System.out.println(Files.size(f) + " octets");  // la taille
+        Files.delete(f);                                // supprime
+        System.out.println(Files.exists(f));            // il n'existe plus
+    }                                                   // fin de main
+}                                                       // fin de la classe FichiersModernes
+\end{javacode}
+\begin{sortie}
+Sac;5
+Casque;4
+Sac
+Casque
+15 octets
+false
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{58mm}|L{56mm}|}\hline
+\ras{Travail} & \ras{Classique (\texttt{java.io})} & \ras{Moderne (\texttt{java.nio.file})} \\ \hline
+le chemin & \cc{new File("a.txt")} & \cc{Path.of("a.txt")} \\ \hline
+tout lire & boucle avec \cc{readLine()} & \cc{Files.readAllLines(p)} \\ \hline
+écrire & \cc{new PrintWriter(...)} & \cc{Files.writeString(p, texte)} \\ \hline
+supprimer & \cc{delete()} rend \cc{false} & \cc{Files.delete(p)} lance une exception \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{Lequel choisir~?}{menthe/{petit fichier}/{\cc{Files}~: court et clair.}, prune/{fichier énorme}/{un flux, ligne par ligne~: la mémoire ne se remplit pas.}}
+
+\far{Une mémoire pour l'agent IA}
+
+\textbf{Le problème.} Lundi, le client dit son nom. Mardi, l'agent a tout oublié~: ses variables sont mortes avec le programme.
+
+\textbf{La solution.} Il écrit chaque message dans un fichier, et le relit au démarrage.
+
+\begin{javacode}[1]
+import java.io.IOException;                             // problème de disque
+import java.nio.file.*;                                 // Path, Files, StandardOpenOption
+import java.util.List;                                  // une liste
+
+public class MemoireAgent {                             // le programme
+    public static void main(String[] args) throws IOException {  // je préviens
+        Memoire lundi = new Memoire(Path.of("memoire.txt"));  // premier jour
+        lundi.noter("client", "Je m'appelle Amine");    // on parle
+        lundi.noter("assistant", "Bonjour Amine");      // il répond
+        Memoire mardi = new Memoire(Path.of("memoire.txt"));  // autre objet, même fichier
+        System.out.println(mardi.relire().size() + " messages retrouvés");  // rien n'est perdu
+        System.out.println(mardi.chercher("appelle"));  // retrouve une information
+    }                                                   // fin de main
+}                                                       // fin de la classe MemoireAgent
+
+class Memoire {                                         // la mémoire de l'agent
+    private final Path fichier;                         // où elle est rangée
+
+    Memoire(Path fichier) {                             // constructeur
+        this.fichier = fichier;                         // garde le chemin
+    }                                                   // fin de Memoire
+
+    void noter(String auteur, String texte) throws IOException {  // un message de plus
+        // CREATE : crée le fichier s'il manque ; APPEND : ajoute à la fin
+        Files.writeString(fichier, auteur + ";" + texte + "\n",
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND);  // les deux options
+    }                                                   // fin de noter
+
+    List<String> relire() throws IOException {          // toute la mémoire
+        return Files.readAllLines(fichier);             // une ligne par message
+    }                                                   // fin de relire
+
+    String chercher(String mot) throws IOException {    // le premier message avec ce mot
+        // ou « rien »
+        return relire().stream().filter(l -> l.contains(mot)).findFirst().orElse("rien");
+    }                                                   // fin de chercher
+}                                                       // fin de la classe Memoire
+\end{javacode}
+\begin{sortie}
+2 messages retrouvés
+client;Je m'appelle Amine
+\end{sortie}
+Dans \texttt{memoire.txt}~:
+\begin{sortie}
+client;Je m'appelle Amine
+assistant;Bonjour Amine
+\end{sortie}
+
+\begin{mithal}[Lire la ligne de chercher("appelle")]
+\begin{pasapas}
+  \item \cc{relire()} rend la liste des lignes~; \cc{.stream()} les fait défiler.
+  \item \cc{.filter(l -> l.contains("appelle"))} garde les lignes avec ce mot.
+  \item \cc{.findFirst()} prend la première.
+  \item \cc{.orElse("rien")}~: s'il n'y en a pas, rend \texttt{rien}. Pas de \cc{null}, pas de plantage.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[Les données des clients]
+Une mémoire garde des informations \textbf{privées}. N'y écrivez jamais un mot de passe ou un numéro de carte.
+\end{intabih}
+
+\qism{En data science~: analyser un fichier CSV}
+
+\begin{taarif}
+Un fichier \kalima{CSV} est un tableau en texte. Une ligne = une vente. Un point-virgule sépare les colonnes. Excel et Python (pandas) le lisent aussi.
+\end{taarif}
+
+\texttt{ventes.csv} a cinq ventes~: \texttt{Mode;3500}, \texttt{Tech;1200}, \texttt{Mode;4500}, \texttt{Tech;3000}, \texttt{Maison;800}.
+
+\begin{javacode}[1]
+import java.io.*;                                         // tout java.io
+import java.util.*;                                       // ArrayList, TreeMap
+
+// un fichier de ventes -> des chiffres utiles
+public class AnalyseVentes {
+    public static void main(String[] args) throws IOException {  // je préviens
+        ArrayList<Integer> montants = new ArrayList<>();  // toutes les ventes
+        // catégorie -> total, trié par nom
+        TreeMap<String, Integer> parCategorie = new TreeMap<>();
+        try (BufferedReader f = new BufferedReader(new FileReader("ventes.csv"))) {  // j'ouvre
+            String ligne = f.readLine();                  // première ligne
+            while (ligne != null) {                       // jusqu'à la fin
+                String[] m = ligne.split(";");            // "Mode;3500" -> "Mode" et "3500"
+                int montant = Integer.parseInt(m[1]);     // texte -> entier
+                montants.add(montant);                    // je garde la vente
+                // ancien total + vente
+                parCategorie.put(m[0], parCategorie.getOrDefault(m[0], 0) + montant);
+                ligne = f.readLine();                     // ligne suivante
+            }                                             // fin du while
+        }                                                 // fin du try
+        double somme = 0;                                 // le chiffre d'affaires
+        for (int v : montants) {                          // chaque vente
+            somme = somme + v;                            // j'ajoute
+        }                                                 // fin du for
+        double moyenne = somme / montants.size();         // le panier moyen
+        double carres = 0;                                // somme des écarts au carré
+        for (int v : montants) {                          // deuxième passage
+            carres = carres + (v - moyenne) * (v - moyenne);  // l'écart, au carré
+        }                                                 // fin du for
+        // trois chiffres
+        System.out.printf("Total %.0f, moyenne %.0f%n", somme, moyenne);  // deux chiffres
+        System.out.println("Maximum " + Collections.max(montants));  // la plus grosse vente
+        // la dispersion
+        System.out.printf("Écart type : %.2f%n", Math.sqrt(carres / montants.size()));
+        System.out.println(parCategorie);                 // les totaux
+    }                                                     // fin de main
+}                                                         // fin de la classe AnalyseVentes
+\end{javacode}
+\begin{sortie}
+Total 13000, moyenne 2600
+Maximum 4500
+Écart type : 1398,57
+{Maison=800, Mode=8000, Tech=4200}
+\end{sortie}
+
+\begin{mithal}[Les calculs à la main]
+\begin{calcul}
+\text{total} &= 3500+1200+4500+3000+800=13000 \why{le chiffre d'affaires}\\
+\text{moyenne} &= 13000\div 5=2600 \why{le panier moyen, 5 ventes}\\
+\text{Mode} &= 3500+4500=8000 \why{deux lignes «~Mode~»}\\
+\text{Tech} &= 1200+3000=4200 \why{deux lignes «~Tech~»}
+\end{calcul}
+\end{mithal}
+
+\begin{simple}
+L'\textbf{écart type} dit si les ventes se ressemblent. Petit~: tous les clients dépensent presque pareil. Grand~: il y a des petits et des gros paniers.
+\end{simple}
+
+\begin{mithal}[L'écart type, pas à pas]
+\begin{center}\small
+\begin{tabular}{|C{22mm}|C{48mm}|C{52mm}|}\hline
+\ras{vente} & \ras{écart à la moyenne} & \ras{écart au carré} \\ \hline
+3500 & $3500-2600=900$ & $900^2=810\,000$ \\ \hline
+1200 & $1200-2600=-1400$ & $(-1400)^2=1\,960\,000$ \\ \hline
+4500 & $4500-2600=1900$ & $1900^2=3\,610\,000$ \\ \hline
+3000 & $3000-2600=400$ & $400^2=160\,000$ \\ \hline
+800 & $800-2600=-1800$ & $(-1800)^2=3\,240\,000$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{somme des carrés} &= 9\,780\,000 \why{j'additionne la dernière colonne}\\
+\text{variance} &= 9\,780\,000\div 5=1\,956\,000 \why{la moyenne des carrés}\\
+\text{écart type} &= \sqrt{1\,956\,000}\approx 1398{,}57 \why{la racine carrée}
+\end{calcul}
+\end{mithal}
+
+\begin{nasiha}[Le compteur par catégorie]
+\cc{getOrDefault("Mode", 0)} rend l'ancien total, ou 0 la première fois. On ajoute la vente, puis \cc{put} range le nouveau total.
+\end{nasiha}
+
+\far{La même analyse, avec des streams}
+
+Un \cc{stream} de \cc{java.util} est un tapis roulant~: les ventes passent, chaque étape fait \textbf{un seul} travail.
+
+\etapes{prune/{Lignes}/{\texttt{Mode;3500}}, rose/{map}/{transforme en \cc{Vente}}, soleil/{filter}/{garde certaines}, menthe/{sum, count}/{donne un chiffre}}
+
+\begin{javacode}[1]
+import java.io.IOException;                               // problème de disque
+import java.nio.file.*;                                   // Path, Files
+import java.util.*;                                       // List, Map, TreeMap
+import java.util.stream.Collectors;                       // les façons de regrouper
+
+public class AnalyseModerne {                             // le programme
+    record Vente(String categorie, int montant) { }       // une ligne du fichier
+
+    public static void main(String[] args) throws IOException {  // je préviens
+        // les lignes défilent
+        List<Vente> ventes = Files.readAllLines(Path.of("ventes.csv")).stream()
+                .map(ligne -> ligne.split(";"))           // coupe au point-virgule
+                .map(m -> new Vente(m[0], Integer.parseInt(m[1])))  // fabrique une vente
+                .toList();                                // range tout dans une liste
+        int total = ventes.stream().mapToInt(Vente::montant).sum();  // additionne les montants
+        System.out.println("Total " + total);             // le chiffre d'affaires
+        // garde, puis compte
+        long grosses = ventes.stream().filter(v -> v.montant() >= 3000).count();
+        System.out.println("Ventes de 3000 DA ou plus : " + grosses);  // combien ?
+        Map<String, Integer> parCategorie = ventes.stream().collect(  // regroupe
+                Collectors.groupingBy(Vente::categorie, TreeMap::new,  // par catégorie, triée
+                Collectors.summingInt(Vente::montant)));  // et additionne
+        System.out.println(parCategorie);                 // les totaux
+    }                                                     // fin de main
+}                                                         // fin de la classe AnalyseModerne
+\end{javacode}
+\begin{sortie}
+Total 13000
+Ventes de 3000 DA ou plus : 3
+{Maison=800, Mode=8000, Tech=4200}
+\end{sortie}
+
+Vérifions~: 3500, 4500 et 3000 valent au moins 3000. Cela fait bien \textbf{3} ventes. Les totaux sont les mêmes qu'avant.
+
+\begin{intabih}[Deux mots «~stream »]
+\cc{InputStream} transporte des \textbf{octets} depuis l'extérieur. \cc{liste.stream()} fait défiler des \textbf{objets} déjà en mémoire. Ce sont deux choses différentes.
+\end{intabih}
+
+\qism{Redirection de flux}
+
+\begin{taarif}
+\kalima{Rediriger} un flux, c'est changer le bout du tuyau~: ce qui allait à l'écran va dans un fichier.
+\end{taarif}
+
+\Needspace*{16\baselineskip}\far{Dans le programme}
+\begin{javacode}[1]
+import java.io.FileNotFoundException;                  // l'erreur possible
+import java.io.PrintStream;                            // le type de System.out
+
+public class Redirection {                             // le programme
+    public static void main(String[] args) throws FileNotFoundException {  // je préviens
+        PrintStream ecran = System.out;                // je garde l'écran dans une variable
+        System.out.println("1. à l'écran");            // normal
+        try (PrintStream f = new PrintStream("journal.txt")) {  // un fichier
+            // System.out écrit maintenant dans le fichier
+            System.setOut(f);
+            System.out.println("2. dans le fichier");  // invisible à l'écran
+        }                                              // fin du try
+        System.setOut(ecran);                          // je remets l'écran
+        System.out.println("3. à l'écran");            // normal
+    }                                                  // fin de main
+}                                                      // fin de la classe Redirection
+\end{javacode}
+\begin{sortie}
+1. à l'écran
+3. à l'écran
+\end{sortie}
+Et dans \texttt{journal.txt}~:
+\begin{sortie}
+2. dans le fichier
+\end{sortie}
+
+\far{Depuis le terminal, sans changer le programme}
+
+\begin{commande}
+java Formatage.java > tableau.txt       # la sortie va dans tableau.txt (efface l'ancien)
+java Formatage.java >> tableau.txt      # la sortie s'ajoute à la fin
+java LireScanner.java < reponses.txt    # le fichier remplace le clavier
+java SansGestion.java 2> erreurs.txt    # seulement les erreurs (programme du ch. 2)
+\end{commande}
+
+Dans un programme, \cc{System.setIn(...)} et \cc{System.setErr(...)} font la même chose pour l'entrée et les erreurs.
+
+\qism{Les flux binaires}
+
+\Needspace*{16\baselineskip}\far{La hiérarchie}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=soleil] (i) at (0,0) {InputStream \normalfont(abstraite)};
+  \node[c=soleil] (i1) at (-5.2,-1.6) {FileInputStream}; \node[c=soleil] (i2) at (0,-1.6) {FilterInputStream}; \node[c=soleil] (i3) at (5.2,-1.6) {ObjectInputStream};
+  \node[c=soleil] (i4) at (-2.2,-3.2) {BufferedInputStream}; \node[c=soleil] (i5) at (2.2,-3.2) {DataInputStream};
+  \foreach \x/\y in {i1/i,i2/i,i3/i,i4/i2,i5/i2} \draw[h] (\x) -- (\y);
+  \begin{scope}[yshift=-4.8cm]
+  \node[c=menthe] (o) at (0,0) {OutputStream \normalfont(abstraite)};
+  \node[c=menthe] (o1) at (-5.2,-1.6) {FileOutputStream}; \node[c=menthe] (o2) at (0,-1.6) {FilterOutputStream}; \node[c=menthe] (o3) at (5.2,-1.6) {ObjectOutputStream};
+  \node[c=menthe] (o4) at (-4.4,-3.2) {BufferedOutputStream}; \node[c=menthe] (o5) at (0,-3.2) {DataOutputStream}; \node[c=menthe] (o6) at (4.2,-3.2) {PrintStream \normalfont(System.out)};
+  \foreach \x/\y in {o1/o,o2/o,o3/o,o4/o2,o5/o2,o6/o2} \draw[h] (\x) -- (\y);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+C'est le chapitre 1 en action~: \cc{InputStream} est une \textbf{classe abstraite}. Chaque fille écrit sa façon de lire.
+
+\Needspace*{16\baselineskip}\far{Copier une image}
+\begin{javacode}[1]
+import java.io.File;                                   // pour la taille
+import java.io.FileInputStream;                        // lit des octets
+import java.io.FileOutputStream;                       // écrit des octets
+import java.io.IOException;                            // l'erreur possible
+
+public class CopieBinaire {                            // copie une image, un son, un PDF...
+    public static void main(String[] args) {           // départ
+        try (FileInputStream in = new FileInputStream("photos/sac.jpg");  // la source
+             FileOutputStream out = new FileOutputStream("copie.jpg")) {  // la copie
+            byte[] seau = new byte[4096];              // un seau de 4096 octets
+            int n = in.read(seau);                     // remplit le seau ; n = octets lus
+            while (n != -1) {                          // -1 : la fin
+                out.write(seau, 0, n);                 // vide seulement les n octets lus
+                n = in.read(seau);                     // seau suivant
+            }                                          // fin du while
+        } catch (IOException e) {                      // fichier absent...
+            System.out.println("Copie impossible");    // j'explique
+        }                                              // fin du catch
+        File a = new File("photos/sac.jpg"), b = new File("copie.jpg");  // les deux fichiers
+        System.out.println(a.length() == b.length());  // même taille ?
+    }                                                  // fin de main
+}                                                      // fin de la classe CopieBinaire
+\end{javacode}
+\begin{sortie}
+true
+\end{sortie}
+
+\begin{simple}
+On ne vide pas une piscine goutte à goutte. On prend un \textbf{seau} de 4096 octets. Au dernier tour, le seau est à moitié plein~: on verse seulement \cc{n} octets.
+\end{simple}
+
+\Needspace*{16\baselineskip}\far{Des nombres~: DataOutputStream}
+\begin{javacode}[1]
+import java.io.*;                                // tout java.io : plus court ici
+
+public class DonneesBinaires {                   // garder des nombres sans les écrire en texte
+    public static void main(String[] args) throws IOException {  // je préviens
+        // écrire
+        try (DataOutputStream f = new DataOutputStream(new FileOutputStream("stock.dat"))) {
+            f.writeUTF("Souris");                // un texte
+            f.writeInt(1200);                    // un entier : toujours 4 octets
+            f.writeDouble(4.5);                  // un réel : toujours 8 octets
+        }                                        // fin du try
+        // relire
+        try (DataInputStream f = new DataInputStream(new FileInputStream("stock.dat"))) {
+            System.out.println(f.readUTF());     // dans le MÊME ordre
+            System.out.println(f.readInt());     // puis l'entier
+            System.out.println(f.readDouble());  // puis le réel
+        }                                        // fin du try
+        System.out.println(new File("stock.dat").length() + " octets");  // 2 + 6 + 4 + 8
+    }                                            // fin de main
+}                                                // fin de la classe DonneesBinaires
+\end{javacode}
+\begin{sortie}
+Souris
+1200
+4.5
+20 octets
+\end{sortie}
+
+\begin{calcul}
+\text{taille} &= (2+6) + 4 + 8 \why{la longueur du texte (2), «~Souris~» (6), int (4), double (8)}\\
+&= 20 \why{octets}
+\end{calcul}
+
+\Needspace*{16\baselineskip}\far{Un objet entier~: la sérialisation}
+
+Entraîner un modèle peut durer des heures. On le fait une fois, on le \textbf{range} dans un fichier, et on le relit quand on veut.
+
+\begin{javacode}[1]
+import java.io.*;                                // tout java.io
+
+public class ObjetsFichier {                     // garder un modèle déjà entraîné
+    // deux risques
+    public static void main(String[] args) throws IOException, ClassNotFoundException {
+        // écrire
+        // le flux
+        try (ObjectOutputStream f = new ObjectOutputStream(new FileOutputStream("m.dat"))) {
+            f.writeObject(new Modele(3.5, 8));   // l'objet entier, en une fois
+        }                                        // fin du try
+        // relire, demain ou sur un autre PC
+        // le flux
+        try (ObjectInputStream f = new ObjectInputStream(new FileInputStream("m.dat"))) {
+            Modele m = (Modele) f.readObject();  // je dis à Java que c'est un Modele
+            System.out.println("Semaine 4 : " + m.predire(4) + " ventes");  // 8 + 3.5 x 4
+        }                                        // fin du try
+    }                                            // fin de main
+}                                                // fin de la classe ObjetsFichier
+
+// contrat vide : « on peut me ranger dans un fichier »
+class Modele implements Serializable {           // une droite : ventes = base + pente x semaine
+    private final double pente;                  // rangée
+    private final double base;                   // rangée
+
+    Modele(double pente, double base) {          // constructeur
+        this.pente = pente;                      // remplit la pente
+        this.base = base;                        // remplit la base
+    }                                            // fin de Modele
+
+    double predire(int semaine) {                // la prévision
+        return base + pente * semaine;           // la formule
+    }                                            // fin de predire
+}                                                // fin de la classe Modele
+\end{javacode}
+\begin{sortie}
+Semaine 4 : 22.0 ventes
+\end{sortie}
+
+C'est la droite du chapitre 1~: $8+3{,}5\times 4=22$. Le programme n'a pas eu besoin de réapprendre.
+
+\begin{intabih}
+\begin{itemize}
+  \item Sans \cc{implements Serializable}~: \cc{NotSerializableException}.
+  \item Ne relisez jamais un fichier d'objets venu d'un inconnu~: il peut lancer du code caché.
+\end{itemize}
+\end{intabih}
+
+\qism{Pour aller plus loin~: appeler un modèle par le réseau}
+
+Un vrai modèle d'IA est sur un \textbf{serveur}. On lui envoie une question, il renvoie une réponse~: encore un flux~! Les données voyagent en \kalima{JSON}, un texte avec des noms et des valeurs.
+
+\etapes{prune/{Demande}/{la question en JSON}, rose/{HttpClient}/{envoie et attend}, soleil/{Serveur}/{le modèle réfléchit}, menthe/{Réponse}/{code 200 et un texte}}
+
+Ce programme lance son propre petit serveur. Il marche donc \textbf{sans Internet}.
+
+\begin{javacode}[1]
+import com.sun.net.httpserver.HttpServer;              // un petit serveur, déjà dans le JDK
+import java.net.InetSocketAddress;                     // une adresse et un port
+import java.net.URI;                                   // une adresse web
+import java.net.http.*;                                // HttpClient, HttpRequest, HttpResponse
+
+public class AppelModele {                             // le programme
+    public static void main(String[] args) throws Exception {  // je préviens
+        HttpServer serveur = fauxModele();             // notre modèle d'essai, sur ce PC
+        // du JSON : un nom et une valeur
+        String question = """
+            {"question": "Il reste des sacs ?"}
+            """;                                       // fin du texte
+        int port = serveur.getAddress().getPort();     // la porte du serveur
+        URI adresse = URI.create("http://localhost:" + port + "/chat");  // où ?
+        HttpRequest demande = HttpRequest.newBuilder(adresse)  // je prépare la demande
+                // avec la question
+                .POST(HttpRequest.BodyPublishers.ofString(question)).build();
+        try (HttpClient client = HttpClient.newHttpClient()) {  // fermé tout seul
+            // j'envoie, j'attends
+            var reponse = client.send(demande, HttpResponse.BodyHandlers.ofString());
+            System.out.println("Code " + reponse.statusCode());  // 200 : tout va bien
+            System.out.println(reponse.body());        // le texte reçu
+        } finally {                                    // dans tous les cas
+            serveur.stop(0);                           // j'arrête le serveur
+        }                                              // fin du finally
+    }                                                  // fin de main
+
+    static HttpServer fauxModele() throws Exception {  // il répond toujours la même phrase
+        // 0 : un port libre
+        HttpServer s = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        s.createContext("/chat", echange -> {          // quand on demande /chat
+            byte[] texte = "{\"reponse\": \"Il en reste 4.\"}".getBytes("UTF-8");  // la réponse
+            echange.sendResponseHeaders(200, texte.length);  // code et taille
+            echange.getResponseBody().write(texte);    // les octets partent
+            echange.close();                           // fini
+        });                                            // fin de la lambda
+        s.start();                                     // le serveur écoute
+        return s;                                      // je le rends
+    }                                                  // fin de fauxModele
+}                                                      // fin de la classe AppelModele
+\end{javacode}
+\begin{sortie}
+Code 200
+{"reponse": "Il en reste 4."}
+\end{sortie}
+
+\begin{nasiha}[Avec un vrai modèle]
+Trois choses changent~: l'adresse, le format du JSON (lisez la documentation du service) et une \textbf{clé secrète}. Ne l'écrivez jamais dans le code~: lisez-la avec \cc{System.getenv("MA\_CLE")}.
+\end{nasiha}
+
+\begin{pont}
+Une boutique garde ses commandes dans un fichier texte simple. Une grande entreprise utilise une base de données. L'idée est la même~: ouvrir, lire ou écrire, fermer.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercices}
+
+\begin{tamrin}[filtrer]
+Une photo trop lourde ralentit le site. Affichez combien de fichiers du dossier \texttt{photos} dépassent 1 octet (nos photos d'essai sont minuscules). Le dossier peut être absent.
+\end{tamrin}
+\begin{hall}
+\cc{listFiles} accepte aussi un filtre qui reçoit un objet \cc{File}~: on peut donc tester la taille. Tailles~: 2, 5 et 1. Deux dépassent 1.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                                  // tout java.io
+
+public class E31 {                                 // lister les gros fichiers d'un dossier
+    public static void main(String[] args) {       // départ
+        File dossier = new File("photos");         // le dossier
+        // un filtre sur File
+        File[] gros = dossier.listFiles(f -> f.isFile() && f.length() > 1);
+        if (gros == null) {                        // le dossier n'existe pas
+            System.out.println("Dossier absent");  // j'explique
+            return;                                // je m'arrête
+        }                                          // fin du if
+        System.out.println(gros.length + " fichiers de plus de 1 octet");  // le nombre
+    }                                              // fin de main
+}                                                  // fin de la classe E31
+\end{javacode}
+\begin{sortie}
+2 fichiers de plus de 1 octet
+\end{sortie}
+
+
+\begin{tamrin}[numéroter]
+Recopiez \texttt{prix.txt} dans \texttt{numerote.txt}, avec le numéro devant chaque ligne.
+\end{tamrin}
+\begin{hall}
+Il faut \textbf{deux} flux en même temps~: un qui lit, un qui écrit. Un seul \cc{try ( )} peut ouvrir les deux.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                               // tout java.io
+
+public class E32 {                              // recopier en numérotant les lignes
+    public static void main(String[] args) {    // départ
+        try (BufferedReader in = new BufferedReader(new FileReader("prix.txt"));  // je lis ici
+             PrintWriter out = new PrintWriter(new FileWriter("numerote.txt"))) {  // j'écris là
+            int n = 1;                          // numéro de la ligne
+            String ligne = in.readLine();       // première ligne
+            while (ligne != null) {             // jusqu'à la fin
+                out.println(n + ". " + ligne);  // le numéro devant
+                n++;                            // numéro suivant
+                ligne = in.readLine();          // ligne suivante
+            }                                   // fin du while
+            System.out.println((n - 1) + " lignes copiées");  // le bilan
+        } catch (IOException e) {               // un problème de fichier
+            System.out.println("Erreur : " + e.getMessage());  // j'explique
+        }                                       // fin du catch
+    }                                           // fin de main
+}                                               // fin de la classe E32
+\end{javacode}
+Contenu de \texttt{numerote.txt}~:
+\begin{sortie}
+1. Souris;1200
+2. Casque;3000
+3. Câble;500
+\end{sortie}
+
+
+\begin{tamrin}[résister]
+\texttt{prix\_faux.txt} contient une mauvaise ligne~: \texttt{Casque;trois mille}. Additionnez les autres prix, sans arrêter le programme.
+\end{tamrin}
+\begin{hall}
+Deux filets, l'un dans l'autre. Le grand~: le fichier est absent. Le petit, \textbf{dans} la boucle~: une ligne est fausse.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                                      // tout java.io
+
+public class E33 {                                     // additionner malgré les lignes fausses
+    public static void main(String[] args) {           // départ
+        int total = 0;                                 // la somme
+        // j'ouvre
+        try (BufferedReader f = new BufferedReader(new FileReader("prix_faux.txt"))) {
+            String ligne = f.readLine();               // première ligne
+            while (ligne != null) {                    // jusqu'à la fin
+                try {                                  // un petit filet pour UNE ligne
+                    total = total + Integer.parseInt(ligne.split(";")[1]);  // peut casser
+                // ligne fausse
+                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                    System.out.println("Ligne ignorée : " + ligne);  // j'explique
+                }                                      // fin du catch
+                ligne = f.readLine();                  // je continue quand même
+            }                                          // fin du while
+        } catch (IOException e) {                      // le grand filet : le fichier
+            System.out.println("Lecture impossible");  // j'explique
+        }                                              // fin du catch
+        System.out.println("Total : " + total);        // 1200 + 500
+    }                                                  // fin de main
+}                                                      // fin de la classe E33
+\end{javacode}
+\begin{sortie}
+Ligne ignorée : Casque;trois mille
+Total : 1700
+\end{sortie}
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & \cc{new File("a.txt")} crée-t-il un fichier~? & non, seulement un nom \\ \hline
+2 & Lire un fichier~: entrée ou sortie~? & entrée \\ \hline
+3 & Pour une photo~: \cc{Reader} ou \cc{InputStream}~? & \cc{InputStream} \\ \hline
+4 & Que rend \cc{readLine()} à la fin~? & \cc{null} \\ \hline
+5 & Comment ajouter à la fin d'un fichier~? & \cc{new FileWriter(nom, true)} \\ \hline
+6 & Que fait \cc{> f.txt} dans le terminal~? & envoie la sortie dans \texttt{f.txt} \\ \hline
+7 & Lire tout un petit fichier en une ligne~? & \cc{Files.readAllLines(chemin)} \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{File} = l'étiquette. Un \textbf{flux} = le tuyau vers le contenu.
+  \item \cc{Reader}/\cc{Writer} pour le texte~; \cc{...Stream} pour les octets.
+  \item Toujours \cc{try ( ... )}~: le flux se ferme tout seul.
+  \item Moderne~: \cc{Path.of}, \cc{Files.readAllLines}, \cc{Files.writeString}.
+\end{itemize}
+\end{khulasa}

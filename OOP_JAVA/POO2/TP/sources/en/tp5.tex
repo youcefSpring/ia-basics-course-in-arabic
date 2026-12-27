@@ -1,0 +1,81 @@
+\unwan{5}{The shop agent}{Build an AI agent: a brain, tools, a memory}
+
+\fichetp{put interfaces, exceptions and files together in one agent}{chapter 1, then chapters 2 and 3}{3 h}
+
+\begin{simple}
+A customer writes to the shop at night. Nobody answers. Your agent reads the question, chooses a tool, answers, and writes everything in a journal.
+\end{simple}
+
+\etapes{prune/{Question}/{“stock Bag”}, rose/{Decision}/{which tool?}, soleil/{Tool}/{it works or refuses}, menthe/{Answer}/{and one line in the journal}}
+
+\qism{Paper part}
+
+\begin{tamrin}[who does what?]
+For each sentence, write: \textit{brain}, \textit{tool} or \textit{memory}.
+\begin{enumerate}
+  \item It looks for the quantity of a product.
+  \item It decides: search or speak?
+  \item It keeps yesterday's questions.
+  \item It computes the price of a delivery.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[predict]
+The first word is the name of the tool. The tools are \texttt{stock} and \texttt{delivery}. The stock contains only Bag (4) and Headset (0). What must the agent answer to \texttt{stock Bag}, \texttt{stock Bike}, \texttt{dance}?
+\end{tamrin}
+
+\begin{tamrin}[allowed or not?]
+The agent wants to: read a price; refund 50000 DA; send a customer's phone number to another customer. For each action: is it allowed, or must a human approve? Why?
+\end{tamrin}
+
+\qism{Computer part}
+
+\Etape{1}{The contract of a tool}
+Write the interface \cc{Tool}: one method \cc{String use(String request)}. It can throw \cc{ToolException}, a checked exception that you create.
+
+\Etape{2}{The decisions}
+Write the interface \cc{Decision}, \cc{sealed}, and its two \cc{record}:
+\begin{itemize}
+  \item \cc{Call(String tool, String request)};
+  \item \cc{Say(String text)}.
+\end{itemize}
+
+\Etape{3}{The simulated brain}
+In \cc{Agent}, write \cc{choose(String question)}. If the question starts with \texttt{thank}, the agent speaks. Otherwise, the first word is the tool, the second one is the request.
+
+\Etape{4}{Answer without crashing}
+Write \cc{reply} with a \cc{switch} on the decision. If a tool is missing or refuses, the agent says a \textbf{polite} sentence. It never stops.
+
+\Etape{5}{The memory}
+After each answer, add one line to \texttt{journal.txt}: the question, a semicolon, the answer. On the screen:
+@OUT tp/AgentBoutique@
+In \texttt{journal.txt}:
+@OUT tp/AgentBoutique.journal.txt@
+
+\Etape{6}{The data science corner}
+Read the journal with \cc{Files.readAllLines}. Count the answers that contain \texttt{Sorry}. What percentage of the questions failed? Compute it \textbf{by hand} first.
+
+\begin{nasiha}[I finished before the others]
+Add a tool \texttt{refund} that always refuses, with the message “a human must approve”. How many lines of \cc{Agent} did you change? The right answer is zero.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Who does what?} 1. tool; 2. brain; 3. memory; 4. tool.
+
+\textbf{Predict.} \texttt{4 in stock}; a polite refusal: unknown product; a polite refusal: missing tool.
+
+\textbf{Allowed or not?} Read a price: allowed, nothing changes. Refund: a human approves, because money goes out. The phone number: forbidden, it is private data.
+
+\textbf{Step 6.} Two “Sorry” out of five questions:
+\begin{calcul}
+\text{failures} &= 2\div 5=0.4 \why{Bike and dance}\\
+&= 40\ \% \why{0.4 × 100}
+\end{calcul}
+In Java, with \cc{lines} that contains the journal, this returns 2:
+\begin{javacode}
+lines.stream().filter(l -> l.contains("Sorry")).count();   // keeps, then counts
+\end{javacode}
+
+\textbf{Steps 1 to 5.}
+@J tp/AgentBoutique@
+\end{corrige}

@@ -49,3 +49,7 @@ Dans les animations, chaque objet a un numéro : la variable montre une flèche
    Pour vérifier un chapitre sans compiler : `python3 gen.py --check --only 3`.
 
 Les couleurs et la mise en page sont dans `Slides/slides_style.tex`.
+
+## POO 2
+
+Le module suivant (interfaces, exceptions, fichiers, Swing et JavaFX) est dans [`POO2/`](POO2/README.md).

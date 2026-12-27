@@ -1,0 +1,447 @@
+\unwan{1}{Structures avancées et modularité}{Classes abstraites, interfaces, classes internes et paquets}
+
+\bd{ch1}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item écrire une classe abstraite et ses classes filles ;
+  \item écrire une interface et choisir entre les deux ;
+  \item utiliser une classe interne et une classe anonyme ;
+  \item ranger vos classes dans des paquets, et compiler le tout.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Les classes abstraites}
+
+\far{Le problème}
+
+La boutique a deux agents : un pour le \textbf{stock}, un pour la \textbf{livraison}. Les deux ont un nom et affichent leur réponse de la même façon. Mais « un agent » tout court n'existe pas : que répondrait-il ?
+
+\begin{taarif}
+\begin{itemize}
+  \item Une \kalima{classe abstraite} (\cc{abstract class}) est une classe \textbf{incomplète} : on ne peut pas faire \cc{new} avec elle.
+  \item Une \kalima{méthode abstraite} n'a pas de corps : elle finit par « \cc{;} ». Chaque fille \textbf{doit} l'écrire.
+\end{itemize}
+\end{taarif}
+
+\begin{simple}
+C'est un formulaire avec une case vide. Le formulaire est commun à tous. Chacun remplit la case vide.
+\end{simple}
+
+@J ch1/Agents@
+@OUT ch1/Agents@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}, h/.style={-{Triangle[open, length=3mm, width=3mm]}, thick, prune}]
+  \node[c, dashed] (l) at (0,0) {\textit{\textbf{Agent}} (abstraite)\\nom\\\textit{repondre()} : case vide\\discuter()};
+  \node[c, draw=rose, fill=blush] (d) at (-3.4,-3.4) {\textbf{AgentStock}\\repondre() : le stock};
+  \node[c, draw=menthe, fill=brume] (r) at (3.4,-3.4) {\textbf{AgentLivraison}\\repondre() : le délai};
+  \draw[h] (d) -- (l); \draw[h] (r) -- (l);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[L'appel a.discuter("Mon sac ?"), pas à pas]
+\begin{pasapas}
+  \item \cc{a} contient un objet \cc{AgentStock}. Java cherche \cc{discuter} dans \cc{AgentStock} : elle n'y est pas.
+  \item Java monte dans la mère, \cc{Agent} : \cc{discuter} est là. Il l'exécute.
+  \item Dedans, il faut \cc{repondre}. Java repart de \textbf{l'objet} : \cc{AgentStock.repondre} rend « il en reste 4 ».
+  \item Il affiche \texttt{Stock > il en reste 4}.
+\end{pasapas}
+La mère utilise une méthode qu'elle n'a pas écrite. Elle sait seulement que chaque fille l'aura.
+\end{mithal}
+
+\far{Et si on essaie new Agent() ?}
+
+@J ch1/ErreurAbstraite 2-4@
+Le compilateur refuse. Voici son message, et sa traduction :
+@OUT ch1/ErreurAbstraite@
+« \textit{Agent is abstract; cannot be instantiated} » : \cc{Agent} est abstraite, on ne peut pas en fabriquer.
+
+\begin{center}\small
+\begin{tabular}{|L{100mm}|C{44mm}|}\hline
+\ras{Une classe abstraite peut avoir...} & \ras{Réponse} \\ \hline
+des attributs et un constructeur & \vrai\ oui \\ \hline
+des méthodes normales, avec un corps & \vrai\ oui \\ \hline
+zéro, une ou plusieurs méthodes abstraites & \vrai\ oui \\ \hline
+un objet créé avec \cc{new} & \faux\ non \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+Une fille qui n'écrit pas \textbf{toutes} les méthodes abstraites doit être abstraite elle aussi.
+\end{intabih}
+
+\qism{Les interfaces}
+
+\far{Le problème}
+
+On peut payer avec la carte Edahabia ou en espèces. Ces deux choses ne sont pas de la même famille. Elles ont seulement un \textbf{savoir-faire} commun : payer.
+
+\begin{taarif}
+Une \kalima{interface} est un \textbf{contrat} : une liste de méthodes sans corps. Une classe le signe avec \cc{implements} et \textbf{doit} écrire toutes ces méthodes.
+\end{taarif}
+
+\begin{simple}
+Une prise électrique est une interface. Le mur ne connaît pas l'appareil. Si la fiche respecte la forme, ça marche.
+\end{simple}
+
+@J ch1/Paiements@
+@OUT ch1/Paiements@
+
+\begin{mithal}[Le calcul pour les espèces]
+\begin{calcul}
+\text{frais}(2500) &= 2500\times 2\div 100 \why{la méthode frais de Especes}\\
+&= 50 \why{2 \% de 2500}\\
+\text{total}(2500) &= 2500+\text{frais}(2500) \why{la méthode default du contrat}\\
+&= 2500+50=2550 \why{affiché à l'écran}
+\end{calcul}
+\end{mithal}
+
+\far{Les règles d'une interface}
+
+\cartes{prune/\faGlobe/{public}/{ses méthodes sont toujours publiques : écrivez \texttt{public} dans la classe}, rose/\faBan/{pas de new}/{une interface ne fabrique pas d'objet}, menthe/\faGift/{default}/{une méthode offerte, déjà écrite}, soleil/\faThumbtack/{constantes}/{ses attributs sont toujours \texttt{public static final}}, corail/\faLayerGroup/{plusieurs}/{une classe peut signer 2, 3... contrats}, gris/\faSitemap/{extends}/{une interface peut en agrandir une autre}}
+
+\far{Une mère, plusieurs contrats}
+
+En Java, une classe a \textbf{une seule} mère. Mais elle peut signer plusieurs interfaces.
+
+@J ch1/PlusieursInterfaces@
+@OUT ch1/PlusieursInterfaces@
+
+\begin{nasiha}[Le type de la variable change ce qu'on voit]
+\cc{a} et \cc{p} montrent le \textbf{même} objet. Avec \cc{p}, Java permet seulement les méthodes de \cc{SaitParler}. \cc{p.ecouter(...)} serait refusé.
+\end{nasiha}
+
+\far{Classe abstraite ou interface ?}
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{54mm}|L{54mm}|}\hline
+\ras{Question} & \ras{Classe abstraite} & \ras{Interface} \\ \hline
+Quelle idée ? & « est une sorte de » & « sait faire » \\ \hline
+Mot dans la classe & \cc{extends} (une seule) & \cc{implements} (plusieurs) \\ \hline
+Attributs d'objet & oui & non, seulement des constantes \\ \hline
+Constructeur & oui & non \\ \hline
+Méthodes avec corps & oui & oui, avec \cc{default} \\ \hline
+Exemple & \cc{Agent} & \cc{Paiement} \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{J'hésite...}{prune/{attributs communs}/{Les classes partagent des données et du code : \textbf{classe abstraite}.}, menthe/{savoir-faire commun}/{Les classes n'ont rien d'autre en commun : \textbf{interface}.}}
+
+\far{En data science : deux modèles, un contrat}
+
+\textbf{Le problème.} La boutique a vendu 12, 14, puis 19 sacs en trois semaines. Combien la semaine 4 ?
+
+Un \kalima{modèle} apprend avec des données, puis il prévoit. Il y a beaucoup de modèles. Tous savent faire deux choses : \cc{entrainer} et \cc{predire}. C'est une interface !
+
+@J ch1/Prevision@
+@OUT ch1/Prevision@
+
+\begin{mithal}[Le calcul de la droite, pas à pas]
+\begin{pasapas}
+  \item Les deux moyennes : semaines $(1+2+3)\div 3=2$ ; ventes $(12+14+19)\div 3=45\div 3=15$.
+  \item Pour chaque semaine, je calcule les écarts à la moyenne :
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|C{10mm}|C{10mm}|C{27mm}|C{28mm}|C{32mm}|C{25mm}|}\hline
+\ras{x} & \ras{y} & \ras{écart de x} & \ras{écart de y} & \ras{produit} & \ras{carré} \\ \hline
+1 & 12 & $1-2=-1$ & $12-15=-3$ & $(-1)\times(-3)=3$ & $(-1)^2=1$ \\ \hline
+2 & 14 & $2-2=0$ & $14-15=-1$ & $0\times(-1)=0$ & $0^2=0$ \\ \hline
+3 & 19 & $3-2=1$ & $19-15=4$ & $1\times 4=4$ & $1^2=1$ \\ \hline
+\multicolumn{4}{|r|}{\textbf{somme}} & $3+0+4=7$ & $1+0+1=2$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{pente} &= 7\div 2=3{,}5 \why{produits ÷ carrés : 3,5 ventes de plus par semaine}\\
+\text{base} &= 15-3{,}5\times 2=15-7=8 \why{moyenne de y - pente × moyenne de x}\\
+\text{predire}(4) &= 8+3{,}5\times 4=8+14=22 \why{la prévision}
+\end{calcul}
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=16mm,y=1.7mm]
+  \draw[->, thick, gris] (0,0) -- (5,0) node[right, font=\small] {semaine}; \draw[->, thick, gris] (0,0) -- (0,27) node[above, font=\small] {ventes};
+  \foreach \x in {1,...,4} \draw[gris] (\x,.6) -- (\x,-.6) node[below, font=\small] {\x};
+  \foreach \y in {5,10,15,20,25} \draw[gris] (.06,\y) -- (-.06,\y) node[left, font=\small] {\y};
+  \draw[menthe, very thick] (0,8) -- (4.4,23.4) node[right, font=\small] {ModeleDroite}; \draw[soleil, very thick, dashed] (0,15) -- (4.4,15) node[right, font=\small] {ModeleMoyenne};
+  \foreach \x/\y in {1/12,2/14,3/19} \fill[prune] (\x,\y) circle (2.6pt);
+  \draw[rose, very thick] (4,22) circle (4pt) node[above left=1mm, font=\small] {22 ?};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Pourquoi une interface ici ?]
+La boucle du \cc{main} ne change jamais. Demain, vous ajoutez un troisième modèle : une classe de plus, c'est tout.
+\end{nasiha}
+
+\far{Un agent IA avec des outils}
+
+\textbf{Le problème.} Un agent doit chercher dans le stock, calculer une livraison, et demain autre chose. Si tout est dans une seule classe, chaque ajout risque de tout casser.
+
+\textbf{La solution.} Deux contrats : \cc{Cerveau} décide, \cc{Outil} travaille. L'agent relie les deux.
+
+@J ch1/AgentOutils@
+@OUT ch1/AgentOutils@
+
+\begin{mithal}[La question « Il reste des sacs ? », pas à pas]
+\begin{pasapas}
+  \item L'agent demande au cerveau : \cc{choisir(question)}.
+  \item Le texte contient \texttt{reste}. Le cerveau rend \cc{new Appeler("stock", "sacs")}.
+  \item Le \cc{switch} regarde la \textbf{classe} de l'objet : c'est un \cc{Appeler}. Il le nomme \cc{a}.
+  \item \cc{outils.get("stock")} trouve l'outil. \cc{utiliser("sacs")} rend \texttt{il reste 4 sacs}.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[sealed : un contrat fermé]
+\cc{sealed interface Decision permits Appeler, Dire} : \textbf{seules} ces deux classes peuvent signer. Java connaît donc tous les cas, et le \cc{switch} n'a pas besoin de \cc{default}.
+\end{taarif}
+
+\cartes{prune/\faBrain/{Changer le cerveau}/{une nouvelle classe signe \texttt{Cerveau} : elle appelle un vrai modèle}, menthe/\faTools/{Ajouter un outil}/{une ligne de plus dans la \texttt{Map}}, soleil/\faLock/{Rien d'autre ne bouge}/{la classe \texttt{Agent} reste la même}}
+
+\begin{pont}
+\cc{ArrayList} signe le contrat \cc{List}. Au chapitre 2, \cc{AutoCloseable} dit « je sais me fermer ». Au chapitre 4, \cc{ActionListener} dit « je sais répondre à un clic ».
+\end{pont}
+
+\qism{Les classes internes}
+
+\begin{taarif}
+Une \kalima{classe interne} est écrite \textbf{dans} une autre classe. Elle voit tout ce que contient la classe externe, même \cc{private}.
+\end{taarif}
+
+Un message n'a pas de sens sans sa conversation. On le cache dedans.
+
+@J ch1/ConversationInterne@
+@OUT ch1/ConversationInterne@
+
+\begin{mithal}[Où est client ?]
+\cc{Message} n'a pas d'attribut \cc{client}. Quand il écrit \cc{client}, Java cherche :
+\begin{pasapas}
+  \item dans l'objet \cc{Message} : absent ;
+  \item dans l'objet \cc{Conversation} qui l'a créé : trouvé, c'est \texttt{Amine}.
+\end{pasapas}
+Un objet interne garde donc toujours un lien vers son objet externe.
+\end{mithal}
+
+\far{Quatre sortes de classes dans une classe}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{64mm}|}\hline
+\ras{Sorte} & \ras{Où l'écrire ?} & \ras{À savoir} \\ \hline
+interne & dans la classe & liée à un \textbf{objet} externe \\ \hline
+interne \cc{static} & dans la classe, avec \cc{static} & pas besoin d'objet externe ; ne voit que les membres \cc{static} \\ \hline
+locale & dans une méthode & existe seulement dans cette méthode \\ \hline
+anonyme & dans une expression & sans nom, un seul objet \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch1/InterneStatique@
+@OUT ch1/InterneStatique@
+
+\begin{nasiha}[Quand utiliser une classe interne ?]
+Quand elle sert à \textbf{une seule} classe. Si deux classes en ont besoin, donnez-lui son propre fichier.
+\end{nasiha}
+
+\qism{Les classes anonymes}
+
+\far{Le problème}
+
+Une remise de soldes sert une seule fois. Créer un fichier et trouver un nom, c'est beaucoup.
+
+\begin{taarif}
+Une \kalima{classe anonyme} est une classe \textbf{sans nom}. On l'écrit juste après \cc{new Contrat()}, et on crée son unique objet en même temps.
+\end{taarif}
+
+@J ch1/Anonyme@
+@OUT ch1/Anonyme@
+
+\begin{mithal}[Lire new Remise() \{ ... \}]
+\begin{pasapas}
+  \item \cc{Remise} est une interface : \cc{new Remise()} seul serait interdit.
+  \item Les accolades qui suivent contiennent la classe. Elle signe le contrat \cc{Remise}.
+  \item Java lui invente un nom : \cc{Anonyme\$1}, la première classe anonyme de \cc{Anonyme}.
+  \item Le point-virgule après l'accolade termine l'instruction \cc{Remise soldes = ...;}.
+\end{pasapas}
+\end{mithal}
+
+\far{La forme courte : la lambda}
+
+Si l'interface a \textbf{une seule} méthode à écrire, on peut garder seulement l'essentiel :
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{108mm}|}\hline
+\ras{Morceau} & \ras{Sens} \\ \hline
+\cc{prix} & le paramètre de la méthode \\ \hline
+\cc{->} & « donne » \\ \hline
+\cc{prix - 300} & la valeur rendue ; pas besoin de \cc{return} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{pont}
+Dans les fenêtres (chapitre 4), chaque bouton a son écouteur. On l'écrit presque toujours avec une classe anonyme ou une lambda.
+\end{pont}
+
+\qism{Les paquets}
+
+\far{Le problème}
+
+Un projet a vite 50 classes. Dans un seul dossier, on se perd. Et deux classes ne peuvent pas porter le même nom.
+
+\begin{taarif}
+Un \kalima{paquet} (\textit{package}) est un \textbf{dossier de classes}. Le nom complet d'une classe est \cc{paquet.Classe}, par exemple \cc{java.util.Scanner}.
+\end{taarif}
+
+\far{Des paquets utiles, déjà dans Java}
+
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{54mm}|}\hline
+\ras{Paquet} & \ras{Contenu} & \ras{import ?} \\ \hline
+\cc{java.lang} & \cc{String}, \cc{Math}, \cc{Integer}, \cc{System}, \cc{Object}, \cc{Exception} & non : toujours là \\ \hline
+\cc{java.util} & \cc{List}, \cc{ArrayList}, \cc{Map}, \cc{HashMap}, \cc{Scanner} & oui \\ \hline
+\cc{java.io} & \cc{File}, \cc{FileReader}, \cc{PrintWriter} & oui (chapitre 3) \\ \hline
+\cc{java.nio.file} & \cc{Path}, \cc{Files} : les fichiers, version moderne & oui (chapitre 3) \\ \hline
+\cc{javax.swing} & \cc{JFrame}, \cc{JButton} & oui (chapitre 4) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{java.lang en pratique}
+@J ch1/OutilsLang@
+@OUT ch1/OutilsLang@
+
+\begin{nasiha}[Pourquoi StringBuilder ?]
+Un \cc{String} ne change jamais : chaque \cc{+} fabrique un nouveau texte. Un agent relit toute la discussion à chaque question : avec \cc{StringBuilder}, on évite ce gaspillage.
+\end{nasiha}
+
+\far{java.util en pratique}
+@J ch1/OutilsUtil@
+@OUT ch1/OutilsUtil@
+
+\cartechemins{Quelle collection ?}{prune/{une suite}/{\cc{ArrayList} : on cherche par \textbf{position} (0, 1, 2...).}, rose/{un dictionnaire}/{\cc{HashMap} : on cherche par \textbf{clé} (« Souris »).}}
+
+\qism{Organiser ses classes en paquets}
+
+Voici la boutique rangée en trois paquets. Chaque paquet a \textbf{un seul} rôle.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ boutique};
+  \foreach \y/\n/\c/\r in {1.2/modele/Produit.java/les données, 0/service/Caisse.java/les calculs, -1.2/app/Principal.java/le démarrage}{
+    \node[d, minimum width=28mm] (x) at (4.2,\y) {\faFolder\ \n}; \node[f, minimum width=38mm] (y) at (8.6,\y) {\faFile\ \c}; \node[anchor=west, font=\small, text=gris] at (10.9,\y) {\r};
+    \draw[gris, thick] (b.east) -- ++(.5,0) |- (x.west); \draw[gris, thick] (x) -- (y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{pasapas}
+  \item Le \textbf{dossier} et le \textbf{paquet} ont le même nom : \texttt{boutique/modele/} et \cc{boutique.modele}.
+  \item La \textbf{première ligne} du fichier dit le paquet : \cc{package boutique.modele;}
+  \item Pour utiliser une classe d'un autre paquet : \cc{import boutique.modele.Produit;}
+\end{pasapas}
+
+@P boutique/modele/Produit@
+@P boutique/service/Caisse@
+@P boutique/app/Principal@
+
+\far{Compiler et lancer}
+
+Placez le terminal dans le dossier qui \textbf{contient} \texttt{boutique}, pas dedans.
+
+\begin{commande}
+javac -d classes boutique/*/*.java          # traduit tout, range dans classes/
+java -cp classes boutique.app.Principal     # nom complet ; -cp dit où chercher
+\end{commande}
+@OUT paquets@
+
+Sur Windows, \cc{javac} ne comprend pas toujours \texttt{*/*}. Écrivez les trois dossiers :
+
+\begin{commande}
+javac -d classes boutique\modele\*.java boutique\service\*.java boutique\app\*.java
+java -cp classes boutique.app.Principal
+\end{commande}
+
+\far{Qui voit quoi ?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|C{26mm}|C{26mm}|C{32mm}|C{26mm}|}\hline
+\ras{Mot devant} & \ras{La classe} & \ras{Le paquet} & \ras{Une fille, autre paquet} & \ras{Tout le monde} \\ \hline
+\cc{private} & \vrai & \faux & \faux & \faux \\ \hline
+\textit{(rien)} & \vrai & \vrai & \faux & \faux \\ \hline
+\cc{protected} & \vrai & \vrai & \vrai & \faux \\ \hline
+\cc{public} & \vrai & \vrai & \vrai & \vrai \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[Dans notre projet]
+\cc{Caisse} est dans \cc{boutique.service}. Elle veut lire un \cc{Produit} de \cc{boutique.modele}.
+\begin{itemize}
+  \item \cc{p.getPrix()} : \cc{public}, donc permis.
+  \item \cc{p.stock} : rien devant, donc visible seulement dans \cc{boutique.modele}. Refusé ici.
+  \item \cc{p.prix} : \cc{private}. Refusé partout, sauf dans \cc{Produit}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}[Deux erreurs classiques]
+\begin{itemize}
+  \item \texttt{package does not exist} : le dossier et la ligne \cc{package} n'ont pas le même nom.
+  \item \texttt{Could not find or load main class} : vous êtes \textbf{dans} le dossier \texttt{boutique}, ou le nom complet est faux.
+\end{itemize}
+\end{intabih}
+
+\qism{Exercices}
+
+\begin{tamrin}[classe abstraite]
+La boutique veut des statistiques sur ses ventes : 1200, 3000 et 500 DA. Écrivez une classe abstraite \cc{Statistique} (un nom, \cc{calculer} abstraite, \cc{afficher}) et deux filles : \cc{Moyenne} et \cc{Maximum}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Commun à toutes : le nom et l'affichage. Je les mets dans la mère.
+  \item Différent pour chacune : la formule. Je mets \cc{abstract}.
+  \item Moyenne : $(1200+3000+500)\div 3=4700\div 3\approx 1566{,}67$. Maximum : 3000.
+\end{pasapas}
+@J exos/E11@
+@OUT exos/E11@
+\end{hall}
+
+\begin{tamrin}[interfaces]
+Tous les modèles savent prévoir. Seuls certains savent apprendre avec des données. Écrivez deux interfaces, \cc{Modele} et \cc{Entrainable}. Testez un modèle fixe (toujours 10) et un modèle qui apprend la moyenne de 12, 14, 19.
+\end{tamrin}
+\begin{hall}
+« Prévoir » et « apprendre » sont deux savoir-faire : deux contrats. \cc{instanceof} demande à l'objet s'il a signé le second.
+@J exos/E13@
+@OUT exos/E13@
+\end{hall}
+
+\begin{tamrin}[classe anonyme]
+Triez des produits du moins cher au plus cher. Aide : \cc{Collections.sort(liste, comparateur)}, où le comparateur signe \cc{Comparator<Produit>}.
+\end{tamrin}
+\begin{hall}
+@J exos/E12 1-22@
+@OUT exos/E12@
+Comment Java lit \cc{compare(a, b)} :
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{40mm}|L{60mm}|}\hline
+\ras{a et b} & \ras{a.prix - b.prix} & \ras{Décision} \\ \hline
+Sac 3500, Câble 500 & $3500-500=3000>0$ & \cc{a} passe \textbf{après} \cc{b} \\ \hline
+Câble 500, Montre 4200 & $500-4200=-3700<0$ & \cc{a} passe \textbf{avant} \cc{b} \\ \hline
+\end{tabular}
+\end{center}
+En Java moderne : \cc{l.sort(Comparator.comparingInt(p -> p.prix));} se lit « trie par prix ».
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Peut-on écrire \cc{new} avec une classe abstraite ? & non \\ \hline
+2 & Combien de mères ? Combien d'interfaces ? & une seule mère ; autant d'interfaces qu'on veut \\ \hline
+3 & Quel mot pour signer un contrat ? & \cc{implements} \\ \hline
+4 & Une classe interne voit-elle les \cc{private} de l'externe ? & oui \\ \hline
+5 & Quel paquet est toujours importé ? & \cc{java.lang} \\ \hline
+6 & Rien devant un attribut : qui le voit ? & les classes du même paquet \\ \hline
+7 & Que veut dire \cc{sealed} ? & seules les classes citées peuvent signer \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Classe abstraite} : base commune avec une case vide. \textbf{Interface} : contrat.
+  \item \textbf{Agent IA} : un \cc{Cerveau} qui décide, des \cc{Outil} qui travaillent.
+  \item \textbf{Interne} : cachée dans une autre. \textbf{Anonyme} : sans nom, une seule fois.
+  \item \textbf{Paquet} = dossier. \cc{package} en première ligne, \cc{import} ensuite.
+\end{itemize}
+\end{khulasa}

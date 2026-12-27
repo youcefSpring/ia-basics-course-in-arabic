@@ -1,0 +1,1168 @@
+\unwan{3}{تدفّقات الإدخال والإخراج}{الملفّات والشاشة ولوحة المفاتيح: كيف تسافر البيانات}
+
+\bd{ch3}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تسأل ملفًّا أو مجلّدًا بواسطة الصنف \cc{File}؛
+  \item تعرض جدولًا مرتّبًا بواسطة \cc{printf}؛
+  \item تقرأ من لوحة المفاتيح دون أن يتوقّف البرنامج؛
+  \item تكتب ملفًّا نصّيًّا ثم تقرأه من جديد؛
+  \item تستعمل النسخة الحديثة: \cc{Path} و\cc{Files}؛
+  \item تعطي \textbf{ذاكرة} لوكيل ذكي؛
+  \item تعيد توجيه تدفّق، وتتعرّف على التدفّقات الثنائية.
+\end{itemize}
+\end{ahdaf}
+
+\qism{إدارة الملفّات: الصنف \ltr{File}}
+
+\begin{taarif}
+كائن \cc{File} (من الحزمة \cc{java.io}) يمثّل \textbf{اسم} ملفّ أو مجلّد. وهو \textbf{لا} يحتوي نصّ الملفّ.
+\end{taarif}
+
+\begin{simple}
+\cc{File} هو الملصق على العلبة. نستطيع أن نقرأ الملصق، أو نغيّره، أو نرمي العلبة. أمّا لرؤية ما في \textbf{الداخل}، فنحتاج إلى تدفّق.
+\end{simple}
+
+\begin{nasiha}[قبل أن نبدأ]
+برامج هذا الفصل تستعمل المجلّد \ltr{\texttt{java\_en/ch3/data}}. شغّلها من هذا المجلّد:
+\cc{java ../FileInfo.java}
+\end{nasiha}
+
+هذا محتواه. في الملفّ \ltr{\texttt{prices.txt}} ثلاثة أسطر: \ltr{\texttt{Mouse;1200}} و\ltr{\texttt{Headset;3000}} و\ltr{\texttt{Cable;500}}.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, minimum width=32mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\ltr{\faFolderOpen\ data}};
+  \node[f] (v) at (4.6,2.2) {\ltr{\faFile\ sales.csv}};
+  \node[f] (p) at (4.6,1.1) {\ltr{\faFile\ prices.txt}}; \node[f] (q) at (4.6,0) {\ltr{\faFile\ wrong\_prices.txt}}; \node[d, minimum width=32mm] (h) at (4.6,-1.1) {\ltr{\faFolder\ photos}};
+  \node[f] (x) at (9.6,0) {\ltr{\faImage\ bag.jpg}}; \node[f] (y) at (9.6,-1.1) {\ltr{\faFile\ notes.txt}}; \node[f] (z) at (9.6,-2.2) {\ltr{\faImage\ watch.jpg}};
+  \foreach \n in {v,p,q,h} \draw[gris, thick] (b.east) -- ++(.6,0) |- (\n.west);
+  \foreach \n in {x,y,z} \draw[gris, thick] (h.east) -- ++(.6,0) |- (\n.west);
+\end{tikzpicture}
+\end{center}
+
+\begin{javacode}[1]
+import java.io.File;                             // the class File
+
+public class FileInfo {                          // the program
+    public static void main(String[] args) {     // start
+        File f = new File("prices.txt");         // a file NAME; nothing is opened
+        System.out.println(f.exists());          // does it exist on the disk?
+        System.out.println(f.getName() + ": " + f.length() + " bytes");  // name and size
+        System.out.println(f.isFile() + " " + f.isDirectory());  // file? folder?
+        System.out.println(f.canRead());         // am I allowed to read?
+        File missing = new File("nothing.txt");  // we are allowed to write a wrong name
+        System.out.println(missing.exists() + " " + missing.length());  // missing: false and 0
+    }                                            // end of main
+}                                                // end of class FileInfo
+\end{javacode}
+\begin{sortie}
+true
+prices.txt: 34 bytes
+true false
+true
+false 0
+\end{sortie}
+
+\far{المسار: أين يوجد الملفّ؟}
+
+\cartechemins{المسار}{prune/{نسبي}/{\ltr{\texttt{photos/bag.jpg}}: يبدأ من المجلّد الذي \textbf{نشغّل} منه البرنامج.}, rose/{مطلق}/{\ltr{\texttt{/home/amine/bag.jpg}} أو \ltr{\texttt{C:/Users/amine/bag.jpg}}: المسار الكامل.}}
+
+\begin{nasiha}
+اكتب دائمًا \ltr{\texttt{/}} في مساراتك، حتى على \ltr{Windows}: تفهمها \ltr{Java}. أمّا مع \ltr{\texttt{\textbackslash}}، فيجب أن تكتب \cc{"C:\textbackslash\textbackslash Users"}.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{طرق الصنف \ltr{File}}
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{الطريقة} & \ras{النتيجة} \\ \hline
+\cc{exists()} & \cc{true} إذا كان الملفّ موجودًا على القرص \\ \hline
+\cc{isFile()}، \cc{isDirectory()} & هل هو ملفّ؟ هل هو مجلّد؟ \\ \hline
+\cc{getName()}، \cc{getParent()} & الاسم؛ المجلّد الذي يحتويه \\ \hline
+\cc{getAbsolutePath()} & المسار الكامل \\ \hline
+\cc{length()} & الحجم بالبايت \\ \hline
+\cc{canRead()}، \cc{canWrite()} & هل يُسمَح لي بالقراءة؟ بالكتابة؟ \\ \hline
+\cc{createNewFile()}، \cc{mkdir()} & تُنشئ ملفًّا فارغًا؛ تُنشئ مجلّدًا \\ \hline
+\cc{renameTo(f)}، \cc{delete()} & تغيّر الاسم؛ تحذف (بلا سلّة مهملات!) \\ \hline
+\cc{list()}، \cc{listFiles()} & الأسماء؛ كائنات \cc{File} في المجلّد \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+import java.io.File;                                // the class File
+import java.io.IOException;                         // the possible error
+
+public class CreateDelete {                         // the program
+    public static void main(String[] args) throws IOException {  // createNewFile can fail
+        File folder = new File("invoices");         // a folder name
+        System.out.println(folder.mkdir());         // creates the folder: true if it worked
+        File f = new File(folder, "f1.txt");        // the file f1.txt INSIDE invoices
+        System.out.println(f.createNewFile());      // creates an empty file
+        System.out.println(f.createNewFile());      // already there: false
+        File n = new File(folder, "invoice1.txt");  // the new name
+        System.out.println(f.renameTo(n));          // renames
+        System.out.println(folder.delete());        // refused: the folder is not empty
+        System.out.println(n.delete() + " " + folder.delete());  // the file first
+    }                                               // end of main
+}                                                   // end of class CreateDelete
+\end{javacode}
+\begin{sortie}
+true
+true
+false
+true
+false
+true true
+\end{sortie}
+
+\begin{mithal}[لماذا تُرجع \ltr{createNewFile} الثانية \ltr{false}؟]
+\begin{pasapas}
+  \item النداء الأوّل: الملفّ \ltr{\texttt{f1.txt}} غير موجود. تُنشئه \ltr{Java} وتُرجع \cc{true}.
+  \item النداء الثاني: الملفّ موجود. لا تغيّر \ltr{Java} شيئًا وتُرجع \cc{false}.
+  \item \cc{folder.delete()}: ما زال في المجلّد ملفّ. ترفض \ltr{Java}: \cc{false}.
+  \item نحذف الملفّ أوّلًا، ثم المجلّد: \cc{true true}.
+\end{pasapas}
+هذه الطرق لا ترمي استثناءً لتقول «لا»: اقرأ جوابها.
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{عرض محتوى مجلّد}
+\begin{javacode}[1]
+import java.io.File;                               // the class File
+import java.util.Arrays;                           // to sort an array
+
+public class ListFolder {                          // the program
+    public static void main(String[] args) {       // start
+        File folder = new File("photos");          // a folder
+        // its files; null if it is not a folder
+        File[] content = folder.listFiles();
+        if (content == null) {                     // I always check
+            System.out.println("Folder missing");  // I explain
+            return;                                // I stop
+        }                                          // end of if
+        // the disk order is not sure: I sort
+        Arrays.sort(content);
+        for (File f : content) {                   // each file
+            System.out.println(f.getName() + " " + f.length());  // name and size
+        }                                          // end of for
+    }                                              // end of main
+}                                                  // end of class ListFolder
+\end{javacode}
+\begin{sortie}
+bag.jpg 1
+notes.txt 5
+watch.jpg 2
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{ترشيح أسماء الملفّات}
+
+نريد الصور فقط. للواجهة \cc{FilenameFilter} طريقة واحدة، هي \cc{accept}. وهي تجيب عن السؤال: «هل أحتفظ بهذا الاسم؟»
+
+\begin{javacode}[1]
+import java.io.File;                                      // the class File
+import java.io.FilenameFilter;                            // the contract "keep this name?"
+import java.util.Arrays;                                  // to sort and to show
+
+public class NameFilter {                                 // the program
+    public static void main(String[] args) {              // start
+        File folder = new File("photos");                 // the folder to look at
+        FilenameFilter images = new FilenameFilter() {    // an anonymous class
+            @Override                                     // I replace the inherited method
+            public boolean accept(File d, String name) {  // called for EACH name
+                return name.endsWith(".jpg");             // true: I keep it
+            }                                             // end of accept
+        };                                                // end of the anonymous class
+        String[] a = folder.list(images);                 // only the images
+        Arrays.sort(a);                                   // in order
+        System.out.println(Arrays.toString(a));           // I display
+        // the same job, as a lambda
+        String[] b = folder.list((d, name) -> name.endsWith(".txt"));
+        System.out.println(Arrays.toString(b));           // I display
+    }                                                     // end of main
+}                                                         // end of class NameFilter
+\end{javacode}
+\begin{sortie}
+[bag.jpg, watch.jpg]
+[notes.txt]
+\end{sortie}
+
+\begin{mithal}[تطرح \ltr{Java} السؤال على كلّ اسم]
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{60mm}|C{30mm}|}\hline
+\ras{\ltr{name}} & \ras{\ltr{name.endsWith(".jpg")}} & \ras{نحتفظ به؟} \\ \hline
+\ltr{\texttt{bag.jpg}} & \cc{true} & \vrai \\ \hline
+\ltr{\texttt{notes.txt}} & \cc{false} & \faux \\ \hline
+\ltr{\texttt{watch.jpg}} & \cc{true} & \vrai \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{ما هو التدفّق؟}
+
+\begin{taarif}
+\kalima{التدفّق} \ltr{(stream)} \textbf{أنبوب}. تمرّ فيه البيانات \textbf{واحدة بعد الأخرى، بالترتيب}، بين البرنامج والخارج.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=2mm, minimum width=34mm, minimum height=14mm, align=center, font=\small}]
+  \node[b=soleil] (s) at (-5.4,0) {\faKeyboard\ لوحة المفاتيح\\\faFile\ ملفّ نقرؤه};
+  \node[b=prune] (p) at (0,0) {\textbf{البرنامج}\\الذاكرة};
+  \node[b=menthe] (d) at (5.4,0) {\faDesktop\ الشاشة\\\faFile\ ملفّ نكتبه};
+  \draw[sahm, line width=2pt, soleil] (s) -- (p); \node[above, font=\small\bfseries, text=soleil] at (-2.7,.05) {إدخال};
+  \draw[sahm, line width=2pt, menthe] (p) -- (d); \node[above, font=\small\bfseries, text=menthe] at (2.7,.05) {إخراج};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}[الإدخال والإخراج: ننظر من جهة البرنامج]
+\textbf{قراءة} ملفّ هي \textbf{إدخال}: تدخل البيانات إلى البرنامج. و\textbf{الكتابة} هي \textbf{إخراج}.
+\end{intabih}
+
+\etapes{prune/{فتح}/{\cc{new FileReader(...)}}, rose/{قراءة أو كتابة}/{داخل حلقة}, menthe/{إغلاق}/{\cc{close()}، أو تلقائيًّا مع \cc{try ( )}}}
+
+\Needspace*{16\baselineskip}\far{تصنيف التدفّقات}
+
+يكفي سؤالان. \textbf{في أيّ اتّجاه؟} \textbf{حروف أم بايتات؟}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{56mm}|L{60mm}|}\hline
+\ras{} & \ras{حروف (نصّ)} & \ras{ثنائي (بايتات)} \\ \hline
+\textbf{إدخال} & \cc{Reader}: \cc{FileReader}، \cc{BufferedReader} & \cc{InputStream}: \cc{FileInputStream}، \cc{System.in} \\ \hline
+\textbf{إخراج} & \cc{Writer}: \cc{FileWriter}، \cc{PrintWriter} & \cc{OutputStream}: \cc{FileOutputStream}، \cc{System.out} \\ \hline
+\textbf{من أجل...} & \ltr{\texttt{.txt}}، \ltr{\texttt{.csv}}، \ltr{\texttt{.html}} & \ltr{\texttt{.jpg}}، \ltr{\texttt{.pdf}}، \ltr{\texttt{.mp3}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[حيلة لحفظ الأسماء]
+\cc{Reader} و\cc{Writer}: \textbf{نصّ}. أمّا \cc{...Stream}: \textbf{بايتات}.
+\end{nasiha}
+
+\qism{تدفّقات الشاشة}
+
+\Needspace*{16\baselineskip}\far{الإخراج القياسي}
+
+\cc{System.out} تدفّق مفتوح مسبقًا نحو الشاشة. و\cc{System.err} تدفّق ثانٍ، مخصّص للأخطاء.
+
+\begin{javacode}[1]
+public class StandardOutput {                         // the program
+    public static void main(String[] args) {          // start
+        System.out.print("Total: ");                  // without a new line
+        System.out.print(1500);                       // stays on the same line
+        System.out.println(" DA");                    // with a new line
+        System.out.println("Name\tPrice");            // \t: a tab
+        System.out.println("He says \"thank you\"");  // \": a quote
+        System.err.println("Empty stock");            // the error output
+    }                                                 // end of main
+}                                                     // end of class StandardOutput
+\end{javacode}
+\begin{sortie}
+Total: 1500 DA
+Name    Price
+He says "thank you"
+Empty stock
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{التنسيق بواسطة \ltr{printf}}
+
+\begin{javacode}[1]
+public class Formatting {                            // the program
+    public static void main(String[] args) {         // start
+        System.out.printf("|%-10s|%8s|%n", "Item", "Price");  // the headings
+        System.out.printf("|%-10s|%8d|%n", "Mouse", 1200);  // %d: an integer
+        // same widths: straight columns
+        System.out.printf("|%-10s|%8d|%n", "Headset", 3000);
+        // %.2f: 2 digits after the point
+        System.out.printf("Average: %.2f DA%n", 6400 / 3.0);
+        System.out.printf("Discount: %d%%%n", 15);   // %%: the % sign
+        String code = String.format("CMD-%04d", 7);  // same job, into a text
+        System.out.println(code);                    // 7 becomes 0007
+    }                                                // end of main
+}                                                    // end of class Formatting
+\end{javacode}
+\begin{sortie}
+|Item      |   Price|
+|Mouse     |    1200|
+|Headset   |    3000|
+Average: 2133.33 DA
+Discount: 15%
+CMD-0007
+\end{sortie}
+
+\begin{mithal}[كيف نقرأ \ltr{\%-10s} و\ltr{\%8d}]
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{52mm}|}\hline
+\ras{الرمز} & \ras{المعنى} & \ras{النتيجة (النقطة · = فراغ)} \\ \hline
+\cc{\%-10s} & نصّ في 10 خانات، ملتصق \textbf{باليسار} (بسبب العلامة \ltr{-}) & \ltr{\texttt{Mouse·····}} \\ \hline
+\cc{\%8d} & عدد صحيح في 8 خانات، ملتصق \textbf{باليمين} & \ltr{\texttt{····1200}} \\ \hline
+\cc{\%.2f} & عدد حقيقي، برقمين بعد الفاصلة & \ltr{\texttt{2133.33}} \\ \hline
+\cc{\%04d} & عدد صحيح في 4 خانات، نملؤها بأصفار & \ltr{\texttt{0007}} \\ \hline
+\cc{\%n} & رجوع إلى السطر & \\ \hline
+\cc{\%\%} & العلامة \ltr{\%} & \ltr{\texttt{\%}} \\ \hline
+\end{tabular}
+\end{center}
+النقطة في \ltr{\texttt{2133.33}} تأتي من لغة الحاسوب. على حاسوب بالفرنسية، سترى \ltr{\texttt{2133,33}}.
+\end{mithal}
+
+\begin{intabih}
+التعليمة \cc{printf("\%d", 4.5)} ترمي \cc{IllegalFormatConversionException}: الرمز \cc{\%d} يريد عددًا صحيحًا. للعدد الحقيقي نستعمل \cc{\%f}.
+\end{intabih}
+
+\qism{تدفّقات لوحة المفاتيح}
+
+\Needspace*{16\baselineskip}\far{قراءة بسيطة بواسطة \ltr{System.in}}
+
+\begin{javacode}[1]
+import java.io.IOException;                            // System.in.read can fail
+
+public class ReadKey {                                 // the program
+    public static void main(String[] args) throws IOException {  // I warn
+        System.out.print("Type y or n: ");             // the question
+        int code = System.in.read();                   // reads ONE byte: a number
+        System.out.println("Number: " + code);         // the code of the letter
+        System.out.println("Letter: " + (char) code);  // (char): number -> letter
+    }                                                  // end of main
+}                                                      // end of class ReadKey
+\end{javacode}
+\begin{sortie}
+Type y or n: y
+Number: 121
+Letter: y
+\end{sortie}
+
+\cc{read()} تُرجع \textbf{عددًا}، هو رمز المفتاح: 121 للحرف \ltr{\texttt{y}}. هذا طويل لقراءة كلمة. لذلك نفضّل \cc{Scanner}.
+
+\Needspace*{16\baselineskip}\far{قراءة حسب النوع بواسطة \ltr{Scanner}}
+
+\begin{javacode}[1]
+import java.util.Scanner;                            // reads words and numbers
+
+public class ReadScanner {                           // the program
+    public static void main(String[] args) {         // start
+        Scanner keyboard = new Scanner(System.in);   // plugged into the keyboard
+        System.out.print("Item: ");                  // question 1
+        String name = keyboard.nextLine();           // the whole line
+        System.out.print("Quantity: ");              // question 2
+        while (!keyboard.hasNextInt()) {             // the next thing is NOT an integer?
+            keyboard.nextLine();                     // I throw away the bad line
+            System.out.print("A number, please: ");  // I ask again
+        }                                            // end of while
+        int n = keyboard.nextInt();                  // I read the integer
+        System.out.println(n + " x " + name);        // answer
+    }                                                // end of main
+}                                                    // end of class ReadScanner
+\end{javacode}
+\begin{sortie}
+Item: Wireless headset
+Quantity: two
+A number, please: 2
+2 x Wireless headset
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{62mm}|}\hline
+\ras{الطريقة} & \ras{تقرأ...} & \ras{إذا لم يكن النوع صحيحًا} \\ \hline
+\cc{nextLine()} & السطر كلّه & ممكنة دائمًا \\ \hline
+\cc{next()} & كلمة واحدة، حتى الفراغ & ممكنة دائمًا \\ \hline
+\cc{nextInt()} & عددًا صحيحًا & \cc{InputMismatchException} \\ \hline
+\cc{nextDouble()} & عددًا حقيقيًّا & \cc{InputMismatchException} \\ \hline
+\cc{hasNextInt()} & لا شيء: هي \textbf{تنظر} فقط & تُرجع \cc{false} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[الزبون يكتب \ltr{two} ثم 2]
+\begin{pasapas}
+  \item \cc{hasNextInt()} تنظر إلى \ltr{\texttt{two}}: ليس عددًا صحيحًا. ندخل الحلقة.
+  \item \cc{nextLine()} ترمي \ltr{\texttt{two}}. بدون هذا السطر، لا تنتهي الحلقة أبدًا.
+  \item نسأل من جديد. \cc{hasNextInt()} تنظر إلى \ltr{\texttt{2}}: هو عدد صحيح. نخرج من الحلقة.
+  \item \cc{nextInt()} تقرأ 2.
+\end{pasapas}
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{الفخّ: \ltr{nextInt} ثم \ltr{nextLine}}
+
+\begin{javacode}[1]
+import java.util.Scanner;                           // reads words and numbers
+
+public class ScannerTrap {                          // the program
+    public static void main(String[] args) {        // start
+        Scanner keyboard = new Scanner(System.in);  // plugged into the keyboard
+        System.out.print("Quantity: ");             // question 1
+        int n = keyboard.nextInt();                 // reads 3, but leaves the Enter key
+        // I throw this Enter away: without this line, the name would be empty
+        keyboard.nextLine();
+        System.out.print("Full name: ");            // question 2
+        String name = keyboard.nextLine();          // the real line
+        System.out.println(name + " takes " + n + " bags");  // answer
+    }                                               // end of main
+}                                                   // end of class ScannerTrap
+\end{javacode}
+\begin{sortie}
+Quantity: 3
+Full name: Amine Haddad
+Amine Haddad takes 3 bags
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=8mm, font=\ttfamily, inner sep=0pt}]
+  \foreach \l [count=\i] in {3,\faLevelDown*,A,m,i,n,e} \node[c] (n\i) at (\i*.95,0) {\ltr{\l}};
+  \node[c, fill=rose!25] at (.95,0) {3}; \node[c, fill=soleil!25] at (1.9,0) {\ltr{\small Ent.}};
+  \draw[sahm, rose] (.95,-1) -- (.95,-.5); \node[below, font=\small, text=rose] at (.95,-1) {\ltr{nextInt} تقرأ 3};
+  \draw[sahm, soleil] (3.6,1.1) -| (1.9,.5); \node[right, font=\small, text=soleil] at (3.6,1.1) {مفتاح \ltr{Enter} يبقى هنا: \ltr{nextLine()} ترميه};
+\end{tikzpicture}
+\end{center}
+
+\qism{تدفّقات الملفّات النصّية}
+
+\Needspace*{16\baselineskip}\far{الكتابة}
+
+\begin{javacode}[1]
+import java.io.FileWriter;                             // writes characters into a file
+import java.io.IOException;                            // the possible error
+import java.io.PrintWriter;                            // adds println and printf
+
+public class WriteText {                               // the program
+    public static void main(String[] args) {           // start
+        try (PrintWriter f = new PrintWriter(new FileWriter("orders.txt"))) {  // I open
+            f.println("Amine;Headset");                // a line, as on the screen
+            f.println("Bilal;Mouse");                  // another one
+        } catch (IOException e) {                      // disk full, folder missing...
+            System.out.println("Writing impossible");  // I explain
+        // end of catch; the file is already closed
+        }                                              // end of catch
+        // true: after the rest
+        try (PrintWriter f = new PrintWriter(new FileWriter("orders.txt", true))) {
+            f.println("Karim;Cable");                  // added at the end
+        } catch (IOException e) {                      // same possible problem
+            System.out.println("Writing impossible");  // I explain
+        }                                              // end of catch
+        System.out.println("Done");                    // last message
+    }                                                  // end of main
+}                                                      // end of class WriteText
+\end{javacode}
+\begin{sortie}
+Done
+\end{sortie}
+يحتوي الملفّ \ltr{\texttt{orders.txt}} الآن على:
+\begin{sortie}
+Amine;Headset
+Bilal;Mouse
+Karim;Cable
+\end{sortie}
+
+\cartechemins{\ltr{new FileWriter}}{corail/{\ltr{("f.txt")}}/{\textbf{يمسح} المحتوى القديم، ثم يكتب.}, menthe/{\ltr{("f.txt", true)}}/{يكتب \textbf{بعد} المحتوى القديم.}}
+
+\begin{mithal}[كائن داخل كائن: لماذا؟]
+\cc{new PrintWriter(new FileWriter("orders.txt"))}
+\begin{pasapas}
+  \item \cc{FileWriter} يفتح الملفّ ويعرف كتابة الحروف. هو الأنبوب.
+  \item \cc{PrintWriter} يوضع فوقه ويضيف \cc{println} و\cc{printf}. هو الحنفية العملية.
+  \item في نهاية \cc{try ( )}، إغلاق الحنفية يغلق الأنبوب أيضًا.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[إذا نسينا الإغلاق]
+ينتظر النصّ في ذاكرة صغيرة، هي \textbf{الذاكرة المؤقّتة} \ltr{(buffer)}. بدون إغلاق، قد لا يصل أبدًا إلى القرص. استعمل دائمًا \cc{try ( ... )}.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{القراءة حرفًا حرفًا}
+
+\begin{javacode}[1]
+import java.io.FileReader;                             // reads characters
+import java.io.IOException;                            // the possible error
+
+public class ReadCharacters {                          // the program
+    public static void main(String[] args) {           // start
+        int letters = 0, lines = 0;                    // two counters
+        try (FileReader f = new FileReader("prices.txt")) {  // I open
+            // first character, as a number
+            int c = f.read();
+            while (c != -1) {                          // -1: the end of the file
+                letters++;                             // one more character
+                if (c == '\n') {                       // end of line?
+                    lines++;                           // one more line
+                }                                      // end of if
+                c = f.read();                          // next character
+            }                                          // end of while
+        } catch (IOException e) {                      // missing file...
+            System.out.println("Reading impossible");  // I explain
+        }                                              // end of catch
+        System.out.println(letters + " characters, " + lines + " lines");  // the result
+    }                                                  // end of main
+}                                                      // end of class ReadCharacters
+\end{javacode}
+\begin{sortie}
+34 characters, 3 lines
+\end{sortie}
+
+\begin{nasiha}[34 حرفًا و34 بايتًا: هل يتساويان دائمًا؟]
+لا! أعطت \cc{File.length()} العدد 34 أيضًا، لأن كلّ حرف إنجليزي يأخذ \textbf{بايتًا واحدًا}. لكن الحرف العربي، مثل «ب»، هو حرف \textbf{واحد} ويأخذ \textbf{بايتين}. لهذا يوجد في \ltr{Java} نوعان من التدفّقات.
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{القراءة سطرًا سطرًا}
+
+\begin{javacode}[1]
+import java.io.BufferedReader;                         // reads line by line
+import java.io.FileReader;                             // opens the text file
+import java.io.IOException;                            // the possible error
+
+public class ReadLines {                               // the program
+    public static void main(String[] args) {           // start
+        int total = 0;                                 // the sum of the prices
+        try (BufferedReader f = new BufferedReader(new FileReader("prices.txt"))) {  // I open
+            String line = f.readLine();                // first line
+            while (line != null) {                     // null: the end of the file
+                String[] parts = line.split(";");      // "Mouse;1200" -> "Mouse" and "1200"
+                total = total + Integer.parseInt(parts[1]);  // I add the price
+                System.out.println(parts[0] + " -> " + total);  // I show the sum
+                line = f.readLine();                   // next line
+            }                                          // end of while
+        } catch (IOException e) {                      // missing file...
+            System.out.println("Reading impossible");  // I explain
+        }                                              // end of catch
+    }                                                  // end of main
+}                                                      // end of class ReadLines
+\end{javacode}
+\begin{sortie}
+Mouse -> 1200
+Headset -> 4200
+Cable -> 4700
+\end{sortie}
+
+\begin{mithal}[الحلقة، دورة بعد دورة]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{30mm}|L{44mm}|L{52mm}|}\hline
+\ras{الدورة} & \ras{\ltr{line}} & \ras{\ltr{line.split(";")}} & \ras{\ltr{total}} \\ \hline
+1 & \ltr{\texttt{Mouse;1200}} & \ltr{\texttt{Mouse}} و\ltr{\texttt{1200}} & \ltr{$0+1200=1200$} \\ \hline
+2 & \ltr{\texttt{Headset;3000}} & \ltr{\texttt{Headset}} و\ltr{\texttt{3000}} & \ltr{$1200+3000=4200$} \\ \hline
+3 & \ltr{\texttt{Cable;500}} & \ltr{\texttt{Cable}} و\ltr{\texttt{500}} & \ltr{$4200+500=4700$} \\ \hline
+-- & \cc{null} & النهاية: نخرج من الحلقة & 4700 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{52mm}|L{52mm}|}\hline
+\ras{} & \ras{\ltr{read()}} & \ras{\ltr{readLine()}} \\ \hline
+تُرجع & \cc{int}، رمز الحرف & \cc{String}، السطر \\ \hline
+نهاية الملفّ & \cc{-1} & \cc{null} \\ \hline
+مناسبة من أجل & العدّ والتحليل & كلّ الباقي تقريبًا \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{الملفّات في \ltr{Java} الحديثة: \ltr{Path} و\ltr{Files}}
+
+نفتح، ثم نكرّر، ثم نغلق: من المفيد أن نفهم هذا. لكن مع ملفّ صغير، تفعل \ltr{Java} الحديثة كلّ شيء في \textbf{سطر واحد}.
+
+\begin{javacode}[1]
+import java.io.IOException;                            // disk problem
+import java.nio.file.*;                                // Path, Files, StandardOpenOption
+
+public class ModernFiles {                             // the program
+    public static void main(String[] args) throws IOException {  // I warn
+        Path f = Path.of("reviews.txt");               // the path
+        Files.writeString(f, "Bag;5\n");               // creates or replaces the file
+        Files.writeString(f, "Headset;4\n", StandardOpenOption.APPEND);  // adds at the end
+        System.out.print(Files.readString(f));         // all the text, at once
+        for (String line : Files.readAllLines(f)) {    // line by line
+            System.out.println(line.split(";")[0]);    // the first column
+        }                                              // end of for
+        System.out.println(Files.size(f) + " bytes");  // the size
+        Files.delete(f);                               // deletes
+        System.out.println(Files.exists(f));           // it no longer exists
+    }                                                  // end of main
+}                                                      // end of class ModernFiles
+\end{javacode}
+\begin{sortie}
+Bag;5
+Headset;4
+Bag
+Headset
+16 bytes
+false
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{58mm}|L{56mm}|}\hline
+\ras{العمل} & \ras{الطريقة القديمة (\ltr{\texttt{java.io}})} & \ras{الحديثة (\ltr{\texttt{java.nio.file}})} \\ \hline
+المسار & \cc{new File("a.txt")} & \cc{Path.of("a.txt")} \\ \hline
+قراءة كلّ شيء & حلقة مع \cc{readLine()} & \cc{Files.readAllLines(p)} \\ \hline
+الكتابة & \cc{new PrintWriter(...)} & \cc{Files.writeString(p, text)} \\ \hline
+الحذف & \cc{delete()} تُرجع \cc{false} & \cc{Files.delete(p)} ترمي استثناءً \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{أيّهما نختار؟}{menthe/{ملفّ صغير}/{\cc{Files}: قصير وواضح.}, prune/{ملفّ ضخم}/{تدفّق، سطرًا سطرًا: لا تمتلئ الذاكرة.}}
+
+\far{ذاكرة للوكيل الذكي}
+
+\textbf{المشكلة.} يوم الاثنين، يقول الزبون اسمه. ويوم الثلاثاء، ينسى الوكيل كلّ شيء: ماتت متغيّراته مع البرنامج.
+
+\textbf{الحلّ.} يكتب كلّ رسالة في ملفّ، ثم يقرأ الملفّ من جديد عند البداية.
+
+\begin{javacode}[1]
+import java.io.IOException;                            // disk problem
+import java.nio.file.*;                                // Path, Files, StandardOpenOption
+import java.util.List;                                 // a list
+
+public class AgentMemory {                             // the program
+    public static void main(String[] args) throws IOException {  // I warn
+        Memory monday = new Memory(Path.of("memory.txt"));  // first day
+        monday.write("customer", "My name is Amine");  // we speak
+        monday.write("assistant", "Hello Amine");      // it replies
+        Memory tuesday = new Memory(Path.of("memory.txt"));  // other object, same file
+        System.out.println(tuesday.readAll().size() + " messages found");  // nothing is lost
+        System.out.println(tuesday.find("name"));      // finds a piece of information
+    }                                                  // end of main
+}                                                      // end of class AgentMemory
+
+class Memory {                                         // the agent's memory
+    private final Path file;                           // where it is stored
+
+    Memory(Path file) {                                // constructor
+        this.file = file;                              // keeps the path
+    }                                                  // end of Memory
+
+    void write(String author, String text) throws IOException {  // one more message
+        // CREATE: creates the file if missing; APPEND: adds at the end
+        Files.writeString(file, author + ";" + text + "\n",
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND);  // the two options
+    }                                                  // end of write
+
+    List<String> readAll() throws IOException {        // the whole memory
+        return Files.readAllLines(file);               // one line per message
+    }                                                  // end of readAll
+
+    String find(String word) throws IOException {      // the first message with this word
+        // or "nothing"
+        return readAll().stream().filter(l -> l.contains(word)).findFirst().orElse("nothing");
+    }                                                  // end of find
+}                                                      // end of class Memory
+\end{javacode}
+\begin{sortie}
+2 messages found
+customer;My name is Amine
+\end{sortie}
+في \ltr{\texttt{memory.txt}}:
+\begin{sortie}
+customer;My name is Amine
+assistant;Hello Amine
+\end{sortie}
+
+\begin{mithal}[نفهم سطر الطريقة \ltr{find("name")}]
+\begin{pasapas}
+  \item \cc{readAll()} تُرجع قائمة الأسطر، و\cc{.stream()} تمرّرها واحدًا واحدًا.
+  \item \cc{.filter(l -> l.contains("name"))} تحتفظ بالأسطر التي فيها هذه الكلمة.
+  \item \cc{.findFirst()} تأخذ الأوّل.
+  \item \cc{.orElse("nothing")}: إذا لم يوجد أيّ سطر، تُرجع \ltr{\texttt{nothing}}. لا \cc{null} ولا توقّف.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[بيانات الزبائن]
+تحفظ الذاكرة معلومات \textbf{خاصّة}. لا تكتب فيها أبدًا كلمة سرّ أو رقم بطاقة.
+\end{intabih}
+
+\qism{في علم البيانات: تحليل ملفّ \ltr{CSV}}
+
+\begin{taarif}
+ملفّ \kalima{\ltr{CSV}} جدول مكتوب كنصّ. كلّ سطر هو عملية بيع. وتفصل الفاصلة المنقوطة بين الأعمدة. ويقرؤه أيضًا \ltr{Excel} و\ltr{Python (pandas)}.
+\end{taarif}
+
+في الملفّ \ltr{\texttt{sales.csv}} خمس مبيعات: \ltr{\texttt{Fashion;3500}} و\ltr{\texttt{Tech;1200}} و\ltr{\texttt{Fashion;4500}} و\ltr{\texttt{Tech;3000}} و\ltr{\texttt{Home;800}}.
+
+\begin{javacode}[1]
+import java.io.*;                                        // all of java.io
+import java.util.*;                                      // ArrayList, TreeMap
+
+// a sales file -> useful figures
+public class SalesAnalysis {
+    public static void main(String[] args) throws IOException {  // I warn
+        ArrayList<Integer> amounts = new ArrayList<>();  // all the sales
+        // category -> total, sorted by name
+        TreeMap<String, Integer> byCategory = new TreeMap<>();
+        try (BufferedReader f = new BufferedReader(new FileReader("sales.csv"))) {  // I open
+            String line = f.readLine();                  // first line
+            while (line != null) {                       // until the end
+                String[] m = line.split(";");            // "Fashion" and "3500"
+                int amount = Integer.parseInt(m[1]);     // text -> integer
+                amounts.add(amount);                     // I keep the sale
+                // old total + sale
+                byCategory.put(m[0], byCategory.getOrDefault(m[0], 0) + amount);
+                line = f.readLine();                     // next line
+            }                                            // end of while
+        }                                                // end of try
+        double sum = 0;                                  // the turnover
+        for (int v : amounts) {                          // each sale
+            sum = sum + v;                               // I add
+        }                                                // end of for
+        double average = sum / amounts.size();           // the average cart
+        double squares = 0;                              // sum of the squared gaps
+        for (int v : amounts) {                          // second pass
+            squares = squares + (v - average) * (v - average);  // the gap, squared
+        }                                                // end of for
+        // three figures
+        System.out.printf("Total %.0f, average %.0f%n", sum, average);  // two figures
+        System.out.println("Maximum " + Collections.max(amounts));  // the biggest sale
+        // the spread
+        System.out.printf("Standard deviation: %.2f%n", Math.sqrt(squares / amounts.size()));
+        System.out.println(byCategory);                  // the totals
+    }                                                    // end of main
+}                                                        // end of class SalesAnalysis
+\end{javacode}
+\begin{sortie}
+Total 13000, average 2600
+Maximum 4500
+Standard deviation: 1398.57
+{Fashion=8000, Home=800, Tech=4200}
+\end{sortie}
+
+\begin{mithal}[الحسابات باليد]
+\begin{calcul}
+\text{\RL{المجموع}} &= 3500+1200+4500+3000+800=13000 \why{رقم الأعمال}\\
+\text{\RL{المعدّل}} &= 13000\div 5=2600 \why{معدّل السلّة، 5 مبيعات}\\
+\text{Fashion} &= 3500+4500=8000 \why{سطران فيهما \ltr{Fashion}}\\
+\text{Tech} &= 1200+3000=4200 \why{سطران فيهما \ltr{Tech}}
+\end{calcul}
+\end{mithal}
+
+\begin{simple}
+\textbf{الانحراف المعياري} \ltr{(standard deviation)} يقول لنا هل المبيعات متقاربة. إذا كان صغيرًا: ينفق كلّ الزبائن نفس المبلغ تقريبًا. وإذا كان كبيرًا: توجد سلال صغيرة وسلال كبيرة.
+\end{simple}
+
+\begin{mithal}[الانحراف المعياري خطوة بخطوة]
+\begin{center}\small
+\begin{tabular}{|C{22mm}|C{48mm}|C{52mm}|}\hline
+\ras{البيع} & \ras{الفرق عن المعدّل} & \ras{مربّع الفرق} \\ \hline
+3500 & \ltr{$3500-2600=900$} & \ltr{$900^2=810\,000$} \\ \hline
+1200 & \ltr{$1200-2600=-1400$} & \ltr{$(-1400)^2=1\,960\,000$} \\ \hline
+4500 & \ltr{$4500-2600=1900$} & \ltr{$1900^2=3\,610\,000$} \\ \hline
+3000 & \ltr{$3000-2600=400$} & \ltr{$400^2=160\,000$} \\ \hline
+800 & \ltr{$800-2600=-1800$} & \ltr{$(-1800)^2=3\,240\,000$} \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{\RL{مجموع المربّعات}} &= 9\,780\,000 \why{أجمع العمود الأخير}\\
+\text{\RL{التباين}} &= 9\,780\,000\div 5=1\,956\,000 \why{معدّل المربّعات}\\
+\text{\RL{الانحراف المعياري}} &= \sqrt{1\,956\,000}\approx 1398.57 \why{الجذر التربيعي}
+\end{calcul}
+\end{mithal}
+
+\begin{nasiha}[عدّاد لكلّ فئة]
+\cc{getOrDefault("Fashion", 0)} تُرجع المجموع القديم، أو 0 في المرّة الأولى. نضيف البيع، ثم تخزّن \cc{put} المجموع الجديد.
+\end{nasiha}
+
+\far{نفس التحليل بواسطة \ltr{streams}}
+
+\cc{stream} من \cc{java.util} مثل حزام ناقل: تمرّ المبيعات، وكلّ خطوة تقوم بعمل \textbf{واحد فقط}.
+
+\etapes{prune/{الأسطر}/{\ltr{\texttt{Fashion;3500}}}, rose/{\ltr{map}}/{تحوّل السطر إلى \cc{Sale}}, soleil/{\ltr{filter}}/{تحتفظ ببعضها}, menthe/{\ltr{sum, count}}/{تعطي عددًا}}
+
+\begin{javacode}[1]
+import java.io.IOException;                             // disk problem
+import java.nio.file.*;                                 // Path, Files
+import java.util.*;                                     // List, Map, TreeMap
+import java.util.stream.Collectors;                     // the ways to group
+
+public class ModernAnalysis {                           // the program
+    record Sale(String category, int amount) { }        // a line of the file
+
+    public static void main(String[] args) throws IOException {  // I warn
+        // the lines pass one by one
+        List<Sale> sales = Files.readAllLines(Path.of("sales.csv")).stream()
+                .map(line -> line.split(";"))           // cuts at the semicolon
+                .map(m -> new Sale(m[0], Integer.parseInt(m[1])))  // makes a sale
+                .toList();                              // puts everything in a list
+        int total = sales.stream().mapToInt(Sale::amount).sum();  // adds up the amounts
+        System.out.println("Total " + total);           // the turnover
+        // keeps, then counts
+        long bigOnes = sales.stream().filter(v -> v.amount() >= 3000).count();
+        System.out.println("Sales of 3000 DA or more: " + bigOnes);  // how many?
+        Map<String, Integer> byCategory = sales.stream().collect(  // groups
+                Collectors.groupingBy(Sale::category, TreeMap::new,  // by category, sorted
+                Collectors.summingInt(Sale::amount)));  // and adds up
+        System.out.println(byCategory);                 // the totals
+    }                                                   // end of main
+}                                                       // end of class ModernAnalysis
+\end{javacode}
+\begin{sortie}
+Total 13000
+Sales of 3000 DA or more: 3
+{Fashion=8000, Home=800, Tech=4200}
+\end{sortie}
+
+لنتحقّق: 3500 و4500 و3000 لا تقلّ عن 3000. إذن عندنا \textbf{3} مبيعات. والمجاميع هي نفسها كما في السابق.
+
+\begin{intabih}[كلمة \ltr{stream} لها معنيان]
+\cc{InputStream} ينقل \textbf{بايتات} من الخارج. أمّا \cc{list.stream()} فتمرّر \textbf{كائنات} موجودة في الذاكرة. هما شيئان مختلفان.
+\end{intabih}
+
+\qism{إعادة توجيه التدفّق}
+
+\begin{taarif}
+\kalima{إعادة توجيه} تدفّق \ltr{(redirect)} هي تغيير نهاية الأنبوب: ما كان يذهب إلى الشاشة يذهب إلى ملفّ.
+\end{taarif}
+
+\Needspace*{16\baselineskip}\far{داخل البرنامج}
+\begin{javacode}[1]
+import java.io.FileNotFoundException;              // the possible error
+import java.io.PrintStream;                        // the type of System.out
+
+public class Redirection {                         // the program
+    public static void main(String[] args) throws FileNotFoundException {  // I warn
+        PrintStream screen = System.out;           // I keep the screen in a variable
+        System.out.println("1. on the screen");    // normal
+        try (PrintStream f = new PrintStream("journal.txt")) {  // a file
+            // System.out now writes into the file
+            System.setOut(f);
+            System.out.println("2. in the file");  // not visible on the screen
+        }                                          // end of try
+        System.setOut(screen);                     // I put the screen back
+        System.out.println("3. on the screen");    // normal
+    }                                              // end of main
+}                                                  // end of class Redirection
+\end{javacode}
+\begin{sortie}
+1. on the screen
+3. on the screen
+\end{sortie}
+وفي \ltr{\texttt{journal.txt}}:
+\begin{sortie}
+2. in the file
+\end{sortie}
+
+\far{من الطرفية، دون تغيير البرنامج}
+
+\begin{commande}
+java Formatting.java > table.txt        # the output goes into table.txt (erases it)
+java Formatting.java >> table.txt       # the output is added at the end
+java ReadScanner.java < answers.txt     # the file replaces the keyboard
+java NoHandling.java 2> errors.txt      # only the errors (System.err)
+\end{commande}
+
+السطر 1: الناتج يذهب إلى ملفّ ويمسح القديم. 2: يضيف في النهاية. 3: الملفّ يعوّض لوحة المفاتيح. 4: الأخطاء فقط.
+
+داخل البرنامج، \cc{System.setIn(...)} و\cc{System.setErr(...)} تفعلان نفس الشيء للإدخال وللأخطاء.
+
+\qism{التدفّقات الثنائية}
+
+\Needspace*{16\baselineskip}\far{شجرة الأصناف}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=soleil] (i) at (0,0) {\ltr{InputStream} {\arabicfont (مجرّد)}};
+  \node[c=soleil] (i1) at (-5.2,-1.6) {\ltr{FileInputStream}}; \node[c=soleil] (i2) at (0,-1.6) {\ltr{FilterInputStream}}; \node[c=soleil] (i3) at (5.2,-1.6) {\ltr{ObjectInputStream}};
+  \node[c=soleil] (i4) at (-2.2,-3.2) {\ltr{BufferedInputStream}}; \node[c=soleil] (i5) at (2.2,-3.2) {\ltr{DataInputStream}};
+  \foreach \x/\y in {i1/i,i2/i,i3/i,i4/i2,i5/i2} \draw[h] (\x) -- (\y);
+  \begin{scope}[yshift=-4.8cm]
+  \node[c=menthe] (o) at (0,0) {\ltr{OutputStream} {\arabicfont (مجرّد)}};
+  \node[c=menthe] (o1) at (-5.2,-1.6) {\ltr{FileOutputStream}}; \node[c=menthe] (o2) at (0,-1.6) {\ltr{FilterOutputStream}}; \node[c=menthe] (o3) at (5.2,-1.6) {\ltr{ObjectOutputStream}};
+  \node[c=menthe] (o4) at (-4.4,-3.2) {\ltr{BufferedOutputStream}}; \node[c=menthe] (o5) at (0,-3.2) {\ltr{DataOutputStream}}; \node[c=menthe] (o6) at (4.2,-3.2) {\ltr{PrintStream \normalfont(System.out)}};
+  \foreach \x/\y in {o1/o,o2/o,o3/o,o4/o2,o5/o2,o6/o2} \draw[h] (\x) -- (\y);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+هذا تطبيق للفصل 1: \cc{InputStream} \textbf{صنف مجرّد}. وكلّ صنف ابن يكتب طريقته في القراءة.
+
+\Needspace*{16\baselineskip}\far{نسخ صورة}
+\begin{javacode}[1]
+import java.io.File;                                   // for the size
+import java.io.FileInputStream;                        // reads bytes
+import java.io.FileOutputStream;                       // writes bytes
+import java.io.IOException;                            // the possible error
+
+public class BinaryCopy {                              // copies an image, a sound, a PDF...
+    public static void main(String[] args) {           // start
+        try (FileInputStream in = new FileInputStream("photos/bag.jpg");  // the source
+             FileOutputStream out = new FileOutputStream("copy.jpg")) {  // the copy
+            byte[] bucket = new byte[4096];            // a bucket of 4096 bytes
+            int n = in.read(bucket);                   // fills the bucket; n = bytes read
+            while (n != -1) {                          // -1: the end
+                out.write(bucket, 0, n);               // empties only the n bytes read
+                n = in.read(bucket);                   // next bucket
+            }                                          // end of while
+        } catch (IOException e) {                      // missing file...
+            System.out.println("Copy impossible");     // I explain
+        }                                              // end of catch
+        File a = new File("photos/bag.jpg"), b = new File("copy.jpg");  // the two files
+        System.out.println(a.length() == b.length());  // same size?
+    }                                                  // end of main
+}                                                      // end of class BinaryCopy
+\end{javacode}
+\begin{sortie}
+true
+\end{sortie}
+
+\begin{simple}
+لا نفرغ مسبحًا قطرة قطرة. بل نأخذ \textbf{دلوًا} يسع 4096 بايتًا. في الدورة الأخيرة، يكون الدلو نصف ممتلئ: نسكب \cc{n} بايتًا فقط.
+\end{simple}
+
+\Needspace*{16\baselineskip}\far{الأعداد: \ltr{DataOutputStream}}
+\begin{javacode}[1]
+import java.io.*;                                // all of java.io: shorter here
+
+public class BinaryData {                        // keep numbers without writing them as text
+    public static void main(String[] args) throws IOException {  // I warn
+        // write
+        try (DataOutputStream f = new DataOutputStream(new FileOutputStream("stock.dat"))) {
+            f.writeUTF("Mouse");                 // a text
+            f.writeInt(1200);                    // an integer: always 4 bytes
+            f.writeDouble(4.5);                  // a real number: always 8 bytes
+        }                                        // end of try
+        // read again
+        try (DataInputStream f = new DataInputStream(new FileInputStream("stock.dat"))) {
+            System.out.println(f.readUTF());     // in the SAME order
+            System.out.println(f.readInt());     // then the integer
+            System.out.println(f.readDouble());  // then the real number
+        }                                        // end of try
+        System.out.println(new File("stock.dat").length() + " bytes");  // 2 + 5 + 4 + 8
+    }                                            // end of main
+}                                                // end of class BinaryData
+\end{javacode}
+\begin{sortie}
+Mouse
+1200
+4.5
+19 bytes
+\end{sortie}
+
+\begin{calcul}
+\text{\RL{الحجم}} &= (2+5) + 4 + 8 \why{طول النصّ (2)، \ltr{Mouse} (5)، \ltr{int} (4)، \ltr{double} (8)}\\
+&= 19 \why{بايتًا}
+\end{calcul}
+
+\Needspace*{16\baselineskip}\far{كائن كامل: التسلسل}
+
+قد يدوم تدريب نموذج ساعات. ندرّبه مرّة واحدة، و\textbf{نخزّنه} في ملفّ، ثم نقرؤه متى نريد. هذا هو \kalima{التسلسل} \ltr{(serialization)}.
+
+\begin{javacode}[1]
+import java.io.*;                              // all of java.io
+
+public class ObjectsFile {                     // keep a model already trained
+    // two risks
+    public static void main(String[] args) throws IOException, ClassNotFoundException {
+        // write
+        // the stream
+        try (ObjectOutputStream f = new ObjectOutputStream(new FileOutputStream("m.dat"))) {
+            f.writeObject(new Model(3.5, 8));  // the whole object, in one go
+        }                                      // end of try
+        // read again, tomorrow or on another PC
+        // the stream
+        try (ObjectInputStream f = new ObjectInputStream(new FileInputStream("m.dat"))) {
+            Model m = (Model) f.readObject();  // I tell Java that it is a Model
+            System.out.println("Week 4: " + m.predict(4) + " sales");  // 8 + 3.5 x 4
+        }                                      // end of try
+    }                                          // end of main
+}                                              // end of class ObjectsFile
+
+// empty contract: "you can store me in a file"
+class Model implements Serializable {          // a line: sales = base + slope x week
+    private final double slope;                // stored
+    private final double base;                 // stored
+
+    Model(double slope, double base) {         // constructor
+        this.slope = slope;                    // fills the slope
+        this.base = base;                      // fills the base
+    }                                          // end of Model
+
+    double predict(int week) {                 // the forecast
+        return base + slope * week;            // the formula
+    }                                          // end of predict
+}                                              // end of class Model
+\end{javacode}
+\begin{sortie}
+Week 4: 22.0 sales
+\end{sortie}
+
+هذا هو مستقيم الفصل 1: \ltr{$8+3.5\times 4=22$}. لم يحتج البرنامج إلى أن يتعلّم من جديد.
+
+\begin{intabih}
+\begin{itemize}
+  \item بدون \cc{implements Serializable}: يُرمى \cc{NotSerializableException}.
+  \item لا تقرأ أبدًا ملفّ كائنات جاء من شخص مجهول: قد يشغّل كودًا مخفيًّا.
+\end{itemize}
+\end{intabih}
+
+\qism{للتعمّق: استدعاء نموذج عبر الشبكة}
+
+النموذج الحقيقي للذكاء الاصطناعي موجود على \textbf{خادم}. نرسل إليه سؤالًا، فيرسل جوابًا: تدفّق مرّة أخرى! تسافر البيانات بصيغة \kalima{\ltr{JSON}}، وهي نصّ فيه أسماء وقيم.
+
+\etapes{prune/{الطلب}/{السؤال بصيغة \ltr{JSON}}, rose/{\ltr{HttpClient}}/{يرسل وينتظر}, soleil/{الخادم}/{النموذج يفكّر}, menthe/{الجواب}/{الرمز 200 ونصّ}}
+
+يشغّل هذا البرنامج خادمه الصغير بنفسه. إذن يعمل \textbf{بلا إنترنت}.
+
+\begin{javacode}[1]
+import com.sun.net.httpserver.HttpServer;             // a small server, already in the JDK
+import java.net.InetSocketAddress;                    // an address and a port
+import java.net.URI;                                  // a web address
+import java.net.http.*;                               // HttpClient, HttpRequest, HttpResponse
+
+public class ModelCall {                              // the program
+    public static void main(String[] args) throws Exception {  // I warn
+        HttpServer server = fakeModel();              // our test model, on this PC
+        // JSON: a name and a value
+        String question = """
+            {"question": "Are there bags left?"}
+            """;                                      // end of the text
+        int port = server.getAddress().getPort();     // the server's door
+        URI address = URI.create("http://localhost:" + port + "/chat");  // where?
+        HttpRequest request = HttpRequest.newBuilder(address)  // I prepare the request
+                // with the question
+                .POST(HttpRequest.BodyPublishers.ofString(question)).build();
+        try (HttpClient client = HttpClient.newHttpClient()) {  // closed alone
+            // I send, I wait
+            var answer = client.send(request, HttpResponse.BodyHandlers.ofString());
+            System.out.println("Code " + answer.statusCode());  // 200: all is well
+            System.out.println(answer.body());        // the text received
+        } finally {                                   // in all cases
+            server.stop(0);                           // I stop the server
+        }                                             // end of finally
+    }                                                 // end of main
+
+    static HttpServer fakeModel() throws Exception {  // it always replies the same sentence
+        // 0: a free port
+        HttpServer s = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        s.createContext("/chat", exchange -> {        // when someone asks for /chat
+            byte[] text = "{\"answer\": \"4 left.\"}".getBytes("UTF-8");  // the answer
+            exchange.sendResponseHeaders(200, text.length);  // code and size
+            exchange.getResponseBody().write(text);   // the bytes leave
+            exchange.close();                         // finished
+        });                                           // end of the lambda
+        s.start();                                    // the server listens
+        return s;                                     // I return it
+    }                                                 // end of fakeModel
+}                                                     // end of class ModelCall
+\end{javacode}
+\begin{sortie}
+Code 200
+{"answer": "4 left."}
+\end{sortie}
+
+\begin{nasiha}[مع نموذج حقيقي]
+تتغيّر ثلاثة أشياء: العنوان، وصيغة \ltr{JSON} (اقرأ وثائق الخدمة)، و\textbf{مفتاح سرّي}. لا تكتب المفتاح أبدًا في الكود: اقرأه بواسطة \cc{System.getenv("MY\_KEY")}.
+\end{nasiha}
+
+\begin{pont}
+يحفظ متجر صغير طلباته في ملفّ نصّي بسيط. وتستعمل شركة كبيرة قاعدة بيانات. الفكرة هي نفسها: نفتح، نقرأ أو نكتب، ثم نغلق.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[الترشيح]
+الصورة الثقيلة جدًّا تبطئ الموقع. اعرض كم ملفًّا في المجلّد \ltr{\texttt{photos}} حجمه أكبر من بايت واحد (صور التجربة صغيرة جدًّا). قد يكون المجلّد غير موجود.
+\end{tamrin}
+\begin{hall}
+تقبل \cc{listFiles} أيضًا مرشّحًا يستقبل كائن \cc{File}: إذن نستطيع اختبار الحجم. الأحجام: 1 و5 و2. اثنان منها أكبر من 1.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                                  // all of java.io
+
+public class E31 {                                 // list the big files of a folder
+    public static void main(String[] args) {       // start
+        File folder = new File("photos");          // the folder
+        // a filter on File
+        File[] bigFiles = folder.listFiles(f -> f.isFile() && f.length() > 1);
+        if (bigFiles == null) {                    // the folder does not exist
+            System.out.println("Folder missing");  // I explain
+            return;                                // I stop
+        }                                          // end of if
+        System.out.println(bigFiles.length + " files bigger than 1 byte");  // the number
+    }                                              // end of main
+}                                                  // end of class E31
+\end{javacode}
+\begin{sortie}
+2 files bigger than 1 byte
+\end{sortie}
+
+
+\begin{tamrin}[ترقيم الأسطر]
+انسخ \ltr{\texttt{prices.txt}} في \ltr{\texttt{numbered.txt}}، مع وضع الرقم أمام كلّ سطر.
+\end{tamrin}
+\begin{hall}
+نحتاج إلى تدفّقين \textbf{اثنين} في نفس الوقت: واحد يقرأ وواحد يكتب. تستطيع \cc{try ( )} واحدة أن تفتح الاثنين.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                              // all of java.io
+
+public class E32 {                             // copy with line numbers
+    public static void main(String[] args) {   // start
+        try (BufferedReader in = new BufferedReader(new FileReader("prices.txt"));  // I read
+             PrintWriter out = new PrintWriter(new FileWriter("numbered.txt"))) {  // I write
+            int n = 1;                         // number of the line
+            String line = in.readLine();       // first line
+            while (line != null) {             // until the end
+                out.println(n + ". " + line);  // the number in front
+                n++;                           // next number
+                line = in.readLine();          // next line
+            }                                  // end of while
+            System.out.println((n - 1) + " lines copied");  // the summary
+        } catch (IOException e) {              // a file problem
+            System.out.println("Error: " + e.getMessage());  // I explain
+        }                                      // end of catch
+    }                                          // end of main
+}                                              // end of class E32
+\end{javacode}
+محتوى \ltr{\texttt{numbered.txt}}:
+\begin{sortie}
+1. Mouse;1200
+2. Headset;3000
+3. Cable;500
+\end{sortie}
+
+
+\begin{tamrin}[الصمود]
+في \ltr{\texttt{wrong\_prices.txt}} سطر خاطئ: \ltr{\texttt{Headset;three thousand}}. اجمع الأسعار الأخرى، دون أن يتوقّف البرنامج.
+\end{tamrin}
+\begin{hall}
+شبكتا أمان، واحدة داخل الأخرى. الكبيرة: الملفّ غير موجود. والصغيرة، \textbf{داخل} الحلقة: سطر خاطئ.
+\end{hall}
+\begin{javacode}[1]
+import java.io.*;                                      // all of java.io
+
+public class E33 {                                     // add up in spite of the wrong lines
+    public static void main(String[] args) {           // start
+        int total = 0;                                 // the sum
+        // I open
+        try (BufferedReader f = new BufferedReader(new FileReader("wrong_prices.txt"))) {
+            String line = f.readLine();                // first line
+            while (line != null) {                     // until the end
+                try {                                  // a small net for ONE line
+                    total = total + Integer.parseInt(line.split(";")[1]);  // can break
+                // wrong line
+                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                    System.out.println("Line ignored: " + line);  // I explain
+                }                                      // end of catch
+                line = f.readLine();                   // I continue anyway
+            }                                          // end of while
+        } catch (IOException e) {                      // the big net: the file
+            System.out.println("Reading impossible");  // I explain
+        }                                              // end of catch
+        System.out.println("Total: " + total);         // 1200 + 500
+    }                                                  // end of main
+}                                                      // end of class E33
+\end{javacode}
+\begin{sortie}
+Line ignored: Headset;three thousand
+Total: 1700
+\end{sortie}
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & هل تُنشئ \cc{new File("a.txt")} ملفًّا؟ & لا، اسمًا فقط \\ \hline
+2 & قراءة ملفّ: إدخال أم إخراج؟ & إدخال \\ \hline
+3 & من أجل صورة: \cc{Reader} أم \cc{InputStream}؟ & \cc{InputStream} \\ \hline
+4 & ماذا تُرجع \cc{readLine()} في النهاية؟ & \cc{null} \\ \hline
+5 & كيف نضيف في نهاية ملفّ؟ & \cc{new FileWriter(name, true)} \\ \hline
+6 & ماذا يفعل \cc{> f.txt} في الطرفية؟ & يرسل الناتج إلى \ltr{\texttt{f.txt}} \\ \hline
+7 & كيف نقرأ ملفًّا صغيرًا كاملًا في سطر واحد؟ & \cc{Files.readAllLines(path)} \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{File} = الملصق. \textbf{التدفّق} = الأنبوب نحو المحتوى.
+  \item \cc{Reader} و\cc{Writer} للنصّ؛ و\cc{...Stream} للبايتات.
+  \item دائمًا \cc{try ( ... )}: ينغلق التدفّق وحده.
+  \item الحديث: \cc{Path.of} و\cc{Files.readAllLines} و\cc{Files.writeString}.
+\end{itemize}
+\end{khulasa}

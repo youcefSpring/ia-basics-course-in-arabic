@@ -1,0 +1,75 @@
+"""Chapitre 0 : installer Java, revoir la POO 1."""
+from kit import *
+
+NUM, SLUG = 0, "rappels"
+TITLE = T("Rappels de POO 1")
+SUB = T("Installer Java et revoir l'essentiel")
+GOALS = [T("installer Java et lancer un programme ;"), T("relire une classe, un objet et un héritage ;"), T("écrire du Java moderne et dire ce qu'est un agent IA.")]
+
+SLIDES = [
+    BD(0, "Pourquoi réviser ?"),
+    TAB("Le plan : une boutique en ligne", ["Chapitre", "E-commerce", "Data science", "Agent IA"],
+        ["1. Interfaces", "ranger le code", "prévoir", "cerveau et outils"], ["2. Exceptions", "caisse solide", "nettoyer", "réessayer, arrêter"],
+        ["3. Fichiers", "garder le stock", "analyser un CSV", "une mémoire"]),
+    HIST("Un agent IA, c'est quoi ?",
+         ("La nuit, un client écrit.\nPersonne ne répond.", ["Il reste", "des sacs ?"], "Trop tard, il est parti"),
+         ("Un **agent** choisit un outil,\npuis il répond.", ["outil : stock", "reste 4"], "Jour et nuit !"),
+         note="agent = un **cerveau** qui décide + des **outils** qui travaillent."),
+    STEPS("Une question, quatre étapes", ("prune", "Question", "« Il reste\ndes sacs ? »"), ("rose", "Cerveau", "choisit l'outil\n`stock`"), ("soleil", "Outil", "cherche\net rend 4"), ("menthe", "Réponse", "« Il en\nreste 4 »"),
+          note="ici, le cerveau est **simulé** par des `if` : pas besoin d'Internet."),
+    HIST("Il faut un outil : le JDK",
+         ("Le PC ne comprend pas Java.\nIl lit seulement son langage.", ["class Sac", "???"], "Tu ne comprends pas ?"),
+         ("Le **JDK** traduit, puis lance.\nOn l'installe une seule fois.", ["$ java Sac", "OK"], "Ça marche !"),
+         note="`javac` traduit le programme, `java` le lance."),
+    TERMI("Installer sur Linux", "Ouvre le terminal (`Ctrl + Alt + T`). Tape une ligne à la fois.",
+          "sudo apt update                  # met à jour la liste\nsudo apt install openjdk-21-jdk  # installe Java 21\njavac -version                   # doit afficher javac 21"),
+    STEPS("Installer sur Windows", ("prune", "Aller sur", "`adoptium.net`\nTemurin 21 (LTS)"), ("rose", "Télécharger", "le fichier\n`.msi`"),
+          ("menthe", "Installer", "garder l'option\nAdd to PATH"), ("soleil", "Vérifier", "ouvrir `cmd`, taper\n`javac -version`"),
+          note="« introuvable » ? Ferme le terminal et ouvre-en un nouveau."),
+    PROG("Le premier programme", "ch0/Bonjour", 1, 5, "Le fichier s'appelle `Bonjour.java`, comme la classe.", sortie=True),
+    TERMI("Traduire, puis lancer", "Ouvre le terminal dans le dossier du fichier.",
+          "javac Bonjour.java   # traduit : crée Bonjour.class\njava Bonjour         # lance la classe, sans .class\njava Bonjour.java    # raccourci pour un seul fichier"),
+    # ------------------------------------------------ classe
+    HIST("Classe et objet",
+         ("Dix produits, vingt variables.\nOn mélange les prix !", ["prix1, prix2", "nom1, nom2"], "C'est le prix de qui ?"),
+         ("Une **classe** est un moule.\nElle garde tout ensemble.", ["Produit", "nom + prix"], "Chacun son prix."),
+         note="une classe est un moule, un objet est fabriqué avec `new`."),
+    PROG("La classe Produit", "ch0/RappelClasse", 11, 19, "`private` : l'attribut est caché. On passe par les méthodes."),
+    PROG("Une méthode qui protège", "ch0/RappelClasse", 25, 29, "L'objet peut refuser. Le prix ne devient jamais négatif."),
+    TRACE("Exécution pas à pas",
+          'Produit p = new Produit("Chargeur", 1500);\np.baisser(200);\nSystem.out.println(p);\np.baisser(5000);\nSystem.out.println(p.getPrix());',
+          (1, {"nom": "Chargeur", "prix": 1500}, None, "`new` appelle le constructeur. Il remplit l'objet."),
+          (2, {"prix": 1300}, None, "200 <= 1500 : vrai. Donc 1500 - 200 = 1300."),
+          (3, {}, "Chargeur : 1300 DA", "`println` appelle `toString()`."),
+          (4, {}, None, "5000 <= 1300 : faux. Rien ne change."),
+          (5, {}, "1300", "`getPrix()` rend la valeur : 1300.")),
+    CARDS("Les quatre idées de la POO", ("prune", "faLock", "Encapsulation", "cacher les attributs"), ("rose", "faSitemap", "Héritage", "recevoir tout d'une mère"),
+          ("menthe", "faMask", "Polymorphisme", "même appel, autre réponse"), ("soleil", "faFilter", "Abstraction", "garder l'essentiel")),
+    # ------------------------------------------------ héritage
+    HIST("Héritage",
+         ("Un vendeur est un assistant,\navec un conseil en plus.", ["Assistant", "Vendeur ?"], "Je recopie tout ?"),
+         ("`extends` donne tout\nce que la mère possède.", ["extends", "+ conseil"], "J'ajoute le conseil."),
+         note="`extends` se lit « est un » : un vendeur est un assistant."),
+    PROG("La classe fille", "ch0/RappelHeritage", 27, 39, "`super(...)` : la mère remplit le nom."),
+    PROG("Même appel, deux réponses", "ch0/RappelHeritage", 5, 10, "Java regarde l'objet, pas le type de la variable.", sortie=True),
+    # ------------------------------------------------ equals
+    HIST("Comparer deux textes",
+         ("Deux textes pareils,\nmais `==` répond `false`.", ["sac == sac", "false"], "Pourtant c'est pareil !"),
+         ("`equals` compare\nle **contenu**.", ["sac.equals", "true"], "Là, oui !"),
+         note="`==` demande « le même objet ? », `equals` « le même contenu ? »."),
+    PROG("La preuve", "ch0/RappelEgalite", 5, 8, "Deux `new` : deux objets différents, avec les mêmes lettres.", sortie=(1, 2)),
+    # ------------------------------------------------ moderne
+    HIST("Java moderne",
+         ("Un article : trente lignes\nde code répété.", ["class Article", "get... get..."], "Quel vieux livre !"),
+         ("`record` écrit tout\nen une seule ligne.", ["record", "Article(...)"], "C'est tout ?"),
+         note="`record` : constructeur, lecture, `toString` et `equals` sont offerts."),
+    PROG("record et var", "ch0/JavaModerne", 5, 11, "`a.nom()` lit le nom. `var` : Java devine le type.", sortie=(1, 3)),
+    PROG("Le switch rend une valeur", "ch0/JavaModerne", 21, 27, "Une flèche par cas. Plus jamais de `break` oublié."),
+    PROG("Un texte sur plusieurs lignes", "ch0/JavaModerne", 13, 18, "Trois guillemets ouvrent le texte, trois guillemets le ferment.", sortie=(5, 6)),
+    TAB("record ou class ?", ["Question", "`record`", "`class`"], ["À quoi ça sert ?", "transporter des valeurs", "protéger des données"], ["Ça change ?", "jamais", "oui, avec des méthodes"], ["Exemple", "article, message, avis", "stock, panier"]),
+    *QQ(("`record P(int x) { }` : comment lire `x` ?", "`p.x()`"), ("Quelle commande traduit un programme Java ?", "`javac`"), ("Qui choisit la méthode : la variable ou l'objet ?", "L'objet : c'est le polymorphisme.")),
+    EXO(1, "la librairie", "Un livre a un titre et un prix.", "Un livre numérique coûte la moitié.", "Affiche les deux prix, puis le total (1800 DA chacun)."),
+    SOL(1, "« Un livre numérique **est un** livre » : j'utilise `extends`.", "Seul le prix change : je remplace la méthode `prix()`.", "Total : 1800 + 900 = 2700 DA."),
+    PROG("Exercice 1 : le code", "exos/E01", 31, 40, sortie=True),
+    FIN(0, ("Outils", "`javac` traduit\n`java` lance"), ("Classe", "le moule\n`private` protège"), ("Héritage", "`extends`\n« est un »"), ("Textes", "toujours\n`equals`")),
+]

@@ -1,0 +1,134 @@
+\unwan{2}{My shop}{A real application, from the idea to the sales analysis}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{Goal}: put the whole course together in one single application.
+  \item \textbf{Team}: 2 students. \textbf{Time}: 4 weeks.
+  \item \textbf{To hand in}: the code, a report of 5 pages at most, a demo of 10 minutes.
+\end{itemize}
+\end{ahdaf}
+
+\begin{simple}
+A small shop sells on the Internet. It loses its stock when the PC is turned off. It does not know which product sells best. Nobody answers the customers at night. Your application solves these three problems.
+\end{simple}
+
+\etapes{prune/{Model}/{the products}, rose/{Rules}/{sell, refuse}, menthe/{Files}/{lose nothing}, soleil/{Window}/{click}, corail/{Analysis}/{understand}}
+
+\qism{The requirements}
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{84mm}|L{50mm}|}\hline
+\ras{No.} & \ras{The application must...} & \ras{Chapter used} \\ \hline
+1 & handle two kinds of products: simple, and on sale (20\% discount) & 1: abstract class \\ \hline
+2 & put the classes in packages, one role per package & 1: packages \\ \hline
+3 & refuse an impossible sale, with a clear message & 2: your own exception \\ \hline
+4 & keep the stock in \texttt{stock.csv} & 3: write and read \\ \hline
+5 & ignore a wrong line of the file, without stopping & 2 and 3 \\ \hline
+6 & note each sale in \texttt{sales.csv} & 3: add at the end \\ \hline
+7 & show the stock and sell with a window & 4: Swing or JavaFX \\ \hline
+8 & show the total of the sales, the average cart, the best product & data science \\ \hline
+9 & answer a question about the stock or the sales, with an agent & 1: \cc{sealed}, \cc{record} \\ \hline
+\end{tabular}
+\end{center}
+
+Here is the expected window. You can make a nicer one!
+@IMG projet 8.5@
+
+\qism{Design part: draw before you code}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=2mm, minimum width=36mm, font=\small}, d/.style={-{Stealth[length=2.6mm]}, thick, gris}]
+  \node[b=soleil] (ui) at (0,0) {\textbf{ui}\\ShopWindow}; \node[b=gris] (app) at (6,0) {\textbf{app}\\Trials};
+  \node[b=rose] (s) at (3,-2.1) {\textbf{service}\\Store, Analysis, Assistant};
+  \node[b=menthe] (st) at (-2.1,-4.3) {\textbf{storage}\\Repository, FileRepository,\\SalesJournal}; \node[b=prune] (m) at (3,-4.3) {\textbf{model}\\Product, SimpleProduct,\\SaleProduct}; \node[b=corail] (e) at (7.5,-4.3) {\textbf{error}\\SaleException};
+  \draw[d] (ui) -- (s); \draw[d] (app) -- (s); \draw[d] (s) -- (st); \draw[d] (s) -- (m); \draw[d] (s) -- (e); \draw[d] (st) -- (m);
+\end{tikzpicture}
+
+{\small An arrow means “uses”. The package \texttt{model} does not know anyone.}
+\end{center}
+
+\begin{tamrin}[to hand in on week 1]
+\begin{enumerate}
+  \item Why is \cc{Product} abstract?
+  \item Why is \cc{Repository} an interface?
+  \item Why must the window not compute the price itself?
+  \item Draw your window on paper. Circle the panels.
+\end{enumerate}
+\end{tamrin}
+
+\qism{Practical part: week by week}
+
+\Etape{1}{Week 1: the model and the rules}
+Write \texttt{model}, \texttt{error} and \cc{Store.sell}. Test in \cc{Trials}, \textbf{without a window}.
+
+\Etape{2}{Week 2: the files}
+Write \texttt{storage}. One line of the stock: \texttt{simple;Bag;3500;4}. Close the program, run it again: the stock must be the same.
+
+\Etape{3}{Week 3: the window}
+Write \texttt{ui}. The window \textbf{asks} the store, then shows its answer.
+
+\Etape{4}{Week 4: the analysis, the agent, the report and the demo}
+Write \cc{Analysis}, then \cc{Assistant}, the agent (model: lab 5). Prepare five sales. Check the figures \textbf{by hand}.
+
+\far{The starting test}
+
+Your \cc{Trials} must give this output:
+@OUT projet@
+
+\begin{commande}
+javac -d classes shop/*/*.java               # translates all the packages (Linux)
+java -cp classes shop.app.Trials             # the trials, without a window
+java -cp classes shop.ui.ShopWindow          # the window
+\end{commande}
+
+\qism{The marks}
+
+\begin{center}\small
+\begin{tabular}{|L{96mm}|C{24mm}|}\hline
+\ras{Criterion} & \ras{Points} \\ \hline
+Design: packages, abstract class, interface, answers of week 1 & 4 \\ \hline
+Rules and exceptions: three refusals, clear messages, no empty \cc{catch} & 4 \\ \hline
+Files: stock kept, sales noted, wrong line ignored & 4 \\ \hline
+Window: correct display, clicks, errors shown & 3 \\ \hline
+Analysis and agent: three correct figures, checked by hand; correct answers & 2 \\ \hline
+Report and demo: clear, each student explains their code & 3 \\ \hline
+\textbf{Total} & \textbf{20} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Bonus ideas (2 points at most)]
+\begin{itemize}
+  \item a chart of the sales by product (chapter 4);
+  \item a forecast of the next week, with the line of chapter 1;
+  \item a chat window for the agent, in JavaFX (chapter 4).
+\end{itemize}
+\end{nasiha}
+
+\begin{intabih}[Before you hand it in]
+Test: a quantity \texttt{abc}, a quantity $-1$, too many products, a missing file, a wrong line in \texttt{stock.csv}.
+\end{intabih}
+
+\begin{corrige}
+\textbf{Questions.} 1. A product is always simple or on sale; a “product” alone has no final price. 2. We can replace the file with a database without touching \cc{Store}. 3. The rule would be copied in each screen; one mistake to fix would become three.
+
+\textbf{Check the analysis by hand.}
+\begin{calcul}
+\text{Bag} &= 3\times 3500=10500 \why{normal price}\\
+\text{Watch} &= 1\times(5000\times 80\div 100)=4000 \why{20\% discount}\\
+\text{total} &= 10500+4000=14500 \why{the turnover}\\
+\text{average cart} &= 14500\div 2=7250 \why{two sales}
+\end{calcul}
+
+@P projet/boutique/modele/Produit@
+@P projet/boutique/modele/ProduitSimple@
+@P projet/boutique/modele/ProduitSolde@
+@P projet/boutique/erreur/VenteException@
+@P projet/boutique/stockage/Depot@
+@P projet/boutique/stockage/DepotFichier@
+@P projet/boutique/stockage/JournalVentes@
+@P projet/boutique/service/Magasin@
+@P projet/boutique/service/Analyse@
+@P projet/boutique/service/Assistant@
+@P projet/boutique/app/Essais@
+@P projet/boutique/ui/FenetreBoutique@
+\end{corrige}

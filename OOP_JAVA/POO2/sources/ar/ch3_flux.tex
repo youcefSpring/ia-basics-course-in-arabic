@@ -1,0 +1,538 @@
+\unwan{3}{تدفّقات الإدخال والإخراج}{الملفّات والشاشة ولوحة المفاتيح: كيف تسافر البيانات}
+
+\bd{ch3}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تسأل ملفًّا أو مجلّدًا بواسطة الصنف \cc{File}؛
+  \item تعرض جدولًا مرتّبًا بواسطة \cc{printf}؛
+  \item تقرأ من لوحة المفاتيح دون أن يتوقّف البرنامج؛
+  \item تكتب ملفًّا نصّيًّا ثم تقرأه من جديد؛
+  \item تستعمل النسخة الحديثة: \cc{Path} و\cc{Files}؛
+  \item تعطي \textbf{ذاكرة} لوكيل ذكي؛
+  \item تعيد توجيه تدفّق، وتتعرّف على التدفّقات الثنائية.
+\end{itemize}
+\end{ahdaf}
+
+\qism{إدارة الملفّات: الصنف \ltr{File}}
+
+\begin{taarif}
+كائن \cc{File} (من الحزمة \cc{java.io}) يمثّل \textbf{اسم} ملفّ أو مجلّد. وهو \textbf{لا} يحتوي نصّ الملفّ.
+\end{taarif}
+
+\begin{simple}
+\cc{File} هو الملصق على العلبة. نستطيع أن نقرأ الملصق، أو نغيّره، أو نرمي العلبة. أمّا لرؤية ما في \textbf{الداخل}، فنحتاج إلى تدفّق.
+\end{simple}
+
+\begin{nasiha}[قبل أن نبدأ]
+برامج هذا الفصل تستعمل المجلّد \ltr{\texttt{java\_en/ch3/data}}. شغّلها من هذا المجلّد:
+\cc{java ../FileInfo.java}
+\end{nasiha}
+
+هذا محتواه. في الملفّ \ltr{\texttt{prices.txt}} ثلاثة أسطر: \ltr{\texttt{Mouse;1200}} و\ltr{\texttt{Headset;3000}} و\ltr{\texttt{Cable;500}}.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, minimum width=32mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\ltr{\faFolderOpen\ data}};
+  \node[f] (v) at (4.6,2.2) {\ltr{\faFile\ sales.csv}};
+  \node[f] (p) at (4.6,1.1) {\ltr{\faFile\ prices.txt}}; \node[f] (q) at (4.6,0) {\ltr{\faFile\ wrong\_prices.txt}}; \node[d, minimum width=32mm] (h) at (4.6,-1.1) {\ltr{\faFolder\ photos}};
+  \node[f] (x) at (9.6,0) {\ltr{\faImage\ bag.jpg}}; \node[f] (y) at (9.6,-1.1) {\ltr{\faFile\ notes.txt}}; \node[f] (z) at (9.6,-2.2) {\ltr{\faImage\ watch.jpg}};
+  \foreach \n in {v,p,q,h} \draw[gris, thick] (b.east) -- ++(.6,0) |- (\n.west);
+  \foreach \n in {x,y,z} \draw[gris, thick] (h.east) -- ++(.6,0) |- (\n.west);
+\end{tikzpicture}
+\end{center}
+
+@J ch3/InfosFichier@
+@OUT ch3/InfosFichier@
+
+\far{المسار: أين يوجد الملفّ؟}
+
+\cartechemins{المسار}{prune/{نسبي}/{\ltr{\texttt{photos/bag.jpg}}: يبدأ من المجلّد الذي \textbf{نشغّل} منه البرنامج.}, rose/{مطلق}/{\ltr{\texttt{/home/amine/bag.jpg}} أو \ltr{\texttt{C:/Users/amine/bag.jpg}}: المسار الكامل.}}
+
+\begin{nasiha}
+اكتب دائمًا \ltr{\texttt{/}} في مساراتك، حتى على \ltr{Windows}: تفهمها \ltr{Java}. أمّا مع \ltr{\texttt{\textbackslash}}، فيجب أن تكتب \cc{"C:\textbackslash\textbackslash Users"}.
+\end{nasiha}
+
+\far{طرق الصنف \ltr{File}}
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{الطريقة} & \ras{النتيجة} \\ \hline
+\cc{exists()} & \cc{true} إذا كان الملفّ موجودًا على القرص \\ \hline
+\cc{isFile()}، \cc{isDirectory()} & هل هو ملفّ؟ هل هو مجلّد؟ \\ \hline
+\cc{getName()}، \cc{getParent()} & الاسم؛ المجلّد الذي يحتويه \\ \hline
+\cc{getAbsolutePath()} & المسار الكامل \\ \hline
+\cc{length()} & الحجم بالبايت \\ \hline
+\cc{canRead()}، \cc{canWrite()} & هل يُسمَح لي بالقراءة؟ بالكتابة؟ \\ \hline
+\cc{createNewFile()}، \cc{mkdir()} & تُنشئ ملفًّا فارغًا؛ تُنشئ مجلّدًا \\ \hline
+\cc{renameTo(f)}، \cc{delete()} & تغيّر الاسم؛ تحذف (بلا سلّة مهملات!) \\ \hline
+\cc{list()}، \cc{listFiles()} & الأسماء؛ كائنات \cc{File} في المجلّد \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch3/CreerSupprimer@
+@OUT ch3/CreerSupprimer@
+
+\begin{mithal}[لماذا تُرجع \ltr{createNewFile} الثانية \ltr{false}؟]
+\begin{pasapas}
+  \item النداء الأوّل: الملفّ \ltr{\texttt{f1.txt}} غير موجود. تُنشئه \ltr{Java} وتُرجع \cc{true}.
+  \item النداء الثاني: الملفّ موجود. لا تغيّر \ltr{Java} شيئًا وتُرجع \cc{false}.
+  \item \cc{folder.delete()}: ما زال في المجلّد ملفّ. ترفض \ltr{Java}: \cc{false}.
+  \item نحذف الملفّ أوّلًا، ثم المجلّد: \cc{true true}.
+\end{pasapas}
+هذه الطرق لا ترمي استثناءً لتقول «لا»: اقرأ جوابها.
+\end{mithal}
+
+\far{عرض محتوى مجلّد}
+@J ch3/ListerDossier@
+@OUT ch3/ListerDossier@
+
+\far{ترشيح أسماء الملفّات}
+
+نريد الصور فقط. للواجهة \cc{FilenameFilter} طريقة واحدة، هي \cc{accept}. وهي تجيب عن السؤال: «هل أحتفظ بهذا الاسم؟»
+
+@J ch3/FiltreNoms@
+@OUT ch3/FiltreNoms@
+
+\begin{mithal}[تطرح \ltr{Java} السؤال على كلّ اسم]
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{60mm}|C{30mm}|}\hline
+\ras{\ltr{name}} & \ras{\ltr{name.endsWith(".jpg")}} & \ras{نحتفظ به؟} \\ \hline
+\ltr{\texttt{bag.jpg}} & \cc{true} & \vrai \\ \hline
+\ltr{\texttt{notes.txt}} & \cc{false} & \faux \\ \hline
+\ltr{\texttt{watch.jpg}} & \cc{true} & \vrai \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{ما هو التدفّق؟}
+
+\begin{taarif}
+\kalima{التدفّق} \ltr{(stream)} \textbf{أنبوب}. تمرّ فيه البيانات \textbf{واحدة بعد الأخرى، بالترتيب}، بين البرنامج والخارج.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=2mm, minimum width=34mm, minimum height=14mm, align=center, font=\small}]
+  \node[b=soleil] (s) at (-5.4,0) {\faKeyboard\ لوحة المفاتيح\\\faFile\ ملفّ نقرؤه};
+  \node[b=prune] (p) at (0,0) {\textbf{البرنامج}\\الذاكرة};
+  \node[b=menthe] (d) at (5.4,0) {\faDesktop\ الشاشة\\\faFile\ ملفّ نكتبه};
+  \draw[sahm, line width=2pt, soleil] (s) -- (p); \node[above, font=\small\bfseries, text=soleil] at (-2.7,.05) {إدخال};
+  \draw[sahm, line width=2pt, menthe] (p) -- (d); \node[above, font=\small\bfseries, text=menthe] at (2.7,.05) {إخراج};
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}[الإدخال والإخراج: ننظر من جهة البرنامج]
+\textbf{قراءة} ملفّ هي \textbf{إدخال}: تدخل البيانات إلى البرنامج. و\textbf{الكتابة} هي \textbf{إخراج}.
+\end{intabih}
+
+\etapes{prune/{فتح}/{\cc{new FileReader(...)}}, rose/{قراءة أو كتابة}/{داخل حلقة}, menthe/{إغلاق}/{\cc{close()}، أو تلقائيًّا مع \cc{try ( )}}}
+
+\far{تصنيف التدفّقات}
+
+يكفي سؤالان. \textbf{في أيّ اتّجاه؟} \textbf{حروف أم بايتات؟}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{56mm}|L{60mm}|}\hline
+\ras{} & \ras{حروف (نصّ)} & \ras{ثنائي (بايتات)} \\ \hline
+\textbf{إدخال} & \cc{Reader}: \cc{FileReader}، \cc{BufferedReader} & \cc{InputStream}: \cc{FileInputStream}، \cc{System.in} \\ \hline
+\textbf{إخراج} & \cc{Writer}: \cc{FileWriter}، \cc{PrintWriter} & \cc{OutputStream}: \cc{FileOutputStream}، \cc{System.out} \\ \hline
+\textbf{من أجل...} & \ltr{\texttt{.txt}}، \ltr{\texttt{.csv}}، \ltr{\texttt{.html}} & \ltr{\texttt{.jpg}}، \ltr{\texttt{.pdf}}، \ltr{\texttt{.mp3}} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[حيلة لحفظ الأسماء]
+\cc{Reader} و\cc{Writer}: \textbf{نصّ}. أمّا \cc{...Stream}: \textbf{بايتات}.
+\end{nasiha}
+
+\qism{تدفّقات الشاشة}
+
+\far{الإخراج القياسي}
+
+\cc{System.out} تدفّق مفتوح مسبقًا نحو الشاشة. و\cc{System.err} تدفّق ثانٍ، مخصّص للأخطاء.
+
+@J ch3/SortieStandard@
+@OUT ch3/SortieStandard@
+
+\far{التنسيق بواسطة \ltr{printf}}
+
+@J ch3/Formatage@
+@OUT ch3/Formatage@
+
+\begin{mithal}[كيف نقرأ \ltr{\%-10s} و\ltr{\%8d}]
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{52mm}|}\hline
+\ras{الرمز} & \ras{المعنى} & \ras{النتيجة (النقطة · = فراغ)} \\ \hline
+\cc{\%-10s} & نصّ في 10 خانات، ملتصق \textbf{باليسار} (بسبب العلامة \ltr{-}) & \ltr{\texttt{Mouse·····}} \\ \hline
+\cc{\%8d} & عدد صحيح في 8 خانات، ملتصق \textbf{باليمين} & \ltr{\texttt{····1200}} \\ \hline
+\cc{\%.2f} & عدد حقيقي، برقمين بعد الفاصلة & \ltr{\texttt{2133.33}} \\ \hline
+\cc{\%04d} & عدد صحيح في 4 خانات، نملؤها بأصفار & \ltr{\texttt{0007}} \\ \hline
+\cc{\%n} & رجوع إلى السطر & \\ \hline
+\cc{\%\%} & العلامة \ltr{\%} & \ltr{\texttt{\%}} \\ \hline
+\end{tabular}
+\end{center}
+النقطة في \ltr{\texttt{2133.33}} تأتي من لغة الحاسوب. على حاسوب بالفرنسية، سترى \ltr{\texttt{2133,33}}.
+\end{mithal}
+
+\begin{intabih}
+التعليمة \cc{printf("\%d", 4.5)} ترمي \cc{IllegalFormatConversionException}: الرمز \cc{\%d} يريد عددًا صحيحًا. للعدد الحقيقي نستعمل \cc{\%f}.
+\end{intabih}
+
+\qism{تدفّقات لوحة المفاتيح}
+
+\far{قراءة بسيطة بواسطة \ltr{System.in}}
+
+@J ch3/LireTouche@
+@OUT ch3/LireTouche@
+
+\cc{read()} تُرجع \textbf{عددًا}، هو رمز المفتاح: 121 للحرف \ltr{\texttt{y}}. هذا طويل لقراءة كلمة. لذلك نفضّل \cc{Scanner}.
+
+\far{قراءة حسب النوع بواسطة \ltr{Scanner}}
+
+@J ch3/LireScanner@
+@OUT ch3/LireScanner@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{62mm}|}\hline
+\ras{الطريقة} & \ras{تقرأ...} & \ras{إذا لم يكن النوع صحيحًا} \\ \hline
+\cc{nextLine()} & السطر كلّه & ممكنة دائمًا \\ \hline
+\cc{next()} & كلمة واحدة، حتى الفراغ & ممكنة دائمًا \\ \hline
+\cc{nextInt()} & عددًا صحيحًا & \cc{InputMismatchException} \\ \hline
+\cc{nextDouble()} & عددًا حقيقيًّا & \cc{InputMismatchException} \\ \hline
+\cc{hasNextInt()} & لا شيء: هي \textbf{تنظر} فقط & تُرجع \cc{false} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[الزبون يكتب \ltr{two} ثم 2]
+\begin{pasapas}
+  \item \cc{hasNextInt()} تنظر إلى \ltr{\texttt{two}}: ليس عددًا صحيحًا. ندخل الحلقة.
+  \item \cc{nextLine()} ترمي \ltr{\texttt{two}}. بدون هذا السطر، لا تنتهي الحلقة أبدًا.
+  \item نسأل من جديد. \cc{hasNextInt()} تنظر إلى \ltr{\texttt{2}}: هو عدد صحيح. نخرج من الحلقة.
+  \item \cc{nextInt()} تقرأ 2.
+\end{pasapas}
+\end{mithal}
+
+\far{الفخّ: \ltr{nextInt} ثم \ltr{nextLine}}
+
+@J ch3/PiegeScanner@
+@OUT ch3/PiegeScanner@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=8mm, font=\ttfamily, inner sep=0pt}]
+  \foreach \l [count=\i] in {3,\faLevelDown*,A,m,i,n,e} \node[c] (n\i) at (\i*.95,0) {\ltr{\l}};
+  \node[c, fill=rose!25] at (.95,0) {3}; \node[c, fill=soleil!25] at (1.9,0) {\ltr{\small Ent.}};
+  \draw[sahm, rose] (.95,-1) -- (.95,-.5); \node[below, font=\small, text=rose] at (.95,-1) {\ltr{nextInt} تقرأ 3};
+  \draw[sahm, soleil] (3.6,1.1) -| (1.9,.5); \node[right, font=\small, text=soleil] at (3.6,1.1) {مفتاح \ltr{Enter} يبقى هنا: \ltr{nextLine()} ترميه};
+\end{tikzpicture}
+\end{center}
+
+\qism{تدفّقات الملفّات النصّية}
+
+\far{الكتابة}
+
+@J ch3/EcrireTexte@
+@OUT ch3/EcrireTexte@
+يحتوي الملفّ \ltr{\texttt{orders.txt}} الآن على:
+@OUT ch3/EcrireTexte.commandes.txt@
+
+\cartechemins{\ltr{new FileWriter}}{corail/{\ltr{("f.txt")}}/{\textbf{يمسح} المحتوى القديم، ثم يكتب.}, menthe/{\ltr{("f.txt", true)}}/{يكتب \textbf{بعد} المحتوى القديم.}}
+
+\begin{mithal}[كائن داخل كائن: لماذا؟]
+\cc{new PrintWriter(new FileWriter("orders.txt"))}
+\begin{pasapas}
+  \item \cc{FileWriter} يفتح الملفّ ويعرف كتابة الحروف. هو الأنبوب.
+  \item \cc{PrintWriter} يوضع فوقه ويضيف \cc{println} و\cc{printf}. هو الحنفية العملية.
+  \item في نهاية \cc{try ( )}، إغلاق الحنفية يغلق الأنبوب أيضًا.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[إذا نسينا الإغلاق]
+ينتظر النصّ في ذاكرة صغيرة، هي \textbf{الذاكرة المؤقّتة} \ltr{(buffer)}. بدون إغلاق، قد لا يصل أبدًا إلى القرص. استعمل دائمًا \cc{try ( ... )}.
+\end{intabih}
+
+\far{القراءة حرفًا حرفًا}
+
+@J ch3/LireCaracteres@
+@OUT ch3/LireCaracteres@
+
+\begin{nasiha}[34 حرفًا و34 بايتًا: هل يتساويان دائمًا؟]
+لا! أعطت \cc{File.length()} العدد 34 أيضًا، لأن كلّ حرف إنجليزي يأخذ \textbf{بايتًا واحدًا}. لكن الحرف العربي، مثل «ب»، هو حرف \textbf{واحد} ويأخذ \textbf{بايتين}. لهذا يوجد في \ltr{Java} نوعان من التدفّقات.
+\end{nasiha}
+
+\far{القراءة سطرًا سطرًا}
+
+@J ch3/LireLignes@
+@OUT ch3/LireLignes@
+
+\begin{mithal}[الحلقة، دورة بعد دورة]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{30mm}|L{44mm}|L{52mm}|}\hline
+\ras{الدورة} & \ras{\ltr{line}} & \ras{\ltr{line.split(";")}} & \ras{\ltr{total}} \\ \hline
+1 & \ltr{\texttt{Mouse;1200}} & \ltr{\texttt{Mouse}} و\ltr{\texttt{1200}} & \ltr{$0+1200=1200$} \\ \hline
+2 & \ltr{\texttt{Headset;3000}} & \ltr{\texttt{Headset}} و\ltr{\texttt{3000}} & \ltr{$1200+3000=4200$} \\ \hline
+3 & \ltr{\texttt{Cable;500}} & \ltr{\texttt{Cable}} و\ltr{\texttt{500}} & \ltr{$4200+500=4700$} \\ \hline
+-- & \cc{null} & النهاية: نخرج من الحلقة & 4700 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{52mm}|L{52mm}|}\hline
+\ras{} & \ras{\ltr{read()}} & \ras{\ltr{readLine()}} \\ \hline
+تُرجع & \cc{int}، رمز الحرف & \cc{String}، السطر \\ \hline
+نهاية الملفّ & \cc{-1} & \cc{null} \\ \hline
+مناسبة من أجل & العدّ والتحليل & كلّ الباقي تقريبًا \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{الملفّات في \ltr{Java} الحديثة: \ltr{Path} و\ltr{Files}}
+
+نفتح، ثم نكرّر، ثم نغلق: من المفيد أن نفهم هذا. لكن مع ملفّ صغير، تفعل \ltr{Java} الحديثة كلّ شيء في \textbf{سطر واحد}.
+
+@J ch3/FichiersModernes@
+@OUT ch3/FichiersModernes@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{58mm}|L{56mm}|}\hline
+\ras{العمل} & \ras{الطريقة القديمة (\ltr{\texttt{java.io}})} & \ras{الحديثة (\ltr{\texttt{java.nio.file}})} \\ \hline
+المسار & \cc{new File("a.txt")} & \cc{Path.of("a.txt")} \\ \hline
+قراءة كلّ شيء & حلقة مع \cc{readLine()} & \cc{Files.readAllLines(p)} \\ \hline
+الكتابة & \cc{new PrintWriter(...)} & \cc{Files.writeString(p, text)} \\ \hline
+الحذف & \cc{delete()} تُرجع \cc{false} & \cc{Files.delete(p)} ترمي استثناءً \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{أيّهما نختار؟}{menthe/{ملفّ صغير}/{\cc{Files}: قصير وواضح.}, prune/{ملفّ ضخم}/{تدفّق، سطرًا سطرًا: لا تمتلئ الذاكرة.}}
+
+\far{ذاكرة للوكيل الذكي}
+
+\textbf{المشكلة.} يوم الاثنين، يقول الزبون اسمه. ويوم الثلاثاء، ينسى الوكيل كلّ شيء: ماتت متغيّراته مع البرنامج.
+
+\textbf{الحلّ.} يكتب كلّ رسالة في ملفّ، ثم يقرأ الملفّ من جديد عند البداية.
+
+@J ch3/MemoireAgent@
+@OUT ch3/MemoireAgent@
+في \ltr{\texttt{memory.txt}}:
+@OUT ch3/MemoireAgent.memoire.txt@
+
+\begin{mithal}[نفهم سطر الطريقة \ltr{find("name")}]
+\begin{pasapas}
+  \item \cc{readAll()} تُرجع قائمة الأسطر، و\cc{.stream()} تمرّرها واحدًا واحدًا.
+  \item \cc{.filter(l -> l.contains("name"))} تحتفظ بالأسطر التي فيها هذه الكلمة.
+  \item \cc{.findFirst()} تأخذ الأوّل.
+  \item \cc{.orElse("nothing")}: إذا لم يوجد أيّ سطر، تُرجع \ltr{\texttt{nothing}}. لا \cc{null} ولا توقّف.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[بيانات الزبائن]
+تحفظ الذاكرة معلومات \textbf{خاصّة}. لا تكتب فيها أبدًا كلمة سرّ أو رقم بطاقة.
+\end{intabih}
+
+\qism{في علم البيانات: تحليل ملفّ \ltr{CSV}}
+
+\begin{taarif}
+ملفّ \kalima{\ltr{CSV}} جدول مكتوب كنصّ. كلّ سطر هو عملية بيع. وتفصل الفاصلة المنقوطة بين الأعمدة. ويقرؤه أيضًا \ltr{Excel} و\ltr{Python (pandas)}.
+\end{taarif}
+
+في الملفّ \ltr{\texttt{sales.csv}} خمس مبيعات: \ltr{\texttt{Fashion;3500}} و\ltr{\texttt{Tech;1200}} و\ltr{\texttt{Fashion;4500}} و\ltr{\texttt{Tech;3000}} و\ltr{\texttt{Home;800}}.
+
+@J ch3/AnalyseVentes@
+@OUT ch3/AnalyseVentes@
+
+\begin{mithal}[الحسابات باليد]
+\begin{calcul}
+\text{\RL{المجموع}} &= 3500+1200+4500+3000+800=13000 \why{رقم الأعمال}\\
+\text{\RL{المعدّل}} &= 13000\div 5=2600 \why{معدّل السلّة، 5 مبيعات}\\
+\text{Fashion} &= 3500+4500=8000 \why{سطران فيهما \ltr{Fashion}}\\
+\text{Tech} &= 1200+3000=4200 \why{سطران فيهما \ltr{Tech}}
+\end{calcul}
+\end{mithal}
+
+\begin{simple}
+\textbf{الانحراف المعياري} \ltr{(standard deviation)} يقول لنا هل المبيعات متقاربة. إذا كان صغيرًا: ينفق كلّ الزبائن نفس المبلغ تقريبًا. وإذا كان كبيرًا: توجد سلال صغيرة وسلال كبيرة.
+\end{simple}
+
+\begin{mithal}[الانحراف المعياري خطوة بخطوة]
+\begin{center}\small
+\begin{tabular}{|C{22mm}|C{48mm}|C{52mm}|}\hline
+\ras{البيع} & \ras{الفرق عن المعدّل} & \ras{مربّع الفرق} \\ \hline
+3500 & \ltr{$3500-2600=900$} & \ltr{$900^2=810\,000$} \\ \hline
+1200 & \ltr{$1200-2600=-1400$} & \ltr{$(-1400)^2=1\,960\,000$} \\ \hline
+4500 & \ltr{$4500-2600=1900$} & \ltr{$1900^2=3\,610\,000$} \\ \hline
+3000 & \ltr{$3000-2600=400$} & \ltr{$400^2=160\,000$} \\ \hline
+800 & \ltr{$800-2600=-1800$} & \ltr{$(-1800)^2=3\,240\,000$} \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{\RL{مجموع المربّعات}} &= 9\,780\,000 \why{أجمع العمود الأخير}\\
+\text{\RL{التباين}} &= 9\,780\,000\div 5=1\,956\,000 \why{معدّل المربّعات}\\
+\text{\RL{الانحراف المعياري}} &= \sqrt{1\,956\,000}\approx 1398.57 \why{الجذر التربيعي}
+\end{calcul}
+\end{mithal}
+
+\begin{nasiha}[عدّاد لكلّ فئة]
+\cc{getOrDefault("Fashion", 0)} تُرجع المجموع القديم، أو 0 في المرّة الأولى. نضيف البيع، ثم تخزّن \cc{put} المجموع الجديد.
+\end{nasiha}
+
+\far{نفس التحليل بواسطة \ltr{streams}}
+
+\cc{stream} من \cc{java.util} مثل حزام ناقل: تمرّ المبيعات، وكلّ خطوة تقوم بعمل \textbf{واحد فقط}.
+
+\etapes{prune/{الأسطر}/{\ltr{\texttt{Fashion;3500}}}, rose/{\ltr{map}}/{تحوّل السطر إلى \cc{Sale}}, soleil/{\ltr{filter}}/{تحتفظ ببعضها}, menthe/{\ltr{sum, count}}/{تعطي عددًا}}
+
+@J ch3/AnalyseModerne@
+@OUT ch3/AnalyseModerne@
+
+لنتحقّق: 3500 و4500 و3000 لا تقلّ عن 3000. إذن عندنا \textbf{3} مبيعات. والمجاميع هي نفسها كما في السابق.
+
+\begin{intabih}[كلمة \ltr{stream} لها معنيان]
+\cc{InputStream} ينقل \textbf{بايتات} من الخارج. أمّا \cc{list.stream()} فتمرّر \textbf{كائنات} موجودة في الذاكرة. هما شيئان مختلفان.
+\end{intabih}
+
+\qism{إعادة توجيه التدفّق}
+
+\begin{taarif}
+\kalima{إعادة توجيه} تدفّق \ltr{(redirect)} هي تغيير نهاية الأنبوب: ما كان يذهب إلى الشاشة يذهب إلى ملفّ.
+\end{taarif}
+
+\far{داخل البرنامج}
+@J ch3/Redirection@
+@OUT ch3/Redirection@
+وفي \ltr{\texttt{journal.txt}}:
+@OUT ch3/Redirection.journal.txt@
+
+\far{من الطرفية، دون تغيير البرنامج}
+
+\begin{commande}
+java Formatting.java > table.txt        # the output goes into table.txt (erases it)
+java Formatting.java >> table.txt       # the output is added at the end
+java ReadScanner.java < answers.txt     # the file replaces the keyboard
+java NoHandling.java 2> errors.txt      # only the errors (System.err)
+\end{commande}
+
+السطر 1: الناتج يذهب إلى ملفّ ويمسح القديم. 2: يضيف في النهاية. 3: الملفّ يعوّض لوحة المفاتيح. 4: الأخطاء فقط.
+
+داخل البرنامج، \cc{System.setIn(...)} و\cc{System.setErr(...)} تفعلان نفس الشيء للإدخال وللأخطاء.
+
+\qism{التدفّقات الثنائية}
+
+\far{شجرة الأصناف}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=soleil] (i) at (0,0) {\ltr{InputStream} {\arabicfont (مجرّد)}};
+  \node[c=soleil] (i1) at (-5.2,-1.6) {\ltr{FileInputStream}}; \node[c=soleil] (i2) at (0,-1.6) {\ltr{FilterInputStream}}; \node[c=soleil] (i3) at (5.2,-1.6) {\ltr{ObjectInputStream}};
+  \node[c=soleil] (i4) at (-2.2,-3.2) {\ltr{BufferedInputStream}}; \node[c=soleil] (i5) at (2.2,-3.2) {\ltr{DataInputStream}};
+  \foreach \x/\y in {i1/i,i2/i,i3/i,i4/i2,i5/i2} \draw[h] (\x) -- (\y);
+  \begin{scope}[yshift=-4.8cm]
+  \node[c=menthe] (o) at (0,0) {\ltr{OutputStream} {\arabicfont (مجرّد)}};
+  \node[c=menthe] (o1) at (-5.2,-1.6) {\ltr{FileOutputStream}}; \node[c=menthe] (o2) at (0,-1.6) {\ltr{FilterOutputStream}}; \node[c=menthe] (o3) at (5.2,-1.6) {\ltr{ObjectOutputStream}};
+  \node[c=menthe] (o4) at (-4.4,-3.2) {\ltr{BufferedOutputStream}}; \node[c=menthe] (o5) at (0,-3.2) {\ltr{DataOutputStream}}; \node[c=menthe] (o6) at (4.2,-3.2) {\ltr{PrintStream \normalfont(System.out)}};
+  \foreach \x/\y in {o1/o,o2/o,o3/o,o4/o2,o5/o2,o6/o2} \draw[h] (\x) -- (\y);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+هذا تطبيق للفصل 1: \cc{InputStream} \textbf{صنف مجرّد}. وكلّ صنف ابن يكتب طريقته في القراءة.
+
+\far{نسخ صورة}
+@J ch3/CopieBinaire@
+@OUT ch3/CopieBinaire@
+
+\begin{simple}
+لا نفرغ مسبحًا قطرة قطرة. بل نأخذ \textbf{دلوًا} يسع 4096 بايتًا. في الدورة الأخيرة، يكون الدلو نصف ممتلئ: نسكب \cc{n} بايتًا فقط.
+\end{simple}
+
+\far{الأعداد: \ltr{DataOutputStream}}
+@J ch3/DonneesBinaires@
+@OUT ch3/DonneesBinaires@
+
+\begin{calcul}
+\text{\RL{الحجم}} &= (2+5) + 4 + 8 \why{طول النصّ (2)، \ltr{Mouse} (5)، \ltr{int} (4)، \ltr{double} (8)}\\
+&= 19 \why{بايتًا}
+\end{calcul}
+
+\far{كائن كامل: التسلسل}
+
+قد يدوم تدريب نموذج ساعات. ندرّبه مرّة واحدة، و\textbf{نخزّنه} في ملفّ، ثم نقرؤه متى نريد. هذا هو \kalima{التسلسل} \ltr{(serialization)}.
+
+@J ch3/ObjetsFichier@
+@OUT ch3/ObjetsFichier@
+
+هذا هو مستقيم الفصل 1: \ltr{$8+3.5\times 4=22$}. لم يحتج البرنامج إلى أن يتعلّم من جديد.
+
+\begin{intabih}
+\begin{itemize}
+  \item بدون \cc{implements Serializable}: يُرمى \cc{NotSerializableException}.
+  \item لا تقرأ أبدًا ملفّ كائنات جاء من شخص مجهول: قد يشغّل كودًا مخفيًّا.
+\end{itemize}
+\end{intabih}
+
+\qism{للتعمّق: استدعاء نموذج عبر الشبكة}
+
+النموذج الحقيقي للذكاء الاصطناعي موجود على \textbf{خادم}. نرسل إليه سؤالًا، فيرسل جوابًا: تدفّق مرّة أخرى! تسافر البيانات بصيغة \kalima{\ltr{JSON}}، وهي نصّ فيه أسماء وقيم.
+
+\etapes{prune/{الطلب}/{السؤال بصيغة \ltr{JSON}}, rose/{\ltr{HttpClient}}/{يرسل وينتظر}, soleil/{الخادم}/{النموذج يفكّر}, menthe/{الجواب}/{الرمز 200 ونصّ}}
+
+يشغّل هذا البرنامج خادمه الصغير بنفسه. إذن يعمل \textbf{بلا إنترنت}.
+
+@J ch3/AppelModele@
+@OUT ch3/AppelModele@
+
+\begin{nasiha}[مع نموذج حقيقي]
+تتغيّر ثلاثة أشياء: العنوان، وصيغة \ltr{JSON} (اقرأ وثائق الخدمة)، و\textbf{مفتاح سرّي}. لا تكتب المفتاح أبدًا في الكود: اقرأه بواسطة \cc{System.getenv("MY\_KEY")}.
+\end{nasiha}
+
+\begin{pont}
+يحفظ متجر صغير طلباته في ملفّ نصّي بسيط. وتستعمل شركة كبيرة قاعدة بيانات. الفكرة هي نفسها: نفتح، نقرأ أو نكتب، ثم نغلق.
+\end{pont}
+
+\qism{تمارين}
+
+\begin{tamrin}[الترشيح]
+الصورة الثقيلة جدًّا تبطئ الموقع. اعرض كم ملفًّا في المجلّد \ltr{\texttt{photos}} حجمه أكبر من بايت واحد (صور التجربة صغيرة جدًّا). قد يكون المجلّد غير موجود.
+\end{tamrin}
+\begin{hall}
+تقبل \cc{listFiles} أيضًا مرشّحًا يستقبل كائن \cc{File}: إذن نستطيع اختبار الحجم. الأحجام: 1 و5 و2. اثنان منها أكبر من 1.
+@J exos/E31@
+@OUT exos/E31@
+\end{hall}
+
+\begin{tamrin}[ترقيم الأسطر]
+انسخ \ltr{\texttt{prices.txt}} في \ltr{\texttt{numbered.txt}}، مع وضع الرقم أمام كلّ سطر.
+\end{tamrin}
+\begin{hall}
+نحتاج إلى تدفّقين \textbf{اثنين} في نفس الوقت: واحد يقرأ وواحد يكتب. تستطيع \cc{try ( )} واحدة أن تفتح الاثنين.
+@J exos/E32@
+محتوى \ltr{\texttt{numbered.txt}}:
+@OUT exos/E32.numerote.txt@
+\end{hall}
+
+\begin{tamrin}[الصمود]
+في \ltr{\texttt{wrong\_prices.txt}} سطر خاطئ: \ltr{\texttt{Headset;three thousand}}. اجمع الأسعار الأخرى، دون أن يتوقّف البرنامج.
+\end{tamrin}
+\begin{hall}
+شبكتا أمان، واحدة داخل الأخرى. الكبيرة: الملفّ غير موجود. والصغيرة، \textbf{داخل} الحلقة: سطر خاطئ.
+@J exos/E33@
+@OUT exos/E33@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & هل تُنشئ \cc{new File("a.txt")} ملفًّا؟ & لا، اسمًا فقط \\ \hline
+2 & قراءة ملفّ: إدخال أم إخراج؟ & إدخال \\ \hline
+3 & من أجل صورة: \cc{Reader} أم \cc{InputStream}؟ & \cc{InputStream} \\ \hline
+4 & ماذا تُرجع \cc{readLine()} في النهاية؟ & \cc{null} \\ \hline
+5 & كيف نضيف في نهاية ملفّ؟ & \cc{new FileWriter(name, true)} \\ \hline
+6 & ماذا يفعل \cc{> f.txt} في الطرفية؟ & يرسل الناتج إلى \ltr{\texttt{f.txt}} \\ \hline
+7 & كيف نقرأ ملفًّا صغيرًا كاملًا في سطر واحد؟ & \cc{Files.readAllLines(path)} \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{File} = الملصق. \textbf{التدفّق} = الأنبوب نحو المحتوى.
+  \item \cc{Reader} و\cc{Writer} للنصّ؛ و\cc{...Stream} للبايتات.
+  \item دائمًا \cc{try ( ... )}: ينغلق التدفّق وحده.
+  \item الحديث: \cc{Path.of} و\cc{Files.readAllLines} و\cc{Files.writeString}.
+\end{itemize}
+\end{khulasa}

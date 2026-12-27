@@ -1,0 +1,170 @@
+\unwan{4}{سعر التوصيل}{نفس النافذة بـ \ltr{Swing} ثم بـ \ltr{JavaFX}}
+
+\fichetp{ترتيب المكوّنات، والإجابة عن نقرة، والمقارنة بين \ltr{Swing} و\ltr{JavaFX}}{الفصل 4}{أربع ساعات ونصف}
+
+\qism{الجزء النظري (على الورق)}
+
+\begin{tamrin}[رسم الشجرة]
+في النافذة شبكة من 3 أسطر وعمودين: الوزن وخانة؛ المدينة وقائمة؛ خانة الاختيار \ltr{Express} والزرّ \ltr{Compute}. وفي الأسفل سطر للنتيجة. ارسم الشجرة: نافذة، لوحة، مكوّنات.
+\end{tamrin}
+
+\begin{tamrin}[قاعدة السعر]
+\ltr{50 DA} لكلّ كيلوغرام، زائد \ltr{400 DA} للجزائر العاصمة \ltr{(Alger)} أو \ltr{600 DA} لوهران \ltr{(Oran)}، زائد \ltr{300 DA} للتوصيل السريع \ltr{(Express)}. احسب: \ltr{3 kg} إلى وهران، بالتوصيل السريع.
+\end{tamrin}
+
+\begin{tamrin}[رحلة النقرة]
+في \ltr{JavaFX}، يوجد \cc{Label} داخل \cc{HBox} داخل \cc{Scene}. لكلّ واحد مرشّح ومعالج. اكتب ترتيب النداءات الستّة.
+\end{tamrin}
+
+\qism{الجزء العملي: \ltr{Swing}}
+
+\Etape{1}{النافذة الفارغة}
+اكتب \cc{Quote extends JFrame}: عنوان، وحجم، و\cc{EXIT\_ON\_CLOSE}. شغّل البرنامج.
+
+\Etape{2}{المكوّنات}
+أضف \cc{JPanel} مع \cc{GridLayout(3, 2, 5, 5)} في الوسط، و\cc{JLabel} في الأسفل \ltr{(SOUTH)}. شغّل بعد \textbf{كلّ} إضافة.
+
+\Etape{3}{النقرة}
+اكتب \cc{compute()} واربطها بالزرّ. التقط \cc{NumberFormatException}. جرّب \ltr{3 kg} و\ltr{Oran} و\ltr{Express}، ثم جرّب \ltr{\texttt{abc}}.
+\capture{captures_en/tp_Quote.png}{6.5}
+
+\qism{الجزء العملي: \ltr{JavaFX}}
+
+\Etape{4}{نفس النافذة}
+أعد بناءها بواسطة \cc{GridPane}. ترجم وشغّل بأوامر الفصل 4.
+\capture{captures_en/tp_QuoteFX.png}{6}
+
+\Etape{5}{المقارنة}
+املأ هذا الجدول بالاعتماد على برنامجيك.
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{46mm}|L{46mm}|}\hline
+\ras{} & \ras{\ltr{Swing}} & \ras{\ltr{JavaFX}} \\ \hline
+صنف النافذة & & \\ \hline
+الترتيب في شبكة & & \\ \hline
+الإجابة عن النقرة & & \\ \hline
+قراءة القائمة & & \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{corrige}
+\textbf{الشجرة.} \cc{JFrame} تحتوي \cc{JPanel} (الوسط) و\cc{JLabel} (الأسفل). وتحتوي \cc{JPanel} ستّة مكوّنات: \cc{JLabel} و\cc{JTextField} و\cc{JLabel} و\cc{JComboBox} و\cc{JCheckBox} و\cc{JButton}.
+
+\textbf{السعر.} \ltr{$50\times 3+600+300=150+600+300=1050$ DA}.
+
+\textbf{الرحلة.} مرشّح المشهد، ثم مرشّح العلبة، ثم مرشّح الملصق؛ بعد ذلك معالج الملصق، ثم معالج العلبة، ثم معالج المشهد.
+
+\begin{center}\small
+\begin{tabular}{|L{44mm}|L{50mm}|L{50mm}|}\hline
+\ras{} & \ras{\ltr{Swing}} & \ras{\ltr{JavaFX}} \\ \hline
+صنف النافذة & \cc{JFrame} & \cc{Stage} \\ \hline
+الترتيب في شبكة & \cc{GridLayout}، حسب ترتيب \cc{add} & \cc{GridPane}، العمود ثم السطر \\ \hline
+الإجابة عن النقرة & \cc{addActionListener} & \cc{setOnAction} \\ \hline
+قراءة القائمة & \cc{getSelectedItem()} & \cc{getValue()} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{\ltr{Swing}.}
+\begin{javacode}[1]
+import java.awt.*;                                       // the layouts
+import javax.swing.*;                                    // the components
+
+public class Quote extends JFrame {                      // a window
+    private final JTextField weight = new JTextField();  // to read later
+    // the list
+    private final JComboBox<String> city = new JComboBox<>(new String[] { "Alger", "Oran" });
+    private final JCheckBox express = new JCheckBox("Express");  // an option
+    private final JLabel result = new JLabel(" ", JLabel.CENTER);  // the answer
+
+    Quote() {                                            // I prepare it
+        super("Quote");                                  // the title
+        JPanel fields = new JPanel(new GridLayout(3, 2, 5, 5));  // 3 rows, 2 columns
+        fields.add(new JLabel("Weight (kg)"));           // row 1
+        fields.add(weight);                              // row 1
+        fields.add(new JLabel("City"));                  // row 2
+        fields.add(city);                                // row 2
+        fields.add(express);                             // row 3
+        JButton button = new JButton("Compute");         // the button
+        fields.add(button);                              // row 3
+        button.addActionListener(e -> compute());        // on click: my method
+        add(fields, BorderLayout.CENTER);                // in the middle
+        add(result, BorderLayout.SOUTH);                 // at the bottom
+        setSize(320, 170);                               // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);         // the cross stops everything
+    }                                                    // end of Quote
+
+    private void compute() {                             // the work
+        try {                                            // the input may be wrong
+            int p = Integer.parseInt(weight.getText().trim());  // text -> integer
+            // depends on the city
+            int price = 50 * p + (city.getSelectedItem().equals("Alger") ? 400 : 600);
+            if (express.isSelected()) {                  // box checked?
+                price = price + 300;                     // extra
+            }                                            // end of if
+            result.setText("Price: " + price + " DA");   // the answer
+        } catch (NumberFormatException e) {              // not a number
+            result.setText("Weight: type a number");     // some help
+        }                                                // end of catch
+    }                                                    // end of compute
+
+    public static void main(String[] args) {             // start
+        SwingUtilities.invokeLater(() -> new Quote().setVisible(true));  // I display
+    }                                                    // end of main
+}                                                        // end of class Quote
+\end{javacode}
+\textbf{\ltr{JavaFX}.}
+\begin{javacode}[1]
+import javafx.application.Application;                  // the base
+import javafx.geometry.Insets;                          // the margins
+import javafx.scene.Scene;                              // the content
+import javafx.scene.control.*;                          // the components
+import javafx.scene.layout.GridPane;                    // rows and columns
+import javafx.stage.Stage;                              // the window
+
+public class QuoteFX extends Application {              // the same window, in JavaFX
+    private final TextField weight = new TextField();   // to read later
+    private final ComboBox<String> city = new ComboBox<>();  // the list
+    private final CheckBox express = new CheckBox("Express");  // an option
+    private final Label result = new Label();           // the answer
+
+    @Override                                           // I replace the inherited method
+    public void start(Stage window) {                   // the start
+        city.getItems().addAll("Alger", "Oran");        // the choices
+        city.setValue("Alger");                         // the starting choice
+        Button button = new Button("Compute");          // the button
+        button.setOnAction(e -> compute());             // on click: my method
+        GridPane g = new GridPane();                    // the grid
+        g.setHgap(10);                                  // space between columns
+        g.setVgap(8);                                   // space between rows
+        g.setPadding(new Insets(12));                   // the margin
+        g.add(new Label("Weight (kg)"), 0, 0);          // column 0, row 0
+        g.add(weight, 1, 0);                            // column 1, row 0
+        g.add(new Label("City"), 0, 1);                 // column 0, row 1
+        g.add(city, 1, 1);                              // column 1, row 1
+        g.add(express, 0, 2);                           // column 0, row 2
+        g.add(button, 1, 2);                            // column 1, row 2
+        g.add(result, 0, 3, 2, 1);                      // row 3, over 2 columns
+        window.setScene(new Scene(g));                  // the size is computed alone
+        window.setTitle("Quote");                       // the title
+        window.show();                                  // I display
+    }                                                   // end of start
+
+    private void compute() {                            // the same work as in Swing
+        try {                                           // the input may be wrong
+            int p = Integer.parseInt(weight.getText().trim());  // text -> integer
+            // depends on the city
+            int price = 50 * p + (city.getValue().equals("Alger") ? 400 : 600);
+            if (express.isSelected()) {                 // box checked?
+                price = price + 300;                    // extra
+            }                                           // end of if
+            result.setText("Price: " + price + " DA");  // the answer
+        } catch (NumberFormatException e) {             // not a number
+            result.setText("Weight: type a number");    // some help
+        }                                               // end of catch
+    }                                                   // end of compute
+
+    public static void main(String[] args) {            // start
+        launch(args);                                   // starts JavaFX
+    }                                                   // end of main
+}                                                       // end of class QuoteFX
+\end{javacode}
+\end{corrige}

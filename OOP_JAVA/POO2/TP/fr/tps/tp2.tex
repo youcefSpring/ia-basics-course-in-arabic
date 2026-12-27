@@ -1,0 +1,137 @@
+\unwan{2}{Le portefeuille du client}{Un paiement qui résiste aux erreurs}
+
+\fichetp{attraper plusieurs exceptions~; créer et lancer la sienne~; nettoyer des données}{chapitre 2}{3 h}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[quelle exception ?]
+Écrivez le nom de l'exception lancée par chaque ligne.
+\begin{enumerate}
+  \item \cc{Integer.parseInt("2 000")}
+  \item \cc{int[] v = new int[7]; v[7] = 1200;}
+  \item \cc{String nom = null; nom.length();}
+  \item \cc{int moyenne = 5000 / 0;}
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[dans quel ordre ?]
+Rangez ces \cc{catch} du premier au dernier~: \cc{Exception}, \cc{NumberFormatException}, \cc{IllegalArgumentException}. Aide~: regardez l'arbre du chapitre 2.
+\end{tamrin}
+
+\begin{tamrin}[suivre un programme]
+Un client a 10000 DA. Il essaie de payer 3000, \texttt{abc}, -5, 9000, puis 2000. Un paiement impossible ne change rien. Quel est le solde après chaque essai~?
+\end{tamrin}
+
+\qism{Partie machine}
+
+\Etape{1}{Votre exception}
+Écrivez \cc{SoldeInsuffisantException} (contrôlée). Elle garde le montant qui \textbf{manque}.
+
+\Etape{2}{La classe Solde}
+La méthode \cc{payer(int montant)} lance~:
+\begin{itemize}
+  \item \cc{IllegalArgumentException} si le montant est négatif ou nul~;
+  \item \cc{SoldeInsuffisantException} si le client n'a pas assez.
+\end{itemize}
+
+\Etape{3}{Les cinq achats}
+Dans \cc{Portefeuille}, parcourez les cinq textes. Donnez une réponse \textbf{différente} à chaque erreur. Envoyez toujours un reçu, avec \cc{finally}. Résultat attendu~:
+\begin{sortie}
+3000 : paiement accepté
+  reçu envoyé, solde 7000
+abc : tapez un nombre
+  reçu envoyé, solde 7000
+-5 : montant refusé
+  reçu envoyé, solde 7000
+9000 : il manque 2000 DA
+  reçu envoyé, solde 7000
+2000 : paiement accepté
+  reçu envoyé, solde 5000
+\end{sortie}
+
+\Etape{4}{Le coin data science}
+Voici une colonne de notes~: \texttt{"5", "NA", "2", "50", "4"}. Avec le modèle du cours (\cc{Nettoyage}), comptez les bonnes notes, les absentes et les impossibles. Calculez la moyenne \textbf{à la main} d'abord.
+
+\begin{intabih}
+Un \cc{catch} vide cache l'erreur. Il est refusé dans ce TP.
+\end{intabih}
+
+\begin{corrige}
+\textbf{Quelle exception~?} 1. \cc{NumberFormatException} (l'espace). 2. \cc{ArrayIndexOutOfBoundsException} (cases 0 à 6). 3. \cc{NullPointerException}. 4. \cc{ArithmeticException}.
+
+\textbf{L'ordre.} \cc{NumberFormatException}, puis \cc{IllegalArgumentException}, puis \cc{Exception}~: de la fille à la grand-mère.
+
+\textbf{Suivre le solde.}
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{76mm}|C{24mm}|}\hline
+\ras{Essai} & \ras{Raison} & \ras{Solde} \\ \hline
+3000 & $3000\le 10000$~: payé, $10000-3000$ & 7000 \\ \hline
+\texttt{abc} & pas un nombre & 7000 \\ \hline
+-5 & $-5\le 0$~: refusé & 7000 \\ \hline
+9000 & $9000>7000$~: il manque $9000-7000=2000$ & 7000 \\ \hline
+2000 & $2000\le 7000$~: payé, $7000-2000$ & 5000 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Étape 4.} Bonnes~: 5, 2, 4, donc 3. Absente~: \texttt{NA}. Impossible~: 50. Moyenne~: $(5+2+4)\div 3=11\div 3\approx 3{,}67$.
+
+\textbf{Étapes 1 à 3.}
+\begin{javacode}[1]
+public class Portefeuille {                          // le programme
+    public static void main(String[] args) {         // départ
+        Solde client = new Solde(10000);             // 10000 DA sur le site
+        String[] achats = { "3000", "abc", "-5", "9000", "2000" };  // cinq achats
+        for (String d : achats) {                    // chaque achat
+            try {                                    // un filet par achat
+                int montant = Integer.parseInt(d);   // texte -> entier
+                client.payer(montant);               // peut lancer deux exceptions
+                System.out.println(d + " : paiement accepté");  // tout va bien
+            } catch (NumberFormatException e) {      // ce n'est pas un nombre
+                System.out.println(d + " : tapez un nombre");  // réponse 1
+            } catch (IllegalArgumentException e) {   // la mère : après la fille
+                System.out.println(d + " : " + e.getMessage());  // réponse 2
+            } catch (SoldeInsuffisantException e) {  // règle du site
+                System.out.println(d + " : il manque " + e.getManque() + " DA");  // réponse 3
+            } finally {                              // dans tous les cas
+                System.out.println("  reçu envoyé, solde " + client.getSolde());  // toujours
+            }                                        // fin du finally
+        }                                            // fin du for
+    }                                                // fin de main
+}                                                    // fin de la classe Portefeuille
+
+class SoldeInsuffisantException extends Exception {  // contrôlée
+    private final int manque;                        // combien il manque
+
+    SoldeInsuffisantException(int manque) {          // constructeur
+        super("Solde insuffisant");                  // le message
+        this.manque = manque;                        // garde le nombre
+    }                                                // fin de SoldeInsuffisantException
+
+    int getManque() {                                // getter
+        return manque;                               // rend le nombre
+    }                                                // fin de getManque
+}                                                    // fin de la classe 
+
+class Solde {                                        // le portefeuille
+    private int solde;                               // caché
+
+    Solde(int solde) {                               // constructeur
+        this.solde = solde;                          // remplit le solde
+    }                                                // fin de Solde
+
+    int getSolde() {                                 // getter
+        return solde;                                // rend le solde
+    }                                                // fin de getSolde
+
+    void payer(int montant) throws SoldeInsuffisantException {  // je préviens
+        if (montant <= 0) {                          // montant absurde
+            throw new IllegalArgumentException("montant refusé");  // faute de saisie
+        }                                            // fin du if
+        if (montant > solde) {                       // pas assez d'argent
+            throw new SoldeInsuffisantException(montant - solde);  // règle du métier
+        }                                            // fin du if
+        solde = solde - montant;                     // le paiement
+    }                                                // fin de payer
+}                                                    // fin de la classe Solde
+\end{javacode}
+\end{corrige}

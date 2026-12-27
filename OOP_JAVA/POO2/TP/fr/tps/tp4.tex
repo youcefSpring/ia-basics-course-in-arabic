@@ -1,0 +1,170 @@
+\unwan{4}{Le devis de livraison}{La même fenêtre en Swing, puis en JavaFX}
+
+\fichetp{placer des composants~; répondre à un clic~; comparer Swing et JavaFX}{chapitre 4}{4 h 30}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[dessiner l'arbre]
+La fenêtre a une grille de 3 lignes et 2 colonnes (Poids et un champ~; Ville et une liste~; une case Express et un bouton Calculer), et une ligne de résultat en bas. Dessinez l'arbre~: fenêtre, panneau, composants.
+\end{tamrin}
+
+\begin{tamrin}[la règle de prix]
+50 DA par kilo, plus 400 DA pour Alger ou 600 DA pour Oran, plus 300 DA pour Express. Calculez~: 3 kg, Oran, Express.
+\end{tamrin}
+
+\begin{tamrin}[le voyage du clic]
+En JavaFX, un \cc{Label} est dans une \cc{HBox}, dans une \cc{Scene}. Chacun a un filtre et un handler. Écrivez l'ordre des six appels.
+\end{tamrin}
+
+\qism{Partie machine~: Swing}
+
+\Etape{1}{La fenêtre vide}
+Écrivez \cc{Devis extends JFrame}~: un titre, une taille, \cc{EXIT\_ON\_CLOSE}. Lancez.
+
+\Etape{2}{Les composants}
+Ajoutez un \cc{JPanel} avec \cc{GridLayout(3, 2, 5, 5)} au centre, et un \cc{JLabel} au sud. Lancez après \textbf{chaque} ajout.
+
+\Etape{3}{Le clic}
+Écrivez \cc{calculer()} et reliez-la au bouton. Attrapez \cc{NumberFormatException}. Testez 3 kg, Oran, Express, puis testez \texttt{abc}.
+\capture{captures/tp_Devis.png}{6.5}
+
+\qism{Partie machine~: JavaFX}
+
+\Etape{4}{La même fenêtre}
+Refaites-la avec \cc{GridPane}. Compilez et lancez avec les commandes du chapitre 4.
+\capture{captures/tp_DevisFX.png}{6}
+
+\Etape{5}{Comparer}
+Remplissez ce tableau avec vos deux programmes.
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{46mm}|L{46mm}|}\hline
+\ras{} & \ras{Swing} & \ras{JavaFX} \\ \hline
+La classe de la fenêtre & & \\ \hline
+Placer en grille & & \\ \hline
+Répondre au clic & & \\ \hline
+Lire la liste & & \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{corrige}
+\textbf{L'arbre.} \cc{JFrame} contient \cc{JPanel} (centre) et \cc{JLabel} (sud). Le \cc{JPanel} contient six composants~: \cc{JLabel}, \cc{JTextField}, \cc{JLabel}, \cc{JComboBox}, \cc{JCheckBox}, \cc{JButton}.
+
+\textbf{Le prix.} $50\times 3+600+300=150+600+300=1050$ DA.
+
+\textbf{Le voyage.} Filtre de la scène, filtre de la boîte, filtre du label~; puis handler du label, handler de la boîte, handler de la scène.
+
+\begin{center}\small
+\begin{tabular}{|L{44mm}|L{50mm}|L{50mm}|}\hline
+\ras{} & \ras{Swing} & \ras{JavaFX} \\ \hline
+La classe de la fenêtre & \cc{JFrame} & \cc{Stage} \\ \hline
+Placer en grille & \cc{GridLayout}, dans l'ordre des \cc{add} & \cc{GridPane}, colonne et ligne \\ \hline
+Répondre au clic & \cc{addActionListener} & \cc{setOnAction} \\ \hline
+Lire la liste & \cc{getSelectedItem()} & \cc{getValue()} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Swing.}
+\begin{javacode}[1]
+import java.awt.*;                                        // les dispositions
+import javax.swing.*;                                     // les composants
+
+public class Devis extends JFrame {                       // une fenêtre
+    private final JTextField poids = new JTextField();    // à lire plus tard
+    // la liste
+    private final JComboBox<String> ville = new JComboBox<>(new String[] { "Alger", "Oran" });
+    private final JCheckBox express = new JCheckBox("Express");  // une option
+    private final JLabel resultat = new JLabel(" ", JLabel.CENTER);  // la réponse
+
+    Devis() {                                             // je la prépare
+        super("Devis");                                   // le titre
+        JPanel champs = new JPanel(new GridLayout(3, 2, 5, 5));  // 3 lignes, 2 colonnes
+        champs.add(new JLabel("Poids (kg)"));             // ligne 1
+        champs.add(poids);                                // ligne 1
+        champs.add(new JLabel("Ville"));                  // ligne 2
+        champs.add(ville);                                // ligne 2
+        champs.add(express);                              // ligne 3
+        JButton bouton = new JButton("Calculer");         // le bouton
+        champs.add(bouton);                               // ligne 3
+        bouton.addActionListener(e -> calculer());        // au clic : ma méthode
+        add(champs, BorderLayout.CENTER);                 // au milieu
+        add(resultat, BorderLayout.SOUTH);                // en bas
+        setSize(320, 170);                                // la taille
+        setDefaultCloseOperation(EXIT_ON_CLOSE);          // la croix arrête tout
+    }                                                     // fin de Devis
+
+    private void calculer() {                             // le travail
+        try {                                             // la saisie peut être fausse
+            int p = Integer.parseInt(poids.getText().trim());  // texte -> entier
+            // selon la ville
+            int prix = 50 * p + (ville.getSelectedItem().equals("Alger") ? 400 : 600);
+            if (express.isSelected()) {                   // case cochée ?
+                prix = prix + 300;                        // supplément
+            }                                             // fin du if
+            resultat.setText("Prix : " + prix + " DA");   // la réponse
+        } catch (NumberFormatException e) {               // pas un nombre
+            resultat.setText("Poids : tapez un nombre");  // une aide
+        }                                                 // fin du catch
+    }                                                     // fin de calculer
+
+    public static void main(String[] args) {              // départ
+        SwingUtilities.invokeLater(() -> new Devis().setVisible(true));  // j'affiche
+    }                                                     // fin de main
+}                                                         // fin de la classe Devis
+\end{javacode}
+\textbf{JavaFX.}
+\begin{javacode}[1]
+import javafx.application.Application;                    // la base
+import javafx.geometry.Insets;                            // les marges
+import javafx.scene.Scene;                                // le contenu
+import javafx.scene.control.*;                            // les composants
+import javafx.scene.layout.GridPane;                      // lignes et colonnes
+import javafx.stage.Stage;                                // la fenêtre
+
+public class DevisFX extends Application {                // la même fenêtre, en JavaFX
+    private final TextField poids = new TextField();      // à lire plus tard
+    private final ComboBox<String> ville = new ComboBox<>();  // la liste
+    private final CheckBox express = new CheckBox("Express");  // une option
+    private final Label resultat = new Label();           // la réponse
+
+    @Override                                             // je remplace la méthode héritée
+    public void start(Stage fenetre) {                    // le départ
+        ville.getItems().addAll("Alger", "Oran");         // les choix
+        ville.setValue("Alger");                          // le choix de départ
+        Button bouton = new Button("Calculer");           // le bouton
+        bouton.setOnAction(e -> calculer());              // au clic : ma méthode
+        GridPane g = new GridPane();                      // la grille
+        g.setHgap(10);                                    // espace entre colonnes
+        g.setVgap(8);                                     // espace entre lignes
+        g.setPadding(new Insets(12));                     // la marge
+        g.add(new Label("Poids (kg)"), 0, 0);             // colonne 0, ligne 0
+        g.add(poids, 1, 0);                               // colonne 1, ligne 0
+        g.add(new Label("Ville"), 0, 1);                  // colonne 0, ligne 1
+        g.add(ville, 1, 1);                               // colonne 1, ligne 1
+        g.add(express, 0, 2);                             // colonne 0, ligne 2
+        g.add(bouton, 1, 2);                              // colonne 1, ligne 2
+        g.add(resultat, 0, 3, 2, 1);                      // ligne 3, sur 2 colonnes
+        fenetre.setScene(new Scene(g));                   // la taille se calcule seule
+        fenetre.setTitle("Devis");                        // le titre
+        fenetre.show();                                   // j'affiche
+    }                                                     // fin de start
+
+    private void calculer() {                             // le même travail qu'en Swing
+        try {                                             // la saisie peut être fausse
+            int p = Integer.parseInt(poids.getText().trim());  // texte -> entier
+            // selon la ville
+            int prix = 50 * p + (ville.getValue().equals("Alger") ? 400 : 600);
+            if (express.isSelected()) {                   // case cochée ?
+                prix = prix + 300;                        // supplément
+            }                                             // fin du if
+            resultat.setText("Prix : " + prix + " DA");   // la réponse
+        } catch (NumberFormatException e) {               // pas un nombre
+            resultat.setText("Poids : tapez un nombre");  // une aide
+        }                                                 // fin du catch
+    }                                                     // fin de calculer
+
+    public static void main(String[] args) {              // départ
+        launch(args);                                     // lance JavaFX
+    }                                                     // fin de main
+}                                                         // fin de la classe DevisFX
+\end{javacode}
+\end{corrige}

@@ -1,0 +1,250 @@
+\unwan{0}{Rappels de POO 1}{Installer Java, puis revoir l'essentiel avant d'avancer}
+
+\bd{ch0}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item installer Java et lancer un programme ;
+  \item relire une classe : attributs, constructeur, méthodes ;
+  \item expliquer l'héritage et le polymorphisme avec un exemple ;
+  \item faire la différence entre \cc{==} et \cc{equals} ;
+  \item écrire du \textbf{Java moderne} (version 21) ;
+  \item dire ce qu'est un \textbf{agent IA}.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Le plan du cours}
+
+\etapes{gris/{Ch. 0}/{rappels}, prune/{Ch. 1}/{interfaces, paquets}, rose/{Ch. 2}/{exceptions}, menthe/{Ch. 3}/{fichiers}, soleil/{Ch. 4}/{fenêtres}}
+
+Tout le cours raconte une seule histoire : une \textbf{boutique en ligne}. On écrit son programme (\textbf{e-commerce}), on étudie ses ventes (\textbf{data science}), et on lui donne un assistant qui répond aux clients (\textbf{agent IA}).
+
+\begin{center}\small
+\begin{tabular}{|C{8mm}|L{34mm}|L{34mm}|L{32mm}|L{32mm}|}\hline
+\ras{Ch.} & \ras{Problème} & \ras{Solution en Java} & \ras{Data science} & \ras{Agent IA} \\ \hline
+1 & le code est copié partout & classes abstraites, interfaces, paquets & prévoir les ventes & un cerveau et des outils \\ \hline
+2 & une faute de frappe arrête la caisse & les exceptions & nettoyer des données & réessayer, ou s'arrêter \\ \hline
+3 & tout disparaît quand on éteint & les fichiers et les flux & analyser un CSV & garder une mémoire \\ \hline
+4 & le client a peur de l'écran noir & les fenêtres & dessiner un graphique & une fenêtre de chat \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Qu'est-ce qu'un agent IA ?}
+
+\begin{taarif}
+Un \kalima{agent IA} est un programme qui reçoit une demande, \textbf{choisit} une action, l'exécute avec un \textbf{outil}, puis répond.
+\end{taarif}
+
+\begin{simple}
+Un vendeur au téléphone. Il écoute la question. Il ouvre le bon cahier : le stock, ou les tarifs. Il lit, puis il répond. Le vendeur est le \textbf{cerveau}, les cahiers sont les \textbf{outils}.
+\end{simple}
+
+\etapes{prune/{Question}/{« Il reste des sacs ? »}, rose/{Cerveau}/{choisit l'outil \textit{stock}}, soleil/{Outil}/{rend « 4 »}, menthe/{Réponse}/{« Il en reste 4 »}}
+
+\begin{nasiha}[Un cerveau simulé]
+Dans une vraie application, le cerveau est un grand modèle de langage, sur Internet. Ici, nous l'\textbf{imitons} avec quelques \cc{if}. Le cours marche donc sans Internet, sans compte et sans payer. Le reste du code est le même.
+\end{nasiha}
+
+\qism{Installer Java}
+
+Il faut le \kalima{JDK} (\textit{Java Development Kit}) : il contient \cc{javac}, qui traduit le programme, et \cc{java}, qui le lance. Le cours utilise la version \textbf{21}.
+
+\far{Sur Linux (Ubuntu, Mint)}
+
+Ouvrez le terminal avec \texttt{Ctrl + Alt + T}. Tapez une ligne, puis \texttt{Entrée} :
+
+\begin{commande}
+sudo apt update                    # met à jour la liste des logiciels
+sudo apt install openjdk-21-jdk    # installe Java 21 (tapez votre mot de passe)
+javac -version                     # vérifie : doit afficher javac 21...
+\end{commande}
+
+\far{Sur Windows}
+
+\begin{pasapas}
+  \item Ouvrez le site \texttt{adoptium.net}. Choisissez \textbf{Temurin 21 (LTS)} pour Windows, fichier \texttt{.msi}.
+  \item Ouvrez le fichier téléchargé. Cliquez \textit{Next}.
+  \item Vérifiez que l'option \textbf{Add to PATH} est active. Elle permet de taper \cc{javac} partout.
+  \item Cliquez \textit{Install}, puis \textit{Finish}.
+  \item Touche \textbf{Windows}, tapez \texttt{cmd}, touche \textbf{Entrée}. Tapez \cc{javac -version}.
+\end{pasapas}
+
+\begin{intabih}[Si ça ne marche pas]
+\begin{itemize}
+  \item \cc{javac} est introuvable : fermez le terminal et rouvrez-en un. Sinon, refaites l'installation avec \textbf{Add to PATH}.
+  \item La version affichée est ancienne (8, 11) : un autre Java est déjà là. Désinstallez-le.
+\end{itemize}
+\end{intabih}
+
+\far{L'éditeur}
+
+Écrivez vos programmes avec \textbf{VS Code} (site \texttt{code.visualstudio.com}) et son extension \textit{Extension Pack for Java}. IntelliJ IDEA ou Eclipse conviennent aussi.
+
+\far{Le premier programme}
+
+\begin{pasapas}
+  \item Créez un dossier \texttt{poo2}, par exemple sur le Bureau.
+  \item Dedans, créez le fichier \texttt{Bonjour.java}. Le nom du fichier est \textbf{le même} que celui de la classe, majuscule comprise.
+  \item Copiez ce programme, puis enregistrez.
+\end{pasapas}
+
+@J ch0/Bonjour@
+
+Ouvrez un terminal \textbf{dans ce dossier} (clic droit, puis \textit{Ouvrir dans un terminal}), et tapez :
+
+\begin{commande}
+javac Bonjour.java     # traduit : crée le fichier Bonjour.class
+java Bonjour           # lance la classe Bonjour (sans .class)
+java Bonjour.java      # raccourci : traduit et lance, pour un seul fichier
+\end{commande}
+@OUT ch0/Bonjour@
+
+\etapes{prune/{Bonjour.java}/{votre texte}, rose/{javac}/{le traducteur}, menthe/{Bonjour.class}/{le bytecode}, soleil/{java}/{la machine virtuelle l'exécute}}
+
+\begin{nasiha}
+Les programmes de ce cours sont dans le dossier \texttt{java/}. La classe à lancer est toujours la \textbf{première} du fichier : \cc{java Nom.java} suffit.
+\end{nasiha}
+
+\qism{Classe et objet}
+
+\begin{taarif}[Deux mots à ne pas mélanger]
+\begin{itemize}
+  \item Une \kalima{classe} est un \textbf{moule} : elle dit ce que l'objet sait (attributs) et ce qu'il fait (méthodes).
+  \item Un \kalima{objet} est fabriqué avec ce moule, par \cc{new}.
+\end{itemize}
+\end{taarif}
+
+@J ch0/RappelClasse@
+@OUT ch0/RappelClasse@
+
+\begin{mithal}[Le programme, ligne par ligne]
+\begin{center}\small
+\begin{tabular}{|L{44mm}|L{74mm}|C{30mm}|}\hline
+\ras{Instruction} & \ras{Ce qui se passe} & \ras{prix de l'objet} \\ \hline
+\cc{new Produit(...)} & le constructeur remplit \cc{nom} et \cc{prix} & 1500 \\ \hline
+\cc{p.baisser(200)} & 200 $\le$ 1500 : vrai, donc $1500-200$ & 1300 \\ \hline
+\cc{println(p)} & Java appelle \cc{p.toString()} & 1300 \\ \hline
+\cc{p.baisser(5000)} & 5000 $\le$ 1300 : faux, rien ne change & 1300 \\ \hline
+\cc{p.getPrix()} & rend une copie de la valeur & 1300 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{simple}
+\cc{private}, c'est un tiroir fermé à clé. Pour changer le prix, il faut \textbf{demander} à l'objet. L'objet peut refuser.
+\end{simple}
+
+\far{Les quatre idées de la POO}
+
+\cartes{prune/\faLock/{Encapsulation}/{cacher les attributs, montrer des méthodes}, rose/\faSitemap/{Héritage}/{une classe reçoit tout d'une autre}, menthe/\faMask/{Polymorphisme}/{même appel, réponses différentes}, soleil/\faFilter/{Abstraction}/{garder l'essentiel, oublier les détails}}
+
+\qism{Héritage et polymorphisme}
+
+@J ch0/RappelHeritage@
+@OUT ch0/RappelHeritage@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}]
+  \node[c] (p) at (0,0) {\textbf{Assistant}\\nom\\repondre()};
+  \node[c, draw=rose, fill=blush] (v) at (0,-3) {\textbf{AssistantVendeur}\\+ conseil\\repondre() \textit{remplacée}};
+  \draw[-{Triangle[open, length=3mm, width=3mm]}, thick, prune] (v) -- node[right=2mm, font=\small, text=gris] {extends = « est un »} (p);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[Comment Java choisit repondre()]
+La variable \cc{a} est de type \cc{Assistant}. Mais Java regarde \textbf{l'objet}, pas la variable.
+\begin{pasapas}
+  \item Premier tour : l'objet est un \cc{Assistant}. Java lance \cc{Assistant.repondre()}.
+  \item Deuxième tour : l'objet est un \cc{AssistantVendeur}. Java lance \textbf{sa} méthode.
+  \item Cette méthode appelle \cc{super.repondre()} : le texte de la mère, \texttt{Vendeur : bonjour !}
+  \item Elle ajoute \texttt{Je conseille : Sac}. C'est le \kalima{polymorphisme}.
+\end{pasapas}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{120mm}|}\hline
+\ras{Mot} & \ras{Il sert à...} \\ \hline
+\cc{extends} & dire « cette classe est une sorte de ... » \\ \hline
+\cc{super(...)} & appeler le constructeur de la mère, en \textbf{première} ligne \\ \hline
+\cc{super.m()} & appeler la méthode de la mère \\ \hline
+\cc{protected} & laisser les filles voir un attribut \\ \hline
+\cc{@Override} & demander à Java de vérifier qu'on remplace bien une méthode \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Deux pièges : == et static}
+
+@J ch0/RappelEgalite@
+@OUT ch0/RappelEgalite@
+
+\cartechemins{Comparer deux textes}{corail/{==}/{\textbf{Le même objet ?} Deux sacs identiques sont deux sacs : \cc{false}.}, menthe/{equals}/{\textbf{Le même contenu ?} Les lettres sont pareilles : \cc{true}.}}
+
+\begin{intabih}
+Pour des textes, utilisez \textbf{toujours} \cc{equals}. Gardez \cc{==} pour \cc{int}, \cc{double}, \cc{char}, \cc{boolean} et \cc{null}.
+\end{intabih}
+
+Un membre \cc{static} appartient à \textbf{la classe}, pas à un objet. Il existe en un seul exemplaire. On l'appelle avec le nom de la classe : \cc{Math.max(3, 5)}.
+
+\qism{Java moderne}
+
+Java a beaucoup changé. Les vieux livres écrivent dix lignes là où une seule suffit. Voici quatre outils récents. Ce cours les utilise partout.
+
+\cartes{prune/\faDatabase/{record}/{une classe de données en une ligne}, rose/\faMagic/{var}/{Java devine le type d'une variable locale}, menthe/\faRandom/{switch}/{il rend une valeur, avec des flèches}, soleil/\faQuoteRight/{bloc de texte}/{plusieurs lignes entre trois guillemets}}
+
+@J ch0/JavaModerne@
+@OUT ch0/JavaModerne@
+
+\begin{mithal}[Ce que record écrit pour vous]
+\cc{record Article(String nom, int prix) \{ \}} remplace une classe entière :
+\begin{center}\small
+\begin{tabular}{|L{52mm}|L{96mm}|}\hline
+\ras{Offert par record} & \ras{Exemple} \\ \hline
+deux attributs qui ne changent plus & \cc{nom}, \cc{prix} \\ \hline
+le constructeur & \cc{new Article("Casque", 3000)} \\ \hline
+une méthode pour lire chaque valeur & \cc{a.nom()}, et non \cc{a.getNom()} \\ \hline
+\cc{toString()} & \texttt{Article[nom=Casque, prix=3000]} \\ \hline
+\cc{equals()}, qui compare le contenu & deux articles pareils sont égaux \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\cartechemins{record ou class ?}{menthe/{record}/{L'objet \textbf{transporte} des valeurs fixes : un article, un message, un avis.}, prune/{class}/{L'objet \textbf{change} et protège ses données : un stock, un panier.}}
+
+\begin{intabih}[var n'est pas un type libre]
+\cc{var x = 5;} : \cc{x} est un \cc{int} pour toujours. Écrire ensuite \cc{x = "cinq";} est refusé.
+\end{intabih}
+
+\qism{Exercices}
+
+\begin{tamrin}[une librairie]
+Une librairie vend des livres (titre, prix). Un \textbf{livre numérique} est un livre, mais il coûte la moitié du prix. Mettez un livre de 1800 DA et un livre numérique de 1800 DA dans une liste. Affichez chaque prix, puis le total.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item « Un livre numérique \textbf{est un} livre » : je pense à \cc{extends}.
+  \item Seul le calcul du prix change : je remplace \textbf{une} méthode, \cc{prix()}.
+  \item La liste contient des \cc{Livre} : elle accepte aussi les filles.
+\end{pasapas}
+@J exos/E01@
+@OUT exos/E01@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Quelle commande traduit le programme ? & \cc{javac} \\ \hline
+2 & À quoi sert \cc{new} ? & à fabriquer un objet \\ \hline
+3 & Qui choisit la méthode : la variable ou l'objet ? & l'objet \\ \hline
+4 & Comment comparer deux textes ? & avec \cc{equals} \\ \hline
+5 & \cc{record P(int x) \{ \}} : comment lire \cc{x} ? & \cc{p.x()} \\ \hline
+6 & Un agent IA = un cerveau et...? & des outils \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Classe = moule ; objet = fabriqué avec \cc{new}.
+  \item \cc{private} protège ; les méthodes contrôlent.
+  \item \cc{record} pour transporter des données ; \cc{switch} avec \cc{->} pour choisir une valeur.
+  \item \cc{extends} = « est un » ; \cc{@Override} = même nom, autre réponse.
+\end{itemize}
+\end{khulasa}

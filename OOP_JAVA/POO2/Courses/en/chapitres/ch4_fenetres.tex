@@ -1,0 +1,1206 @@
+\unwan{4}{Event-Driven Programming and Graphical Interfaces}{AWT, Swing, then JavaFX}
+
+\bd{ch4}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item explain what an event-driven program is;
+  \item create a Swing window and place its components;
+  \item answer a click with a listener;
+  \item install JavaFX and do the same work again;
+  \item build a \textbf{chat window} for an AI agent;
+  \item follow a JavaFX event: way down, way up, filtering.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Graphical interfaces: the main ideas}
+
+\Needspace*{16\baselineskip}\far{Who is in charge?}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{56mm}|L{58mm}|}\hline
+\ras{} & \ras{Console program} & \ras{Event-driven program} \\ \hline
+Who decides what comes next? & the program & \textbf{the user} \\ \hline
+How it runs & line after line & it \textbf{waits}, then it answers \\ \hline
+Example & “Type a price:” & a click, a key, a mouse that moves \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{taarif}
+\begin{itemize}
+  \item An \kalima{event}: something happens (a click, a key).
+  \item The \kalima{source}: the component that is touched (a button).
+  \item A \kalima{listener}: the object that \textbf{answers}. It signs a contract, as in chapter 1.
+\end{itemize}
+\end{taarif}
+
+\begin{simple}
+Think of a doorbell. The finger that presses is the event. The doorbell is the source. The person who opens the door is the listener.
+\end{simple}
+
+\etapes{soleil/{Click}/{the user acts}, prune/{Source}/{the button tells Java}, rose/{Listener}/{Java calls your method}, menthe/{Answer}/{the screen changes}}
+
+\far{The three libraries of Java}
+
+\cartes{gris/\faHistory/{AWT (1995)}/{the first components, drawn by the system}, prune/\faWindowMaximize/{Swing (1998)}/{drawn by Java: the same everywhere. Already in the JDK}, menthe/\faPaintBrush/{JavaFX (2008)}/{more modern: CSS styles, animations. To install}}
+
+\qism{Components, containers and listeners}
+
+\begin{taarif}
+\begin{itemize}
+  \item A \kalima{component} is something we see and use: a button, a text, a check box.
+  \item A \kalima{container} contains components, or other containers.
+\end{itemize}
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small}, sahm2/.style={thick, gris}]
+  \node[b=prune] (f) at (0,0) {\textbf{JFrame}: the window};
+  \node[b=rose] (p) at (-3.4,-1.6) {\textbf{JPanel}: the fields}; \node[b=rose] (q) at (3.4,-1.6) {\textbf{JPanel}: the buttons};
+  \node[b=menthe] (a) at (-5,-3.2) {JLabel “Name”}; \node[b=menthe] (c) at (-1.7,-3.2) {JTextField};
+  \node[b=menthe] (d) at (2,-3.2) {JButton “Cancel”}; \node[b=menthe] (e) at (5.9,-3.2) {JButton “OK”};
+  \foreach \x/\y in {f/p,f/q,p/a,p/c,q/d,q/e} \draw[sahm2] (\x.south) -- (\y.north);
+\end{tikzpicture}
+\end{center}
+A window is a \textbf{tree}: one container, some panels, some components.
+
+\Needspace*{16\baselineskip}\far{The basic classes of AWT and Swing}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=gris] (co) at (0,0) {Component}; \node[c=gris] (ct) at (0,-1.3) {Container};
+  \node[c=gris] (w) at (-4,-2.6) {Window}; \node[c=gris] (fr) at (-4,-3.9) {Frame}; \node[c=prune] (jf) at (-4,-5.2) {JFrame};
+  \node[c=prune] (jc) at (3,-2.6) {JComponent};
+  \node[c=prune] (a) at (-.8,-4.3) {JPanel}; \node[c=prune] (b) at (1.4,-4.3) {JLabel}; \node[c=prune] (d) at (4.2,-4.3) {AbstractButton}; \node[c=prune] (e) at (7.6,-4.3) {JTextComponent};
+  \node[c=prune] (g) at (4.2,-5.6) {JButton}; \node[c=prune] (i) at (7.6,-5.6) {JTextField};
+  \foreach \x/\y in {ct/co,w/ct,fr/w,jf/fr,jc/ct,a/jc,b/jc,d/jc,e/jc,g/d,i/e} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+
+{\small In grey: \texttt{java.awt}. In purple, with a \textbf{J}: \texttt{javax.swing}. Swing is built \textbf{on top of} AWT.}
+\end{center}
+
+\qism{Swing: create and show a window}
+
+\begin{javacode}[1]
+import javax.swing.*;                                // JFrame, JLabel...
+
+public class FirstWindow extends JFrame {            // my class IS a window
+    FirstWindow() {                                  // the constructor prepares the window
+        setTitle("My shop");                         // the text of the title bar
+        setSize(340, 150);                           // width, height in pixels
+        setLocationRelativeTo(null);                 // in the middle of the screen
+        setDefaultCloseOperation(EXIT_ON_CLOSE);     // the cross stops the program
+        add(new JLabel("Welcome!", JLabel.CENTER));  // a text, centred
+    }                                                // end of FirstWindow
+
+    public static void main(String[] args) {         // start
+        SwingUtilities.invokeLater(() -> new FirstWindow().setVisible(true));  // I display
+    }                                                // end of main
+}                                                    // end of class FirstWindow
+\end{javacode}
+\capture{captures_en/ch4_FirstWindow.png}{6.5}
+
+\begin{center}\small
+\begin{tabular}{|L{54mm}|L{96mm}|}\hline
+\ras{If we forget...} & \ras{What happens} \\ \hline
+\cc{setSize} (or \cc{pack()}) & a tiny window: we only see the bar \\ \hline
+\cc{setDefaultCloseOperation} & the window closes, but the program \textbf{is still running} \\ \hline
+\cc{setVisible(true)} & nothing is shown \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[Why invokeLater?]
+Swing has only one worker for the screen. \cc{invokeLater} gives it the job: “create this window when you are ready”. Without it, two workers draw at the same time, and the screen can freeze.
+\end{nasiha}
+
+\far{A modern look}
+
+By default, Swing looks like the 1990s. The free library \kalima{FlatLaf} changes its look, \textbf{without touching your code}. The photos of this course use it.
+
+\begin{pasapas}
+  \item Open \texttt{central.sonatype.com}. Search for \texttt{com.formdev flatlaf}. Download the \texttt{.jar} file.
+  \item Put it next to your program. Rename it \texttt{flatlaf.jar}.
+  \item Translate, then run with these options:
+\end{pasapas}
+
+\begin{commande}
+javac FirstWindow.java            # translates, as usual
+# -cp: search here (.) and in flatlaf.jar; -D: chooses the look
+java -cp .:flatlaf.jar -Dswing.defaultlaf=com.formdev.flatlaf.FlatLightLaf FirstWindow
+\end{commande}
+
+On Windows, write \texttt{".;flatlaf.jar"}: a semicolon, with the quotes. For a dark theme, replace \texttt{FlatLightLaf} with \texttt{FlatDarkLaf}.
+
+\far{The useful components}
+
+\capture{captures_en/ch4_Components.png}{8.5}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{54mm}|L{58mm}|}\hline
+\ras{Class} & \ras{Role} & \ras{Read or change the value} \\ \hline
+\cc{JLabel} & fixed text & \cc{setText("...")} \\ \hline
+\cc{JTextField} & one line to fill & \cc{getText()} \\ \hline
+\cc{JTextArea} & several lines & \cc{getText()} \\ \hline
+\cc{JButton} & a button & \cc{addActionListener(...)} \\ \hline
+\cc{JCheckBox} & a box to check & \cc{isSelected()} \\ \hline
+\cc{JRadioButton} & one choice among several & \cc{isSelected()} + \cc{ButtonGroup} \\ \hline
+\cc{JComboBox} & a list that opens & \cc{getSelectedItem()} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+import java.awt.FlowLayout;                       // layout in a row
+import javax.swing.*;                             // the components
+
+public class Components extends JFrame {          // a window
+    Components() {                                // I prepare it
+        super("Components");                      // the title
+        setLayout(new FlowLayout());              // the components, one after the other
+        add(new JLabel("Name:"));                 // fixed text
+        add(new JTextField(10));                  // a line to fill, 10 columns
+        add(new JComboBox<>(new String[] { "Alger", "Oran", "Batna" }));  // list of choices
+        add(new JCheckBox("Gift", true));         // check box, checked
+        JRadioButton home = new JRadioButton("Home", true);  // choice 1, active
+        JRadioButton pickup = new JRadioButton("Pickup point");  // choice 2
+        ButtonGroup group = new ButtonGroup();    // only one choice at a time
+        group.add(home);                          // in the group
+        group.add(pickup);                        // in the group
+        add(home);                                // in the window
+        add(pickup);                              // in the window
+        add(new JButton("Order"));                // a button
+        // text area, with a scroll bar
+        add(new JScrollPane(new JTextArea("A note...", 3, 22)));
+        setSize(430, 190);                        // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);  // the cross stops everything
+    }                                             // end of Components
+
+    public static void main(String[] args) {      // start
+        SwingUtilities.invokeLater(() -> new Components().setVisible(true));  // I display
+    }                                             // end of main
+}                                                 // end of class Components
+\end{javacode}
+
+\qism{Place the components}
+
+\begin{taarif}
+A \kalima{layout manager} places the components \textbf{for you}. If the window grows, it computes everything again.
+\end{taarif}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|C{58mm}|L{58mm}|}\hline
+\ras{Layout} & \ras{Result} & \ras{Idea} \\ \hline
+\cc{FlowLayout} & \rule{0pt}{17mm}\capturein{captures_en/ch4_FlowDemo.png}{4.6}\rule[-13mm]{0pt}{1mm} & one after the other, like the words of a sentence. Default in \cc{JPanel} \\ \hline
+\cc{BorderLayout} & \rule{0pt}{17mm}\capturein{captures_en/ch4_BorderDemo.png}{4.6}\rule[-15mm]{0pt}{1mm} & five areas; the centre takes the free space. Default in \cc{JFrame} \\ \hline
+\cc{GridLayout} & \rule{0pt}{17mm}\capturein{captures_en/ch4_GridDemo.png}{4.6}\rule[-13mm]{0pt}{1mm} & a table of \textbf{equal} boxes \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[6]
+        // the title; this layout is already there by default
+        super("BorderLayout");
+        add(new JButton("NORTH"), BorderLayout.NORTH);    // at the top
+        add(new JButton("SOUTH"), BorderLayout.SOUTH);    // at the bottom
+        add(new JButton("WEST"), BorderLayout.WEST);      // on the left
+        add(new JButton("EAST"), BorderLayout.EAST);      // on the right
+        add(new JButton("CENTER"), BorderLayout.CENTER);  // in the middle: takes the free space
+        setSize(320, 170);                                // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);          // the cross stops everything
+    }                                                     // end of BorderDemo
+
+\end{javacode}
+\begin{javacode}[6]
+        super("GridLayout");                      // the title
+        // 2 rows, 3 columns, 5 pixels between the boxes
+        setLayout(new GridLayout(2, 3, 5, 5));
+        for (int i = 1; i <= 6; i++) {            // six boxes
+            add(new JButton("" + i));             // filled from left to right
+        }                                         // end of for
+        setSize(320, 140);                        // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);  // the cross stops everything
+    }                                             // end of GridDemo
+\end{javacode}
+
+\begin{intabih}
+In a \cc{BorderLayout}, an area contains \textbf{only one} component. Two \cc{add} in the centre: we only see the last one. The solution: put a \cc{JPanel} in the area.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{Panels inside panels}
+
+\begin{javacode}[1]
+import java.awt.*;                                // the layouts
+import javax.swing.*;                             // the components
+
+public class NestedPanels extends JFrame {        // a window
+    NestedPanels() {                              // I prepare it
+        super("New product");                     // the title
+        JPanel fields = new JPanel(new GridLayout(2, 2, 5, 5));  // panel 1: a grid
+        fields.add(new JLabel("Name"));           // row 1, column 1
+        fields.add(new JTextField());             // row 1, column 2
+        fields.add(new JLabel("Price"));          // row 2, column 1
+        fields.add(new JTextField());             // row 2, column 2
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));  // panel 2: on the right
+        buttons.add(new JButton("Cancel"));       // first button
+        buttons.add(new JButton("Save"));         // second button
+        add(fields, BorderLayout.CENTER);         // panel 1 in the middle
+        add(buttons, BorderLayout.SOUTH);         // panel 2 at the bottom
+        setSize(330, 150);                        // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);  // the cross stops everything
+    }                                             // end of NestedPanels
+
+    public static void main(String[] args) {      // start
+        // I display
+        SwingUtilities.invokeLater(() -> new NestedPanels().setVisible(true));
+    }                                             // end of main
+}                                                 // end of class NestedPanels
+\end{javacode}
+\capture{captures_en/ch4_NestedPanels.png}{6.5}
+
+\begin{mithal}[Build a window in three steps]
+\begin{pasapas}
+  \item I draw the window on paper. I circle the groups: \textit{the fields}, \textit{the buttons}.
+  \item One group = one \cc{JPanel} with its layout: a grid for the fields, a row for the buttons.
+  \item I put each panel in an area of the window: \cc{CENTER} and \cc{SOUTH}.
+\end{pasapas}
+\end{mithal}
+
+\qism{Swing: handle the events}
+
+\Needspace*{16\baselineskip}\far{A listener for a button}
+
+\begin{javacode}[1]
+import java.awt.FlowLayout;                               // one after the other
+import java.awt.event.*;                                  // ActionListener, ActionEvent
+import javax.swing.*;                                     // the components
+
+public class ButtonClick extends JFrame {                 // a window
+    private int count = 0;                                // items in the cart
+    private final JLabel text = new JLabel("Cart: 0");    // to change later: attribute
+
+    ButtonClick() {                                       // I prepare it
+        super("Cart");                                    // the title
+        setLayout(new FlowLayout());                      // one after the other
+        JButton b = new JButton("Buy");                   // the source of the event
+        // I register a listener: anonymous class
+        b.addActionListener(new ActionListener() {
+            @Override                                     // I replace the inherited method
+            public void actionPerformed(ActionEvent e) {  // called by Java at EACH click
+                count++;                                  // one more
+                text.setText("Cart: " + count);           // I update the screen
+            }                                             // end of actionPerformed
+        });                                               // end of the listener
+        add(b);                                           // the button
+        add(text);                                        // the text
+        setSize(300, 100);                                // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);          // the cross stops everything
+    }                                                     // end of ButtonClick
+
+    public static void main(String[] args) {              // start
+        SwingUtilities.invokeLater(() -> new ButtonClick().setVisible(true));  // I display
+    }                                                     // end of main
+}                                                         // end of class ButtonClick
+\end{javacode}
+The window, after three clicks:
+\capture{captures_en/ch4_ButtonClick.png}{6}
+
+\begin{mithal}[What happens at each click]
+\begin{center}\small
+\begin{tabular}{|C{14mm}|L{76mm}|C{20mm}|L{34mm}|}\hline
+\ras{Click} & \ras{Java calls actionPerformed} & \ras{count} & \ras{Screen} \\ \hline
+start & nothing & 0 & Cart: 0 \\ \hline
+1 & \cc{count++}, then \cc{setText} & 1 & Cart: 1 \\ \hline
+2 & \cc{count++}, then \cc{setText} & 2 & Cart: 2 \\ \hline
+3 & \cc{count++}, then \cc{setText} & 3 & Cart: 3 \\ \hline
+\end{tabular}
+\end{center}
+You \textbf{never} call \cc{actionPerformed} yourself. Java calls it.
+\end{mithal}
+
+With a lambda, the listener fits on one line:
+
+\begin{javacode}
+b.addActionListener(e -> text.setText("Cart: " + ++count));   // same work
+\end{javacode}
+
+\Needspace*{16\baselineskip}\far{A shared listener}
+
+Here, the window \textbf{itself} signs the contract \cc{ActionListener}. It listens to two buttons.
+
+\begin{javacode}[1]
+import java.awt.FlowLayout;                          // one after the other
+import java.awt.event.*;                             // ActionListener, ActionEvent
+import javax.swing.*;                                // the components
+
+// the window itself listens
+public class SharedListener extends JFrame implements ActionListener {
+    private final JButton plus = new JButton("+");   // attributes: compared below
+    private final JButton minus = new JButton("-");  // second button
+    private final JLabel text = new JLabel("0");     // the displayed number
+    private int n = 0;                               // the value
+
+    SharedListener() {                               // I prepare it
+        super("Quantity");                           // the title
+        setLayout(new FlowLayout());                 // one after the other
+        plus.addActionListener(this);                // this: the listener is me
+        minus.addActionListener(this);               // the SAME listener for both
+        add(minus);                                  // on the left
+        add(text);                                   // in the middle
+        add(plus);                                   // on the right
+        setSize(300, 90);                            // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);     // the cross stops everything
+    }                                                // end of SharedListener
+
+    @Override                                        // I replace the inherited method
+    public void actionPerformed(ActionEvent e) {     // a click, but on which button?
+        if (e.getSource() == plus) {                 // getSource: the clicked object
+            n++;                                     // +1
+        } else if (n > 0) {                          // it is minus, and we do not go below 0
+            n--;                                     // -1
+        }                                            // end of else
+        text.setText("" + n);                        // I update the screen
+    }                                                // end of actionPerformed
+
+    public static void main(String[] args) {         // start
+        SwingUtilities.invokeLater(() -> new SharedListener().setVisible(true));  // I display
+    }                                                // end of main
+}                                                    // end of class SharedListener
+\end{javacode}
+After three clicks on \texttt{+} and one on \texttt{-}: $0+1+1+1-1=2$.
+\capture{captures_en/ch4_SharedListener.png}{6}
+
+\Needspace*{16\baselineskip}\far{The common listeners}
+
+\begin{center}\small
+\begin{tabular}{|L{38mm}|L{50mm}|L{58mm}|}\hline
+\ras{Listener} & \ras{It hears} & \ras{Method} \\ \hline
+\cc{ActionListener} & a click on a button, Enter in a field & \cc{actionPerformed} \\ \hline
+\cc{MouseListener} & the mouse & \cc{mouseClicked}, \cc{mouseEntered}... (5) \\ \hline
+\cc{KeyListener} & the keyboard & \cc{keyPressed}, \cc{keyReleased}, \cc{keyTyped} \\ \hline
+\cc{WindowListener} & the window & \cc{windowClosing}... (7) \\ \hline
+\cc{ItemListener} & a check box, a list & \cc{itemStateChanged} \\ \hline
+\end{tabular}
+\end{center}
+
+\cc{MouseListener} forces us to write five methods. An \kalima{adapter} has already written them, empty. We replace only the one that we need.
+
+\begin{javacode}[1]
+import java.awt.event.*;                              // MouseAdapter, MouseEvent
+import javax.swing.*;                                 // the components
+
+public class Mouse extends JFrame {                   // a window
+    Mouse() {                                         // I prepare it
+        super("Click in the area");                   // the title
+        JLabel text = new JLabel("...");              // the answer
+        JPanel area = new JPanel();                   // an empty surface
+        area.add(text);                               // the text inside
+        // adapter: I write only what I need
+        area.addMouseListener(new MouseAdapter() {
+            @Override                                 // I replace the inherited method
+            public void mouseClicked(MouseEvent e) {  // a mouse click
+                text.setText("x = " + e.getX() + ", y = " + e.getY());  // the place
+            }                                         // end of mouseClicked
+        });                                           // end of the listener
+        add(area);                                    // in the centre
+        setSize(300, 110);                            // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);      // the cross stops everything
+    }                                                 // end of Mouse
+
+    public static void main(String[] args) {          // start
+        SwingUtilities.invokeLater(() -> new Mouse().setVisible(true));  // I display
+    }                                                 // end of main
+}                                                     // end of class Mouse
+\end{javacode}
+\capture{captures_en/ch4_Mouse.png}{6}
+\begin{pont}
+Some websites note where the visitors click. With these points (x, y), we draw a \textbf{heat map}: it shows the areas that everyone looks at.
+\end{pont}
+
+\Needspace*{16\baselineskip}\far{A small complete application}
+
+\begin{javacode}[1]
+import java.awt.*;                                      // the layouts, Color
+import javax.swing.*;                                   // the components
+
+public class Checkout extends JFrame {                  // a small complete application
+    private final JTextField price = new JTextField();  // to read later
+    private final JTextField quantity = new JTextField();  // to read later
+    private final JLabel result = new JLabel(" ", JLabel.CENTER);  // to write later
+
+    Checkout() {                                        // I prepare it
+        super("Checkout");                              // the title
+        JPanel fields = new JPanel(new GridLayout(2, 2, 5, 5));  // a grid
+        fields.add(new JLabel("Price (DA)"));           // row 1
+        fields.add(price);                              // row 1
+        fields.add(new JLabel("Quantity"));             // row 2
+        fields.add(quantity);                           // row 2
+        JButton compute = new JButton("Compute");       // the button
+        compute.addActionListener(e -> compute());      // on click: my method
+        add(fields, BorderLayout.NORTH);                // at the top
+        JPanel middle = new JPanel();                   // keeps the button at its normal size
+        middle.add(compute);                            // the button inside
+        add(middle, BorderLayout.CENTER);               // in the middle
+        add(result, BorderLayout.SOUTH);                // at the bottom
+        setSize(320, 170);                              // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);        // the cross stops everything
+    }                                                   // end of Checkout
+
+    private void compute() {                            // the work, separate from the window
+        try {                                           // the customer can type anything
+            int p = Integer.parseInt(price.getText().trim());  // text -> integer
+            int q = Integer.parseInt(quantity.getText().trim());  // text -> integer
+            result.setForeground(new Color(0x2e7d32));  // green
+            result.setText("Total: " + p * q + " DA");  // the result
+        } catch (NumberFormatException e) {             // chapter 2!
+            result.setForeground(Color.RED);            // red
+            result.setText("Type two numbers");         // a clear help
+        }                                               // end of catch
+    }                                                   // end of compute
+
+    public static void main(String[] args) {            // start
+        SwingUtilities.invokeLater(() -> new Checkout().setVisible(true));  // I display
+    }                                                   // end of main
+}                                                       // end of class Checkout
+\end{javacode}
+\capture{captures_en/ch4_Checkout.png}{6.5}
+
+\begin{mithal}[The whole course on one page]
+\begin{itemize}
+  \item \textbf{Inheritance}: \cc{Checkout extends JFrame}.
+  \item \textbf{Interface and lambda}: the listener of the button.
+  \item \textbf{Exception}: \cc{NumberFormatException}, if the customer types \texttt{abc}.
+\end{itemize}
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{In data science: draw a chart}
+
+We read a number. We \textbf{understand} a chart. Here are the totals of chapter 3, drawn by hand in a \cc{JPanel}.
+
+\begin{javacode}[1]
+import java.awt.*;                                     // Graphics, Color
+import javax.swing.*;                                  // the components
+
+public class Chart extends JPanel {                    // a panel that I draw myself
+    private final String[] names = { "Home", "Fashion", "Tech" };  // the categories
+    private final int[] totals = { 800, 8000, 4200 };  // the totals of chapter 3
+
+    @Override                                          // I replace the inherited method
+    protected void paintComponent(Graphics g) {        // Java calls it when it must draw
+        super.paintComponent(g);                       // first the background
+        for (int i = 0; i < totals.length; i++) {      // one bar per category
+            int height = totals[i] / 80;               // 80 DA = 1 pixel
+            int x = 30 + 90 * i;                       // one bar every 90 pixels
+            g.setColor(new Color(0x6b4a96));           // purple
+            g.fillRect(x, 125 - height, 50, height);   // x, top, width, height
+            g.setColor(Color.BLACK);                   // black
+            g.drawString(names[i], x, 142);            // the name, below
+            g.drawString("" + totals[i], x, 120 - height);  // the value, above
+        }                                              // end of for
+    }                                                  // end of paintComponent
+
+    public static void main(String[] args) {           // start
+        SwingUtilities.invokeLater(() -> new ChartWindow().setVisible(true));  // I display
+    }                                                  // end of main
+}                                                      // end of class Chart
+
+class ChartWindow extends JFrame {                     // the window that shows the panel
+    ChartWindow() {                                    // I prepare it
+        super("Sales by category (DA)");               // the title
+        add(new Chart());                              // in the centre
+        setSize(310, 190);                             // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);       // the cross stops everything
+    }                                                  // end of ChartWindow
+}                                                      // end of class ChartWindow
+\end{javacode}
+\capture{captures_en/ch4_Chart.png}{6}
+
+\begin{mithal}[Compute one bar: Fashion, i = 1]
+\begin{calcul}
+\text{height} &= 8000\div 80=100 \why{80 DA = 1 pixel}\\
+x &= 30+90\times 1=120 \why{the second bar}\\
+\text{top of the bar} &= 125-100=25 \why{on the screen, y = 0 is at the \textbf{top}}
+\end{calcul}
+\end{mithal}
+
+\qism{JavaFX: install and start}
+
+\Needspace*{16\baselineskip}\far{The difference with AWT and Swing}
+
+\begin{center}\small
+\begin{tabular}{|L{34mm}|L{36mm}|L{36mm}|L{38mm}|}\hline
+\ras{} & \ras{AWT} & \ras{Swing} & \ras{JavaFX} \\ \hline
+In the JDK? & yes & yes & \textbf{no}, to install \\ \hline
+The window & \cc{Frame} & \cc{JFrame} & \cc{Stage} \\ \hline
+The content & \cc{Panel} & \cc{JPanel} & \cc{Scene} + nodes \\ \hline
+The look & the look of the system & look and feel & \textbf{CSS}, like the web \\ \hline
+Describe the screen & in Java & in Java & in Java or in \textbf{FXML} \\ \hline
+Animations, effects & no & by hand & \textbf{yes}, included \\ \hline
+Trip of the events & no & no & \textbf{yes}: way down, way up \\ \hline
+\end{tabular}
+\end{center}
+
+\far{Install on Linux (Ubuntu, Mint)}
+
+\begin{commande}
+sudo apt install openjfx              # installs JavaFX
+ls /usr/share/openjfx/lib             # checks: some files javafx.*.jar
+\end{commande}
+
+\far{Install on Windows}
+
+\begin{pasapas}
+  \item Site \texttt{gluonhq.com/products/javafx}. Take \textbf{JavaFX 21}, Windows, x64, type \textbf{SDK}.
+  \item Right click on the \texttt{.zip} file, then \textit{Extract All}. Choose \texttt{C:\textbackslash}.
+  \item Check: the folder \texttt{C:\textbackslash javafx-sdk-21...\textbackslash lib} contains \texttt{.jar} files. Write down its exact name.
+\end{pasapas}
+
+\far{Translate and run}
+
+We must tell Java \textbf{where} JavaFX is and \textbf{which} module to use. On Linux:
+
+\begin{commande}
+FX=/usr/share/openjfx/lib                      # the folder of the .jar files
+javac --module-path $FX --add-modules javafx.controls WindowFX.java
+java  --module-path $FX --add-modules javafx.controls WindowFX
+\end{commande}
+
+On Windows, replace \texttt{\$FX} with the path of the \texttt{lib} folder, between quotes.
+
+\begin{intabih}[Two traps]
+\begin{itemize}
+  \item \texttt{package javafx... does not exist}: the option \cc{--module-path} is missing or its path is wrong.
+  \item The shortcut \cc{java WindowFX.java} fails with \cc{ClassNotFoundException}. With JavaFX, first translate with \cc{javac}.
+\end{itemize}
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{The first window}
+
+\begin{javacode}[1]
+import javafx.application.Application;                 // the base of a JavaFX program
+import javafx.geometry.Insets;                         // the margins
+import javafx.scene.Scene;                             // the scene: the content
+import javafx.scene.control.*;                         // Button, Label...
+import javafx.scene.layout.VBox;                       // a column
+import javafx.stage.Stage;                             // the window
+
+public class WindowFX extends Application {            // I am a JavaFX application
+    @Override                                          // I replace the inherited method
+    // JavaFX calls me and gives me the window
+    public void start(Stage window) {
+        Label message = new Label("Empty cart");       // a text
+        Button button = new Button("Buy");             // a button
+        button.setOnAction(e -> message.setText("1 item"));  // on click: the text changes
+        VBox column = new VBox(10, message, button);   // one under the other
+        column.setPadding(new Insets(15));             // 15 pixels of margin
+        window.setScene(new Scene(column, 300, 100));  // the scene in the window
+        window.setTitle("My shop");                    // the title
+        window.show();                                 // I display
+    }                                                  // end of start
+
+    public static void main(String[] args) {           // start
+        launch(args);                                  // starts JavaFX, which calls start
+    }                                                  // end of main
+}                                                      // end of class WindowFX
+\end{javacode}
+\capture{captures_en/ch4_WindowFX.png}{6}
+
+\Needspace*{16\baselineskip}\far{The theatre: Stage, Scene, nodes}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum height=9mm, inner xsep=3mm, align=center, font=\small}, l/.style={thick, gris}]
+  \node[b=prune] (s) at (0,0) {\textbf{Stage}: the window (the theatre)};
+  \node[b=rose] (c) at (0,-1.5) {\textbf{Scene}: the content (the scene)};
+  \node[b=soleil] (v) at (0,-3) {\textbf{VBox}: the root (a container)};
+  \node[b=menthe] (m) at (-2.6,-4.5) {\textbf{Label}}; \node[b=menthe] (n) at (2.6,-4.5) {\textbf{Button}};
+  \foreach \x/\y in {s/c,c/v,v/m,v/n} \draw[l] (\x) -- (\y);
+  \node[anchor=west, font=\small, text=gris] at (3.6,-3) {\faArrowLeft\ these objects are \textbf{nodes} (Node)};
+\end{tikzpicture}
+\end{center}
+
+\begin{taarif}[The scene graph]
+A scene contains \textbf{a tree} of nodes. There is only one root. A node that contains other nodes is a \kalima{parent}.
+\end{taarif}
+
+\Needspace*{16\baselineskip}\far{The hierarchy of the graphical objects}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (n) at (0,0) {Node};
+  \node[c=soleil] (s) at (-5,-1.4) {Shape\\\normalfont\footnotesize Circle, Rectangle, Text}; \node[c=prune] (p) at (0,-1.4) {Parent}; \node[c=gris] (i) at (4.6,-1.4) {ImageView};
+  \node[c=prune] (r) at (0,-2.7) {Region};
+  \node[c=rose] (a) at (-3.6,-4.2) {Pane\\\normalfont\footnotesize HBox, VBox, GridPane, BorderPane}; \node[c=menthe] (k) at (3.6,-4.2) {Control\\\normalfont\footnotesize Button, Label, TextField, ComboBox};
+  \foreach \x/\y in {s/n,p/n,i/n,r/p,a/r,k/r} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{The layout managers}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{66mm}|L{48mm}|}\hline
+\ras{JavaFX} & \ras{Idea} & \ras{Cousin in Swing} \\ \hline
+\cc{HBox}, \cc{VBox} & one row; one column & -- \\ \hline
+\cc{FlowPane} & one after the other & \cc{FlowLayout} \\ \hline
+\cc{BorderPane} & five areas & \cc{BorderLayout} \\ \hline
+\cc{GridPane} & rows and columns, free sizes & \cc{GridLayout} \\ \hline
+\cc{StackPane} & one \textbf{on top of} the other & -- \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+import javafx.application.Application;                  // the base
+import javafx.geometry.Insets;                          // the margins
+import javafx.scene.Scene;                              // the content
+import javafx.scene.control.*;                          // the components
+import javafx.scene.layout.*;                           // BorderPane, HBox, GridPane
+import javafx.stage.Stage;                              // the window
+
+public class LayoutFX extends Application {             // an application
+    @Override                                           // I replace the inherited method
+    public void start(Stage window) {                   // the start
+        GridPane grid = new GridPane();                 // a table of boxes
+        grid.setHgap(10);                               // space between the columns
+        grid.setVgap(8);                                // space between the rows
+        grid.setPadding(new Insets(12));                // the margin
+        grid.add(new Label("Name"), 0, 0);              // column 0, row 0
+        grid.add(new TextField("Bag"), 1, 0);           // column 1, row 0
+        grid.add(new Label("Price"), 0, 1);             // column 0, row 1
+        grid.add(new TextField("3500"), 1, 1);          // column 1, row 1
+        // one line
+        HBox buttons = new HBox(10, new Button("Cancel"), new Button("Save"));
+        buttons.setPadding(new Insets(0, 12, 12, 12));  // top, right, bottom, left
+        BorderPane root = new BorderPane();             // five areas, like BorderLayout
+        root.setCenter(grid);                           // in the middle
+        root.setBottom(buttons);                        // at the bottom
+        window.setScene(new Scene(root));               // size computed alone
+        window.setTitle("New product");                 // the title
+        window.show();                                  // I display
+    }                                                   // end of start
+
+    public static void main(String[] args) {            // start
+        launch(args);                                   // starts JavaFX
+    }                                                   // end of main
+}                                                       // end of class LayoutFX
+\end{javacode}
+\capture{captures_en/ch4_LayoutFX.png}{5.6}
+
+\begin{intabih}
+In \cc{grid.add(node, column, row)}, the \textbf{column} comes first. It is the opposite of a Java array \cc{t[row][column]}.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{A ready-made chart}
+
+JavaFX can already draw the bars, the axes and the scales. We only give it the data.
+
+\begin{javacode}[1]
+import javafx.application.Application;               // the base
+import javafx.scene.Scene;                           // the content
+import javafx.scene.chart.*;                         // the charts, ready to use
+import javafx.stage.Stage;                           // the window
+
+public class ChartFX extends Application {           // the same chart, without drawing anything
+    @Override                                        // I replace the inherited method
+    public void start(Stage window) {                // the start
+        XYChart.Series<String, Number> series = new XYChart.Series<>();  // a series of points
+        series.getData().add(new XYChart.Data<>("Home", 800));  // a bar
+        series.getData().add(new XYChart.Data<>("Fashion", 8000));  // a bar
+        series.getData().add(new XYChart.Data<>("Tech", 4200));  // a bar
+        // x axis: names, y axis: numbers
+        BarChart<String, Number> bars = new BarChart<>(new CategoryAxis(), new NumberAxis());
+        bars.getData().add(series);                  // the series in the chart
+        bars.setLegendVisible(false);                // only one series: no legend
+        bars.setAnimated(false);                     // shown at once
+        window.setScene(new Scene(bars, 340, 240));  // the window
+        window.setTitle("Sales by category (DA)");   // the title
+        window.show();                               // I display
+    }                                                // end of start
+
+    public static void main(String[] args) {         // start
+        launch(args);                                // starts JavaFX
+    }                                                // end of main
+}                                                    // end of class ChartFX
+\end{javacode}
+\capture{captures_en/ch4_ChartFX.png}{6}
+
+\cartes{prune/\faChartBar/{BarChart}/{compare categories}, rose/\faChartLine/{LineChart}/{follow sales over time}, menthe/\faChartPie/{PieChart}/{show the parts of a total}}
+
+\Needspace*{16\baselineskip}\far{A chat window for the AI agent}
+
+We put everything together: bubbles (\cc{Label} and CSS), a field, a button, and a simulated brain.
+
+\begin{javacode}[1]
+import javafx.application.Application;                  // the base
+import javafx.geometry.*;                               // Insets, Pos
+import javafx.scene.Scene;                              // the content
+import javafx.scene.control.*;                          // Label, Button, TextField
+import javafx.scene.layout.*;                           // HBox, VBox, BorderPane, Priority
+import javafx.stage.Stage;                              // the window
+
+public class ChatFX extends Application {               // the program
+    private final VBox discussion = new VBox(8);        // the bubbles, one under the other
+
+    @Override                                           // I replace the inherited method
+    public void start(Stage window) {                   // Java gives the window
+        discussion.setPadding(new Insets(12));          // a margin
+        bubble("Hello! What are you looking for?", false);  // the assistant speaks first
+        TextField input = new TextField();              // the question
+        input.setPromptText("Your question...");        // grey help text
+        HBox.setHgrow(input, Priority.ALWAYS);          // the field takes the free space
+        Button send = new Button("Send");               // the button
+        // CSS: purple
+        send.setStyle("-fx-background-color: #6b4a96; -fx-text-fill: white;");
+        send.setDefaultButton(true);                    // the Enter key works too
+        send.setOnAction(e -> {                         // on click
+            bubble(input.getText(), true);              // the customer's bubble
+            bubble(reply(input.getText()), false);      // the assistant's bubble
+            input.clear();                              // the field is empty again
+        });                                             // end of the lambda
+        HBox bottom = new HBox(8, input, send);         // side by side
+        bottom.setPadding(new Insets(12));              // a margin
+        BorderPane root = new BorderPane(discussion);   // the chat in the centre
+        root.setBottom(bottom);                         // the input at the bottom
+        window.setScene(new Scene(root, 380, 300));     // the scene
+        window.setTitle("Shop assistant");              // the title
+        window.show();                                  // I display
+    }                                                   // end of start
+
+    private void bubble(String text, boolean client) {  // adds a bubble
+        Label l = new Label(text);                      // the text
+        // purple or light
+        String colors = client ? "#6b4a96; -fx-text-fill: white;" : "#e9e4f2;";
+        // margin and round corners
+        String shape = "-fx-padding: 8 12; -fx-background-radius: 14; ";
+        l.setStyle(shape + "-fx-background-color: " + colors);  // some CSS
+        HBox line = new HBox(l);                        // a row for this bubble
+        line.setAlignment(client ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);  // to the right
+        discussion.getChildren().add(line);             // at the bottom of the chat
+    }                                                   // end of bubble
+
+    private String reply(String question) {             // the simulated brain
+        if (question.contains("left")) {                // about the stock
+            return "Yes, 4 left.";                      // answer 1
+        }                                               // end of if
+        if (question.contains("Oran")) {                // about delivery
+            return "Yes, in 2 days, for 700 DA.";       // answer 2
+        }                                               // end of if
+        return "I will ask a colleague.";               // it does not know: it says so
+    }                                                   // end of reply
+
+    public static void main(String[] args) {            // start
+        launch(args);                                   // starts JavaFX
+    }                                                   // end of main
+}                                                       // end of class ChatFX
+\end{javacode}
+\capture{captures_en/ch4_ChatFX.png}{7}
+
+\begin{mithal}[A click on Send, step by step]
+\begin{pasapas}
+  \item Java calls the listener. \cc{input.getText()} returns “Are there bags left?”.
+  \item \cc{bubble(..., true)} adds a purple bubble, on the right: the customer.
+  \item \cc{reply(...)} finds the word \texttt{left}. \cc{bubble(..., false)} adds its answer, on the left.
+  \item \cc{input.clear()} empties the field. The customer can write the next message.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[A real model is slow]
+It can take several seconds. If we wait for it inside the listener, the window \textbf{freezes}. So we work in another thread (\cc{Thread.startVirtualThread}), then we show the answer with \cc{Platform.runLater}.
+\end{intabih}
+
+\qism{JavaFX: the events}
+
+\Needspace*{16\baselineskip}\far{The types of events}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{52mm}|L{62mm}|}\hline
+\ras{Type} & \ras{When?} & \ras{Quick method} \\ \hline
+\cc{ActionEvent} & button clicked, Enter in a field & \cc{setOnAction} \\ \hline
+\cc{MouseEvent} & click, enter, exit, drag & \cc{setOnMouseClicked}, \cc{setOnMouseEntered} \\ \hline
+\cc{KeyEvent} & a key of the keyboard & \cc{setOnKeyPressed} \\ \hline
+\cc{ScrollEvent} & the mouse wheel & \cc{setOnScroll} \\ \hline
+\cc{WindowEvent} & the window closes & \cc{setOnCloseRequest} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{javacode}[1]
+import javafx.application.Application;                   // the base
+import javafx.scene.Scene;                               // the content
+import javafx.scene.control.*;                           // the components
+import javafx.scene.input.*;                             // KeyEvent, MouseEvent
+import javafx.scene.layout.VBox;                         // a column
+import javafx.stage.Stage;                               // the window
+
+public class TypesFX extends Application {               // several types of events
+    @Override                                            // I replace the inherited method
+    public void start(Stage window) {                    // the start
+        TextField field = new TextField();               // a line to fill
+        field.textProperty().addListener((obs, before, after) ->  // a watched value has changed
+            // before and after
+            System.out.println("text: [" + before + "] -> [" + after + "]"));
+        Button target = new Button("Target");            // a button
+        target.setOnMouseClicked(e ->                    // the mouse
+            // details
+            System.out.println("mouse: " + e.getButton() + ", " + e.getClickCount()));
+        VBox root = new VBox(8, field, target);          // a column
+        Scene scene = new Scene(root, 300, 80);          // the scene
+        scene.setOnKeyPressed(e ->                       // the scene listens to the keyboard
+            System.out.println("key: " + e.getCode()));  // the name of the key
+        window.setScene(scene);                          // the scene in the window
+        window.setTitle("Types of events");              // the title
+        window.show();                                   // I display
+    }                                                    // end of start
+
+    public static void main(String[] args) {             // start
+        launch(args);                                    // starts JavaFX
+    }                                                    // end of main
+}                                                        // end of class TypesFX
+\end{javacode}
+We fill the field with “Bag”, we click on “Target”, then we press Enter:
+\begin{sortie}
+text: [] -> [Bag]
+mouse: PRIMARY, 1
+key: ENTER
+\end{sortie}
+
+\begin{nasiha}[Two similar words]
+\begin{itemize}
+  \item A \textbf{handler} (\cc{EventHandler}) answers an \textbf{event}: a click.
+  \item A \textbf{listener} (\cc{ChangeListener}) watches a \textbf{value}: the text has changed.
+\end{itemize}
+\end{nasiha}
+
+\Needspace*{16\baselineskip}\far{Three ways to listen}
+
+\cartes{prune/\faUser/{Simple}/{one listener for one single button}, rose/\faUsers/{Shared}/{one listener for several buttons; \texttt{getSource()} says which one}, menthe/\faUserCheck/{Self-listener}/{the component listens to itself: \texttt{setOnAction(this)}}}
+
+\begin{javacode}[1]
+import javafx.application.Application;                    // the base
+import javafx.event.*;                                    // ActionEvent, EventHandler
+import javafx.scene.Scene;                                // the content
+import javafx.scene.control.Button;                       // the button
+import javafx.scene.layout.HBox;                          // one line
+import javafx.stage.Stage;                                // the window
+
+public class ListenersFX extends Application {            // three ways to listen
+    @Override                                             // I replace the inherited method
+    public void start(Stage window) {                     // the start
+        Button simple = new Button("Simple");             // 1. one listener for one button
+        simple.setOnAction(e -> System.out.println("simple click"));  // only for it
+
+        Button a = new Button("A"), b = new Button("B");  // 2. a SHARED listener
+        EventHandler<ActionEvent> shared = e -> {         // one single listener object
+            Button source = (Button) e.getSource();       // which one was clicked?
+            System.out.println("click on " + source.getText());  // its text
+        };                                                // end of the listener
+        a.setOnAction(shared);                            // the same for A
+        b.setOnAction(shared);                            // and for B
+
+        HBox line = new HBox(8, simple, a, b, new CounterButton());  // 3. a SELF-listener
+        window.setScene(new Scene(line, 330, 50));        // the scene
+        window.setTitle("Three listeners");               // the title
+        window.show();                                    // I display
+    }                                                     // end of start
+
+    public static void main(String[] args) {              // start
+        launch(args);                                     // starts JavaFX
+    }                                                     // end of main
+}                                                         // end of class ListenersFX
+
+// button AND listener
+class CounterButton extends Button implements EventHandler<ActionEvent> {
+    private int clicks = 0;                               // its memory
+
+    CounterButton() {                                     // constructor
+        super("Auto");                                    // its text
+        setOnAction(this);                                // it listens to itself
+    }                                                     // end of CounterButton
+
+    @Override                                             // I replace the inherited method
+    public void handle(ActionEvent e) {                   // the method of EventHandler
+        clicks++;                                         // one more
+        System.out.println("auto: " + clicks);            // it replies
+    }                                                     // end of handle
+}                                                         // end of class CounterButton
+\end{javacode}
+We click on Simple, A, B, then twice on Auto:
+\begin{sortie}
+simple click
+click on A
+click on B
+auto: 1
+auto: 2
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{58mm}|}\hline
+\ras{Way} & \ras{Advantage} & \ras{Choose it if...} \\ \hline
+simple & very clear & each button does a different job \\ \hline
+shared & no repeated code & the buttons are alike (0 to 9) \\ \hline
+self-listener & can be used again elsewhere & the component has its own memory \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{Propagation: the trip of an event}
+
+A click on a text is also a click on its box, and on the scene. Who answers? \textbf{All of them}, in a precise order.
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=46mm, minimum height=10mm, font=\small\bfseries}]
+  \node[b=prune] (s) at (0,0) {Scene}; \node[b=rose] (v) at (0,-1.9) {VBox (the box)}; \node[b=menthe] (t) at (0,-3.8) {Label “Pay”: the target};
+  \draw[sahm, line width=1.6pt, soleil] ([xshift=-14mm]s.south) -- node[left=2mm, font=\small, align=right] {1. scene filter} ([xshift=-14mm]v.north);
+  \draw[sahm, line width=1.6pt, soleil] ([xshift=-14mm]v.south) -- node[left=2mm, font=\small] {2. box filter} ([xshift=-14mm]t.north);
+  \draw[sahm, line width=1.6pt, menthe] ([xshift=14mm]t.north) -- node[right=2mm, font=\small] {3. text, then 4. box} ([xshift=14mm]v.south);
+  \draw[sahm, line width=1.6pt, menthe] ([xshift=14mm]v.north) -- node[right=2mm, font=\small] {5. scene} ([xshift=14mm]s.south);
+  \node[font=\small\bfseries, text=soleil] at (-6.4,.2) {\faArrowDown\ way down: filters}; \node[font=\small\bfseries, text=menthe] at (6.4,.2) {\faArrowUp\ way up: handlers};
+\end{tikzpicture}
+\end{center}
+
+\begin{javacode}[1]
+import javafx.application.Application;            // the base
+import javafx.scene.Scene;                        // the content
+import javafx.scene.control.Label;                // a text
+import javafx.scene.input.MouseEvent;             // the mouse events
+import javafx.scene.layout.VBox;                  // a column
+import javafx.stage.Stage;                        // the window
+
+public class PropagationFX extends Application {  // follow the trip of a click
+    @Override                                     // I replace the inherited method
+    public void start(Stage window) {             // the start
+        Label pay = new Label("Pay");             // the target of the click
+        VBox box = new VBox(pay);                 // the box around the text
+        Scene scene = new Scene(box, 300, 60);    // the scene around the box
+
+        var click = MouseEvent.MOUSE_CLICKED;     // the type of event we follow
+        scene.addEventFilter(click, e -> System.out.println("1 scene filter"));  // going down
+        box.addEventFilter(click, e -> System.out.println("2 box filter"));  // going down
+        pay.addEventHandler(click, e -> System.out.println("3 text"));  // the target
+        box.addEventHandler(click, e -> System.out.println("4 box"));  // going up
+        scene.addEventHandler(click, e -> System.out.println("5 scene"));  // going up
+
+        window.setScene(scene);                   // the scene in the window
+        window.setTitle("Propagation");           // the title
+        window.show();                            // I display
+    }                                             // end of start
+
+    public static void main(String[] args) {      // start
+        launch(args);                             // starts JavaFX
+    }                                             // end of main
+}                                                 // end of class PropagationFX
+\end{javacode}
+One single click on “Pay”:
+\begin{sortie}
+1 scene filter
+2 box filter
+3 text
+4 box
+5 scene
+\end{sortie}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{56mm}|L{54mm}|}\hline
+\ras{} & \ras{addEventFilter} & \ras{addEventHandler} \\ \hline
+When? & on the \textbf{way down}, before the target & on the \textbf{way up}, after the target \\ \hline
+Its name & \textit{capturing} & \textit{bubbling} \\ \hline
+To... & watch, block & answer \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{Filtering: stop the trip}
+
+\cc{e.consume()} stops the event. The next ones do not see it.
+
+\begin{javacode}[1]
+import javafx.application.Application;              // the base
+import javafx.scene.Scene;                          // the content
+import javafx.scene.control.Button;                 // the button
+import javafx.scene.input.MouseEvent;               // the mouse events
+import javafx.scene.layout.VBox;                    // a column
+import javafx.stage.Stage;                          // the window
+
+public class BlockFX extends Application {          // stop the trip
+    private final boolean open = false;             // the shop is closed
+
+    @Override                                       // I replace the inherited method
+    public void start(Stage window) {               // the start
+        Button pay = new Button("Pay");             // the target
+        pay.setOnMouseClicked(e -> System.out.println("Payment!"));  // must not arrive
+        VBox box = new VBox(pay);                   // the box around
+        box.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {  // the guard, on the way down
+            if (!open) {                            // shop closed?
+                System.out.println("Shop closed");  // I explain
+                e.consume();                        // the event stops here
+            }                                       // end of if
+        });                                         // end of the filter
+        window.setScene(new Scene(box, 300, 60));   // the scene
+        window.setTitle("Filtering");               // the title
+        window.show();                              // I display
+    }                                               // end of start
+
+    public static void main(String[] args) {        // start
+        launch(args);                               // starts JavaFX
+    }                                               // end of main
+}                                                   // end of class BlockFX
+\end{javacode}
+We click on “Pay”. “Payment!” is never shown:
+\begin{sortie}
+Shop closed
+\end{sortie}
+
+\begin{intabih}[The button keeps its click]
+In JavaFX, a \cc{Button} consumes the mouse events itself. So a handler placed on its box will \textbf{not} see the click. This is why the propagation example uses a \cc{Label}. But a \textbf{filter} on the box does see it: it comes before.
+\end{intabih}
+
+\begin{pont}
+A payment form puts a filter on the whole window. While it is sending, it blocks all the clicks. The customer cannot pay twice.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{Exercises}
+
+\begin{tamrin}[a shared listener in Swing]
+Three buttons, \textit{Pink}, \textit{Blue}, \textit{White}, change the theme of the shop (the background colour). Write \textbf{only one} listener.
+\end{tamrin}
+\begin{hall}
+The three buttons do almost the same thing: I share. \cc{getActionCommand()} returns the text of the clicked button. A loop creates the three buttons.
+\end{hall}
+\begin{javacode}[1]
+import java.awt.*;                                    // Color, FlowLayout
+import java.awt.event.*;                              // ActionListener
+import javax.swing.*;                                 // the components
+
+public class E41 extends JFrame {                     // change the background colour
+    E41() {                                           // I prepare the window
+        super("Shop theme");                          // the title
+        JPanel panel = new JPanel(new FlowLayout());  // the surface to colour
+        ActionListener shared = e -> {                // one single listener for three buttons
+            switch (e.getActionCommand()) {           // the text of the clicked button
+                case "Pink" -> panel.setBackground(Color.PINK);  // first case
+                case "Blue" -> panel.setBackground(new Color(0x9ec9f0));  // second case
+                default -> panel.setBackground(Color.WHITE);  // all the others
+            }                                         // end of switch
+        };                                            // end of the listener
+        for (String name : new String[] { "Pink", "Blue", "White" }) {  // three names
+            JButton b = new JButton(name);            // one button per name
+            b.addActionListener(shared);              // the same listener
+            panel.add(b);                             // in the surface
+        }                                             // end of for
+        add(panel);                                   // in the centre of the window
+        setSize(320, 110);                            // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);      // the cross stops everything
+    }                                                 // end of E41
+
+    public static void main(String[] args) {          // start
+        SwingUtilities.invokeLater(() -> new E41().setVisible(true));  // I display
+    }                                                 // end of main
+}                                                     // end of class E41
+\end{javacode}
+After a click on \textit{Blue}:
+\capture{captures_en/exos_E41.png}{5.5}
+
+
+\begin{tamrin}[predict]
+Write a window that predicts the sales of a week, with the line of chapter 1: sales = 8 + 3.5 × week. If the text is not a number, show some help.
+\end{tamrin}
+\begin{hall}
+The formula becomes \cc{8 + 3.5 * d}. Test by hand: week 4 gives $8+14=22$. \cc{parseDouble} can throw \cc{NumberFormatException}: I catch it.
+\end{hall}
+\begin{javacode}[1]
+import java.awt.FlowLayout;                         // one after the other
+import javax.swing.*;                               // the components
+
+public class E42 extends JFrame {                   // predict the sales of a week
+    E42() {                                         // I prepare the window
+        super("Forecast");                          // the title
+        setLayout(new FlowLayout());                // one after the other
+        JTextField week = new JTextField(6);        // the input
+        JLabel answer = new JLabel("? sales");      // the result
+        JButton b = new JButton("Predict");         // the button
+        b.addActionListener(e -> {                  // on click
+            try {                                   // the input may be wrong
+                double d = Double.parseDouble(week.getText());  // text -> real number
+                answer.setText((8 + 3.5 * d) + " sales");  // the line of chapter 1
+            } catch (NumberFormatException ex) {    // not a number
+                answer.setText("Number expected");  // I help
+            }                                       // end of catch
+        });                                         // end of the listener
+        add(new JLabel("Week:"));                   // the label
+        add(week);                                  // the input
+        add(b);                                     // the button
+        add(answer);                                // the answer
+        setSize(420, 90);                           // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);    // the cross stops everything
+    }                                               // end of E42
+
+    public static void main(String[] args) {        // start
+        SwingUtilities.invokeLater(() -> new E42().setVisible(true));  // I display
+    }                                               // end of main
+}                                                   // end of class E42
+\end{javacode}
+We typed \texttt{abc}:
+\capture{captures_en/exos_E42.png}{7}
+
+
+\begin{tamrin}[a cart in JavaFX]
+A text (the number of items), a button \textit{+1}, a button \textit{Reset}. The counter stays in the middle of the window.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item The tree: \cc{VBox} (text, \cc{HBox} (plus, clear)).
+  \item The value \cc{n} is an \textbf{attribute}: a lambda cannot change a local variable.
+  \item \cc{setAlignment(Pos.CENTER)} puts everything in the middle.
+\end{pasapas}
+\end{hall}
+\begin{javacode}[1]
+import javafx.application.Application;                  // the base
+import javafx.geometry.*;                               // Insets, Pos
+import javafx.scene.Scene;                              // the content
+import javafx.scene.control.*;                          // the components
+import javafx.scene.layout.*;                           // VBox, HBox
+import javafx.stage.Stage;                              // the window
+
+public class E43 extends Application {                  // a counter
+    private int n = 0;                                  // the value
+
+    @Override                                           // I replace the inherited method
+    public void start(Stage window) {                   // the start
+        Label text = new Label("0");                    // the displayed value
+        Button plus = new Button("+1");                 // adds
+        Button clear = new Button("Reset");             // back to zero
+        plus.setOnAction(e -> text.setText("" + ++n));  // n grows, then is displayed
+        clear.setOnAction(e -> {                        // two actions: braces are needed
+            n = 0;                                      // the value
+            text.setText("0");                          // the screen
+        });                                             // end of the listener
+        HBox buttons = new HBox(10, plus, clear);       // side by side
+        buttons.setAlignment(Pos.CENTER);               // in the middle
+        VBox root = new VBox(10, text, buttons);        // one under the other
+        root.setAlignment(Pos.CENTER);                  // in the middle
+        root.setPadding(new Insets(15));                // the margin
+        window.setScene(new Scene(root, 260, 100));     // the scene
+        window.setTitle("Cart");                        // the title
+        window.show();                                  // I display
+    }                                                   // end of start
+
+    public static void main(String[] args) {            // start
+        launch(args);                                   // starts JavaFX
+    }                                                   // end of main
+}                                                       // end of class E43
+\end{javacode}
+\capture{captures_en/exos_E43.png}{5}
+
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Who calls \cc{actionPerformed}? & Java, at each click \\ \hline
+2 & Which layout is the default in \cc{JFrame}? & \cc{BorderLayout} \\ \hline
+3 & What is an adapter for? & to write only one method of the listener \\ \hline
+4 & What is the window called in JavaFX? & \cc{Stage} \\ \hline
+5 & Filter or handler: which one comes first? & the filter, on the way down \\ \hline
+6 & How do we stop an event? & \cc{e.consume()} \\ \hline
+7 & Why not wait for a model inside the listener? & the window freezes \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Source} \faArrowRight\ \textbf{event} \faArrowRight\ \textbf{listener}: the program waits, then answers.
+  \item Swing: \cc{JFrame}, \cc{JPanel} + layout, \cc{addActionListener}.
+  \item JavaFX: \cc{Stage}, \cc{Scene}, a tree of nodes, \cc{setOnAction}.
+  \item An event goes down (filters), reaches the target, then goes up (handlers).
+\end{itemize}
+\end{khulasa}

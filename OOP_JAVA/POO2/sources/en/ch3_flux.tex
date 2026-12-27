@@ -1,0 +1,536 @@
+\unwan{3}{Input and Output Streams}{Files, screen, keyboard: make the data travel}
+
+\bd{ch3}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item question a file or a folder with the class \cc{File};
+  \item show a well-aligned table with \cc{printf};
+  \item read the keyboard without breaking the program;
+  \item write a text file and read it again;
+  \item use the modern version: \cc{Path} and \cc{Files};
+  \item give a \textbf{memory} to an AI agent;
+  \item redirect a stream, and recognize binary streams.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Managing files: the class File}
+
+\begin{taarif}
+A \cc{File} object (package \cc{java.io}) represents the \textbf{name} of a file or a folder. It does \textbf{not} contain the text of the file.
+\end{taarif}
+
+\begin{simple}
+\cc{File} is the label on the box. You can read the label, change it, or throw the box away. To see \textbf{inside}, you need a stream.
+\end{simple}
+
+\begin{nasiha}[Before you start]
+The programs of this chapter use the folder \texttt{java\_en/ch3/data}. Run them from this folder:
+\cc{java ../FileInfo.java}
+\end{nasiha}
+
+Here is what it contains. \texttt{prices.txt} has three lines: \texttt{Mouse;1200}, \texttt{Headset;3000}, \texttt{Cable;500}.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, minimum width=32mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ data};
+  \node[f] (v) at (4.6,2.2) {\faFile\ sales.csv};
+  \node[f] (p) at (4.6,1.1) {\faFile\ prices.txt}; \node[f] (q) at (4.6,0) {\faFile\ wrong\_prices.txt}; \node[d, minimum width=32mm] (h) at (4.6,-1.1) {\faFolder\ photos};
+  \node[f] (x) at (9.6,0) {\faImage\ bag.jpg}; \node[f] (y) at (9.6,-1.1) {\faFile\ notes.txt}; \node[f] (z) at (9.6,-2.2) {\faImage\ watch.jpg};
+  \foreach \n in {v,p,q,h} \draw[gris, thick] (b.east) -- ++(.6,0) |- (\n.west);
+  \foreach \n in {x,y,z} \draw[gris, thick] (h.east) -- ++(.6,0) |- (\n.west);
+\end{tikzpicture}
+\end{center}
+
+@J ch3/InfosFichier@
+@OUT ch3/InfosFichier@
+
+\far{A path: where is the file?}
+
+\cartechemins{The path}{prune/{relative}/{\texttt{photos/bag.jpg}: from the folder where we \textbf{run} the program.}, rose/{absolute}/{\texttt{/home/amine/bag.jpg} or \texttt{C:/Users/amine/bag.jpg}: the full path.}}
+
+\begin{nasiha}
+Always write \texttt{/} in your paths, even on Windows: Java understands. With \texttt{\textbackslash}, you would have to write \cc{"C:\textbackslash\textbackslash Users"}.
+\end{nasiha}
+
+\far{The methods of the class File}
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{Method} & \ras{Result} \\ \hline
+\cc{exists()} & \cc{true} if the file is on the disk \\ \hline
+\cc{isFile()}, \cc{isDirectory()} & a file? a folder? \\ \hline
+\cc{getName()}, \cc{getParent()} & the name; the folder that contains it \\ \hline
+\cc{getAbsolutePath()} & the full path \\ \hline
+\cc{length()} & the size, in bytes \\ \hline
+\cc{canRead()}, \cc{canWrite()} & am I allowed to read? to write? \\ \hline
+\cc{createNewFile()}, \cc{mkdir()} & creates an empty file; creates a folder \\ \hline
+\cc{renameTo(f)}, \cc{delete()} & renames; deletes (no recycle bin!) \\ \hline
+\cc{list()}, \cc{listFiles()} & the names; the \cc{File} objects of the folder \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch3/CreerSupprimer@
+@OUT ch3/CreerSupprimer@
+
+\begin{mithal}[Why does the second createNewFile say false?]
+\begin{pasapas}
+  \item First call: \texttt{f1.txt} does not exist. Java creates it and returns \cc{true}.
+  \item Second call: it already exists. Java changes nothing and returns \cc{false}.
+  \item \cc{folder.delete()}: the folder still contains a file. Java refuses: \cc{false}.
+  \item We delete the file first, then the folder: \cc{true true}.
+\end{pasapas}
+These methods do not throw an exception to say “no”: read their answer.
+\end{mithal}
+
+\far{List a folder}
+@J ch3/ListerDossier@
+@OUT ch3/ListerDossier@
+
+\far{Filter the file names}
+
+We only want the images. The interface \cc{FilenameFilter} has only one method, \cc{accept}. It answers the question: “do I keep this name?”
+
+@J ch3/FiltreNoms@
+@OUT ch3/FiltreNoms@
+
+\begin{mithal}[Java asks the question for each name]
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{60mm}|C{30mm}|}\hline
+\ras{name} & \ras{name.endsWith(".jpg")} & \ras{Kept?} \\ \hline
+\texttt{bag.jpg} & \cc{true} & \vrai \\ \hline
+\texttt{notes.txt} & \cc{false} & \faux \\ \hline
+\texttt{watch.jpg} & \cc{true} & \vrai \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\qism{What is a stream?}
+
+\begin{taarif}
+A \kalima{stream} is a \textbf{pipe}. The data go through it \textbf{one by one, in order}, between the program and the outside.
+\end{taarif}
+
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=#1, fill=#1!8, thick, rounded corners=2mm, minimum width=34mm, minimum height=14mm, align=center, font=\small}]
+  \node[b=soleil] (s) at (-5.4,0) {\faKeyboard\ keyboard\\\faFile\ file we read};
+  \node[b=prune] (p) at (0,0) {\textbf{Program}\\memory};
+  \node[b=menthe] (d) at (5.4,0) {\faDesktop\ screen\\\faFile\ file we write};
+  \draw[sahm, line width=2pt, soleil] (s) -- node[above, font=\small\bfseries] {input} (p);
+  \draw[sahm, line width=2pt, menthe] (p) -- node[above, font=\small\bfseries] {output} (d);
+\end{tikzpicture}
+\end{center}
+
+\begin{intabih}[Input and output: seen from the program]
+\textbf{Reading} a file is an \textbf{input}: the data come into the program. \textbf{Writing} is an \textbf{output}.
+\end{intabih}
+
+\etapes{prune/{Open}/{\cc{new FileReader(...)}}, rose/{Read or write}/{in a loop}, menthe/{Close}/{\cc{close()}, or automatic with \cc{try ( )}}}
+
+\far{Sort the streams}
+
+Two questions are enough. \textbf{In which direction?} \textbf{Letters or bytes?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|L{56mm}|L{60mm}|}\hline
+\ras{} & \ras{Characters (text)} & \ras{Binary (bytes)} \\ \hline
+\textbf{Input} & \cc{Reader}: \cc{FileReader}, \cc{BufferedReader} & \cc{InputStream}: \cc{FileInputStream}, \cc{System.in} \\ \hline
+\textbf{Output} & \cc{Writer}: \cc{FileWriter}, \cc{PrintWriter} & \cc{OutputStream}: \cc{FileOutputStream}, \cc{System.out} \\ \hline
+\textbf{For...} & \texttt{.txt}, \texttt{.csv}, \texttt{.html} & \texttt{.jpg}, \texttt{.pdf}, \texttt{.mp3} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[A trick for the names]
+\cc{Reader} and \cc{Writer}: \textbf{text}. \cc{...Stream}: \textbf{bytes}.
+\end{nasiha}
+
+\qism{Screen streams}
+
+\far{The standard output}
+
+\cc{System.out} is a stream to the screen, already open. \cc{System.err} is a second stream, only for errors.
+
+@J ch3/SortieStandard@
+@OUT ch3/SortieStandard@
+
+\far{Format with printf}
+
+@J ch3/Formatage@
+@OUT ch3/Formatage@
+
+\begin{mithal}[Read \%-10s and \%8d]
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{52mm}|}\hline
+\ras{Code} & \ras{Meaning} & \ras{Result (· = space)} \\ \hline
+\cc{\%-10s} & a text, 10 places, pushed to the \textbf{left} (minus sign) & \texttt{Mouse·····} \\ \hline
+\cc{\%8d} & an integer, 8 places, pushed to the \textbf{right} & \texttt{····1200} \\ \hline
+\cc{\%.2f} & a real number, 2 digits after the point & \texttt{2133.33} \\ \hline
+\cc{\%04d} & an integer, 4 places, filled with 0s & \texttt{0007} \\ \hline
+\cc{\%n} & new line & \\ \hline
+\cc{\%\%} & the \% sign & \texttt{\%} \\ \hline
+\end{tabular}
+\end{center}
+The point in \texttt{2133.33} comes from the language of the PC. On a PC in French, you will see \texttt{2133,33}.
+\end{mithal}
+
+\begin{intabih}
+\cc{printf("\%d", 4.5)} breaks with \cc{IllegalFormatConversionException}: \cc{\%d} wants an integer. For a real number, use \cc{\%f}.
+\end{intabih}
+
+\qism{Keyboard streams}
+
+\far{Simple reading with System.in}
+
+@J ch3/LireTouche@
+@OUT ch3/LireTouche@
+
+\cc{read()} returns a \textbf{number}, the code of the key: 121 for \texttt{y}. This is slow for a whole word. We prefer \cc{Scanner}.
+
+\far{Typed reading with Scanner}
+
+@J ch3/LireScanner@
+@OUT ch3/LireScanner@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{62mm}|}\hline
+\ras{Method} & \ras{It reads...} & \ras{If it is not the right type} \\ \hline
+\cc{nextLine()} & the whole line & always possible \\ \hline
+\cc{next()} & one word, up to the space & always possible \\ \hline
+\cc{nextInt()} & an integer & \cc{InputMismatchException} \\ \hline
+\cc{nextDouble()} & a real number & \cc{InputMismatchException} \\ \hline
+\cc{hasNextInt()} & nothing: it only \textbf{looks} & returns \cc{false} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[The customer types “two”, then 2]
+\begin{pasapas}
+  \item \cc{hasNextInt()} looks at \texttt{two}: it is not an integer. We enter the loop.
+  \item \cc{nextLine()} throws \texttt{two} away. Without this line, the loop would never end.
+  \item We ask again. \cc{hasNextInt()} looks at \texttt{2}: it is an integer. We leave the loop.
+  \item \cc{nextInt()} reads 2.
+\end{pasapas}
+\end{mithal}
+
+\far{The trap: nextInt then nextLine}
+
+@J ch3/PiegeScanner@
+@OUT ch3/PiegeScanner@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, minimum width=9mm, minimum height=8mm, font=\ttfamily, inner sep=0pt}]
+  \foreach \l [count=\i] in {3,\faLevelDown*,A,m,i,n,e} \node[c] (n\i) at (\i*.95,0) {\l};
+  \node[c, fill=rose!25] at (.95,0) {3}; \node[c, fill=soleil!25] at (1.9,0) {\small Ent.};
+  \draw[sahm, rose] (.95,-1) node[below, font=\small] {nextInt reads 3} -- (.95,-.5);
+  \draw[sahm, soleil] (3.6,1.1) node[right, font=\small] {the Enter key stays there: nextLine() throws it away} -| (1.9,.5);
+\end{tikzpicture}
+\end{center}
+
+\qism{Text file streams}
+
+\far{Write}
+
+@J ch3/EcrireTexte@
+@OUT ch3/EcrireTexte@
+The file \texttt{orders.txt} now contains:
+@OUT ch3/EcrireTexte.commandes.txt@
+
+\cartechemins{new FileWriter}{corail/{("f.txt")}/{\textbf{Erases} the old content, then writes.}, menthe/{("f.txt", true)}/{Writes \textbf{after} the old content.}}
+
+\begin{mithal}[Two objects, one inside the other: why?]
+\cc{new PrintWriter(new FileWriter("orders.txt"))}
+\begin{pasapas}
+  \item \cc{FileWriter} opens the file and can write characters. It is the pipe.
+  \item \cc{PrintWriter} sits on top and adds \cc{println} and \cc{printf}. It is the handy tap.
+  \item At the end of \cc{try ( )}, closing the tap also closes the pipe.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[If you forget to close]
+The text waits in a small memory, the \textbf{buffer}. If you do not close, it may never reach the disk. Always use \cc{try ( ... )}.
+\end{intabih}
+
+\far{Read character by character}
+
+@J ch3/LireCaracteres@
+@OUT ch3/LireCaracteres@
+
+\begin{nasiha}[34 characters and 34 bytes: is it always equal?]
+No! \cc{File.length()} said 34 too, because each simple letter takes \textbf{one} byte. But an accented letter or an Arabic letter counts as \textbf{one} character and takes \textbf{two} bytes. That is why Java has two kinds of streams.
+\end{nasiha}
+
+\far{Read line by line}
+
+@J ch3/LireLignes@
+@OUT ch3/LireLignes@
+
+\begin{mithal}[The loop, turn by turn]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{30mm}|L{44mm}|L{52mm}|}\hline
+\ras{Turn} & \ras{line} & \ras{line.split(";")} & \ras{total} \\ \hline
+1 & \texttt{Mouse;1200} & \texttt{Mouse} and \texttt{1200} & $0+1200=1200$ \\ \hline
+2 & \texttt{Headset;3000} & \texttt{Headset} and \texttt{3000} & $1200+3000=4200$ \\ \hline
+3 & \texttt{Cable;500} & \texttt{Cable} and \texttt{500} & $4200+500=4700$ \\ \hline
+-- & \cc{null} & the end: we leave the loop & 4700 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{52mm}|L{52mm}|}\hline
+\ras{} & \ras{read()} & \ras{readLine()} \\ \hline
+It returns & an \cc{int}, the code & a \cc{String}, the line \\ \hline
+The end of the file & \cc{-1} & \cc{null} \\ \hline
+Good choice to & count, analyze & do almost everything else \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{Files in modern Java: Path and Files}
+
+Open, loop, close: it is useful to understand this. But for a small file, modern Java does everything in \textbf{one line}.
+
+@J ch3/FichiersModernes@
+@OUT ch3/FichiersModernes@
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{58mm}|L{56mm}|}\hline
+\ras{Job} & \ras{Classic (\texttt{java.io})} & \ras{Modern (\texttt{java.nio.file})} \\ \hline
+the path & \cc{new File("a.txt")} & \cc{Path.of("a.txt")} \\ \hline
+read everything & a loop with \cc{readLine()} & \cc{Files.readAllLines(p)} \\ \hline
+write & \cc{new PrintWriter(...)} & \cc{Files.writeString(p, text)} \\ \hline
+delete & \cc{delete()} returns \cc{false} & \cc{Files.delete(p)} throws an exception \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{Which one to choose?}{menthe/{small file}/{\cc{Files}: short and clear.}, prune/{huge file}/{a stream, line by line: the memory does not fill up.}}
+
+\far{A memory for the AI agent}
+
+\textbf{The problem.} On Monday, the customer says his name. On Tuesday, the agent has forgotten everything: its variables died with the program.
+
+\textbf{The solution.} It writes each message in a file, and reads the file again when it starts.
+
+@J ch3/MemoireAgent@
+@OUT ch3/MemoireAgent@
+In \texttt{memory.txt}:
+@OUT ch3/MemoireAgent.memoire.txt@
+
+\begin{mithal}[Understand the line of find("name")]
+\begin{pasapas}
+  \item \cc{readAll()} returns the list of lines; \cc{.stream()} makes them pass one by one.
+  \item \cc{.filter(l -> l.contains("name"))} keeps the lines with this word.
+  \item \cc{.findFirst()} takes the first one.
+  \item \cc{.orElse("nothing")}: if there is none, it returns \texttt{nothing}. No \cc{null}, no crash.
+\end{pasapas}
+\end{mithal}
+
+\begin{intabih}[The customers' data]
+A memory keeps \textbf{private} information. Never write a password or a card number in it.
+\end{intabih}
+
+\qism{In data science: analyze a CSV file}
+
+\begin{taarif}
+A \kalima{CSV} file is a table written as text. One line = one sale. A semicolon separates the columns. Excel and Python (pandas) can read it too.
+\end{taarif}
+
+\texttt{sales.csv} has five sales: \texttt{Fashion;3500}, \texttt{Tech;1200}, \texttt{Fashion;4500}, \texttt{Tech;3000}, \texttt{Home;800}.
+
+@J ch3/AnalyseVentes@
+@OUT ch3/AnalyseVentes@
+
+\begin{mithal}[The calculations by hand]
+\begin{calcul}
+\text{total} &= 3500+1200+4500+3000+800=13000 \why{all the money that came in}\\
+\text{average} &= 13000\div 5=2600 \why{the average cart, 5 sales}\\
+\text{Fashion} &= 3500+4500=8000 \why{two “Fashion” lines}\\
+\text{Tech} &= 1200+3000=4200 \why{two “Tech” lines}
+\end{calcul}
+\end{mithal}
+
+\begin{simple}
+The \textbf{standard deviation} tells us if the sales look alike. Small: all the customers spend almost the same. Big: there are small carts and big carts.
+\end{simple}
+
+\begin{mithal}[The standard deviation, step by step]
+\begin{center}\small
+\begin{tabular}{|C{22mm}|C{48mm}|C{52mm}|}\hline
+\ras{sale} & \ras{gap to the average} & \ras{gap squared} \\ \hline
+3500 & $3500-2600=900$ & $900^2=810\,000$ \\ \hline
+1200 & $1200-2600=-1400$ & $(-1400)^2=1\,960\,000$ \\ \hline
+4500 & $4500-2600=1900$ & $1900^2=3\,610\,000$ \\ \hline
+3000 & $3000-2600=400$ & $400^2=160\,000$ \\ \hline
+800 & $800-2600=-1800$ & $(-1800)^2=3\,240\,000$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{sum of the squares} &= 9\,780\,000 \why{I add up the last column}\\
+\text{variance} &= 9\,780\,000\div 5=1\,956\,000 \why{the average of the squares}\\
+\text{standard deviation} &= \sqrt{1\,956\,000}\approx 1398.57 \why{the square root}
+\end{calcul}
+\end{mithal}
+
+\begin{nasiha}[The counter for each category]
+\cc{getOrDefault("Fashion", 0)} returns the old total, or 0 the first time. We add the sale, then \cc{put} stores the new total.
+\end{nasiha}
+
+\far{The same analysis, with streams}
+
+A \cc{stream} of \cc{java.util} is a conveyor belt: the sales pass, and each step does \textbf{only one} job.
+
+\etapes{prune/{Lines}/{\texttt{Fashion;3500}}, rose/{map}/{turns it into a \cc{Sale}}, soleil/{filter}/{keeps some of them}, menthe/{sum, count}/{gives a number}}
+
+@J ch3/AnalyseModerne@
+@OUT ch3/AnalyseModerne@
+
+Let us check: 3500, 4500 and 3000 are at least 3000. That makes \textbf{3} sales. The totals are the same as before.
+
+\begin{intabih}[Two meanings of “stream”]
+\cc{InputStream} carries \textbf{bytes} from the outside. \cc{list.stream()} makes \textbf{objects} already in memory pass one by one. They are two different things.
+\end{intabih}
+
+\qism{Redirect a stream}
+
+\begin{taarif}
+To \kalima{redirect} a stream is to change the end of the pipe: what went to the screen now goes into a file.
+\end{taarif}
+
+\far{Inside the program}
+@J ch3/Redirection@
+@OUT ch3/Redirection@
+And in \texttt{journal.txt}:
+@OUT ch3/Redirection.journal.txt@
+
+\far{From the terminal, without changing the program}
+
+\begin{commande}
+java Formatting.java > table.txt        # the output goes into table.txt (erases it)
+java Formatting.java >> table.txt       # the output is added at the end
+java ReadScanner.java < answers.txt     # the file replaces the keyboard
+java NoHandling.java 2> errors.txt      # only the errors (System.err)
+\end{commande}
+
+In a program, \cc{System.setIn(...)} and \cc{System.setErr(...)} do the same thing for the input and the errors.
+
+\qism{Binary streams}
+
+\far{The hierarchy}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize\ttfamily}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=soleil] (i) at (0,0) {InputStream \normalfont(abstract)};
+  \node[c=soleil] (i1) at (-5.2,-1.6) {FileInputStream}; \node[c=soleil] (i2) at (0,-1.6) {FilterInputStream}; \node[c=soleil] (i3) at (5.2,-1.6) {ObjectInputStream};
+  \node[c=soleil] (i4) at (-2.2,-3.2) {BufferedInputStream}; \node[c=soleil] (i5) at (2.2,-3.2) {DataInputStream};
+  \foreach \x/\y in {i1/i,i2/i,i3/i,i4/i2,i5/i2} \draw[h] (\x) -- (\y);
+  \begin{scope}[yshift=-4.8cm]
+  \node[c=menthe] (o) at (0,0) {OutputStream \normalfont(abstract)};
+  \node[c=menthe] (o1) at (-5.2,-1.6) {FileOutputStream}; \node[c=menthe] (o2) at (0,-1.6) {FilterOutputStream}; \node[c=menthe] (o3) at (5.2,-1.6) {ObjectOutputStream};
+  \node[c=menthe] (o4) at (-4.4,-3.2) {BufferedOutputStream}; \node[c=menthe] (o5) at (0,-3.2) {DataOutputStream}; \node[c=menthe] (o6) at (4.2,-3.2) {PrintStream \normalfont(System.out)};
+  \foreach \x/\y in {o1/o,o2/o,o3/o,o4/o2,o5/o2,o6/o2} \draw[h] (\x) -- (\y);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+This is chapter 1 in action: \cc{InputStream} is an \textbf{abstract class}. Each child writes its own way of reading.
+
+\far{Copy an image}
+@J ch3/CopieBinaire@
+@OUT ch3/CopieBinaire@
+
+\begin{simple}
+We do not empty a swimming pool drop by drop. We take a \textbf{bucket} of 4096 bytes. On the last turn, the bucket is half full: we only pour \cc{n} bytes.
+\end{simple}
+
+\far{Numbers: DataOutputStream}
+@J ch3/DonneesBinaires@
+@OUT ch3/DonneesBinaires@
+
+\begin{calcul}
+\text{size} &= (2+5) + 4 + 8 \why{the length of the text (2), “Mouse” (5), int (4), double (8)}\\
+&= 19 \why{bytes}
+\end{calcul}
+
+\far{A whole object: serialization}
+
+Training a model can take hours. We do it once, we \textbf{store} it in a file, and we read it again when we want.
+
+@J ch3/ObjetsFichier@
+@OUT ch3/ObjetsFichier@
+
+It is the line of chapter 1: $8+3.5\times 4=22$. The program did not need to learn again.
+
+\begin{intabih}
+\begin{itemize}
+  \item Without \cc{implements Serializable}: \cc{NotSerializableException}.
+  \item Never read a file of objects that comes from a stranger: it can run hidden code.
+\end{itemize}
+\end{intabih}
+
+\qism{Going further: call a model through the network}
+
+A real AI model is on a \textbf{server}. We send it a question, it sends back an answer: a stream again! The data travel in \kalima{JSON}, a text with names and values.
+
+\etapes{prune/{Request}/{the question in JSON}, rose/{HttpClient}/{sends and waits}, soleil/{Server}/{the model thinks}, menthe/{Answer}/{code 200 and a text}}
+
+This program starts its own small server. So it works \textbf{without Internet}.
+
+@J ch3/AppelModele@
+@OUT ch3/AppelModele@
+
+\begin{nasiha}[With a real model]
+Three things change: the address, the format of the JSON (read the documentation of the service) and a \textbf{secret key}. Never write it in the code: read it with \cc{System.getenv("MY\_KEY")}.
+\end{nasiha}
+
+\begin{pont}
+A shop keeps its orders in a simple text file. A big company uses a database. The idea is the same: open, read or write, close.
+\end{pont}
+
+\qism{Exercises}
+
+\begin{tamrin}[filter]
+A photo that is too heavy slows down the site. Show how many files of the folder \texttt{photos} are bigger than 1 byte (our test photos are tiny). The folder may be missing.
+\end{tamrin}
+\begin{hall}
+\cc{listFiles} also accepts a filter that receives a \cc{File} object: so we can test the size. Sizes: 1, 5 and 2. Two of them are bigger than 1.
+@J exos/E31@
+@OUT exos/E31@
+\end{hall}
+
+\begin{tamrin}[number the lines]
+Copy \texttt{prices.txt} into \texttt{numbered.txt}, with the number in front of each line.
+\end{tamrin}
+\begin{hall}
+We need \textbf{two} streams at the same time: one reads, one writes. A single \cc{try ( )} can open both.
+@J exos/E32@
+Content of \texttt{numbered.txt}:
+@OUT exos/E32.numerote.txt@
+\end{hall}
+
+\begin{tamrin}[resist]
+\texttt{wrong\_prices.txt} contains a bad line: \texttt{Headset;three thousand}. Add up the other prices, without stopping the program.
+\end{tamrin}
+\begin{hall}
+Two nets, one inside the other. The big one: the file is missing. The small one, \textbf{inside} the loop: one line is wrong.
+@J exos/E33@
+@OUT exos/E33@
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Does \cc{new File("a.txt")} create a file? & no, only a name \\ \hline
+2 & Reading a file: input or output? & input \\ \hline
+3 & For a photo: \cc{Reader} or \cc{InputStream}? & \cc{InputStream} \\ \hline
+4 & What does \cc{readLine()} return at the end? & \cc{null} \\ \hline
+5 & How do we add at the end of a file? & \cc{new FileWriter(name, true)} \\ \hline
+6 & What does \cc{> f.txt} do in the terminal? & sends the output into \texttt{f.txt} \\ \hline
+7 & Read a whole small file in one line? & \cc{Files.readAllLines(path)} \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{File} = the label. A \textbf{stream} = the pipe to the content.
+  \item \cc{Reader}/\cc{Writer} for text; \cc{...Stream} for bytes.
+  \item Always \cc{try ( ... )}: the stream closes by itself.
+  \item Modern: \cc{Path.of}, \cc{Files.readAllLines}, \cc{Files.writeString}.
+\end{itemize}
+\end{khulasa}

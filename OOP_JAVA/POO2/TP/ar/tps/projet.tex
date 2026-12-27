@@ -1,0 +1,637 @@
+\unwan{2}{متجري}{تطبيق حقيقي، من الفكرة إلى تحليل المبيعات}
+
+\begin{ahdaf}
+\begin{itemize}
+  \item \textbf{الهدف}: نجمع كلّ المقياس في تطبيق واحد.
+  \item \textbf{الفريق}: طالبان. \textbf{المدّة}: 4 أسابيع.
+  \item \textbf{ما نسلّمه}: الكود، وتقرير من 5 صفحات على الأكثر، وعرض مدّته 10 دقائق.
+\end{itemize}
+\end{ahdaf}
+
+\begin{simple}
+متجر صغير يبيع على الإنترنت. يضيع مخزونه عندما ينطفئ الحاسوب. لا يعرف أيّ منتج يُباع أكثر. ولا أحد يجيب الزبائن ليلًا. تطبيقك يحلّ هذه المشاكل الثلاث.
+\end{simple}
+
+\etapes{prune/{النموذج}/{المنتجات}, rose/{القواعد}/{نبيع أو نرفض}, menthe/{الملفّات}/{لا نضيّع شيئًا}, soleil/{النافذة}/{ننقر}, corail/{التحليل}/{نفهم}}
+
+\qism{دفتر الشروط}
+
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{84mm}|L{50mm}|}\hline
+\ras{الرقم} & \ras{يجب على التطبيق أن...} & \ras{الفصل المستعمل} \\ \hline
+1 & يسيّر نوعين من المنتجات: عادي، ومخفّض (تخفيض \ltr{20\%}) & 1: صنف مجرّد \\ \hline
+2 & يرتّب الأصناف في حُزَم، لكلّ حزمة دور واحد & 1: الحُزَم \\ \hline
+3 & يرفض بيعًا مستحيلًا، مع رسالة واضحة & 2: استثناء خاصّ بنا \\ \hline
+4 & يحفظ المخزون في \ltr{\texttt{stock.csv}} & 3: الكتابة والقراءة \\ \hline
+5 & يتجاهل سطرًا خاطئًا في الملفّ، دون أن يتوقّف & 2 و3 \\ \hline
+6 & يسجّل كلّ بيع في \ltr{\texttt{sales.csv}} & 3: الإضافة في النهاية \\ \hline
+7 & يعرض المخزون ويبيع بواسطة نافذة & 4: \ltr{Swing} أو \ltr{JavaFX} \\ \hline
+8 & يعرض مجموع المبيعات، ومعدّل السلّة، وأفضل منتج & علم البيانات \\ \hline
+9 & يجيب عن سؤال حول المخزون أو المبيعات، بواسطة وكيل & 1: \cc{sealed} و\cc{record} \\ \hline
+\end{tabular}
+\end{center}
+
+هذه هي النافذة المطلوبة. تستطيع أن تصنع أجمل منها!
+\capture{captures_en/projet.png}{8.5}
+
+\qism{جزء التصميم: نرسم قبل أن نبرمج}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, b/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=2mm, minimum width=36mm, font=\small}, d/.style={-{Stealth[length=2.6mm]}, thick, gris}]
+  \node[b=soleil] (ui) at (0,0) {\ltr{\textbf{ui}}\\\ltr{ShopWindow}}; \node[b=gris] (app) at (6,0) {\ltr{\textbf{app}}\\\ltr{Trials}};
+  \node[b=rose] (s) at (3,-2.1) {\ltr{\textbf{service}}\\\ltr{Store, Analysis, Assistant}};
+  \node[b=menthe] (st) at (-2.1,-4.3) {\ltr{\textbf{storage}}\\\ltr{Repository, FileRepository,}\\\ltr{SalesJournal}}; \node[b=prune] (m) at (3,-4.3) {\ltr{\textbf{model}}\\\ltr{Product, SimpleProduct,}\\\ltr{SaleProduct}}; \node[b=corail] (e) at (7.5,-4.3) {\ltr{\textbf{error}}\\\ltr{SaleException}};
+  \draw[d] (ui) -- (s); \draw[d] (app) -- (s); \draw[d] (s) -- (st); \draw[d] (s) -- (m); \draw[d] (s) -- (e); \draw[d] (st) -- (m);
+\end{tikzpicture}
+
+{\small السهم يعني «يستعمل». الحزمة \ltr{\texttt{model}} لا تعرف أحدًا.}
+\end{center}
+
+\begin{tamrin}[يُسلَّم في الأسبوع الأوّل]
+\begin{enumerate}
+  \item لماذا الصنف \cc{Product} مجرّد؟
+  \item لماذا \cc{Repository} واجهة؟
+  \item لماذا يجب ألّا تحسب النافذة السعر بنفسها؟
+  \item ارسم نافذتك على الورق. أحط اللوحات بدوائر.
+\end{enumerate}
+\end{tamrin}
+
+\qism{الجزء العملي: أسبوعًا بعد أسبوع}
+
+\Etape{1}{الأسبوع 1: النموذج والقواعد}
+اكتب \ltr{\texttt{model}} و\ltr{\texttt{error}} و\cc{Store.sell}. جرّب في \cc{Trials}، \textbf{بلا نافذة}.
+
+\Etape{2}{الأسبوع 2: الملفّات}
+اكتب \ltr{\texttt{storage}}. سطر من المخزون: \ltr{\texttt{simple;Bag;3500;4}}. أغلق البرنامج، ثم شغّله من جديد: يجب أن يبقى المخزون كما كان.
+
+\Etape{3}{الأسبوع 3: النافذة}
+اكتب \ltr{\texttt{ui}}. النافذة \textbf{تطلب} من المتجر، ثم تعرض جوابه.
+
+\Etape{4}{الأسبوع 4: التحليل والوكيل والتقرير والعرض}
+اكتب \cc{Analysis}، ثم الوكيل \cc{Assistant} (النموذج في العمل التطبيقي 5). حضّر خمس عمليات بيع. تحقّق من الأرقام \textbf{باليد}.
+
+\far{اختبار البداية}
+
+يجب أن يعطي \cc{Trials} هذا الناتج:
+\begin{sortie}
+3 x Bag = 10500 DA
+1 x Watch = 4000 DA
+2 x Bag: Not enough stock: left 1
+1 x Bike: Unknown product: Bike
+-1 x Bag: Invalid quantity: -1
+Total 14500, average cart 7250.0
+Best product: Bag
+Bag: left 1
+Total: 14500 DA
+Name a product, or ask for the sales.
+Reloaded: simple;Bag;3500;1
+Reloaded: sale;Watch;5000;1
+\end{sortie}
+
+\begin{commande}
+javac -d classes shop/*/*.java               # translates all the packages (Linux)
+java -cp classes shop.app.Trials             # the trials, without a window
+java -cp classes shop.ui.ShopWindow          # the window
+\end{commande}
+
+السطر الأوّل يترجم كلّ الحُزَم، والثاني يشغّل الاختبارات بلا نافذة، والثالث يفتح النافذة.
+
+\qism{سلّم التنقيط}
+
+\begin{center}\small
+\begin{tabular}{|L{96mm}|C{24mm}|}\hline
+\ras{المعيار} & \ras{النقاط} \\ \hline
+التصميم: حُزَم، صنف مجرّد، واجهة، أجوبة الأسبوع الأوّل & 4 \\ \hline
+القواعد والاستثناءات: ثلاث حالات رفض، رسائل واضحة، لا \cc{catch} فارغة & 4 \\ \hline
+الملفّات: مخزون محفوظ، مبيعات مسجّلة، سطر خاطئ متجاهَل & 4 \\ \hline
+النافذة: عرض صحيح، نقرات، أخطاء معروضة & 3 \\ \hline
+التحليل والوكيل: ثلاثة أرقام صحيحة، تحقّقنا منها باليد؛ أجوبة صحيحة & 2 \\ \hline
+التقرير والعرض: واضحان، وكلّ طالب يشرح الكود الذي كتبه & 3 \\ \hline
+\textbf{المجموع} & \textbf{20} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[أفكار لنقاط إضافية (نقطتان على الأكثر)]
+\begin{itemize}
+  \item رسم بياني للمبيعات حسب المنتج (الفصل 4)؛
+  \item توقّع مبيعات الأسبوع القادم، بمستقيم الفصل 1؛
+  \item نافذة محادثة للوكيل، بواسطة \ltr{JavaFX} (الفصل 4).
+\end{itemize}
+\end{nasiha}
+
+\begin{intabih}[قبل التسليم]
+جرّب: كمّية \ltr{\texttt{abc}}، وكمّية \ltr{$-1$}، وكمّية أكبر من المخزون، وملفًّا غير موجود، وسطرًا خاطئًا في \ltr{\texttt{stock.csv}}.
+\end{intabih}
+
+\begin{corrige}
+\textbf{الأسئلة.} 1. المنتج دائمًا عادي أو مخفّض؛ و«منتج» وحدها ليس لها سعر نهائي. 2. نستطيع أن نعوّض الملفّ بقاعدة بيانات دون أن نلمس \cc{Store}. 3. تصبح القاعدة منسوخة في كلّ شاشة؛ والخطأ الواحد الذي نصحّحه يصبح ثلاثة.
+
+\textbf{التحقّق من التحليل باليد.}
+\begin{calcul}
+\text{\RL{الحقيبة}} &= 3\times 3500=10500 \why{السعر العادي}\\
+\text{\RL{الساعة}} &= 1\times(5000\times 80\div 100)=4000 \why{تخفيض \ltr{20\%}}\\
+\text{\RL{المجموع}} &= 10500+4000=14500 \why{رقم الأعمال}\\
+\text{\RL{معدّل السلّة}} &= 14500\div 2=7250 \why{عمليتا بيع}
+\end{calcul}
+
+\begin{javacode}[1]
+package shop.model;                       // the data
+
+public abstract class Product {           // abstract: you must choose a kind
+    private final String name;            // never changes
+    private final int price;              // in dinars
+    private int quantity;                 // changes at each sale
+
+    protected Product(String name, int price, int quantity) {  // called by the children
+        if (price < 0 || quantity < 0) {  // absurd values
+            throw new IllegalArgumentException("negative value: " + name);  // I refuse
+        }                                 // end of if
+        this.name = name;                 // fills the name
+        this.price = price;               // fills the price
+        this.quantity = quantity;         // fills the quantity
+    }                                     // end of Product
+
+    public abstract int netPrice();       // empty box: each kind has its own calculation
+
+    public abstract String kind();        // empty box: the word written in the file
+
+    public String getName() {             // getter
+        return name;                      // returns the name
+    }                                     // end of getName
+
+    public int getPrice() {               // getter
+        return price;                     // returns the basic price
+    }                                     // end of getPrice
+
+    public int getQuantity() {            // getter
+        return quantity;                  // returns the quantity
+    }                                     // end of getQuantity
+
+    public void remove(int n) {           // after a sale
+        quantity = quantity - n;          // the store has already checked
+    }                                     // end of remove
+
+    public String toLine() {              // the object -> a line of the file
+        // example: simple;Bag;3500;4
+        return kind() + ";" + name + ";" + price + ";" + quantity;
+    }                                     // end of toLine
+}                                         // end of class Product
+\end{javacode}
+\begin{javacode}[1]
+package shop.model;                           // the data
+
+public class SimpleProduct extends Product {  // the normal case
+    public SimpleProduct(String name, int price, int quantity) {  // constructor
+        super(name, price, quantity);         // the parent fills
+    }                                         // end of SimpleProduct
+
+    @Override                                 // I replace the inherited method
+    public int netPrice() {                   // no discount
+        return getPrice();                    // the basic price
+    }                                         // end of netPrice
+
+    @Override                                 // I replace the inherited method
+    public String kind() {                    // the word in the file
+        return "simple";                      // in small letters
+    }                                         // end of kind
+}                                             // end of class SimpleProduct
+\end{javacode}
+\begin{javacode}[1]
+package shop.model;                         // the data
+
+public class SaleProduct extends Product {  // a product on sale
+    public SaleProduct(String name, int price, int quantity) {  // constructor
+        super(name, price, quantity);       // the parent fills
+    }                                       // end of SaleProduct
+
+    @Override                               // I replace the inherited method
+    public int netPrice() {                 // 20% discount
+        return getPrice() * 80 / 100;       // 80% is left
+    }                                       // end of netPrice
+
+    @Override                               // I replace the inherited method
+    public String kind() {                  // the word in the file
+        return "sale";                      // in small letters
+    }                                       // end of kind
+}                                           // end of class SaleProduct
+\end{javacode}
+\begin{javacode}[1]
+package shop.error;                             // the business errors
+
+public class SaleException extends Exception {  // checked: we must handle it
+    public SaleException(String message) {      // constructor
+        super(message);                         // stored by the parent
+    }                                           // end of SaleException
+}                                               // end of class SaleException
+\end{javacode}
+\begin{javacode}[1]
+package shop.storage;                         // keep the data
+
+import shop.model.Product;                    // comes from model
+import java.io.IOException;                   // the possible error
+import java.util.List;                        // a list
+
+// the contract: a file today, a database tomorrow
+public interface Repository {
+    List<Product> load() throws IOException;  // read everything
+
+    void save(List<Product> products) throws IOException;  // write everything
+}                                             // end of interface Repository
+\end{javacode}
+\begin{javacode}[1]
+package shop.storage;                                     // keep the data
+
+import shop.model.*;                                      // the products
+import java.io.*;                                         // the streams
+import java.util.ArrayList;                               // a list
+import java.util.List;                                    // its contract
+
+// signs the contract, with a text file
+public class FileRepository implements Repository {
+    private final File file;                              // where to write
+
+    public FileRepository(String name) {                  // constructor
+        this.file = new File(name);                       // the name of the file
+    }                                                     // end of FileRepository
+
+    @Override                                             // I replace the inherited method
+    public List<Product> load() throws IOException {      // I warn
+        List<Product> products = new ArrayList<>();       // empty at the start
+        if (!file.exists()) {                             // first run
+            return products;                              // nothing to read
+        }                                                 // end of if
+        // closes alone
+        try (BufferedReader in = new BufferedReader(new FileReader(file))) {
+            String line = in.readLine();                  // first line
+            while (line != null) {                        // until the end
+                // a wrong line does not block the others
+                try {
+                    products.add(toProduct(line));        // a line -> an object
+                // wrong line
+                } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+                    System.err.println("Line ignored: " + line);  // we say so
+                }                                         // end of catch
+                line = in.readLine();                     // next line
+            }                                             // end of while
+        }                                                 // end of try
+        return products;                                  // the full list
+    }                                                     // end of load
+
+    private Product toProduct(String line) {              // simple;Bag;3500;4 -> object
+        String[] m = line.split(";");                     // four parts
+        int price = Integer.parseInt(m[2]);               // text -> integer
+        int quantity = Integer.parseInt(m[3]);            // text -> integer
+        if (m[0].equals("sale")) {                        // which kind?
+            return new SaleProduct(m[1], price, quantity);  // on sale
+        }                                                 // end of if
+        return new SimpleProduct(m[1], price, quantity);  // normal
+    }                                                     // end of toProduct
+
+    @Override                                             // I replace the inherited method
+    public void save(List<Product> products) throws IOException {  // I warn
+        try (PrintWriter out = new PrintWriter(new FileWriter(file))) {  // erases and rewrites
+            for (Product p : products) {                  // each product
+                out.println(p.toLine());                  // one line
+            }                                             // end of for
+        }                                                 // end of try
+    }                                                     // end of save
+}                                                         // end of class FileRepository
+\end{javacode}
+\begin{javacode}[1]
+package shop.storage;                                // keep the data
+
+import java.io.*;                                    // the streams
+import java.util.ArrayList;                          // a list
+import java.util.List;                               // its contract
+
+// one line per sale: the data to analyze
+public class SalesJournal {
+    private final String file;                       // where to write
+
+    public SalesJournal(String file) {               // constructor
+        this.file = file;                            // the name of the file
+    }                                                // end of SalesJournal
+
+    public void write(String name, int amount) throws IOException {  // after each sale
+        // true: after the rest
+        try (PrintWriter out = new PrintWriter(new FileWriter(file, true))) {
+            out.println(name + ";" + amount);        // example: Bag;10500
+        }                                            // end of try
+    }                                                // end of write
+
+    public List<String> read() throws IOException {  // all the lines
+        List<String> lines = new ArrayList<>();      // empty at the start
+        if (new File(file).exists()) {               // missing at the first run
+            // closes alone
+            try (BufferedReader in = new BufferedReader(new FileReader(file))) {
+                String line = in.readLine();         // first line
+                while (line != null) {               // until the end
+                    lines.add(line);                 // I keep it
+                    line = in.readLine();            // next line
+                }                                    // end of while
+            }                                        // end of try
+        }                                            // end of if
+        return lines;                                // the list
+    }                                                // end of read
+}                                                    // end of class SalesJournal
+\end{javacode}
+\begin{javacode}[1]
+package shop.service;                                // the business rules
+
+import shop.error.SaleException;                     // our exception
+import shop.model.Product;                           // the data
+import shop.storage.Repository;                      // the contract, not the file
+import shop.storage.SalesJournal;                    // the past sales
+import java.io.IOException;                          // the disk error
+import java.util.List;                               // a list
+
+public class Store {                                 // everything goes through it
+    private final SalesJournal journal;              // the sales
+    private final Repository repository;             // where to keep
+    private final List<Product> products;            // in memory
+
+    // we give it a repository
+    public Store(Repository repository, SalesJournal journal) throws IOException {
+        this.journal = journal;                      // it keeps it too
+        this.repository = repository;                // it keeps it
+        this.products = repository.load();           // it reads the stock
+    }                                                // end of Store
+
+    public List<Product> getProducts() {             // for the display
+        return products;                             // the list
+    }                                                // end of getProducts
+
+    public Analysis analyze() throws IOException {   // the figures of the moment
+        return new Analysis(journal.read());         // reads the whole journal again
+    }                                                // end of analyze
+
+    public void add(Product p) throws IOException {  // a new product
+        products.add(p);                             // in memory
+        repository.save(products);                   // on the disk
+    }                                                // end of add
+
+    // returns the amount
+    public int sell(String name, int n) throws SaleException, IOException {
+        if (n <= 0) {                                // absurd quantity
+            throw new SaleException("Invalid quantity: " + n);  // refusal 1
+        }                                            // end of if
+        for (Product p : products) {                 // I search
+            if (p.getName().equals(name)) {          // found
+                if (n > p.getQuantity()) {           // not enough
+                    // refusal 2
+                    throw new SaleException("Not enough stock: left " + p.getQuantity());
+                }                                    // end of if
+                p.remove(n);                         // in memory
+                repository.save(products);           // on the disk
+                int amount = n * p.netPrice();       // the amount
+                journal.write(name, amount);         // one more line in the journal
+                return amount;                       // for the display
+            }                                        // end of if
+        }                                            // end of for
+        throw new SaleException("Unknown product: " + name);  // refusal 3
+    }                                                // end of sell
+}                                                    // end of class Store
+\end{javacode}
+\begin{javacode}[1]
+package shop.service;                                    // the calculations
+
+import java.util.List;                                   // a list
+import java.util.Map;                                    // a dictionary
+import java.util.TreeMap;                                // a sorted dictionary
+
+public class Analysis {                                  // sales -> useful figures
+    private int total = 0;                               // the turnover
+    private int count = 0;                               // how many sales
+    private final Map<String, Integer> byProduct = new TreeMap<>();  // product -> total
+
+    public Analysis(List<String> lines) {                // the lines of the journal
+        for (String l : lines) {                         // each sale
+            String[] m = l.split(";");                   // name and amount
+            int amount = Integer.parseInt(m[1]);         // text -> integer
+            total = total + amount;                      // I add
+            count++;                                     // one more sale
+            // total of the product
+            byProduct.put(m[0], byProduct.getOrDefault(m[0], 0) + amount);
+        }                                                // end of for
+    }                                                    // end of Analysis
+
+    public int getTotal() {                              // getter
+        return total;                                    // the turnover
+    }                                                    // end of getTotal
+
+    public double averageCart() {                        // total / count
+        return count == 0 ? 0 : (double) total / count;  // never a division by zero
+    }                                                    // end of averageCart
+
+    public String best() {                               // the product that earns the most
+        String name = "none";                            // nothing at the start
+        int max = 0;                                     // nothing at the start
+        for (Map.Entry<String, Integer> e : byProduct.entrySet()) {  // each product
+            if (e.getValue() > max) {                    // bigger?
+                max = e.getValue();                      // new record
+                name = e.getKey();                       // and its name
+            }                                            // end of if
+        }                                                // end of for
+        return name;                                     // the winner
+    }                                                    // end of best
+}                                                        // end of class Analysis
+\end{javacode}
+\begin{javacode}[1]
+package shop.service;                                  // the package
+
+import shop.model.Product;                             // a product
+import java.io.IOException;                            // unreadable journal
+
+// the shop agent: it chooses a tool, then it replies
+public class Assistant {
+    private final Store store;                         // its data
+
+    // the possible decisions
+    private sealed interface Decision permits SeeStock, SeeSales, Help { }
+
+    private record SeeStock(String name) implements Decision { }  // look for a product
+
+    private record SeeSales() implements Decision { }  // analyze the journal
+
+    private record Help() implements Decision { }      // explain
+
+    public Assistant(Store store) {                    // constructor
+        this.store = store;                            // keeps the store
+    }                                                  // end of Assistant
+
+    private Decision choose(String question) {         // the simulated brain
+        for (Product p : store.getProducts()) {        // is a product named?
+            // capital letters do not matter
+            if (question.toLowerCase().contains(p.getName().toLowerCase())) {
+                return new SeeStock(p.getName());      // tool: the stock
+            }                                          // end of if
+        }                                              // end of for
+        return question.contains("sale") ? new SeeSales() : new Help();  // otherwise
+    }                                                  // end of choose
+
+    public String reply(String question) throws IOException {  // question -> answer
+        return switch (choose(question)) {             // which decision?
+            case SeeStock v -> v.name() + ": left " + quantity(v.name());  // the stock
+            // the sales
+            case SeeSales v -> "Total: " + store.analyze().getTotal() + " DA";
+            case Help a -> "Name a product, or ask for the sales.";  // some help
+        };                                             // end of switch
+    }                                                  // end of reply
+
+    private int quantity(String name) {                // how many are left
+        for (Product p : store.getProducts()) {        // each product
+            if (p.getName().equals(name)) {            // the right one
+                return p.getQuantity();                // its quantity
+            }                                          // end of if
+        }                                              // end of for
+        return 0;                                      // missing
+    }                                                  // end of quantity
+}                                                      // end of class Assistant
+\end{javacode}
+\begin{javacode}[1]
+package shop.app;                                         // the start-up
+
+import shop.error.SaleException;                          // our exception
+import shop.model.*;                                      // the products
+import shop.service.*;                                    // the rules, the analysis
+import shop.storage.*;                                    // the files
+import java.io.File;                                      // to delete
+import java.io.IOException;                               // the disk error
+
+public class Trials {                                     // checks everything, without a window
+    public static void main(String[] args) throws IOException {  // start
+        new File("test.csv").delete();                    // we start from zero
+        new File("test_sales.csv").delete();              // same for the journal
+        SalesJournal journal = new SalesJournal("test_sales.csv");  // the sales
+        Store m = new Store(new FileRepository("test.csv"), journal);  // an empty store
+        m.add(new SimpleProduct("Bag", 3500, 4));         // 4 bags
+        m.add(new SaleProduct("Watch", 5000, 2));         // 2 watches on sale
+        tryToSell(m, "Bag", 3);                           // possible
+        tryToSell(m, "Watch", 1);                         // possible, with a discount
+        tryToSell(m, "Bag", 2);                           // 1 is left
+        tryToSell(m, "Bike", 1);                          // does not exist
+        tryToSell(m, "Bag", -1);                          // absurd
+        Analysis a = m.analyze();                         // the data science part
+        // two figures
+        System.out.println("Total " + a.getTotal() + ", average cart " + a.averageCart());
+        System.out.println("Best product: " + a.best());  // the winner
+        Assistant assistant = new Assistant(m);           // the shop agent
+        // it looks in the stock
+        System.out.println(assistant.reply("Is there a bag left?"));
+        System.out.println(assistant.reply("How many sales?"));  // it reads the journal
+        System.out.println(assistant.reply("Hello"));     // it explains
+        // as after a restart
+        Store reloaded = new Store(new FileRepository("test.csv"), journal);
+        for (Product p : reloaded.getProducts()) {        // the reloaded stock
+            System.out.println("Reloaded: " + p.toLine());  // must be up to date
+        }                                                 // end of for
+    }                                                     // end of main
+
+    private static void tryToSell(Store m, String name, int n) throws IOException {  // a sale
+        try {                                             // can be refused
+            System.out.println(n + " x " + name + " = " + m.sell(name, n) + " DA");  // accepted
+        } catch (SaleException e) {                       // refused
+            System.out.println(n + " x " + name + ": " + e.getMessage());  // why
+        }                                                 // end of catch
+    }                                                     // end of tryToSell
+}                                                         // end of class Trials
+\end{javacode}
+\begin{javacode}[1]
+package shop.ui;                                          // the screen
+
+import shop.error.SaleException;                          // our exception
+import shop.model.*;                                      // the products
+import shop.service.*;                                    // the rules, the analysis
+import shop.storage.*;                                    // the files
+import java.awt.*;                                        // the layouts
+import java.io.IOException;                               // the disk error
+import javax.swing.*;                                     // the components
+
+public class ShopWindow extends JFrame {                  // the main window
+    private final Store store;                            // it computes nothing: it asks
+    private final JTextArea list = new JTextArea();       // the displayed stock
+    private final JComboBox<String> choice = new JComboBox<>();  // which product
+    private final JTextField quantity = new JTextField("1", 4);  // how many
+    private final JLabel message = new JLabel(" ", JLabel.CENTER);  // the answer
+
+    public ShopWindow() throws IOException {              // I prepare it
+        super("My shop");                                 // the title
+        // reads the file
+        store = new Store(new FileRepository("stock.csv"), new SalesJournal("sales.csv"));
+        if (store.getProducts().isEmpty()) {              // first run
+            store.add(new SimpleProduct("Bag", 3500, 4));  // an example
+            store.add(new SaleProduct("Watch", 5000, 2));  // another one
+        }                                                 // end of if
+        for (Product p : store.getProducts()) {           // fills the list
+            choice.addItem(p.getName());                  // one name per line
+        }                                                 // end of for
+        list.setEditable(false);                          // read only
+        list.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));  // letters of equal width
+        JButton sell = new JButton("Sell");               // the button
+        sell.addActionListener(e -> sell());              // on click: my method
+        JButton analysis = new JButton("Analysis");       // the second button
+        analysis.addActionListener(e -> analyze());       // on click: the figures
+        JPanel bottom = new JPanel();                     // the bottom row
+        bottom.add(choice);                               // the product
+        bottom.add(quantity);                             // the quantity
+        bottom.add(sell);                                 // the action
+        bottom.add(analysis);                             // the figures
+        add(message, BorderLayout.NORTH);                 // at the top
+        add(new JScrollPane(list), BorderLayout.CENTER);  // in the middle
+        add(bottom, BorderLayout.SOUTH);                  // at the bottom
+        display();                                        // the starting stock
+        setSize(460, 220);                                // the size
+        setDefaultCloseOperation(EXIT_ON_CLOSE);          // the cross stops everything
+    }                                                     // end of ShopWindow
+
+    private void display() {                              // redraws the stock
+        // the headings
+        list.setText(String.format("%-10s %8s %6s%n", "Product", "Price", "Stock"));
+        for (Product p : store.getProducts()) {           // each product
+            // we prepare the line
+            String name = p.getName();                    // the name
+            // one line
+            list.append(String.format("%-10s %8d %6d%n", name, p.netPrice(), p.getQuantity()));
+        }                                                 // end of for
+    }                                                     // end of display
+
+    private void sell() {                                 // answer to the click
+        try {                                             // three possible errors
+            int n = Integer.parseInt(quantity.getText().trim());  // text -> integer
+            // the store decides
+            int total = store.sell((String) choice.getSelectedItem(), n);
+            message.setText("Sold: " + total + " DA");    // success
+            display();                                    // the stock has changed
+        } catch (NumberFormatException e) {               // not a number
+            message.setText("Quantity: type a number");   // help 1
+        } catch (SaleException e) {                       // refusal by the store
+            message.setText(e.getMessage());              // help 2
+        } catch (IOException e) {                         // the disk
+            message.setText("The file cannot be saved");  // help 3
+        }                                                 // end of catch
+    }                                                     // end of sell
+
+    private void analyze() {                              // answer to the second click
+        try {                                             // the journal may be unreadable
+            Analysis a = store.analyze();                 // the store computes
+            // two figures
+            String figures = "Total " + a.getTotal() + " DA, mean " + a.averageCart() + " DA";
+            message.setText(figures + ", best: " + a.best());  // and the winner
+        } catch (IOException e) {                         // the disk
+            message.setText("Journal unreadable");        // help
+        }                                                 // end of catch
+    }                                                     // end of analyze
+
+    public static void main(String[] args) {              // start
+        SwingUtilities.invokeLater(() -> {                // on the screen worker
+            try {                                         // the file may be unreadable
+                new ShopWindow().setVisible(true);        // I display
+            } catch (IOException e) {                     // we say it in a small window
+                // message
+                JOptionPane.showMessageDialog(null, "File unreadable: " + e.getMessage());
+            }                                             // end of catch
+        });                                               // end of the listener
+    }                                                     // end of main
+}                                                         // end of class ShopWindow
+\end{javacode}
+\end{corrige}

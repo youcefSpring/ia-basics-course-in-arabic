@@ -1,0 +1,69 @@
+\unwan{2}{Le portefeuille du client}{Un paiement qui résiste aux erreurs}
+
+\fichetp{attraper plusieurs exceptions ; créer et lancer la sienne ; nettoyer des données}{chapitre 2}{3 h}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[quelle exception ?]
+Écrivez le nom de l'exception lancée par chaque ligne.
+\begin{enumerate}
+  \item \cc{Integer.parseInt("2 000")}
+  \item \cc{int[] v = new int[7]; v[7] = 1200;}
+  \item \cc{String nom = null; nom.length();}
+  \item \cc{int moyenne = 5000 / 0;}
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[dans quel ordre ?]
+Rangez ces \cc{catch} du premier au dernier : \cc{Exception}, \cc{NumberFormatException}, \cc{IllegalArgumentException}. Aide : regardez l'arbre du chapitre 2.
+\end{tamrin}
+
+\begin{tamrin}[suivre un programme]
+Un client a 10000 DA. Il essaie de payer 3000, \texttt{abc}, -5, 9000, puis 2000. Un paiement impossible ne change rien. Quel est le solde après chaque essai ?
+\end{tamrin}
+
+\qism{Partie machine}
+
+\Etape{1}{Votre exception}
+Écrivez \cc{SoldeInsuffisantException} (contrôlée). Elle garde le montant qui \textbf{manque}.
+
+\Etape{2}{La classe Solde}
+La méthode \cc{payer(int montant)} lance :
+\begin{itemize}
+  \item \cc{IllegalArgumentException} si le montant est négatif ou nul ;
+  \item \cc{SoldeInsuffisantException} si le client n'a pas assez.
+\end{itemize}
+
+\Etape{3}{Les cinq achats}
+Dans \cc{Portefeuille}, parcourez les cinq textes. Donnez une réponse \textbf{différente} à chaque erreur. Envoyez toujours un reçu, avec \cc{finally}. Résultat attendu :
+@OUT tp/Portefeuille@
+
+\Etape{4}{Le coin data science}
+Voici une colonne de notes : \texttt{"5", "NA", "2", "50", "4"}. Avec le modèle du cours (\cc{Nettoyage}), comptez les bonnes notes, les absentes et les impossibles. Calculez la moyenne \textbf{à la main} d'abord.
+
+\begin{intabih}
+Un \cc{catch} vide cache l'erreur. Il est refusé dans ce TP.
+\end{intabih}
+
+\begin{corrige}
+\textbf{Quelle exception ?} 1. \cc{NumberFormatException} (l'espace). 2. \cc{ArrayIndexOutOfBoundsException} (cases 0 à 6). 3. \cc{NullPointerException}. 4. \cc{ArithmeticException}.
+
+\textbf{L'ordre.} \cc{NumberFormatException}, puis \cc{IllegalArgumentException}, puis \cc{Exception} : de la fille à la grand-mère.
+
+\textbf{Suivre le solde.}
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{76mm}|C{24mm}|}\hline
+\ras{Essai} & \ras{Raison} & \ras{Solde} \\ \hline
+3000 & $3000\le 10000$ : payé, $10000-3000$ & 7000 \\ \hline
+\texttt{abc} & pas un nombre & 7000 \\ \hline
+-5 & $-5\le 0$ : refusé & 7000 \\ \hline
+9000 & $9000>7000$ : il manque $9000-7000=2000$ & 7000 \\ \hline
+2000 & $2000\le 7000$ : payé, $7000-2000$ & 5000 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Étape 4.} Bonnes : 5, 2, 4, donc 3. Absente : \texttt{NA}. Impossible : 50. Moyenne : $(5+2+4)\div 3=11\div 3\approx 3{,}67$.
+
+\textbf{Étapes 1 à 3.}
+@J tp/Portefeuille@
+\end{corrige}

@@ -1,0 +1,137 @@
+\unwan{2}{The customer's wallet}{A payment that survives errors}
+
+\fichetp{catch several exceptions; create and throw your own; clean data}{chapter 2}{3 h}
+
+\qism{Paper part}
+
+\begin{tamrin}[which exception?]
+Write the name of the exception thrown by each line.
+\begin{enumerate}
+  \item \cc{Integer.parseInt("2 000")}
+  \item \cc{int[] v = new int[7]; v[7] = 1200;}
+  \item \cc{String name = null; name.length();}
+  \item \cc{int mean = 5000 / 0;}
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[in which order?]
+Here are three types: \cc{Exception}, \cc{NumberFormatException} and \cc{IllegalArgumentException}. Which \cc{catch} do we write first, second, last? Help: look at the tree in chapter 2.
+\end{tamrin}
+
+\begin{tamrin}[follow a program]
+A customer has 10000 DA. He tries to pay 3000, \texttt{abc}, -5, 9000, then 2000. An impossible payment changes nothing. What is the balance after each attempt?
+\end{tamrin}
+
+\qism{Computer part}
+
+\Etape{1}{Your exception}
+Write \cc{InsufficientBalanceException} (checked). It keeps the amount that is \textbf{missing}.
+
+\Etape{2}{The class Balance}
+The method \cc{pay(int amount)} throws:
+\begin{itemize}
+  \item \cc{IllegalArgumentException} if the amount is negative or zero;
+  \item \cc{InsufficientBalanceException} if the customer does not have enough.
+\end{itemize}
+
+\Etape{3}{The five purchases}
+In \cc{Wallet}, go through the five texts. Give a \textbf{different} answer to each error. Always send a receipt, with \cc{finally}. Expected result:
+\begin{sortie}
+3000: payment accepted
+  receipt sent, balance 7000
+abc: type a number
+  receipt sent, balance 7000
+-5: amount refused
+  receipt sent, balance 7000
+9000: missing 2000 DA
+  receipt sent, balance 7000
+2000: payment accepted
+  receipt sent, balance 5000
+\end{sortie}
+
+\Etape{4}{The data science corner}
+Here is a column of ratings: \texttt{"5", "NA", "2", "50", "4"}. With the model of the course (\cc{Cleaning}), count the valid ratings, the missing ones and the impossible ones. Compute the average \textbf{by hand} first.
+
+\begin{intabih}
+An empty \cc{catch} hides the error. It is forbidden in this lab.
+\end{intabih}
+
+\begin{corrige}
+\textbf{Which exception?} 1. \cc{NumberFormatException} (the space). 2. \cc{ArrayIndexOutOfBoundsException} (boxes 0 to 6). 3. \cc{NullPointerException}. 4. \cc{ArithmeticException}.
+
+\textbf{The order.} \cc{NumberFormatException}, then \cc{IllegalArgumentException}, then \cc{Exception}: from the child up to the oldest parent.
+
+\textbf{Follow the balance.}
+\begin{center}\small
+\begin{tabular}{|C{20mm}|L{76mm}|C{24mm}|}\hline
+\ras{Attempt} & \ras{Reason} & \ras{Balance} \\ \hline
+3000 & $3000\le 10000$: paid, $10000-3000$ & 7000 \\ \hline
+\texttt{abc} & not a number & 7000 \\ \hline
+-5 & $-5\le 0$: refused & 7000 \\ \hline
+9000 & $9000>7000$: missing $9000-7000=2000$ & 7000 \\ \hline
+2000 & $2000\le 7000$: paid, $7000-2000$ & 5000 \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Step 4.} Valid: 5, 2, 4, so 3. Missing: \texttt{NA}. Impossible: 50. Average: $(5+2+4)\div 3=11\div 3\approx 3.67$.
+
+\textbf{Steps 1 to 3.}
+\begin{javacode}[1]
+public class Wallet {                                   // the program
+    public static void main(String[] args) {            // start
+        Balance client = new Balance(10000);            // 10000 DA on the site
+        String[] purchases = { "3000", "abc", "-5", "9000", "2000" };  // five purchases
+        for (String d : purchases) {                    // each purchase
+            try {                                       // one net per purchase
+                int amount = Integer.parseInt(d);       // text -> integer
+                client.pay(amount);                     // can throw two exceptions
+                System.out.println(d + ": payment accepted");  // all is well
+            } catch (NumberFormatException e) {         // it is not a number
+                System.out.println(d + ": type a number");  // answer 1
+            } catch (IllegalArgumentException e) {      // the parent: after the child
+                System.out.println(d + ": " + e.getMessage());  // answer 2
+            } catch (InsufficientBalanceException e) {  // rule of the site
+                System.out.println(d + ": missing " + e.getMissing() + " DA");  // answer 3
+            } finally {                                 // in all cases
+                System.out.println("  receipt sent, balance " + client.getBalance());  // always
+            }                                           // end of finally
+        }                                               // end of for
+    }                                                   // end of main
+}                                                       // end of class Wallet
+
+class InsufficientBalanceException extends Exception {  // checked
+    private final int missing;                          // how much is missing
+
+    InsufficientBalanceException(int missing) {         // constructor
+        super("Balance too low");                       // the message
+        this.missing = missing;                         // keeps the number
+    }                                                   // end of InsufficientBalanceException
+
+    int getMissing() {                                  // getter
+        return missing;                                 // returns the number
+    }                                                   // end of getMissing
+}                                                       // end of class
+
+class Balance {                                         // the wallet
+    private int balance;                                // hidden
+
+    Balance(int balance) {                              // constructor
+        this.balance = balance;                         // fills the balance
+    }                                                   // end of Balance
+
+    int getBalance() {                                  // getter
+        return balance;                                 // returns the balance
+    }                                                   // end of getBalance
+
+    void pay(int amount) throws InsufficientBalanceException {  // I warn
+        if (amount <= 0) {                              // absurd amount
+            throw new IllegalArgumentException("amount refused");  // typing mistake
+        }                                               // end of if
+        if (amount > balance) {                         // not enough money
+            throw new InsufficientBalanceException(amount - balance);  // business rule
+        }                                               // end of if
+        balance = balance - amount;                     // the payment
+    }                                                   // end of pay
+}                                                       // end of class Balance
+\end{javacode}
+\end{corrige}

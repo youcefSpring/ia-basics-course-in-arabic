@@ -1,0 +1,866 @@
+\unwan{2}{التعامل مع الاستثناءات}{برنامج يصمد أمام الأخطاء}
+
+\bd{ch2}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، تستطيع أن:
+\begin{itemize}
+  \item تميّز بين أنواع الأخطاء الثلاثة؛
+  \item تقرأ رسالة الاستثناء؛
+  \item تلتقط استثناءً واحدًا أو عدّة استثناءات بواسطة \cc{try ... catch}؛
+  \item تترك استثناءً يمرّ (\cc{throws}) أو ترمي استثناءً (\cc{throw})؛
+  \item تنشئ استثناءً خاصًّا بك.
+\end{itemize}
+\end{ahdaf}
+
+\qism{أنواع الأخطاء}
+
+\cartes{prune/\faSpellCheck/{الترجمة}/{لا تفهم \ltr{Java} النصّ. يرفض \ltr{\texttt{javac}} البرنامج. مثال: نسيان «\ltr{;}»}, corail/\faBomb/{التنفيذ}/{يبدأ البرنامج ثم يتعطّل. مثال: القسمة على صفر}, soleil/\faQuestion/{المنطق}/{لا شيء يتعطّل، لكنّ النتيجة خاطئة. مثال: \ltr{+} بدل \ltr{-}}}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{40mm}|L{40mm}|L{40mm}|}\hline
+\ras{الخطأ} & \ras{متى؟} & \ras{من يجده؟} & \ras{ماذا نفعل؟} \\ \hline
+الترجمة & قبل التشغيل & المترجم & نصحّح السطر \\ \hline
+التنفيذ & أثناء التشغيل & المستخدم & \textbf{الاستثناءات} \\ \hline
+المنطق & لا يُعلَن عنه أبدًا & اختباراتك & نتحقّق باليد \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{ما هو الاستثناء؟}
+
+\begin{taarif}
+\kalima{الاستثناء} \ltr{(exception)} \textbf{كائن} يصف خطأً أثناء التنفيذ. \ltr{Java} \textbf{ترميه}. إذا لم يلتقطه أحد، يتوقّف البرنامج.
+\end{taarif}
+
+\begin{simple}
+قِدر تحترق في المطبخ: يصرخ أحدهم. إذا لم يأتِ أحد، يجب أن يخرج الجميع من البيت. وإذا أطفأ أحدهم النار، تستمرّ الحياة.
+\end{simple}
+
+\textbf{المشكلة.} \kalima{معدّل السلّة} = المبيعات ÷ عدد الزبائن. اليوم: صفر زبون.
+
+\begin{javacode}[1]
+public class NoHandling {                               // the program
+    public static void main(String[] args) {            // start
+        System.out.println("Start");                    // is displayed
+        int mean = averageCart(9000, 0);                // zero customers!
+        System.out.println("End: " + mean);             // never executed
+    }                                                   // end of main
+
+    static int averageCart(int sales, int customers) {  // sales per customer
+        return sales / customers;                       // division by zero: it breaks here
+    }                                                   // end of averageCart
+}                                                       // end of class NoHandling
+\end{javacode}
+\begin{sortie}
+Start
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+    at NoHandling.averageCart(NoHandling.java:9)
+    at NoHandling.main(NoHandling.java:4)
+\end{sortie}
+
+\begin{mithal}[نقرأ رسالة الخطأ]
+نقرؤها على مرحلتين: \textbf{ماذا} حدث، ثم \textbf{أين}.
+\begin{center}\small
+\begin{tabular}{|L{70mm}|L{80mm}|}\hline
+\ras{الجزء} & \ras{المعنى} \\ \hline
+\ltr{\texttt{ArithmeticException}} & \textbf{ماذا}: خطأ في الحساب \\ \hline
+\ltr{\texttt{/ by zero}} & التفصيل: قسمة على صفر \\ \hline
+\ltr{\texttt{at ...averageCart(NoHandling.java:9)}} & \textbf{أين}: الطريقة \cc{averageCart}، السطر 9 \\ \hline
+\ltr{\texttt{at ...main(NoHandling.java:4)}} & \textbf{استدعتها} \cc{main}، السطر 4 \\ \hline
+\end{tabular}
+\end{center}
+لا تظهر الكلمة «\ltr{End}» أبدًا: توقّف البرنامج في السطر 9.
+\end{mithal}
+
+\begin{nasiha}
+ابحث عن \textbf{أوّل} سطر \ltr{\texttt{at}} يذكر \textbf{ملفّك أنت}. الخطأ موجود هناك في أغلب الأحيان.
+\end{nasiha}
+
+\qism{شجرة عائلة الاستثناءات}
+
+الاستثناءات أصناف. إذن هي مرتّبة في عائلة، بواسطة \cc{extends}.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, align=center, inner sep=1.6mm, font=\footnotesize}, h/.style={-{Triangle[open, length=2.4mm, width=2.4mm]}, thick, gris}]
+  \node[c=prune] (t) at (0,0) {\ltr{\texttt{Throwable}}};
+  \node[c=gris] (er) at (-5,-1.5) {\ltr{\texttt{Error}}\\الجهاز معطّل};
+  \node[c=prune] (ex) at (2,-1.5) {\ltr{\texttt{Exception}}};
+  \node[c=menthe] (io) at (-1.7,-3.3) {\ltr{\texttt{IOException}}\\مُراقَب};
+  \node[c=rose] (rt) at (4.4,-3.3) {\ltr{\texttt{RuntimeException}}\\غير مُراقَب};
+  \node[c=menthe] (fn) at (-1.7,-5.2) {\ltr{\texttt{FileNotFound-}}\\\ltr{\texttt{Exception}}};
+  \node[c=gris] (oo) at (-5.6,-3.3) {\ltr{\texttt{OutOfMemoryError}}};
+  \node[c=rose] (a) at (1.6,-5.2) {\ltr{\texttt{Arithmetic-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (n) at (4.4,-5.2) {\ltr{\texttt{NullPointer-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (i) at (7.4,-5.2) {\ltr{\texttt{IllegalArgument-}}\\\ltr{\texttt{Exception}}};
+  \node[c=rose] (nf) at (7.4,-7) {\ltr{\texttt{NumberFormat-}}\\\ltr{\texttt{Exception}}};
+  \foreach \x/\y in {er/t, ex/t, io/ex, rt/ex, fn/io, oo/er, a/rt, n/rt, i/rt, nf/i} \draw[h] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{|L{30mm}|L{58mm}|L{62mm}|}\hline
+\ras{العائلة} & \ras{مثال} & \ras{ماذا تطلب \ltr{Java}؟} \\ \hline
+\cc{Error} & امتلأت الذاكرة & لا شيء: لا نستطيع الإصلاح \\ \hline
+\textbf{مُراقَب} & الملفّ غير موجود & \textbf{إجباري}: \cc{try/catch} أو \cc{throws} \\ \hline
+\textbf{غير مُراقَب} & قسمة على صفر، \cc{null} & لا شيء: هو غالبًا خطؤنا \textbf{نحن} \\ \hline
+\end{tabular}
+\end{center}
+
+\Needspace*{16\baselineskip}\far{الاستثناءات الأكثر انتشارًا}
+
+\begin{center}\small
+\begin{tabular}{|L{66mm}|L{84mm}|}\hline
+\ras{الاستثناء} & \ras{سبب ممكن} \\ \hline
+\cc{ArithmeticException} & \cc{10 / 0} مع أعداد صحيحة \\ \hline
+\cc{NumberFormatException} & \cc{Integer.parseInt("two")} \\ \hline
+\cc{NullPointerException} & \cc{s.length()} عندما تكون قيمة \cc{s} هي \cc{null} \\ \hline
+\cc{ArrayIndexOutOfBoundsException} & \cc{t[5]} في جدول من 5 خانات (من 0 إلى 4) \\ \hline
+\cc{ClassCastException} & معاملة \cc{Assistant} كأنّه \cc{SalesAssistant} \\ \hline
+\cc{FileNotFoundException} & فتح ملفّ غير موجود \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{الالتقاط: \ltr{try ... catch}}
+
+\begin{javacode}[1]
+public class WithTry {                                    // the program
+    public static void main(String[] args) {              // start
+        System.out.println("Start");                      // step 1
+        try {                                             // I try
+            int customers = 0;                            // no customer today
+            int mean = 9000 / customers;                  // it breaks: we jump to the catch
+            System.out.println("Average cart: " + mean);  // skipped
+        } catch (ArithmeticException e) {                 // I catch this error
+            System.out.println("Impossible: " + e.getMessage());  // I explain
+        }                                                 // end of catch
+        System.out.println("End");                        // the program continues
+    }                                                     // end of main
+}                                                         // end of class WithTry
+\end{javacode}
+\begin{sortie}
+Start
+Impossible: / by zero
+End
+\end{sortie}
+
+\begin{mithal}[طريق البرنامج]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{66mm}|L{70mm}|}\hline
+\ras{السطر} & \ras{التعليمة} & \ras{ماذا يحدث} \\ \hline
+3 & \cc{println("Start")} & تعرض «\ltr{Start}» \\ \hline
+6 & \cc{9000 / customers} & \ltr{$9000\div 0$}: تنشئ \ltr{Java} كائنًا \cc{ArithmeticException} \\ \hline
+7 & \cc{println("Average...")} & \textbf{لا تُنفَّذ}: نغادر \cc{try} فورًا \\ \hline
+8 & \cc{catch (ArithmeticException e)} & النوع مناسب: ندخل، و\cc{e} هو كائن الخطأ \\ \hline
+9 & \cc{e.getMessage()} & تُرجع النصّ \cc{/ by zero} \\ \hline
+11 & \cc{println("End")} & تستمرّ الحياة: تعرض «\ltr{End}» \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\etapes{prune/{\ltr{try}}/{أحاول}, corail/{خطأ}/{ترمي \ltr{Java} كائنًا}, rose/{\ltr{catch}}/{ألتقطه وأجيب}, menthe/{البقيّة}/{يواصل البرنامج}}
+
+\begin{intabih}[أسوأ \ltr{catch} في العالم]
+مع \cc{catch (Exception e) \{ \}} يحدث خطأ ولا يعرف به أحد. اكتب \textbf{دائمًا} رسالة واحدة على الأقلّ.
+\end{intabih}
+
+ثلاث طرق مفيدة للكائن \cc{e}:
+
+\begin{center}\small
+\begin{tabular}{|L{50mm}|L{100mm}|}\hline
+\ras{النداء} & \ras{النتيجة} \\ \hline
+\cc{e.getMessage()} & التفصيل باختصار، للمستخدم \\ \hline
+\cc{e.toString()} & النوع والتفصيل \\ \hline
+\cc{e.printStackTrace()} & الرسالة الكاملة مع أرقام الأسطر، للمبرمج \\ \hline
+\end{tabular}
+\end{center}
+
+\qism{عدّة استثناءات في كتلة واحدة}
+
+قد يتعطّل نفس \cc{try} بعدّة أشكال. نكتب \textbf{\cc{catch} واحدًا لكلّ جواب}.
+
+\begin{javacode}[1]
+public class SeveralCatches {                            // the program
+    public static void main(String[] args) {             // start
+        String[] inputs = { "3", "zero", "0", null };    // four customers type
+        for (int i = 0; i <= inputs.length; i++) {       // <=: one box too many, on purpose
+            test(inputs, i);                             // one try per turn
+        }                                                // end of for
+    }                                                    // end of main
+
+    static void test(String[] inputs, int i) {           // can break in 4 ways
+        try {                                            // I try
+            int n = Integer.parseInt(inputs[i].trim());  // text -> integer
+            System.out.println("Average cart: " + 9000 / n);  // division
+        } catch (NumberFormatException e) {              // the text is not a number
+            System.out.println("Type a number");         // answer 1
+        } catch (ArithmeticException e) {                // division by zero
+            System.out.println("No zero");               // answer 2
+        // two types, 1 answer
+        } catch (NullPointerException | ArrayIndexOutOfBoundsException e) {
+            // answer 3
+            System.out.println("Nothing to read (" + e.getClass().getSimpleName() + ")");
+        }                                                // end of catch
+    }                                                    // end of test
+}                                                        // end of class SeveralCatches
+\end{javacode}
+\begin{sortie}
+Average cart: 3000
+Type a number
+No zero
+Nothing to read (NullPointerException)
+Nothing to read (ArrayIndexOutOfBoundsException)
+\end{sortie}
+
+\begin{mithal}[أيّ \ltr{catch} لأيّ إدخال؟]
+\begin{center}\small
+\begin{tabular}{|C{10mm}|L{24mm}|L{56mm}|L{52mm}|}\hline
+\ras{\ltr{i}} & \ras{\ltr{inputs[i]}} & \ras{ما الذي يتعطّل} & \ras{الجواب المعروض} \\ \hline
+0 & \ltr{\texttt{"3"}} & لا شيء: \ltr{$9000\div 3=3000$} & \ltr{Average cart: 3000} \\ \hline
+1 & \ltr{\texttt{"zero"}} & \cc{parseInt}: ليس عددًا & \ltr{Type a number} \\ \hline
+2 & \ltr{\texttt{"0"}} & \ltr{$9000\div 0$} & \ltr{No zero} \\ \hline
+3 & \ltr{\texttt{null}} & \cc{null.trim()} & \ltr{Nothing to read (NullPointer...)} \\ \hline
+4 & لا توجد خانة 4 & الخانات من 0 إلى 3 & \ltr{Nothing to read (ArrayIndex...)} \\ \hline
+\end{tabular}
+\end{center}
+في كلّ دورة يُنفَّذ \cc{catch} \textbf{واحد فقط}. العلامة \cc{|} تعني «أو».
+\end{mithal}
+
+\Needspace*{16\baselineskip}\far{الترتيب مهمّ}
+
+تجرّب \ltr{Java} كتل \cc{catch} من الأعلى إلى الأسفل، وتأخذ \textbf{أوّل} كتلة مناسبة. الكتلة \cc{catch (Exception e)} تلتقط كلّ شيء. إذا وضعناها في البداية، تصبح الكتل الأخرى بلا فائدة:
+
+\begin{javacode}[4]
+            System.out.println(9000 / args.length);  // can divide by zero
+        } catch (Exception e) {                      // the WIDEST net first
+            System.out.println("An error");          // catches everything
+        } catch (ArithmeticException e) {            // nothing arrives here any more
+            System.out.println("No zero");           // useless code: refused
+        }                                            // end of catch
+\end{javacode}
+\begin{sortie}
+CatchOrder.java:7: error: exception ArithmeticException has already been caught
+        } catch (ArithmeticException e) {            // nothing arrives here any more
+          ^
+1 error
+\end{sortie}
+العبارة «\ltr{\textit{has already been caught}}» تعني: هذا الاستثناء تلتقطه كتلة أخرى فوقه.
+
+\begin{nasiha}[القاعدة]
+من \textbf{الأدقّ} (الابن) إلى \textbf{الأوسع} (الأب).
+\end{nasiha}
+
+\qism{تُنفَّذ دائمًا: \ltr{finally}}
+
+\begin{javacode}[1]
+public class Always {                                 // the program
+    public static void main(String[] args) {          // start
+        order("5");                                   // a good customer
+        order("five");                                // a careless customer
+    }                                                 // end of main
+
+    static void order(String text) {                  // processes an order
+        System.out.println("Connection open");        // at the start
+        try {                                         // I try
+            System.out.println("Quantity: " + Integer.parseInt(text));  // can break
+        } catch (NumberFormatException e) {           // if the text is bad
+            System.out.println("Invalid quantity");   // I explain
+        } finally {                                   // in ALL cases
+            System.out.println("Connection closed");  // I tidy up
+        }                                             // end of finally
+    }                                                 // end of order
+}                                                     // end of class Always
+\end{javacode}
+\begin{sortie}
+Connection open
+Quantity: 5
+Connection closed
+Connection open
+Invalid quantity
+Connection closed
+\end{sortie}
+
+\cartechemins{يبدأ \ltr{try}}{menthe/{لا يوجد خطأ}/{\cc{try} كاملة، ثم \cc{finally}.}, rose/{خطأ مُلتقَط}/{بداية \cc{try}، ثم \cc{catch}، ثم \cc{finally}.}, corail/{خطأ غير مُلتقَط}/{بداية \cc{try}، ثم \cc{finally}، ثم يواصل الخطأ طريقه.}}
+
+\Needspace*{16\baselineskip}\far{الإغلاق دون أن نفكّر فيه}
+
+ملفّ، أو اتّصال، أو جلسة مع نموذج ذكاء اصطناعي: يجب أن نغلقها دائمًا. تستطيع \ltr{Java} أن تفعل ذلك \textbf{بدلًا منك}، إذا وقّع الكائن العقد \cc{AutoCloseable}.
+
+\begin{javacode}[1]
+public class Resource {                         // the program
+    public static void main(String[] args) {    // start
+        try (Session s = new Session()) {       // opened here, closed alone at the end
+            s.ask(500);                         // it works
+            s.ask(9000);                        // it breaks
+        } catch (IllegalStateException e) {     // after the closing
+            System.out.println("Error: " + e.getMessage());  // I explain
+        }                                       // end of catch
+    }                                           // end of main
+}                                               // end of class Resource
+
+class Session implements AutoCloseable {        // contract: "I can close myself"
+    // allowed tokens (a token = a piece of a word)
+    private int budget = 2000;
+
+    Session() {                                 // constructor
+        System.out.println("Session open");     // we start
+    }                                           // end of Session
+
+    void ask(int tokens) {                      // a question to the AI model
+        if (tokens > budget) {                  // too expensive
+            throw new IllegalStateException("budget exceeded");  // refuses
+        }                                       // end of if
+        budget = budget - tokens;               // removes from the budget
+        System.out.println("Left: " + budget);  // confirms
+    }                                           // end of ask
+
+    @Override                                   // I replace the inherited method
+    public void close() {                       // called automatically
+        System.out.println("Session closed");   // we tidy up
+    }                                           // end of close
+}                                               // end of class Session
+\end{javacode}
+\begin{sortie}
+Session open
+Left: 1500
+Session closed
+Error: budget exceeded
+\end{sortie}
+
+\begin{simple}
+يحسب نموذج الذكاء الاصطناعي \kalima{بالوحدات} \ltr{(tokens)}: وهي أجزاء من الكلمات. كلّ سؤال يستهلك منها. الميزانية تجنّبنا المفاجآت: \ltr{$2000-500=1500$}، ثم \ltr{$9000>1500$}، إذن الطلب مرفوض.
+\end{simple}
+
+انظر إلى الترتيب: تظهر «\ltr{Session closed}» \textbf{قبل} رسالة \cc{catch}. سنستعمل \kalima{\ltr{try} مع مورد} \ltr{(try with resource)} لكلّ ملفّات الفصل 3.
+
+\qism{نتركه يمرّ: \ltr{throws}}
+
+\Needspace*{16\baselineskip}\far{لا نستطيع أن ننسى استثناءً مُراقَبًا}
+
+\begin{javacode}[1]
+import java.io.FileReader;                            // to read a file
+
+public class ForgottenChecked {                       // this program is wrong on purpose
+    public static void main(String[] args) {          // start
+        FileReader f = new FileReader("prices.txt");  // the file may be missing!
+    }                                                 // end of main
+}                                                     // end of class ForgottenChecked
+\end{javacode}
+\begin{sortie}
+ForgottenChecked.java:5: error: unreported exception FileNotFoundException; must be caught or declared to be thrown
+        FileReader f = new FileReader("prices.txt");  // the file may be missing!
+                       ^
+1 error
+\end{sortie}
+
+المعنى: «لا أحد يعالج الاستثناء \cc{FileNotFoundException}: يجب أن \textbf{تلتقطه} أو أن \textbf{تصرّح به}». إذن أمامك خياران.
+
+\cartechemins{قد يحدث خطأ}{menthe/{أعرف ماذا أفعل}/{\cc{try ... catch}: أجيب هنا.}, soleil/{لا أعرف}/{\cc{throws}: أُنبّه. والطريقة التي تستدعيني هي التي تقرّر.}}
+
+\begin{javacode}[1]
+import java.io.FileNotFoundException;         // the "file missing" exception
+import java.io.FileReader;                    // to read a file
+
+public class Propagation {                    // the program
+    public static void main(String[] args) {  // start
+        try {                                 // main handles the problem
+            open("prices.txt");               // can throw the exception
+            System.out.println("Open");       // only if all is well
+        } catch (FileNotFoundException e) {   // the exception comes up to here
+            System.out.println("File missing: prices.txt");  // answer
+        }                                     // end of catch
+    }                                         // end of main
+
+    // I warn: it can break
+    static void open(String name) throws FileNotFoundException {
+        FileReader f = new FileReader(name);  // breaks here: I let it go up
+        System.out.println("Reading " + name + " " + (f != null));  // skipped
+    }                                         // end of open
+}                                             // end of class Propagation
+\end{javacode}
+\begin{sortie}
+File missing: prices.txt
+\end{sortie}
+
+\Needspace*{16\baselineskip}\far{الاستثناء يصعد عبر النداءات}
+
+\begin{javacode}[1]
+public class Jumps {                             // follow the path of an exception
+    public static void main(String[] args) {     // start
+        try {                                    // the net is here
+            report();                            // I call report
+        } catch (ArithmeticException e) {        // the first net found
+            System.out.println("main catches");  // the error ends here
+        }                                        // end of catch
+        System.out.println("next");              // the program continues
+    }                                            // end of main
+
+    static void report() {                       // no net
+        average();                               // I call average
+        System.out.println("report ends");       // skipped
+    }                                            // end of report
+
+    static void average() {                      // no net
+        int customers = 0;                       // no customer
+        System.out.println(9000 / customers);    // 9000 / 0: it breaks
+        System.out.println("average ends");      // skipped
+    }                                            // end of average
+}                                                // end of class Jumps
+\end{javacode}
+\begin{sortie}
+main catches
+next
+\end{sortie}
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=#1, fill=#1!8, thick, rounded corners=1.5mm, minimum width=52mm, minimum height=9mm, align=center, font=\small}]
+  \node[c=menthe] (m) at (0,0) {\ltr{\texttt{main}}: يوجد \ltr{\texttt{catch}} هنا};
+  \node[c=gris] (a) at (0,-1.5) {\ltr{\texttt{report}}: بلا شبكة أمان};
+  \node[c=corail] (b) at (0,-3) {\ltr{\texttt{average}}: \ltr{9000 / 0}، يحدث الخطأ};
+  \draw[sahm] (m.west) to[bend right=50] node[left=1mm, font=\small, text=gris] {1. تستدعي} (a.west);
+  \draw[sahm] (a.west) to[bend right=50] node[left=1mm, font=\small, text=gris] {2. تستدعي} (b.west);
+  \draw[sahm, corail] (b.east) to[bend right=50] node[right=1mm, font=\small, text=corail] {3. يصعد الخطأ} (a.east);
+  \draw[sahm, corail] (a.east) to[bend right=50] node[right=1mm, font=\small, text=corail] {4. يصعد الخطأ ثم يُلتقَط} (m.east);
+\end{tikzpicture}
+\end{center}
+
+لا تظهر «\ltr{average ends}» ولا «\ltr{report ends}»: نغادر هاتين الطريقتين قبل نهايتهما.
+
+\qism{نرمي استثناءً خاصًّا بنا: \ltr{throw}}
+
+نبيع 4 كوابل وبقي منها 2 فقط: بالنسبة إلى \ltr{Java}، كلّ شيء عادي. وبالنسبة إلى المتجر، هذا خطأ. \textbf{نحن} من يجب أن يرميه.
+
+\begin{javacode}[1]
+public class MyException {                                // the program
+    public static void main(String[] args) {              // start
+        Item cable = new Item("Cable", 5);                // 5 in stock
+        try {                                             // I try to sell
+            cable.sell(3);                                // 5 - 3 = 2: possible
+            cable.sell(4);                                // 4 > 2: refused
+            System.out.println("All sold");               // skipped
+        } catch (InsufficientStockException e) {          // my type of error
+            System.out.println(e.getMessage());           // my message
+            System.out.println("Missing: " + e.getMissing());  // my information
+        }                                                 // end of catch
+    }                                                     // end of main
+}                                                         // end of class MyException
+
+class InsufficientStockException extends Exception {      // an exception is a class
+    private final int missing;                            // one more piece of information
+
+    InsufficientStockException(String name, int missing) {  // constructor
+        super("Not enough stock: " + name);               // the message, stored by the parent
+        this.missing = missing;                           // keeps the number
+    }                                                     // end of InsufficientStockException
+
+    int getMissing() {                                    // getter
+        return missing;                                   // returns the number
+    }                                                     // end of getMissing
+}                                                         // end of class
+
+class Item {                                              // an item we sell
+    private final String name;                            // its name
+    private int stock;                                    // its quantity
+
+    Item(String name, int stock) {                        // constructor
+        this.name = name;                                 // fills the name
+        this.stock = stock;                               // fills the stock
+    }                                                     // end of Item
+
+    void sell(int n) throws InsufficientStockException {  // throws: warns
+        if (n > stock) {                                  // not enough
+            throw new InsufficientStockException(name, n - stock);  // throw: throws the error
+        }                                                 // end of if
+        stock = stock - n;                                // otherwise, I remove
+        System.out.println("Sold: " + n + ", left " + stock);  // I confirm
+    }                                                     // end of sell
+}                                                         // end of class Item
+\end{javacode}
+\begin{sortie}
+Sold: 3, left 2
+Not enough stock: Cable
+Missing: 2
+\end{sortie}
+
+\begin{mithal}[عمليّتا البيع بالحساب]
+\begin{calcul}
+\text{sell}(3) &: 3>5 \ \text{\RL{خطأ}} \why{المخزون يكفي}\\
+\text{\RL{المخزون}} &= 5-3=2 \why{أطرح الكمّية}\\
+\text{sell}(4) &: 4>2 \ \text{\RL{صحيح}} \why{المخزون لا يكفي}\\
+\text{\RL{النقص}} &= 4-2=2 \why{محفوظ داخل الاستثناء}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\small
+\begin{tabular}{|L{26mm}|L{58mm}|L{64mm}|}\hline
+\ras{الكلمة} & \ras{أين؟} & \ras{المعنى} \\ \hline
+\cc{throw} & داخل جسم الطريقة & \textbf{أرمي} كائن خطأ الآن \\ \hline
+\cc{throws} & بعد قوسي الطريقة & \textbf{أُنبّه}: قد أرمي هذا النوع \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nasiha}[\ltr{Exception} أم \ltr{RuntimeException}؟]
+\begin{itemize}
+  \item \cc{extends Exception}: \textbf{يجب} على من يستدعي الطريقة أن يعالجه. خيار جيّد لقاعدة من قواعد المتجر.
+  \item \cc{extends RuntimeException}: المعالجة اختيارية. خيار جيّد لخطأ من المبرمج.
+\end{itemize}
+\end{nasiha}
+
+\qism{التوقّف الانتقائي}
+
+لا تستحقّ كلّ الأخطاء نفس الجواب. نحن \textbf{نختار}: نتجاهل الأخطاء الصغيرة، ونتوقّف عند الأخطاء الخطيرة.
+
+\begin{javacode}[1]
+public class SelectiveStop {                          // the program
+    public static void main(String[] args) {          // start
+        String[] lines = { "1200", "free", "800", "-50", "300" };  // prices to add up
+        int total = 0;                                // the sum
+        for (String l : lines) {                      // each line
+            try {                                     // the try is INSIDE the loop
+                int price = Integer.parseInt(l);      // can throw NumberFormatException
+                if (price < 0) {                      // a negative price is serious
+                    throw new IllegalArgumentException("negative price " + price);  // I throw
+                }                                     // end of if
+                total = total + price;                // I add
+            } catch (NumberFormatException e) {       // small error: I ignore the line
+                System.out.println("Ignored: " + l);  // and the loop continues
+            } catch (IllegalArgumentException e) {    // serious error
+                System.out.println("Stop: " + e.getMessage());  // I explain
+                break;                                // I leave the loop
+            }                                         // end of catch
+        }                                             // end of for
+        System.out.println("Total: " + total);        // 1200 + 800
+    }                                                 // end of main
+}                                                     // end of class SelectiveStop
+\end{javacode}
+\begin{sortie}
+Ignored: free
+Stop: negative price -50
+Total: 2000
+\end{sortie}
+
+\begin{mithal}[دورة بعد دورة]
+\begin{center}\small
+\begin{tabular}{|C{12mm}|L{26mm}|L{74mm}|C{26mm}|}\hline
+\ras{الدورة} & \ras{السطر المقروء} & \ras{ماذا يحدث} & \ras{\ltr{total}} \\ \hline
+1 & \ltr{\texttt{1200}} & \ltr{$0+1200$} & 1200 \\ \hline
+2 & \ltr{\texttt{free}} & خطأ صغير: رسالة ثم نواصل & 1200 \\ \hline
+3 & \ltr{\texttt{800}} & \ltr{$1200+800$} & 2000 \\ \hline
+4 & \ltr{\texttt{-50}} & خطأ خطير: رسالة ثم \cc{break} & 2000 \\ \hline
+-- & \ltr{\texttt{300}} & لا يُقرأ أبدًا & 2000 \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[لماذا هذا الترتيب؟]
+الصنف \cc{NumberFormatException} \textbf{ابن} للصنف \cc{IllegalArgumentException} (انظر إلى الشجرة). إذن يجب أن نكتبه أوّلًا.
+\end{intabih}
+
+\cartechemins{أين نضع \ltr{try}؟}{menthe/{داخل الحلقة}/{الخطأ يُفسد \textbf{دورة واحدة}. وتستمرّ الدورات الأخرى.}, corail/{حول الحلقة}/{الخطأ يوقف الحلقة \textbf{كلّها}.}}
+
+\Needspace*{16\baselineskip}\far{في علم البيانات: تنظيف البيانات}
+
+\textbf{المشكلة.} أعطى ستّة زبائن نجومًا، من 1 إلى 5. لكنّ عمود البيانات الحقيقي \textbf{غير نظيف}: خانات فارغة، و\ltr{\texttt{NA}} (\ltr{\textit{not available}}، أي «غير متوفّر»)، وقيمة مستحيلة هي 12.
+
+\begin{javacode}[1]
+public class Cleaning {                             // clean a data column
+    public static void main(String[] args) {        // start
+        // the stars given by the customers
+        String[] review = { "4", "NA", "5", "", "12", "3" };
+        int sum = 0;                                // total of the valid ratings
+        int valid = 0;                              // how many valid ratings
+        int missing = 0;                            // how many empty boxes
+        int wrong = 0;                              // how many impossible ratings
+        for (String a : review) {                   // each box
+            try {                                   // one net per box
+                sum = sum + read(a);                // can break in two ways
+                valid++;                            // only if all is well
+            } catch (NumberFormatException e) {     // NA or empty
+                missing++;                          // a missing value
+            } catch (IllegalArgumentException e) {  // 12 stars
+                wrong++;                            // an impossible value
+            }                                       // end of catch
+        }                                           // end of for
+        // the summary
+        System.out.println(valid + " valid, " + missing + " missing");  // the summary
+        System.out.println(wrong + " impossible");  // rest of the summary
+        System.out.println("Average: " + (double) sum / valid);  // on the valid ones only
+    }                                               // end of main
+
+    static int read(String text) {                  // a box -> a rating
+        // NumberFormatException if it is not a number
+        int rating = Integer.parseInt(text);
+        if (rating < 1 || rating > 5) {             // outside the stars
+            throw new IllegalArgumentException("impossible rating: " + rating);  // I refuse
+        }                                           // end of if
+        return rating;                              // a real rating
+    }                                               // end of read
+}                                                   // end of class Cleaning
+\end{javacode}
+\begin{sortie}
+3 valid, 2 missing
+1 impossible
+Average: 4.0
+\end{sortie}
+
+\begin{mithal}[العمود خانة بعد خانة]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|L{66mm}|C{20mm}|L{40mm}|}\hline
+\ras{الخانة} & \ras{ماذا يحدث} & \ras{\ltr{sum}} & \ras{العدّاد} \\ \hline
+\ltr{\texttt{4}} & عدد بين 1 و5 & \ltr{$0+4=4$} & \ltr{valid = 1} \\ \hline
+\ltr{\texttt{NA}} & يحدث خطأ في \cc{parseInt}: ليس عددًا & 4 & \ltr{missing = 1} \\ \hline
+\ltr{\texttt{5}} & صحيح & \ltr{$4+5=9$} & \ltr{valid = 2} \\ \hline
+(فارغة) & يحدث خطأ في \cc{parseInt} أيضًا & 9 & \ltr{missing = 2} \\ \hline
+\ltr{\texttt{12}} & \ltr{$12>5$}: نستعمل \cc{throw} & 9 & \ltr{wrong = 1} \\ \hline
+\ltr{\texttt{3}} & صحيح & \ltr{$9+3=12$} & \ltr{valid = 3} \\ \hline
+\end{tabular}
+\end{center}
+المعدّل: \ltr{$12\div 3=4$}. لو أدخلنا القيمة 12، لوجدنا \ltr{$24\div 4=6$} نجوم من 5!
+\end{mithal}
+
+\qism{وكيل ذكي يصمد أمام الأخطاء}
+
+يعمل الوكيل \textbf{وحده}. قد تنقطع الشبكة. قد يطلب أداة غير موجودة. وقد يريد أن يُرجع المال لكلّ الزبائن! إذن نحتاج إلى ثلاثة أجوبة.
+
+\cartes{menthe/\faRedo/{نعيد المحاولة}/{العطل قصير: الشبكة}, soleil/\faForward/{نتجاهل}/{الأداة غير موجودة: ننتقل إلى التالية}, corail/\faHandPaper/{نتوقّف}/{الفعل خطير: إنسان يقرّر}}
+
+\Needspace*{16\baselineskip}\far{إعادة المحاولة: ثلاث محاولات على الأكثر}
+
+\begin{javacode}[1]
+import java.io.IOException;                               // network or file error
+
+public class Retry {                                      // the program
+    private static int calls = 0;                         // how many times we called
+
+    public static void main(String[] args) {              // start
+        for (int attempt = 1; attempt <= 3; attempt++) {  // three attempts at most
+            try {                                         // I try
+                System.out.println("Answer: " + ask());   // can break
+                break;                                    // it worked: I stop the loop
+            } catch (IOException e) {                     // the network is down
+                System.out.println("Attempt " + attempt + ": " + e.getMessage());  // again
+            }                                             // end of catch
+        }                                                 // end of for
+    }                                                     // end of main
+
+    // imitates a far AI model: the first two calls fail
+    static String ask() throws IOException {
+        calls++;                                          // one more call
+        if (calls < 3) {                                  // calls 1 and 2
+            throw new IOException("network down");        // simulated failure
+        }                                                 // end of if
+        return "Your parcel arrives tomorrow.";           // call 3: it works
+    }                                                     // end of ask
+}                                                         // end of class Retry
+\end{javacode}
+\begin{sortie}
+Attempt 1: network down
+Attempt 2: network down
+Answer: Your parcel arrives tomorrow.
+\end{sortie}
+
+\begin{mithal}[الحلقة محاولة بعد محاولة]
+\begin{center}\small
+\begin{tabular}{|C{16mm}|C{18mm}|L{64mm}|L{46mm}|}\hline
+\ras{المحاولة} & \ras{\ltr{calls}} & \ras{ماذا يحدث} & \ras{بعد ذلك} \\ \hline
+1 & 1 & \ltr{$1<3$}: \cc{IOException} & \cc{catch} ثم المحاولة 2 \\ \hline
+2 & 2 & \ltr{$2<3$}: \cc{IOException} & \cc{catch} ثم المحاولة 3 \\ \hline
+3 & 3 & \ltr{$3<3$} خطأ: يصل الجواب & \cc{break}: انتهينا \\ \hline
+\end{tabular}
+\end{center}
+\end{mithal}
+
+\begin{intabih}[نضع حدًّا دائمًا]
+بدون الحدّ الأقصى (ثلاث محاولات)، يجعل العطل الحقيقي الحلقة تدور \textbf{إلى الأبد}.
+\end{intabih}
+
+\Needspace*{16\baselineskip}\far{نتجاهل أو نتوقّف}
+
+\begin{javacode}[1]
+import java.util.List;                              // a list
+
+public class CarefulAgent {                         // the program
+    public static void main(String[] args) {        // start
+        // the agent's plan
+        List<String> plan = List.of("stock", "weather", "delivery", "refund", "stock");
+        for (String tool : plan) {                  // step by step
+            try {                                   // the net is INSIDE the loop
+                System.out.println(tool + ": " + use(tool));  // can break
+            } catch (UnknownToolException e) {      // small error
+                System.out.println(tool + ": ignored, " + e.getMessage());  // we continue
+            } catch (ForbiddenActionException e) {  // serious error
+                System.out.println(tool + ": STOP, " + e.getMessage());  // I explain
+                break;                              // the agent stops
+            }                                       // end of catch
+        }                                           // end of for
+    }                                               // end of main
+
+    // I warn: two possible errors
+    static String use(String name) throws UnknownToolException, ForbiddenActionException {
+        return switch (name) {                      // which tool?
+            case "stock" -> "4 bags left";          // no danger
+            case "delivery" -> "700 DA";            // no danger
+            // money!
+            case "refund" -> throw new ForbiddenActionException("a human must approve");
+            default -> throw new UnknownToolException("this tool does not exist");  // invented
+        };                                          // end of return
+    }                                               // end of use
+}                                                   // end of class CarefulAgent
+
+class UnknownToolException extends Exception {      // small error
+    UnknownToolException(String message) {          // constructor
+        super(message);                             // stored by the parent
+    }                                               // end of UnknownToolException
+}                                                   // end of class
+
+class ForbiddenActionException extends Exception {  // serious error
+    ForbiddenActionException(String message) {      // constructor
+        super(message);                             // stored by the parent
+    }                                               // end of ForbiddenActionException
+}                                                   // end of class
+\end{javacode}
+\begin{sortie}
+stock: 4 bags left
+weather: ignored, this tool does not exist
+delivery: 700 DA
+refund: STOP, a human must approve
+\end{sortie}
+
+الخطوة الأخيرة \ltr{\texttt{stock}} لا تُنفَّذ أبدًا: \cc{break} أوقفت الوكيل. هذا هو التوقّف الانتقائي، مع \textbf{استثناءين من صنعنا}.
+
+\begin{pont}
+يستقبل موقع بيع 1000 طلب. طلب واحد فقط عنوانه خاطئ. نسجّله في سجلّ، ونعالج الطلبات الأخرى وعددها 999.
+\end{pont}
+
+\Needspace*{24\baselineskip}\qism{تمارين}
+
+\begin{tamrin}[أوّل قيمة صحيحة]
+عمود «الكمّية» يحتوي \ltr{\texttt{NA}}، ثم خانة فارغة، ثم \ltr{\texttt{21}}. جِد أوّل قيمة صحيحة.
+\end{tamrin}
+\begin{hall}
+الكتلة \cc{try} موجودة \textbf{داخل} الحلقة: لكلّ خانة شبكة أمان. لا تُنفَّذ \cc{break} إلّا إذا لم ترمِ \cc{parseInt} شيئًا.
+\end{hall}
+\begin{javacode}[1]
+// the first valid value of a column
+public class E21 {
+    public static void main(String[] args) {          // start
+        String[] column = { "NA", "", "21" };         // NA = missing value
+        int quantity = -1;                            // not found yet
+        for (String s : column) {                     // each value
+            try {                                     // can break
+                quantity = Integer.parseInt(s);       // text -> integer
+                break;                                // it worked: I leave the loop
+            } catch (NumberFormatException e) {       // failed
+                System.out.println("[" + s + "] ignored");  // I explain, and I start again
+            }                                         // end of catch
+        }                                             // end of for
+        System.out.println("Quantity: " + quantity);  // the result
+    }                                                 // end of main
+}                                                     // end of class E21
+\end{javacode}
+\begin{sortie}
+[NA] ignored
+[] ignored
+Quantity: 21
+\end{sortie}
+
+
+\begin{tamrin}[استثناء من صنعي]
+رأي الزبون من نجمة واحدة إلى 5 نجوم. اكتب \cc{check(int rating)} التي ترمي \cc{InvalidRatingException} إذا كانت العلامة مستحيلة. جرّب 4 و9 و1.
+\end{tamrin}
+\begin{hall}
+العلامة صحيحة إذا كانت بين 1 و5. والعكس هو: \cc{rating < 1 || rating > 5}.
+\end{hall}
+\begin{javacode}[1]
+public class E22 {                                      // the program
+    public static void main(String[] args) {            // start
+        int[] ratings = { 4, 9, 1 };                    // customer reviews
+        for (int n : ratings) {                         // each one
+            try {                                       // one try per rating
+                check(n);                               // can throw
+                System.out.println(n + ": accepted");   // only if there is no error
+            } catch (InvalidRatingException e) {        // my error
+                System.out.println(e.getMessage());     // my message
+            }                                           // end of catch
+        }                                               // end of for
+    }                                                   // end of main
+
+    static void check(int rating) throws InvalidRatingException {  // I warn
+        if (rating < 1 || rating > 5) {                 // outside the stars
+            throw new InvalidRatingException(rating);   // I throw
+        }                                               // end of if
+    }                                                   // end of check
+}                                                       // end of class E22
+
+class InvalidRatingException extends Exception {        // checked: we must handle it
+    InvalidRatingException(int rating) {                // constructor
+        super(rating + ": a rating goes from 1 to 5");  // the message
+    }                                                   // end of InvalidRatingException
+}                                                       // end of class
+\end{javacode}
+\begin{sortie}
+4: accepted
+9: a rating goes from 1 to 5
+1: accepted
+\end{sortie}
+
+
+\begin{tamrin}[القراءة بلا حاسوب]
+لا تشغّل هذا البرنامج. اكتب ما يعرضه.
+\begin{javacode}[1]
+public class E23 {                                        // what will this program show?
+    public static void main(String[] args) {              // start
+        System.out.println(average(2));                   // first call
+        System.out.println(average(0));                   // second call
+    }                                                     // end of main
+
+    static String average(int customers) {                // returns a text
+        try {                                             // I try
+            System.out.println("A " + 9000 / customers);  // breaks if customers is 0
+            return "normal return";                       // normal end
+        } catch (ArithmeticException e) {                 // customers was 0
+            System.out.println("B");                      // trace
+            return "catch return";                        // end after an error
+        } finally {                                       // before giving back control, always
+            System.out.println("C");                      // trace
+        }                                                 // end of finally
+    }                                                     // end of average
+}                                                         // end of class E23
+\end{javacode}
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item \cc{average(2)}: لدينا \ltr{$9000\div 2=4500$}، إذن \ltr{\texttt{A 4500}}. ثم \cc{return}، لكنّ \cc{finally} تُنفَّذ \textbf{قبل} الخروج، إذن \ltr{\texttt{C}}.
+  \item \cc{main} تعرض القيمة المُرجَعة: \ltr{\texttt{normal return}}.
+  \item \cc{average(0)}: يحدث الخطأ في \ltr{$9000\div 0$} \textbf{قبل} العرض. لا يظهر \ltr{\texttt{A}}. وتعرض \cc{catch} الحرف \ltr{\texttt{B}}.
+  \item \cc{finally} تعرض \ltr{\texttt{C}}، ثم تعرض \cc{main} النصّ \ltr{\texttt{catch return}}.
+\end{pasapas}
+\begin{sortie}
+A 4500
+C
+normal return
+B
+C
+catch return
+\end{sortie}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & ما هو الاستثناء في \ltr{Java}؟ & كائن يصف خطأً \\ \hline
+2 & بعد الخطأ، هل نُكمل \cc{try}؟ & لا، نقفز إلى \cc{catch} \\ \hline
+3 & بأيّ ترتيب نكتب كتل \cc{catch}؟ & من الأدقّ إلى الأوسع \\ \hline
+4 & متى تُنفَّذ \cc{finally}؟ & في كلّ الحالات \\ \hline
+5 & \cc{throw} أم \cc{throws} للرمي؟ & \cc{throw} \\ \hline
+6 & هل \cc{IOException} مُراقَب أم لا؟ & مُراقَب \\ \hline
+7 & يريد الوكيل أن يُرجع المال: ماذا نفعل؟ & نوقفه، وإنسان يوافق \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \cc{try}: أحاول. \cc{catch}: أجيب. \cc{finally}: أرتّب المكان دائمًا.
+  \item استثناء مُراقَب: ألتقطه، أو أصرّح به بواسطة \cc{throws}.
+  \item \cc{throw new MyException(...)} لقواعد عملي.
+  \item الوكيل الذكي: يعيد المحاولة (مع حدّ)، أو يتجاهل، أو يتوقّف.
+  \item التوقّف الانتقائي: جواب مختلف لكلّ درجة خطورة.
+\end{itemize}
+\end{khulasa}

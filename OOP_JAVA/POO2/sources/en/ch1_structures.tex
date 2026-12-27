@@ -1,0 +1,447 @@
+\unwan{1}{Advanced Structures and Modularity}{Abstract classes, interfaces, inner classes and packages}
+
+\bd{ch1}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item write an abstract class and its child classes;
+  \item write an interface, and choose between the two;
+  \item use an inner class and an anonymous class;
+  \item put your classes in packages, and translate everything.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Abstract classes}
+
+\far{The problem}
+
+The shop has two agents: one for the \textbf{stock}, one for the \textbf{delivery}. Both have a name, and both show their answer in the same way. But just “an agent” does not exist: what would it answer?
+
+\begin{taarif}
+\begin{itemize}
+  \item An \kalima{abstract class} (\cc{abstract class}) is an \textbf{incomplete} class: we cannot use \cc{new} with it.
+  \item An \kalima{abstract method} has no body: it ends with “\cc{;}”. Each child \textbf{must} write it.
+\end{itemize}
+\end{taarif}
+
+\begin{simple}
+It is a form with an empty box. The form is the same for everybody. Each one fills the empty box.
+\end{simple}
+
+@J ch1/Agents@
+@OUT ch1/Agents@
+
+\begin{center}
+\begin{tikzpicture}[c/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum width=44mm, align=center, inner sep=2mm, font=\small}, h/.style={-{Triangle[open, length=3mm, width=3mm]}, thick, prune}]
+  \node[c, dashed] (l) at (0,0) {\textit{\textbf{Agent}} (abstract)\\name\\\textit{reply()}: empty box\\chat()};
+  \node[c, draw=rose, fill=blush] (d) at (-3.4,-3.4) {\textbf{StockAgent}\\reply(): the stock};
+  \node[c, draw=menthe, fill=brume] (r) at (3.4,-3.4) {\textbf{DeliveryAgent}\\reply(): the delay};
+  \draw[h] (d) -- (l); \draw[h] (r) -- (l);
+\end{tikzpicture}
+\end{center}
+
+\begin{mithal}[The call a.chat("My bag?"), step by step]
+\begin{pasapas}
+  \item \cc{a} contains a \cc{StockAgent} object. Java looks for \cc{chat} in \cc{StockAgent}: it is not there.
+  \item Java goes up to the parent, \cc{Agent}: \cc{chat} is there. Java runs it.
+  \item Inside, we need \cc{reply}. Java starts again from \textbf{the object}: \cc{StockAgent.reply} returns “4 left”.
+  \item It shows \texttt{Stock > 4 left}.
+\end{pasapas}
+The parent uses a method that it did not write. It only knows that each child will have it.
+\end{mithal}
+
+\far{What if we try new Agent()?}
+
+@J ch1/ErreurAbstraite 2-4@
+The compiler refuses. Here is its message:
+@OUT ch1/ErreurAbstraite@
+“\textit{Agent is abstract; cannot be instantiated}”: \cc{Agent} is abstract, we cannot make an object with it.
+
+\begin{center}\small
+\begin{tabular}{|L{100mm}|C{44mm}|}\hline
+\ras{An abstract class can have...} & \ras{Answer} \\ \hline
+attributes and a constructor & \vrai\ yes \\ \hline
+normal methods, with a body & \vrai\ yes \\ \hline
+zero, one or several abstract methods & \vrai\ yes \\ \hline
+an object made with \cc{new} & \faux\ no \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{intabih}
+A child that does not write \textbf{all} the abstract methods must be abstract too.
+\end{intabih}
+
+\qism{Interfaces}
+
+\far{The problem}
+
+We can pay with the Edahabia card or in cash. These two things are not from the same family. They only share one \textbf{skill}: paying.
+
+\begin{taarif}
+An \kalima{interface} is a \textbf{contract}: a list of methods with no body. A class signs it with \cc{implements} and \textbf{must} write all these methods.
+\end{taarif}
+
+\begin{simple}
+A power socket is an interface. The wall does not know the device. If the plug has the right shape, it works.
+\end{simple}
+
+@J ch1/Paiements@
+@OUT ch1/Paiements@
+
+\begin{mithal}[The calculation for cash]
+\begin{calcul}
+\text{fee}(2500) &= 2500\times 2\div 100 \why{the method fee of Cash}\\
+&= 50 \why{2\% of 2500}\\
+\text{total}(2500) &= 2500+\text{fee}(2500) \why{the default method of the contract}\\
+&= 2500+50=2550 \why{shown on the screen}
+\end{calcul}
+\end{mithal}
+
+\far{The rules of an interface}
+
+\cartes{prune/\faGlobe/{public}/{its methods are always public: write \texttt{public} in the class}, rose/\faBan/{no new}/{an interface does not make objects}, menthe/\faGift/{default}/{a free method, already written}, soleil/\faThumbtack/{constants}/{its attributes are always \texttt{public static final}}, corail/\faLayerGroup/{several}/{a class can sign 2, 3... contracts}, gris/\faSitemap/{extends}/{an interface can extend another one}}
+
+\far{One parent, several contracts}
+
+In Java, a class has \textbf{only one} parent. But it can sign several interfaces.
+
+@J ch1/PlusieursInterfaces@
+@OUT ch1/PlusieursInterfaces@
+
+\begin{nasiha}[The type of the variable changes what we see]
+\cc{a} and \cc{p} point to the \textbf{same} object. With \cc{p}, Java only allows the methods of \cc{CanSpeak}. \cc{p.listen(...)} would be refused.
+\end{nasiha}
+
+\far{Abstract class or interface?}
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{54mm}|L{54mm}|}\hline
+\ras{Question} & \ras{Abstract class} & \ras{Interface} \\ \hline
+Which idea? & “is a kind of” & “can do” \\ \hline
+Word in the class & \cc{extends} (only one) & \cc{implements} (several) \\ \hline
+Object attributes & yes & no, only constants \\ \hline
+Constructor & yes & no \\ \hline
+Methods with a body & yes & yes, with \cc{default} \\ \hline
+Example & \cc{Agent} & \cc{Payment} \\ \hline
+\end{tabular}
+\end{center}
+
+\cartechemins{I am not sure...}{prune/{shared attributes}/{The classes share data and code: \textbf{abstract class}.}, menthe/{shared skill}/{The classes have nothing else in common: \textbf{interface}.}}
+
+\far{In data science: two models, one contract}
+
+\textbf{The problem.} The shop sold 12, 14, then 19 bags in three weeks. How many in week 4?
+
+A \kalima{model} learns with data, then it predicts. There are many models. All of them can do two things: \cc{train} and \cc{predict}. It is an interface!
+
+@J ch1/Prevision@
+@OUT ch1/Prevision@
+
+\begin{mithal}[The calculation of the line, step by step]
+\begin{pasapas}
+  \item The two averages: weeks $(1+2+3)\div 3=2$; sales $(12+14+19)\div 3=45\div 3=15$.
+  \item For each week, I compute the gaps from the average:
+\end{pasapas}
+\begin{center}\small
+\begin{tabular}{|C{10mm}|C{10mm}|C{27mm}|C{28mm}|C{32mm}|C{25mm}|}\hline
+\ras{x} & \ras{y} & \ras{gap of x} & \ras{gap of y} & \ras{product} & \ras{square} \\ \hline
+1 & 12 & $1-2=-1$ & $12-15=-3$ & $(-1)\times(-3)=3$ & $(-1)^2=1$ \\ \hline
+2 & 14 & $2-2=0$ & $14-15=-1$ & $0\times(-1)=0$ & $0^2=0$ \\ \hline
+3 & 19 & $3-2=1$ & $19-15=4$ & $1\times 4=4$ & $1^2=1$ \\ \hline
+\multicolumn{4}{|r|}{\textbf{sum}} & $3+0+4=7$ & $1+0+1=2$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{calcul}
+\text{slope} &= 7\div 2=3.5 \why{products ÷ squares: 3.5 more sales per week}\\
+\text{base} &= 15-3.5\times 2=15-7=8 \why{average of y - slope × average of x}\\
+\text{predict}(4) &= 8+3.5\times 4=8+14=22 \why{the forecast}
+\end{calcul}
+\end{mithal}
+
+\begin{center}
+\begin{tikzpicture}[x=16mm,y=1.7mm]
+  \draw[->, thick, gris] (0,0) -- (5,0) node[right, font=\small] {week}; \draw[->, thick, gris] (0,0) -- (0,27) node[above, font=\small] {sales};
+  \foreach \x in {1,...,4} \draw[gris] (\x,.6) -- (\x,-.6) node[below, font=\small] {\x};
+  \foreach \y in {5,10,15,20,25} \draw[gris] (.06,\y) -- (-.06,\y) node[left, font=\small] {\y};
+  \draw[menthe, very thick] (0,8) -- (4.4,23.4) node[right, font=\small] {LineModel}; \draw[soleil, very thick, dashed] (0,15) -- (4.4,15) node[right, font=\small] {AverageModel};
+  \foreach \x/\y in {1/12,2/14,3/19} \fill[prune] (\x,\y) circle (2.6pt);
+  \draw[rose, very thick] (4,22) circle (4pt) node[above left=1mm, font=\small] {22?};
+\end{tikzpicture}
+\end{center}
+
+\begin{nasiha}[Why an interface here?]
+The loop in \cc{main} never changes. Tomorrow, you add a third model: one more class, that is all.
+\end{nasiha}
+
+\far{An AI agent with tools}
+
+\textbf{The problem.} An agent must search the stock, compute a delivery, and tomorrow something else. If everything is in one single class, each new thing can break everything.
+
+\textbf{The solution.} Two contracts: \cc{Brain} decides, \cc{Tool} works. The agent connects the two.
+
+@J ch1/AgentOutils@
+@OUT ch1/AgentOutils@
+
+\begin{mithal}[The question “Are there bags left?”, step by step]
+\begin{pasapas}
+  \item The agent asks the brain: \cc{choose(question)}.
+  \item The text contains \texttt{left}. The brain returns \cc{new Call("stock", "bags")}.
+  \item The \cc{switch} looks at the \textbf{class} of the object: it is a \cc{Call}. It names it \cc{a}.
+  \item \cc{tools.get("stock")} finds the tool. \cc{use("bags")} returns \texttt{there are 4 bags}.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[sealed: a closed contract]
+\cc{sealed interface Decision permits Call, Say}: \textbf{only} these two classes can sign. So Java knows all the cases, and the \cc{switch} does not need \cc{default}.
+\end{taarif}
+
+\cartes{prune/\faBrain/{Change the brain}/{a new class signs \texttt{Brain}: it calls a real model}, menthe/\faTools/{Add a tool}/{one more line in the \texttt{Map}}, soleil/\faLock/{Nothing else moves}/{the class \texttt{Agent} stays the same}}
+
+\begin{pont}
+\cc{ArrayList} signs the contract \cc{List}. In chapter 2, \cc{AutoCloseable} says “I can close myself”. In chapter 4, \cc{ActionListener} says “I can answer a click”.
+\end{pont}
+
+\qism{Inner classes}
+
+\begin{taarif}
+An \kalima{inner class} is written \textbf{inside} another class. It sees everything in the outer class, even what is \cc{private}.
+\end{taarif}
+
+A message has no meaning without its conversation. We hide it inside.
+
+@J ch1/ConversationInterne@
+@OUT ch1/ConversationInterne@
+
+\begin{mithal}[Where is client?]
+\cc{Message} has no attribute \cc{client}. When it writes \cc{client}, Java looks:
+\begin{pasapas}
+  \item in the \cc{Message} object: not there;
+  \item in the \cc{Conversation} object that made it: found, it is \texttt{Amine}.
+\end{pasapas}
+So an inner object always keeps a link to its outer object.
+\end{mithal}
+
+\far{Four kinds of classes inside a class}
+
+\begin{center}\small
+\begin{tabular}{|L{36mm}|L{50mm}|L{64mm}|}\hline
+\ras{Kind} & \ras{Where do we write it?} & \ras{Good to know} \\ \hline
+inner & in the class & linked to an outer \textbf{object} \\ \hline
+\cc{static} nested & in the class, with \cc{static} & no outer object needed; it only sees the \cc{static} members \\ \hline
+local & in a method & exists only in this method \\ \hline
+anonymous & in an expression & no name, only one object \\ \hline
+\end{tabular}
+\end{center}
+
+@J ch1/InterneStatique@
+@OUT ch1/InterneStatique@
+
+\begin{nasiha}[When do we use an inner class?]
+When it is useful to \textbf{only one} class. If two classes need it, give it its own file.
+\end{nasiha}
+
+\qism{Anonymous classes}
+
+\far{The problem}
+
+A sales discount is used only once. Creating a file and finding a name is a lot of work.
+
+\begin{taarif}
+An \kalima{anonymous class} is a class \textbf{with no name}. We write it just after \cc{new Contract()}, and we make its only object at the same time.
+\end{taarif}
+
+@J ch1/Anonyme@
+@OUT ch1/Anonyme@
+
+\begin{mithal}[Reading new Discount() \{ ... \}]
+\begin{pasapas}
+  \item \cc{Discount} is an interface: \cc{new Discount()} alone would be forbidden.
+  \item The braces after it contain the class. It signs the contract \cc{Discount}.
+  \item Java invents a name for it: \cc{Anonymous\$1}, the first anonymous class of \cc{Anonymous}.
+  \item The semicolon after the brace ends the statement \cc{Discount bigSale = ...;}.
+\end{pasapas}
+\end{mithal}
+
+\far{The short form: the lambda}
+
+If the interface has \textbf{only one} method to write, we can keep only what matters:
+
+\begin{center}\small
+\begin{tabular}{|L{42mm}|L{108mm}|}\hline
+\ras{Piece} & \ras{Meaning} \\ \hline
+\cc{price} & the parameter of the method \\ \hline
+\cc{->} & “gives” \\ \hline
+\cc{price - 300} & the returned value; no need for \cc{return} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{pont}
+In windows (chapter 4), each button has its listener. We almost always write it with an anonymous class or a lambda.
+\end{pont}
+
+\qism{Packages}
+
+\far{The problem}
+
+A project quickly has 50 classes. In one single folder, we get lost. And two classes cannot have the same name.
+
+\begin{taarif}
+A \kalima{package} is a \textbf{folder of classes}. The full name of a class is \cc{package.Class}, for example \cc{java.util.Scanner}.
+\end{taarif}
+
+\far{Useful packages, already in Java}
+
+\begin{center}\small
+\begin{tabular}{|L{28mm}|L{66mm}|L{54mm}|}\hline
+\ras{Package} & \ras{Content} & \ras{import?} \\ \hline
+\cc{java.lang} & \cc{String}, \cc{Math}, \cc{Integer}, \cc{System}, \cc{Object}, \cc{Exception} & no: always there \\ \hline
+\cc{java.util} & \cc{List}, \cc{ArrayList}, \cc{Map}, \cc{HashMap}, \cc{Scanner} & yes \\ \hline
+\cc{java.io} & \cc{File}, \cc{FileReader}, \cc{PrintWriter} & yes (chapter 3) \\ \hline
+\cc{java.nio.file} & \cc{Path}, \cc{Files}: files, the modern way & yes (chapter 3) \\ \hline
+\cc{javax.swing} & \cc{JFrame}, \cc{JButton} & yes (chapter 4) \\ \hline
+\end{tabular}
+\end{center}
+
+\far{java.lang in practice}
+@J ch1/OutilsLang@
+@OUT ch1/OutilsLang@
+
+\begin{nasiha}[Why StringBuilder?]
+A \cc{String} never changes: each \cc{+} makes a new text. An agent reads the whole chat again at each question: with \cc{StringBuilder}, we avoid this waste.
+\end{nasiha}
+
+\far{java.util in practice}
+@J ch1/OutilsUtil@
+@OUT ch1/OutilsUtil@
+
+\cartechemins{Which collection?}{prune/{a list}/{\cc{ArrayList}: we search by \textbf{position} (0, 1, 2...).}, rose/{a dictionary}/{\cc{HashMap}: we search by \textbf{key} (“Mouse”).}}
+
+\qism{Organize your classes in packages}
+
+Here is the shop, in three packages. Each package has \textbf{only one} role.
+
+\begin{center}
+\begin{tikzpicture}[d/.style={draw=soleil, fill=soleil!8, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}, f/.style={draw=prune, fill=lavande, thick, rounded corners=1.5mm, minimum height=8mm, inner xsep=3mm, font=\small\ttfamily}]
+  \node[d] (b) at (0,0) {\faFolderOpen\ shop};
+  \foreach \y/\n/\c/\r in {1.2/model/Product.java/the data, 0/service/Checkout.java/the calculations, -1.2/app/MainApp.java/the start}{
+    \node[d, minimum width=28mm] (x) at (4.2,\y) {\faFolder\ \n}; \node[f, minimum width=38mm] (y) at (8.6,\y) {\faFile\ \c}; \node[anchor=west, font=\small, text=gris] at (10.9,\y) {\r};
+    \draw[gris, thick] (b.east) -- ++(.5,0) |- (x.west); \draw[gris, thick] (x) -- (y);}
+\end{tikzpicture}
+\end{center}
+
+\begin{pasapas}
+  \item The \textbf{folder} and the \textbf{package} have the same name: \texttt{shop/model/} and \cc{shop.model}.
+  \item The \textbf{first line} of the file gives the package: \cc{package shop.model;}
+  \item To use a class from another package: \cc{import shop.model.Product;}
+\end{pasapas}
+
+@P boutique/modele/Produit@
+@P boutique/service/Caisse@
+@P boutique/app/Principal@
+
+\far{Translate and run}
+
+Put the terminal in the folder that \textbf{contains} \texttt{shop}, not inside it.
+
+\begin{commande}
+javac -d classes shop/*/*.java     # translates everything into classes/
+java -cp classes shop.app.MainApp  # full name; -cp says where to look
+\end{commande}
+@OUT paquets@
+
+On Windows, \cc{javac} does not always understand \texttt{*/*}. Write the three folders:
+
+\begin{commande}
+javac -d classes shop\model\*.java shop\service\*.java shop\app\*.java
+java -cp classes shop.app.MainApp
+\end{commande}
+
+\far{Who sees what?}
+
+\begin{center}\small
+\begin{tabular}{|L{32mm}|C{26mm}|C{26mm}|C{32mm}|C{26mm}|}\hline
+\ras{Word in front} & \ras{The class} & \ras{The package} & \ras{A child, other package} & \ras{Everybody} \\ \hline
+\cc{private} & \vrai & \faux & \faux & \faux \\ \hline
+\textit{(nothing)} & \vrai & \vrai & \faux & \faux \\ \hline
+\cc{protected} & \vrai & \vrai & \vrai & \faux \\ \hline
+\cc{public} & \vrai & \vrai & \vrai & \vrai \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{mithal}[In our project]
+\cc{Checkout} is in \cc{shop.service}. It wants to read a \cc{Product} from \cc{shop.model}.
+\begin{itemize}
+  \item \cc{p.getPrice()}: \cc{public}, so it is allowed.
+  \item \cc{p.stock}: nothing in front, so we see it only in \cc{shop.model}. Refused here.
+  \item \cc{p.price}: \cc{private}. Refused everywhere, except in \cc{Product}.
+\end{itemize}
+\end{mithal}
+
+\begin{intabih}[Two classic errors]
+\begin{itemize}
+  \item \texttt{package does not exist}: the folder and the \cc{package} line do not have the same name.
+  \item \texttt{Could not find or load main class}: you are \textbf{inside} the folder \texttt{shop}, or the full name is wrong.
+\end{itemize}
+\end{intabih}
+
+\qism{Exercises}
+
+\begin{tamrin}[abstract class]
+The shop wants statistics about its sales: 1200, 3000 and 500 DA. Write an abstract class \cc{Statistic} (a name, an abstract \cc{compute}, \cc{display}) and two children: \cc{Average} and \cc{Maximum}.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item The same for all: the name and the display. I put them in the parent.
+  \item Different for each one: the formula. I write \cc{abstract}.
+  \item Average: $(1200+3000+500)\div 3=4700\div 3\approx 1566.67$. Maximum: 3000.
+\end{pasapas}
+@J exos/E11@
+@OUT exos/E11@
+\end{hall}
+
+\begin{tamrin}[interfaces]
+All models can predict. Only some of them can learn with data. Write two interfaces, \cc{Model} and \cc{Trainable}. Test a fixed model (always 10) and a model that learns the average of 12, 14, 19.
+\end{tamrin}
+\begin{hall}
+“Predict” and “learn” are two skills: two contracts. \cc{instanceof} asks the object if it signed the second one.
+@J exos/E13@
+@OUT exos/E13@
+\end{hall}
+
+\begin{tamrin}[anonymous class]
+Sort products from the cheapest to the most expensive. Help: \cc{Collections.sort(list, comparator)}, where the comparator signs \cc{Comparator<Product>}.
+\end{tamrin}
+\begin{hall}
+@J exos/E12 1-22@
+@OUT exos/E12@
+How Java reads \cc{compare(a, b)}:
+\begin{center}\small
+\begin{tabular}{|L{40mm}|L{40mm}|L{60mm}|}\hline
+\ras{a and b} & \ras{a.price - b.price} & \ras{Decision} \\ \hline
+Bag 3500, Cable 500 & $3500-500=3000>0$ & \cc{a} goes \textbf{after} \cc{b} \\ \hline
+Cable 500, Watch 4200 & $500-4200=-3700<0$ & \cc{a} goes \textbf{before} \cc{b} \\ \hline
+\end{tabular}
+\end{center}
+In modern Java: \cc{l.sort(Comparator.comparingInt(p -> p.price));} reads “sort by price”.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Can we write \cc{new} with an abstract class? & no \\ \hline
+2 & How many parents? How many interfaces? & only one parent; as many interfaces as we want \\ \hline
+3 & Which word signs a contract? & \cc{implements} \\ \hline
+4 & Does an inner class see the \cc{private} members of the outer class? & yes \\ \hline
+5 & Which package is always imported? & \cc{java.lang} \\ \hline
+6 & Nothing in front of an attribute: who sees it? & the classes of the same package \\ \hline
+7 & What does \cc{sealed} mean? & only the listed classes can sign \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item \textbf{Abstract class}: shared base with an empty box. \textbf{Interface}: contract.
+  \item \textbf{AI agent}: a \cc{Brain} that decides, some \cc{Tool} objects that work.
+  \item \textbf{Inner}: hidden inside another class. \textbf{Anonymous}: no name, used only once.
+  \item \textbf{Package} = folder. \cc{package} on the first line, then \cc{import}.
+\end{itemize}
+\end{khulasa}

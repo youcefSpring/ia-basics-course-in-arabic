@@ -1,0 +1,104 @@
+\unwan{0}{Le stock de la boutique}{Installer Java et revoir POO 1}
+
+\fichetp{lancer un programme Java~; écrire une classe et une classe fille}{chapitre 0}{1 h 30}
+
+\qism{Partie TD (sur papier)}
+
+\begin{tamrin}[vocabulaire]
+Pour chaque phrase, écrivez le mot juste~: \textit{classe}, \textit{objet}, \textit{attribut}, \textit{méthode}, \textit{constructeur}.
+\begin{enumerate}
+  \item Il s'exécute au moment du \cc{new}.
+  \item C'est le moule.
+  \item Le prix d'un article en est un.
+  \item \cc{baisser(200)} en appelle une.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[prévoir]
+Un article normal vaut \textit{prix × quantité}. Un article fragile ajoute 100 DA d'emballage par pièce. Calculez la valeur de 4 sacs à 3500 DA, puis de 3 vases fragiles à 2000 DA.
+\end{tamrin}
+
+\qism{Partie machine}
+
+\Etape{1}{Vérifier l'installation}
+\begin{commande}
+javac -version     # doit afficher javac 21 (ou plus) ; sinon : chapitre 0
+mkdir tp0          # crée le dossier du TP
+cd tp0             # entre dedans
+\end{commande}
+
+\Etape{2}{La classe Article}
+Dans \texttt{StockSimple.java}, écrivez \cc{Article}~: \cc{nom} et \cc{prix} privés, \cc{quantite} protégée, un constructeur, \cc{valeur()} et \cc{toString()}.
+
+\Etape{3}{La classe ArticleFragile}
+Elle hérite de \cc{Article}. Elle remplace \textbf{une seule} méthode. Laquelle~? Utilisez \cc{super.valeur()}.
+
+\Etape{4}{Le programme principal}
+Mettez les 4 sacs et les 3 vases dans une \cc{ArrayList<Article>}. Affichez chaque article, puis la valeur totale. Vous devez obtenir~:
+\begin{sortie}
+Sac : 14000 DA
+Vase : 6300 DA
+Valeur du stock : 20300 DA
+\end{sortie}
+
+\begin{nasiha}[J'ai fini avant les autres]
+Ajoutez une classe \cc{ArticleSolde}~: 20 \% de remise sur la valeur.
+\end{nasiha}
+
+\begin{corrige}
+\textbf{Vocabulaire.} 1. constructeur~; 2. classe~; 3. attribut~; 4. méthode.
+\begin{calcul}
+\text{sacs} &= 3500\times 4=14000 \why{article normal}\\
+\text{vases} &= 2000\times 3+100\times 3=6000+300=6300 \why{prix, puis emballage}\\
+\text{total} &= 14000+6300=20300 \why{la valeur du stock}
+\end{calcul}
+\begin{javacode}[1]
+import java.util.ArrayList;                               // une liste
+
+public class StockSimple {                                // le programme
+    public static void main(String[] args) {              // départ
+        ArrayList<Article> stock = new ArrayList<>();     // le stock
+        stock.add(new Article("Sac", 3500, 4));           // 4 sacs
+        stock.add(new ArticleFragile("Vase", 2000, 3));   // 3 vases, fragiles
+        int total = 0;                                    // la somme
+        for (Article a : stock) {                         // chaque article
+            System.out.println(a);                        // appelle toString()
+            total = total + a.valeur();                   // chacun calcule à sa façon
+        }                                                 // fin du for
+        System.out.println("Valeur du stock : " + total + " DA");  // le bilan
+    }                                                     // fin de main
+}                                                         // fin de la classe StockSimple
+
+class Article {                                           // la mère
+    private String nom;                                   // caché
+    private int prix;                                     // caché
+    protected int quantite;                               // visible par les filles
+
+    Article(String nom, int prix, int quantite) {         // constructeur
+        this.nom = nom;                                   // remplit le nom
+        this.prix = prix;                                 // remplit le prix
+        this.quantite = quantite;                         // remplit la quantité
+    }                                                     // fin de Article
+
+    int valeur() {                                        // la valeur en stock
+        return prix * quantite;                           // prix x quantité
+    }                                                     // fin de valeur
+
+    @Override                                             // je remplace la méthode héritée
+    public String toString() {                            // le texte de l'objet
+        return nom + " : " + valeur() + " DA";            // exemple : Sac : 14000 DA
+    }                                                     // fin de toString
+}                                                         // fin de la classe Article
+
+class ArticleFragile extends Article {                    // un article fragile EST UN article
+    ArticleFragile(String nom, int prix, int quantite) {  // constructeur
+        super(nom, prix, quantite);                       // la mère remplit
+    }                                                     // fin de ArticleFragile
+
+    @Override                                             // je remplace la méthode héritée
+    int valeur() {                                        // autre calcul
+        return super.valeur() + 100 * quantite;           // + 100 DA d'emballage par pièce
+    }                                                     // fin de valeur
+}                                                         // fin de la classe ArticleFragile
+\end{javacode}
+\end{corrige}

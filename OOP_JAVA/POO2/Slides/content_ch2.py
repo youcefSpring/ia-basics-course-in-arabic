@@ -1,0 +1,85 @@
+"""Chapitre 2 : les exceptions."""
+from kit import *
+
+NUM, SLUG = 2, "exceptions"
+TITLE = T("Gestion des exceptions")
+SUB = T("Un programme qui résiste aux erreurs")
+GOALS = [T("lire un message d'erreur ;"), T("attraper une ou plusieurs exceptions ;"), T("rendre un agent IA prudent.")]
+
+SLIDES = [
+    BD(2, "La caisse s'arrête"),
+    CARDS("Trois types d'erreurs", ("prune", "faSpellCheck", "Compilation", "Java ne comprend pas.\nUn `;` oublié"), ("corail", "faBomb", "Exécution", "Ça casse en route.\nDiviser par zéro"),
+          ("soleil", "faQuestion", "Logique", "Résultat faux.\n+ au lieu de -"), note="les exceptions s'occupent des erreurs d'**exécution**."),
+    PROG("Sans protection", "ch2/SansGestion", 1, 11, sortie=True),
+    STEPS("Lire le message", ("corail", "Quoi ?", "`ArithmeticException`\nune erreur de calcul"), ("soleil", "Pourquoi ?", "`/ by zero`\ndivision par zéro"), ("prune", "Où ?", "`SansGestion.java:9`\nligne 9"),
+          note="cherche la première ligne qui parle de **ton** fichier."),
+    MAP("La famille des exceptions", "Throwable", ("Error", "machine en panne\nplus de mémoire", "gris"), ("IOException", "**contrôlée** : fichier\nJava oblige à réagir", "menthe"),
+        ("RuntimeException", "**non contrôlée**\nnotre faute, souvent", "rose"), layout="tree", note="contrôlée : `try/catch` ou `throws`, sinon Java refuse de compiler."),
+    TAB("Les plus fréquentes", ["Exception", "Une cause"], ["`ArithmeticException`", "`9000 / 0`"], ["`NumberFormatException`", "`Integer.parseInt(\"deux\")`"], ["`NullPointerException`", "`nom.length()` si `nom` vaut `null`"], widths=[.45, .5]),
+    # ------------------------------------------------ try catch
+    HIST("Attraper : try et catch",
+         ("Zéro client aujourd'hui.\nLe calcul du panier casse.", ["9000 / 0", "Exception !"], "Tout s'arrête..."),
+         ("`try` essaie.\n`catch` attrape et répond.", ["Impossible", "Fin"], "On continue !"),
+         note="après une erreur, on quitte le `try` et on ne revient pas."),
+    TRACE("Exécution pas à pas",
+          'System.out.println("Début");\ntry {\n    int clients = 0;\n    int moyen = 9000 / clients;\n    System.out.println(moyen);\n} catch (ArithmeticException e) {\n    System.out.println("Impossible");\n}\nSystem.out.println("Fin");',
+          (1, {}, "Début", "Le programme commence."), (3, {"clients": 0}, None, "On entre dans le `try`. Aucun client."),
+          (4, {}, None, "9000 / 0 : Java crée un objet `ArithmeticException`."), (6, {"e": "/ by zero"}, None, "La ligne 5 est sautée. `catch` reçoit l'objet `e`."),
+          (7, {}, "Impossible", "On répond à l'erreur."), (9, {}, "Fin", "Le programme continue normalement.")),
+    PROG("Plusieurs exceptions", "ch2/PlusieursCatch", 10, 21, sortie=True),
+    TXT("L'ordre des catch", "Java prend le **premier** `catch` qui convient.", "Du plus précis (la fille) au plus large (la mère).", "`catch (Exception e)` attrape tout : toujours en dernier."),
+    # ------------------------------------------------ finally
+    HIST("Toujours fermer",
+         ("Une erreur, et la connexion\nreste ouverte.", ["Connexion", "Erreur !"], "Qui a fermé ?"),
+         ("`finally` s'exécute\n**dans tous les cas**.", ["Erreur", "Fermé"], "Toujours fermé."),
+         note="avec `try ( ... )`, Java ferme pour toi."),
+    PROG("finally", "ch2/Toujours", 7, 16, sortie=True),
+    TXT("Compter en tokens", "Un modèle d'IA compte en **tokens** : des morceaux de mots.", "Chaque question en consomme. On fixe un budget : 2000.", "2000 - 500 = 1500. Puis 9000 > 1500 : refusé."),
+    PROG("try avec ressource", "ch2/Ressource", 3, 8, "La session se ferme seule, **avant** le `catch`.", sortie=True),
+    # ------------------------------------------------ throws / throw
+    HIST("Prévenir : throws",
+         ("Le fichier peut manquer.\nLa méthode ne sait pas réagir.", ["prix.txt ?", "absent"], "Je fais quoi ?"),
+         ("`throws` **prévient**.\nCelui qui appelle décide.", ["ouvrir()", "throws ..."], "À toi de voir !"),
+         note="exception contrôlée : j'attrape, ou je préviens. Pas d'autre choix."),
+    PROG("main attrape l'erreur d'ouvrir", "ch2/Propagation", 6, 18, sortie=True),
+    STEPS("L'erreur remonte", ("corail", "`moyenne()`", "9000 / 0\nça casse, pas de filet"), ("gris", "`rapport()`", "pas de filet\nl'erreur monte"), ("menthe", "`main()`", "un `catch`\nl'erreur s'arrête"),
+          note="sans aucun filet, le programme s'arrête."),
+    HIST("Lancer : throw",
+         ("Vendre 4 câbles, il en reste 2.\nPour Java, tout va bien !", ["stock = 2", "vendre(4)"], "Stock = -2 ???"),
+         ("`throw` lance **notre** erreur.\nLa règle vient du métier.", ["Il manque 2", "stock = 2"], "Vente refusée."),
+         note="`throw` lance maintenant, `throws` prévient dans l'en-tête."),
+    PROG("Notre exception", "ch2/MonException", 15, 26, "C'est une classe normale. Elle garde ce qui manque."),
+    PROG("La méthode qui lance", "ch2/MonException", 37, 43, sortie=True),
+    TRACE("Exécution pas à pas",
+          'Article cable = new Article("Câble", 5);\ntry {\n    cable.vendre(3);\n    cable.vendre(4);\n} catch (StockInsuffisantException e) {\n    System.out.println(e.getMessage());\n}',
+          (1, {"stock": 5}, None, "5 câbles au départ."), (3, {"stock": 2}, "Vendu : 3, reste 2", "3 > 5 est faux : vente acceptée. 5 - 3 = 2."),
+          (4, {"manque": 2}, None, "4 > 2 est vrai : `throw`. Il manque 4 - 2 = 2."), (6, {}, "Stock insuffisant : Câble", "Le stock n'a pas changé : toujours 2.")),
+    # ------------------------------------------------ sélectif
+    HIST("Arrêt sélectif",
+         ("Un prix mal écrit\narrête toute la liste.", ["1200", "gratuit !"], "Pour si peu ?"),
+         ("Petite erreur : on l'ignore.\nErreur grave : on arrête.", ["ignoré", "suivant..."], "On choisit."),
+         note="un `catch` par gravité. Le `try` est **dans** la boucle."),
+    PROG("Choisir selon la gravité", "ch2/ArretSelectif", 6, 17, sortie=True),
+    TAB("Tour par tour", ["Ligne lue", "Ce qui se passe", "Total"], ["1200, puis gratuit", "ajouté, puis ignoré", "0 + 1200 = 1200"], ["800", "ajouté", "1200 + 800 = 2000"], ["-50", "grave : `break`. 300 n'est jamais lu", "2000"], widths=[.27, .42, .27]),
+    # ------------------------------------------------ data science
+    HIST("Nettoyer des données",
+         ("Des étoiles de 1 à 5, mais aussi\ndes vides et un 12.", ["4 NA 5", "vide 12 3"], "La moyenne sera fausse"),
+         ("Une exception par problème.\nOn garde les bonnes notes.", ["bonnes : 3", "moyenne 4"], "Données propres !"),
+         note="NA (not available) = valeur absente. 12 = valeur impossible."),
+    PROG("Compter chaque problème", "ch2/Nettoyage", 9, 18, sortie=True),
+    CALC("La moyenne à la main", ("4+5+3=12", "les bonnes notes seulement"), ("12\\div 3=4", "trois bonnes notes : 4 étoiles"), ("(4+5+12+3)\\div 4=6", "avec le 12 : 6 étoiles sur 5, impossible !")),
+    # ------------------------------------------------ agent IA
+    HIST("Un agent travaille seul",
+         ("Le réseau coupe. Il invente un outil.\nIl veut rembourser tout le monde !", ["rembourser", "tous ???"], "Qui le surveille ?"),
+         ("Trois réponses : réessayer,\nignorer, ou **arrêter**.", ["STOP", "humain"], "Je garde la main."),
+         note="une action grave ? L'agent s'arrête, un humain valide."),
+    CARDS("Trois erreurs, trois réponses", ("menthe", "faRedo", "Réessayer", "le réseau\na coupé"), ("soleil", "faForward", "Ignorer", "l'outil\nn'existe pas"), ("corail", "faHandPaper", "Arrêter", "l'action\nest grave")),
+    PROG("Réessayer, trois fois au plus", "ch2/Reessayer", 7, 14, "`break` : c'est réussi, on sort de la boucle.", sortie=True),
+    PROG("Ignorer ou arrêter", "ch2/AgentPrudent", 7, 16, sortie=True),
+    PROG("Quel outil est dangereux ?", "ch2/AgentPrudent", 21, 27, "Dans un `switch`, une flèche peut aussi lancer une erreur."),
+    *QQ(("L'agent veut rembourser un client. Que faire ?", "Arrêter : un humain doit valider."), ("Après une erreur, la fin du `try` s'exécute-t-elle ?", "Non : on saute au `catch`."), ("`throw` ou `throws` pour lancer une erreur ?", "`throw` lance. `throws` prévient.")),
+    EXO(1, "des étoiles valides", "Un avis va de 1 à 5 étoiles.", "Écris `verifier(int note)` et `NoteInvalideException`.", "Teste 4, 9 et 1."),
+    SOL(1, "Bonne note : entre 1 et 5.", "Le contraire : `note < 1 || note > 5`.", "Alors `throw new NoteInvalideException(note);`"),
+    PROG("Exercice 1 : le code", "exos/E22", 14, 25, sortie=True),
+    FIN(2, ("`try` et `catch`", "j'essaie,\nje réponds"), ("`finally`", "toujours\nexécuté"), ("`throws`", "je préviens\nl'appelant"), ("`throw`", "je lance\nma règle")),
+]
