@@ -1,0 +1,85 @@
+\sujet{Université de Bordj Bou Arréridj}{2 février 2023}{Algorithmique avancée (intelligence artificielle), 1 h 30}{Un problème célèbre d'entretien (l'eau de pluie), des questions de cours, et le tri d'une liste chaînée.}
+
+\begin{enonce}[Exercice 1 (6 points) — l'eau de pluie]
+$T$ contient $n$ entiers non négatifs~: les hauteurs de barres de largeur 1. Écrire un algorithme qui calcule la quantité d'eau stockée après une pluie.
+\begin{center}\begin{tikzpicture}[x=5mm,y=5mm]
+\begin{scope}\foreach \h/\e [count=\i] in {3/0,0/3,2/1,0/3,4/0}{\fill[prune] (\i,0) rectangle ++(1,\h);\fill[menthe!35] (\i,\h) rectangle ++(1,\e);\node[font=\footnotesize] at (\i+.5,-.5) {\h};}\node[font=\footnotesize] at (3.5,-1.4) {eau = 7};\end{scope}
+\begin{scope}[xshift=45mm]\foreach \h/\e [count=\i] in {0/0,1/0,0/1,2/0,1/1,0/2,1/1,3/0,2/0,1/1,2/0,1/0}{\fill[prune] (\i,0) rectangle ++(1,\h);\fill[menthe!35] (\i,\h) rectangle ++(1,\e);\node[font=\footnotesize] at (\i+.5,-.5) {\h};}\node[font=\footnotesize] at (7,-1.4) {eau = 6};\end{scope}
+\end{tikzpicture}\end{center}
+\end{enonce}
+
+\rep{1}{L'idée, colonne par colonne}
+\begin{simple}
+Au-dessus d'une colonne, l'eau monte jusqu'au \textbf{plus petit} des deux plus hauts murs~: celui de gauche et celui de droite.
+\end{simple}
+$$\text{eau}[i]=\min\bigl(\text{plus haut à gauche},\ \text{plus haut à droite}\bigr)-T[i]$$
+(«~à gauche~» et «~à droite~» comprennent la colonne $i$ elle-même.)
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4cm}|*{5}{C{1.2cm}|}C{1.6cm}|}\hline
+\ras{$T$} & \ras{3} & \ras{0} & \ras{2} & \ras{0} & \ras{4} & \ras{Total}\\\hline
+Plus haut à gauche & 3 & 3 & 3 & 3 & 4 &\\\hline
+Plus haut à droite & 4 & 4 & 4 & 4 & 4 &\\\hline
+Le plus petit $-\,T$ & 0 & 3 & 1 & 3 & 0 & \textbf{7}\\\hline
+\end{tabular}\end{center}
+Trois façons~: recalculer les deux maximums pour chaque $i$, $\Theta(n^2)$~; les garder dans deux tableaux, $\Theta(n)$ avec $\Theta(n)$ de mémoire~; ou la version suivante.
+
+\rep{2}{Deux doigts, sans tableau}
+Un doigt à chaque bout. On avance du côté du \textbf{mur le plus bas}~: de ce côté, on sait qu'il y a en face un mur au moins aussi haut, donc c'est le côté bas qui décide du niveau de l'eau.
+\code{pluie}
+\begin{deroule}[— sur $3\ 0\ 2\ 0\ 4$]
+\trace{|C{1cm}|C{1cm}|C{2.8cm}|C{2.2cm}|L{3.6cm}|C{1.6cm}|}{\ras{\cc{g}} & \ras{\cc{d}} & \ras{T[g] et T[d]} & \ras{\cc{mg}} & \ras{Eau ajoutée} & \ras{Total}}{0 & 4 & 3 et 4~: gauche & 3 & $3-3=0$ & 0\\\hline 1 & 4 & 0 et 4~: gauche & 3 & $3-0=3$ & 3\\\hline 2 & 4 & 2 et 4~: gauche & 3 & $3-2=1$ & 4\\\hline 3 & 4 & 0 et 4~: gauche & 3 & $3-0=3$ & \textbf{7}\\\hline 4 & 4 & $g=d$~: fin & & & 7\\\hline}
+Le mur de droite (4) est toujours plus haut que \cc{mg} (3)~: l'eau ne peut pas s'échapper par la droite.
+\end{deroule}
+\final{Chaque tour rapproche les deux doigts~: $n-1$ tours, donc $\Theta(n)$ en temps et $O(1)$ en mémoire.}
+
+\begin{enonce}[Exercice 2 (5 points) — cocher la ou les bonnes réponses]
+\begin{enumerate}
+\item Un arbre binaire est complet si~: (a) chaque nœud interne a deux successeurs~; (b) toutes les feuilles sont au même niveau.
+\item Dans un arbre binaire ordonné, pour trouver un élément~: (a) il faut parcourir tout l'arbre~; (b) à chaque nœud, on prend soit gauche soit droite~; (c) on peut revenir en arrière pour visiter les autres nœuds.
+\item Combien d'étapes implique «~diviser pour régner~»~: 2, 3, 4 ou 5~? Expliquer.
+\item Le tri par fusion suit-il ce principe~? (Une mauvaise réponse supprime la note d'une réponse correcte.)
+\end{enumerate}
+\end{enonce}
+\begin{enumerate}
+\item \textbf{(a) et (b) ensemble}, avec la définition la plus courante. Avec (a) seulement, l'arbre est dit \emph{strict} (ou localement complet). Avec les deux, il a $2^h-1$ nœuds pour $h$ niveaux. Les livres ne sont pas tous d'accord~: rappelez votre définition.
+\item \textbf{(b)}. On compare, on choisit un côté, et on ne revient jamais en arrière~: $O(h)$.
+\item \textbf{3 étapes}~: \emph{diviser} en sous-problèmes, \emph{régner} (les résoudre récursivement), \emph{combiner} leurs solutions.
+\item \textbf{Oui}~: couper au milieu, trier chaque moitié, fusionner.
+\end{enumerate}
+
+\begin{enonce}[Exercice 3 (9 points) — trier une liste chaînée]
+$L$ est une liste chaînée d'entiers. Exemple~: $10\to2\to-1\to4\to3$ devient $-1\to2\to3\to4\to10$.
+\begin{enumerate}
+\item Donner un algorithme de \textbf{tri à bulles} qui trie la liste, avec un meilleur cas «~pseudo-linéaire~». Complexité~?
+\item Si les éléments ne valent que $-5$, 0 ou 5, écrire un algorithme qui trie la liste en temps linéaire.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Tri à bulles sur une liste}
+On ne peut aller que vers l'avant~: cela convient très bien au tri à bulles. On échange les \textbf{valeurs} de deux voisins mal rangés. Un passage sans échange veut dire~: c'est trié, on arrête.
+\code{bulles_liste}
+\begin{deroule}[— le premier passage sur $10\ 2\ {-1}\ 4\ 3$]
+\pas{10 et 2~:} $10>2$, on échange~: $2\ 10\ {-1}\ 4\ 3$. \pas{10 et $-1$~:} on échange~: $2\ {-1}\ 10\ 4\ 3$.
+\pas{10 et 4~:} on échange~: $2\ {-1}\ 4\ 10\ 3$. \pas{10 et 3~:} on échange~: $2\ {-1}\ 4\ 3\ 10$.
+\pas{Fin du passage~:} 10 est arrivé au bout. Le passage suivant s'arrête juste avant lui.
+\end{deroule}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2cm}|C{5cm}|L{6cm}|}\hline
+\ras{Passage} & \ras{Liste après} & \ras{Remarque}\\\hline
+1 & $2\ {-1}\ 4\ 3\ |\ 10$ & 10 est à sa place\\\hline
+2 & ${-1}\ 2\ 3\ |\ 4\ 10$ & 4 est à sa place\\\hline
+3 & ${-1}\ 2\ |\ 3\ 4\ 10$ & aucun échange~: on arrête\\\hline
+\end{tabular}\end{center}
+\begin{calcul}
+\text{meilleur cas}&:\ n-1 \text{ comparaisons} \why{déjà triée~: un seul passage}\\
+\text{pire cas}&:\ (n-1)+(n-2)+\dots+1=\frac{n(n-1)}2 \why{triée à l'envers}
+\end{calcul}
+\final{$\Theta(n)$ au mieux (grâce à \cc{echange}), $\Theta(n^2)$ au pire.}
+
+\rep{2}{Trois valeurs seulement}
+On compte combien il y a de $-5$, de 0 et de 5, puis on réécrit la liste. C'est un tri par comptage.
+\code{tri_505}
+\begin{deroule}[— sur $5\to0\to-5\to0$]
+\pas{Trouver la case de chaque valeur~:} $\frac{-5+5}5=0$, \ $\frac{0+5}5=1$, \ $\frac{5+5}5=2$.
+\pas{Compter~:} \cc{nb} $=[1,2,1]$~: une fois $-5$, deux fois 0, une fois 5.
+\pas{Réécrire~:} un $-5$, puis deux 0, puis un 5~: $-5\to0\to0\to5$. (La valeur de la case $k$ est $5k-5$.)
+\end{deroule}
+\final{Deux passages~: $\Theta(n)$ en temps, $O(1)$ en mémoire. La borne $n\log n$ ne s'applique pas, car on ne compare pas les éléments entre eux.}

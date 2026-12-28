@@ -1,0 +1,138 @@
+\sujet{Université de Biskra}{19 octobre 2019}{Algorithmique et complexité (IA et génie logiciel)}{Trouver $c$ et $n_0$, le point où deux algorithmes se croisent, une récurrence dans une récurrence, et la notation postfixée.}
+
+\begin{enonce}[Exercice 1 (8 points)]
+Deux algorithmes A1 et A2 ont pour temps d'exécution $T_1(n)=9n^2$ et $T_2(n)=100n+96$.
+\begin{enumerate}
+\item Donner leur complexité en grand $O$. Lequel a la meilleure complexité asymptotique~?
+\item Montrer que ces complexités sont correctes en donnant un $c$ et un $n_0$ pour chacun.
+\item Calculer les temps pour $n=1,3,5,10,14$. \quad 4. Tracer les courbes.
+\item[5.] Quel est le meilleur algorithme pour chaque intervalle de $n$~? (Calculer l'intersection.)
+\item[6.] On exécute A1, puis A2. Quelle est la complexité~? Quelle règle avez-vous appliquée~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1 et 2}{Grand $O$, avec $c$ et $n_0$}
+\begin{calcul}
+9n^2&\leq9\cdot n^2 \why{$c=9$, $n_0=1$~: $T_1\in O(n^2)$}\\
+100n+96&\leq100n+96n=196\,n \why{car $96\leq96n$ dès que $n\geq1$}\\
+&\Rightarrow T_2\in O(n) \why{$c=196$, $n_0=1$}
+\end{calcul}
+\final{A2 a la meilleure complexité asymptotique~: $O(n)$ contre $O(n^2)$.}
+
+\rep{3 et 4}{Tableau et courbes}
+\begin{minipage}{.46\linewidth}\setstretch{1}\small\begin{tabular}{|C{1cm}|C{1.9cm}|C{2.2cm}|}\hline
+\ras{$n$} & \ras{$9n^2$} & \ras{$100n+96$}\\\hline
+1 & \textbf{9} & 196\\\hline 3 & \textbf{81} & 396\\\hline 5 & \textbf{225} & 596\\\hline 10 & \textbf{900} & 1096\\\hline 14 & 1764 & \textbf{1496}\\\hline
+\end{tabular}\end{minipage}\hfill
+\begin{minipage}{.5\linewidth}\centering\begin{tikzpicture}\begin{axis}[width=7.6cm,height=5.4cm,xmin=0,xmax=16,ymin=0,ymax=2300,xlabel={$n$},font=\footnotesize,legend pos=north west,legend style={draw=none,fill=none},axis lines=left]
+\addplot[prune,very thick,domain=0:16,samples=40]{9*x^2};\addlegendentry{$T_1$}
+\addplot[menthe,very thick,domain=0:16]{100*x+96};\addlegendentry{$T_2$}
+\addplot[only marks,mark=*,corail] coordinates {(12,1296)};\end{axis}\end{tikzpicture}\end{minipage}
+
+\rep{5}{L'intersection}
+\begin{calcul}
+9n^2&=100n+96 \why{les deux temps sont égaux}\\
+9n^2-100n-96&=0 \why{équation du second degré}\\
+\Delta&=100^2+4\cdot9\cdot96=13\,456=116^2 \why{$\Delta=b^2-4ac$}\\
+n&=\frac{100+116}{18}=12 \why{l'autre racine est négative}
+\end{calcul}
+\begin{deroule}[— le calcul complet]
+\pas{Reconnaître $a$, $b$, $c$~:} $a=9$, $b=-100$, $c=-96$.
+\pas{Calculer $\Delta=b^2-4ac$~:} $(-100)^2=10\,000$~; \ $-4\times9\times(-96)=3456$~; \ $\Delta=13\,456$.
+\pas{Prendre la racine~:} $116\times116=13\,456$, donc $\sqrt\Delta=116$.
+\pas{Les deux solutions~:} $\frac{100+116}{2\times9}=\frac{216}{18}=12$ \ et \ $\frac{100-116}{18}=\frac{-16}{18}<0$. Une taille $n$ n'est pas négative~: on garde 12.
+\pas{Vérifier~:} $9\times12^2=9\times144=1296$ et $100\times12+96=1296$. Égal.
+\pas{Quel côté~?} On essaie une valeur de chaque côté, avec le tableau~: à 10, $900<1096$ (A1 gagne)~; à 14, $1764>1496$ (A2 gagne).
+\end{deroule}
+\final{$n<12$~: A1 est meilleur. $n=12$~: égalité (1296). $n>12$~: A2 est meilleur.}
+
+\rep{6}{L'un après l'autre}
+$T_1+T_2=9n^2+100n+96$. C'est la règle de la \textbf{somme}~: $O(f)+O(g)=O(\max(f,g))$.
+\final{$O(\max(n^2,n))=O(n^2)$.}
+
+\begin{enonce}[Exercice 2 (6 points)]
+\begin{enumerate}
+\item Évaluer l'ordre de grandeur de $f(n)=\begin{cases}2^n/3&\text{si $n$ est un carré parfait}\\n^2/2&\text{si $n$ est pair mais pas un carré parfait}\\4n&\text{si $n$ est impair mais pas un carré parfait}\end{cases}$
+\item $T(1)=1$, $T(n)=T(n/2)+H(n)$ pour $n\geq2$, avec $H(1)=1$ et $H(n)=H(n-1)+n$. Ordre de grandeur de $T(n)$~?
+\item $a\leftarrow n$~; $j\leftarrow0$~; tant que $a\neq0$ faire \{ si $a$ est impair alors $a\leftarrow a-1$~; \ $a\leftarrow a/2$~; $j\leftarrow j+2$ \}. Exprimer $j$ puis $a$ en fonction de $n$ et déterminer la complexité.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Une fonction à trois visages}
+\begin{simple}
+Un grand $O$ doit marcher pour \textbf{tous} les $n$ assez grands. Les carrés parfaits ne s'arrêtent jamais ($10\,000$, $10\,201$\dots)~: on ne peut pas les oublier.
+\end{simple}
+\textbf{Plafond.} $4n$, $\frac{n^2}2$ et $\frac{2^n}3$ sont tous $\leq2^n$ dès $n\geq7$~: pour $n=7$, $28\leq128$. Donc $f\in O(2^n)$.
+
+\textbf{Plancher.} Les trois sont $\geq n$ dès que $n\geq4$. Donc $f\in\Omega(n)$.
+\begin{deroule}[— calculer $f$ pour quelques $n$]
+\trace{|C{1.2cm}|L{6cm}|C{3.4cm}|C{2.4cm}|}{\ras{$n$} & \ras{Quel cas~?} & \ras{Calcul} & \ras{$f(n)$}}{15 & impair, pas un carré & $4\times15$ & 60\\\hline 16 & carré parfait ($4^2$) & $2^{16}/3=65\,536/3$ & $\approx21\,845$\\\hline 17 & impair, pas un carré & $4\times17$ & 68\\\hline 18 & pair, pas un carré & $18^2/2$ & 162\\\hline}
+On voit les «~sauts~»~: 60, puis 21\,845, puis 68. Le plafond doit couvrir les sauts, et le plancher doit passer sous les petites valeurs.
+\end{deroule}
+\final{$f(n)=O(2^n)$ et $f(n)=\Omega(n)$, et ces bornes sont les meilleures. Il n'y a \textbf{pas} de $\Theta$ simple, car $f$ oscille entre les deux.}
+
+\rep{2}{Une récurrence dans l'autre}
+D'abord $H$~: $H(n)=n+(n-1)+\dots+1=\frac{n(n+1)}2=\Theta(n^2)$. Puis on déroule $T$, avec $n=2^k$~:
+\begin{calcul}
+T(n)&=H(n)+H\bigl(\tfrac n2\bigr)+H\bigl(\tfrac n4\bigr)+\dots \why{un terme par niveau}\\
+&\leq n^2\Bigl(1+\tfrac14+\tfrac1{16}+\dots\Bigr) \why{car $H(m)\leq m^2$}\\
+&\leq\tfrac43n^2 \why{somme géométrique~: $\frac1{1-1/4}$}
+\end{calcul}
+Et $T(n)\geq H(n)\geq\frac{n^2}2$.
+\begin{deroule}[— les remplacements]
+\pas{Dérouler $H$~:} $H(n)=H(n-1)+n=H(n-2)+(n-1)+n=\dots=1+2+\dots+n=\frac{n(n+1)}2$.
+\pas{Majorer $H$~:} $n+1\leq2n$, donc $H(n)\leq\frac{n\cdot2n}2=n^2$.
+\pas{Dérouler $T$~:} $T(n)=T(\frac n2)+H(n)=T(\frac n4)+H(\frac n2)+H(n)=\dots$
+\pas{Majorer chaque terme~:} $H(\frac n2)\leq\frac{n^2}4$, \ $H(\frac n4)\leq\frac{n^2}{16}$, etc. Chaque terme est 4 fois plus petit.
+\pas{Additionner~:} $1+\frac14+\frac1{16}+\dots=\frac1{1-\frac14}=\frac43$.
+\pas{Vérifier avec $n=4$~:} $H(4)=10$, $H(2)=3$, $T(1)=1$. $T(4)=10+3+1=14$, entre $\frac{16}2=8$ et $\frac43\times16\approx21{,}3$.
+\end{deroule}
+\final{$T(n)=\Theta(n^2)$. (Théorème maître~: $a=1$, $b=2$, $n^{\lo1}=1$, plus petit que $n^2$~: cas 3.)}
+
+\rep{3}{La boucle qui divise par 2}
+Enlever 1 à un nombre impair, puis diviser par 2, c'est la \textbf{division entière} par 2. Exemple $n=13$~: $a=13\to6\to3\to1\to0$, donc 4 tours et $j=8$.
+\begin{calcul}
+\text{après $i$ tours~: }a&=\ent{\tfrac n{2^i}},\quad j=2i \why{$i=j/2$, donc $a=\ent{n/2^{j/2}}$}\\
+a=0&\iff2^i>n\iff i>\lo n \why{condition d'arrêt}\\
+\text{tours}&=\ent{\lo n}+1 \why{premier entier plus grand que $\lo n$}
+\end{calcul}
+\begin{deroule}[— tour par tour pour $n=13$]
+\trace{|C{1.2cm}|C{2cm}|C{4cm}|C{3cm}|C{1.6cm}|}{\ras{Tour} & \ras{$a$ au début} & \ras{Impair~?} & \ras{$a\leftarrow a/2$} & \ras{$j$}}{1 & 13 & oui~: $13-1=12$ & $12/2=6$ & 2\\\hline 2 & 6 & non & $6/2=3$ & 4\\\hline 3 & 3 & oui~: $3-1=2$ & $2/2=1$ & 6\\\hline 4 & 1 & oui~: $1-1=0$ & $0/2=0$ & 8\\\hline}
+$a=0$~: fin. 4 tours, $j=8=2\times4$.
+\end{deroule}
+\final{À la fin, $a=0$ et $j=2(\ent{\lo n}+1)$. Complexité $\Theta(\log n)$. Vérification~: $\ent{\lo{13}}=3$, donc 4 tours.}
+
+\begin{enonce}[Exercice 3 (6 points) — de l'infixe au postfixe]
+\begin{enumerate}
+\item Écrire un algorithme qui convertit une expression infixée en expression postfixée, avec une pile pour les opérateurs. L'expression contient des lettres et les opérateurs \m{+ - * / \^{}}. Exemple~: \m{A+B*C\^{}D/E-F} donne \m{ABCD\^{}*E/+F-}. À un certain moment, la pile contient \m{+ * \^{}} et l'expression finale \m{ABCD}.
+\item Donner sa complexité temporelle.
+\end{enumerate}
+\end{enonce}
+
+\begin{simple}
+Une lettre s'écrit tout de suite. Un opérateur \textbf{attend} dans la pile. Avant de l'empiler, on fait sortir ceux qui doivent être calculés \textbf{avant} lui~: priorité plus grande ou égale.
+\end{simple}
+\rep{1}{L'algorithme}
+\code{postfixe}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.2cm}|L{6cm}|C{2.6cm}|C{3.4cm}|}\hline
+\ras{Lu} & \ras{Action} & \ras{Pile} & \ras{Résultat}\\\hline
+A + B & on écrit A, on empile $+$, on écrit B & $+$ & AB\\\hline
+* C & $*$ passe avant $+$~: on empile & $+\ *$ & ABC\\\hline
+\^{} D & \^{} passe avant $*$~: on empile & \m{+ * \^{}} & ABCD\\\hline
+/ E & \^{} et $*$ sortent, pas $+$ & $+\ /$ & ABCD\^{}*E\\\hline
+$-$ F & $/$ et $+$ sortent & $-$ & ABCD\^{}*E/+F\\\hline
+fin & on vide la pile & vide & \textbf{ABCD\^{}*E/+F$-$}\\\hline
+\end{tabular}\end{center}
+\begin{deroule}[— la ligne «~/ E~», en détail]
+\pas{Pile avant~:} \m{+ * \^{}} (le sommet est \m{\^{}}). On lit \m{/}, de priorité 2.
+\pas{Sommet \m{\^{}}~:} priorité $3\geq2$, il sort. Résultat~: \m{ABCD\^{}}.
+\pas{Sommet \m{*}~:} priorité $2\geq2$, il sort aussi. Résultat~: \m{ABCD\^{}*}.
+\pas{Sommet \m{+}~:} priorité $1<2$, il \textbf{reste}. On empile \m{/}~: la pile est \m{+ /}.
+\pas{On lit E~:} une lettre, on l'écrit. Résultat~: \m{ABCD\^{}*E}.
+\end{deroule}
+\begin{nasiha}[Le détail qui rapporte]
+$A-B-C$ se lit $(A-B)-C$~: à priorité égale, l'ancien sort. Mais $A\mathbin{\text{\^{}}}B\mathbin{\text{\^{}}}C$ se lit $A\mathbin{\text{\^{}}}(B\mathbin{\text{\^{}}}C)$~: pour la puissance, l'ancien \textbf{reste}.
+\end{nasiha}
+\rep{2}{Complexité}
+Le \cc{while} dans le \cc{for} fait penser à $n^2$. Mais chaque opérateur est empilé une fois et dépilé une fois~: au total, au plus $2n$ opérations de pile.
+\final{$\Theta(n)$ en temps, $O(n)$ en mémoire pour la pile.}

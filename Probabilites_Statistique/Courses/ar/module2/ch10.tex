@@ -1,0 +1,141 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{10}{اختبار الفرضيات}{نقرّر بالبيانات مع التحكّم في الخطر}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تصوغ $H_0$ و$H_1$ وتفهم الخطأين؛
+\item أن تجري اختبارًا على متوسّط ونسبة ونسبتين؛
+\item أن تستعمل اختبار كاي مربّع.
+\end{itemize}
+\end{ahdaf}
+
+\qism{الاختبار مثل المحكمة}
+\begin{simple}
+المتّهم بريء حتّى تثبت إدانته. كذلك نحتفظ بالفرضية الأصلية $H_0$ («لم يتغيّر شيء») إلّا إذا جعلتها البيانات غير معقولة فعلًا.
+\end{simple}
+\begin{center}\small\begin{tabular}{|C{40mm}|C{54mm}|C{54mm}|}\hline
+\ras{قراري} & \ras{$H_0$ صحيحة} & \ras{$H_0$ خاطئة}\\\hline
+أحتفظ بـ $H_0$ & \bon{قرار صحيح} & \moyen{خطأ من النوع الثاني، خطره $\beta$}\\\hline
+أرفض $H_0$ & \lentt{خطأ من النوع الأوّل، خطره $\alpha$} & \bon{قرار صحيح: القوّة $1-\beta$}\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{$H_0$، $H_1$}/{والخطر $\alpha=0.05$}, rose/{الإحصاءة}/{فارق يقاس بالخطأ المعياري}, soleil/{الجدول}/{الحدّ الذي لا نتجاوزه}, menthe/{القرار}/{وجملة واضحة}}
+\begin{taarif}[{القيمة الاحتمالية (\ltr{p-value})}]
+\kalima{القيمة الاحتمالية} هي احتمال الحصول، \textbf{إذا كانت $H_0$ صحيحة}، على فارق لا يقلّ عن الفارق الملاحَظ. إذا كان $p<\alpha$ نرفض $H_0$.
+\end{taarif}
+
+\qism{اختبار متوسّط}
+\begin{formule}[{إحصاءة المتوسّط}]
+$\sigma\ \text{معلوم}\Rightarrow z=\dfrac{\bar x-\mu_0}{\sigma/\sqrt n}\ \ (\N(0,1))\qquad\quad\sigma\ \text{مجهول}\Rightarrow t=\dfrac{\bar x-\mu_0}{s/\sqrt n}\ \ (t_{n-1})$
+\end{formule}
+\textbf{مثال.} تعلن شركة النقل 48 ساعة في المتوسّط. على 36 طردًا نلاحظ $\bar x=50$ ساعة. نعلم أنّ $\sigma=6$ ساعات. هل هذا صحيح؟
+\begin{deroule}
+\pas{الفرضيتان.} $H_0:\mu=48$ ضدّ $H_1:\mu\ne48$، $\alpha=0.05$.
+\pas{الإحصاءة.} $\dfrac{\sigma}{\sqrt n}=\dfrac{6}{6}=1$ ؛ إذن $z=\dfrac{50-48}{1}=2$.
+\pas{الجدول.} $H_1$ تقول «مختلف»: ننظر في الجهتين. الحدّ هو $1.96$.
+\pas{القرار.} $|2|>1.96$: نرفض $H_0$. القيمة الاحتمالية: $2(1-\Phi(2))=0.0455<0.05$ \vrai\ المدّة المعلنة غير معقولة.
+\end{deroule}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cloche,height=5cm,width=12.5cm,xmin=-3.8,xmax=3.8,ymax=.47,xtick={-1.96,0,1.96},xticklabels={\ensuremath{-1.96},\ensuremath{0},\ensuremath{1.96}}]
+\addplot[fill=menthe!18,draw=none,domain=-1.96:1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=-3.8:-1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=1.96:3.8] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[prune,line width=1.3pt,domain=-3.8:3.8] {exp(-x*x/2)/2.5066};
+\node[font=\small,text=menthe!70!black] at (axis cs:0,.15) {\w{أحتفظ بـ $H_0$}};
+\node[font=\footnotesize,text=corail] at (axis cs:-2.85,.12) {\w{أرفض} \ensuremath{2.5\,\%}};\node[font=\footnotesize,text=corail] at (axis cs:2.95,.2) {\w{أرفض} \ensuremath{2.5\,\%}};
+\draw[rose,-{Stealth},very thick] (axis cs:2,.36)--(axis cs:2,.06);\node[text=rose,font=\small\bfseries,anchor=south] at (axis cs:2,.36) {$z=2$};
+\end{axis}\end{tikzpicture}\end{dessin}
+\begin{nasiha}[{جهة واحدة أم جهتان؟}]
+$H_1:\mu\ne\mu_0$: جهتان، الحدّ $1.96$. $H_1:\mu>\mu_0$ («أبطأ من الموعود»): جهة واحدة، الحدّ $1.645$. نختار \textbf{قبل} رؤية البيانات.
+\end{nasiha}
+\toi{التوصيلات الخمس من الفصل 8 ($\bar x=48$، $s/\sqrt n=1.414$): هل يمكن أن يكون المتوسّط 45 ساعة؟}{$t=\dfrac{48-45}{1.414}=2.12$ ؛ الحدّ $t_4=2.776$. $2.12<2.776$: لا نرفض. انتبه: هذا لا \textbf{يثبت} أنّ $\mu=45$؛ 5 بيانات لا تكفي للقرار.}
+\begin{nasiha}[{الاختبار والمجال: نفس الشيء}]
+نحتفظ بـ $H_0:\mu=\mu_0$ بخطر $5\,\%$ تمامًا عندما يكون $\mu_0$ في مجال $95\,\%$. هنا $45\in[44.07,\ 51.93]$: نفس القرار.
+\end{nasiha}
+
+\qism{اختبار \ltr{A/B}: مقارنة نسبتين}
+الصفحة القديمة \ltr{A} والجديدة \ltr{B}. أيّهما تبيع أكثر؟
+\begin{center}\small\begin{tabular}{|C{26mm}|C{28mm}|C{28mm}|C{34mm}|}\hline
+\ras{Page} & \ras{الزوّار} & \ras{المشتريات} & \ras{النسبة}\\\hline
+A & $n_1=400$ & $80$ & $\hat p_1=0.20$\\\hline
+B & $n_2=500$ & $120$ & $\hat p_2=0.24$\\\hline
+\end{tabular}\end{center}
+\begin{formule}[{نسبتان، $H_0:p_1=p_2$}]
+$\hat p=\dfrac{k_1+k_2}{n_1+n_2}\qquad\qquad z=\dfrac{\hat p_2-\hat p_1}{\sqrt{\hat p(1-\hat p)\big(\frac1{n_1}+\frac1{n_2}\big)}}$
+\end{formule}
+\begin{deroule}
+\pas{النسبة المشتركة.} إذا كانت $H_0$ صحيحة يمكن خلط الكلّ: $\hat p=\dfrac{80+120}{900}=0.2222$.
+\pas{الخطأ المعياري.} $\sqrt{0.2222\times0.7778\times\big(\tfrac1{400}+\tfrac1{500}\big)}=\sqrt{0.1728\times0.0045}\approx0.0279$.
+\pas{الإحصاءة.} $z=\dfrac{0.24-0.20}{0.0279}\approx1.43$.
+\pas{القرار.} $1.43<1.96$: لا نرفض $H_0$. فارق 4 نقاط قد يكون صدفة. نواصل التجربة.
+\end{deroule}
+يعيد البرنامج الحساب ثم مع عشرة أضعاف الزوّار. وبما أنّ $2(1-\Phi(z))=$ \py{erfc(z/sqrt(2))} فالقيمة الاحتمالية في سطر واحد.
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+void test(int k1, int n1, int k2, int n2)   // purchases and visitors of pages A and B
+{
+    double p1 = (double)k1 / n1, p2 = (double)k2 / n2;
+    double p = (double)(k1 + k2) / (n1 + n2);   // common proportion
+    double e = sqrt(p * (1 - p) * (1.0 / n1 + 1.0 / n2)); // standard error
+    double z = (p2 - p1) / e;
+    double vp = erfc(fabs(z) / sqrt(2));   // p-value, two sides
+    printf("z = %.2f   p = %.6f   ", z, vp);
+    printf(vp < 0.05 ? "reject H0\n" : "keep H0\n");
+}
+
+int main(void)
+{
+    test(80, 400, 120, 500);
+    test(800, 4000, 1200, 5000);   // same proportions, 10 times more data
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+z = 1.43   p = 0.151494   keep H0
+z = 4.54   p = 0.000006   reject H0
+\end{sortie}
+
+نفس الفارق وقرار آخر: كمّية البيانات هي التي تعطي \textbf{القوّة}.
+
+\qism{اختبار كاي مربّع}
+\begin{formule}[{المسافة بين الملاحَظ والمتوقَّع}]
+$\chi^2=\sum\dfrac{(O-E)^2}{E}$\qquad $O$ : العدد الملاحَظ\qquad $E$ : العدد المتوقَّع إذا كانت $H_0$ صحيحة ($E\ge5$)
+\end{formule}
+\far{الملاءمة: هل القانون مناسب؟}
+120 طلبية في 6 أيّام. $H_0$: كلّ الأيّام متساوية. إذن نتوقّع $E=120/6=20$ في اليوم.
+\begin{center}\small\begin{tabular}{|L{32mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{18mm}|}\hline
+\ras{اليوم} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{المجموع}\\\hline
+الملاحَظ $O$ & 15 & 18 & 25 & 22 & 17 & 23 & 120\\\hline
+$(O-E)^2$ & 25 & 4 & 25 & 4 & 9 & 9 & 76\\\hline
+\end{tabular}\end{center}
+$\chi^2=\dfrac{76}{20}=3.8$. درجات الحرّية: $6-1=5$ والجدول يعطي $11.07$. $3.8<11.07$: نحتفظ بـ $H_0$.
+\far{الاستقلال: الدفع والإرجاع}
+$H_0$: طريقة الدفع وإرجاع الطرد مستقلّان. بين قوسين: الأعداد المتوقَّعة.
+\begin{center}\small\begin{tabular}{|L{44mm}|C{30mm}|C{30mm}|C{22mm}|}\hline
+\ras{} & \ras{مُرجَع} & \ras{محفوظ} & \ras{المجموع}\\\hline
+عند الاستلام & $38\ (25)$ & $162\ (175)$ & 200\\\hline
+بالبطاقة & $12\ (25)$ & $188\ (175)$ & 200\\\hline
+المجموع & 50 & 350 & 400\\\hline
+\end{tabular}\end{center}
+\begin{deroule}
+\pas{المتوقَّع.} $E=\dfrac{\text{مجموع السطر}\times\text{مجموع العمود}}{\text{المجموع}}$ ؛ مثلًا $\dfrac{200\times50}{400}=25$.
+\pas{المسافة.} كلّ فارق يساوي $\pm13$ و$13^2=169$: $\chi^2=\dfrac{169}{25}+\dfrac{169}{25}+\dfrac{169}{175}+\dfrac{169}{175}\approx15.45$.
+\pas{الجدول.} درجات الحرّية: (الأسطر $-1$)(الأعمدة $-1$) $=1$، الحدّ $3.84$.
+\pas{القرار.} $15.45>3.84$: نرفض $H_0$. الدفع والإرجاع مرتبطان.
+\end{deroule}
+
+\qism{اختيار الاختبار المناسب}
+\cartearbo{سؤالي}{prune/{متوسّط}/{{$\sigma$ معلوم أو $n\ge30$: الطبيعي},{$\sigma$ مجهول و$n$ صغير: ستودنت}},rose/{نسب}/{{واحدة ضدّ $p_0$: الطبيعي},{اثنتان: اختبار \ltr{A/B}}},menthe/{أعداد}/{{هل القانون مناسب؟ $\chi^2$، $k-1$},{صفتان مرتبطتان؟ $\chi^2$، $(l-1)(c-1)$}}}
+\begin{intabih}[{ثلاثة أفخاخ}]
+\begin{itemize}
+\item القيمة الاحتمالية \textbf{ليست} احتمال أن تكون $H_0$ صحيحة.
+\item «عدم الرفض» لا يعني «الإثبات».
+\item إجراء 20 اختبارًا بخطر $5\,\%$ يعطي في المتوسّط إنذارًا كاذبًا واحدًا حتّى لو لم يتغيّر شيء.
+\end{itemize}
+\end{intabih}
+\begin{khulasa}
+\begin{itemize}
+\item الاختبار يقارن الفارق الملاحَظ بما يمكن أن تنتجه الصدفة وحدها.
+\item أربع خطوات: الفرضيتان، الإحصاءة، الجدول، القرار في جملة.
+\end{itemize}
+\end{khulasa}

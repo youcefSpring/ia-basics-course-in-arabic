@@ -1,0 +1,121 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\serie{1}{Files, databases and models}{Chapter 1. Without a computer}
+
+\cartebulles{File}{Database}{{repeats},{depends on the program}}{{keeps data}}{{once},{the DBMS checks}}
+
+\begin{tamrin}[True or false?]
+Answer and justify in one sentence.
+\begin{enumerate}
+\item A file loses its data when the computer is turned off.
+\item PostgreSQL is a database.
+\item A database can serve several programs at the same time.
+\item In the hierarchical model, a record can have two parents.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[The delivery file]
+A delivery company keeps everything in one file:
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries parcel\_id} & \cellcolor{prune}\textcolor{white}{\bfseries courier} & \cellcolor{prune}\textcolor{white}{\bfseries phone} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 1 & Karim & 0550 11 22 33 & Oran\\\hline 2 & Karim & 0550 11 22 33 & Algiers\\\hline 3 & Walid & 0661 44 55 66 & Oran\\\hline 4 & Karim & 0550 11 22 33 & Setif\\\hline \end{tabular}}\end{tabular}}\end{center}
+
+\begin{enumerate}
+\item Which data is redundant? How many times is it written?
+\item Karim changes his number. What must be done? What is the risk?
+\item A phone number takes 13 bytes. The company has 50,000 parcels and 20 couriers. How many bytes for the numbers in the file? And if each number is written only once?
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Who does what?]
+For each sentence, give the role of the DBMS: describe, query, check, share, protect or recover.
+\begin{enumerate}
+\item “The rating must be between 1 and 5.” The customer types 9: refused.
+\item Power cut: after the restart, the orders are still there.
+\item The courier cannot read the salaries.
+\item “Which products cost less than 2000 DA?”
+\item A thousand people buy during the sales.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Physical or logical?]
+Which independence lets the programs keep working?
+\begin{enumerate}
+\item We replace the hard disk with an SSD.
+\item We add a “photo” column to the products.
+\item We create an index to search faster.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Drawing: the delivery]
+“A courier (number, name) delivers several parcels, or none if he is new. A parcel (number, weight) is delivered by only one courier.”
+\begin{enumerate}
+\item Give the entities, the attributes and the relationship.
+\item Find the cardinalities, then draw the entity-relationship diagram.
+\end{enumerate}
+\end{tamrin}
+
+\begin{tamrin}[Drawing: the AI assistant]
+“A customer opens conversations with the shop's AI assistant. A conversation (number, date) belongs to one customer and contains at least one message. A message (number, text) is in only one conversation. A conversation is about several products, or none; a product can be in several conversations.”
+
+Draw the diagram with all the cardinalities.
+\end{tamrin}
+
+\corriges
+\sol{1}{True or false?}
+\begin{hall}
+\begin{enumerate}
+\item \faux\ The file is on the disk, it stays. The memory (the variables) is what is erased.
+\item \faux\ It is a DBMS: software that manages databases.
+\item \vrai\ It is even its definition: shared data.
+\item \faux\ It is a tree: only one parent. With several parents, it is the network model.
+\end{enumerate}
+\end{hall}
+\sol{2}{The delivery file}
+\begin{hall}
+\begin{enumerate}
+\item Karim's phone number: rows 1, 2 and 4, so \textbf{3 times}.
+\item Change the 3 rows. If we forget one, the file gives two numbers for Karim: \textbf{inconsistency}.
+\item In the file: one number per parcel. $50\,000\times 13=650\,000$ bytes.\par Only once: one number per courier. $20\times 13=260$ bytes. That is $650\,000\div 260=2500$ times less.
+\end{enumerate}
+\end{hall}
+\sol{3}{Who does what?}
+\begin{hall}
+1) check; 2) recover; 3) protect; 4) query; 5) share.
+\end{hall}
+\sol{4}{Physical or logical?}
+\begin{hall}
+\begin{enumerate}
+\item \textbf{Physical}: only the storage changes.
+\item \textbf{Logical}: the structure changes, but the programs ask for their columns by name.
+\item \textbf{Physical}: the index is an internal helper.
+\end{enumerate}
+\end{hall}
+\sol{5}{Drawing: the delivery}
+\begin{hall}
+\begin{deroule}
+\pas{Nouns are entities.} Courier, Parcel.
+\pas{Between parentheses: the attributes.} number and name; number and weight. Both numbers are the identifiers.
+\pas{The verb is the relationship.} Deliver.
+\pas{Courier side.} at least 0 (new), at most n: \ltr{0,n}.
+\pas{Parcel side.} “only one courier”: \ltr{1,1}.
+\end{deroule}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Courier}};\node[asso] (a) at (42,0) {\w{Deliver}};\node[ent] (o) at (84,0) {\w{Parcel}};
+\draw[lien] (c)--(a) node[near start,above,lawn=corail,font=\small]{0,n};\draw[lien] (a)--(o) node[near end,above,lawn=corail,font=\small]{1,1};
+\node[att] (n) at (-13,14) {\underline{\w{number}}};\node[att] (m) at (10,14) {\w{name}};\node[att] (d) at (74,14) {\underline{\w{number}}};\node[att] (l) at (98,14) {\w{weight}};
+\draw[lien] (n)--(c) (m)--(c) (d)--(o) (l)--(o);
+\end{tikzpicture}\end{dessin}
+\end{hall}
+\sol{6}{Drawing: the AI assistant}
+\begin{hall}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Customer}};\node[asso] (a) at (35,0) {\w{Open}};\node[ent] (v) at (74,0) {\w{Conversation}};\node[asso] (b) at (113,0) {\w{Contain}};\node[ent] (m) at (113,-24) {\w{Message}};\node[asso] (p) at (74,-24) {\w{Be about}};\node[ent] (q) at (30,-24) {\w{Product}};
+\draw[lien] (c)--(a) node[near start,above,lawn=corail,font=\small]{0,n};\draw[lien] (a)--(v) node[near end,above,lawn=corail,font=\small]{1,1};\draw[lien] (v)--(b) node[near start,above,lawn=corail,font=\small]{1,n};\draw[lien] (b)--(m) node[near end,right,lawn=corail,font=\small]{1,1};\draw[lien] (v)--(p) node[near start,right,lawn=corail,font=\small]{0,n};\draw[lien] (p)--(q) node[near end,above,lawn=corail,font=\small]{0,n};
+\end{tikzpicture}\end{dessin}
+“At least one message” gives \ltr{1,n}. “Several products, or none” gives \ltr{0,n}. A customer may never have talked to the assistant: \ltr{0,n}.
+\end{hall}
+
+\end{document}

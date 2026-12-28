@@ -1,0 +1,378 @@
+\unwan{2}{⟦Le modèle relationnel¦The relational model¦النموذج العلائقي⟧}{⟦Des tables, des clés, puis SQL¦Tables, keys, then SQL¦جداول، ومفاتيح، ثم \ltr{SQL}⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦lire et écrire le schéma d'une relation ;¦read and write the schema of a relation;¦أن تقرأ وتكتب مخطّط العلاقة؛⟧
+\item ⟦trouver les clés et découper une table jusqu'à la 3FN et la FNBC ;¦find the keys and split a table up to 3NF and BCNF;¦أن تجد المفاتيح وتقسّم الجدول حتّى الشكل الثالث وشكل بويس-كود؛⟧
+\item ⟦installer MySQL et créer vos tables en SQL, sur Windows, macOS ou Linux.¦install MySQL and create your tables in SQL, on Windows, macOS or Linux.¦أن تثبّت \ltr{MySQL} وتنشئ جداولك بلغة \ltr{SQL} في \ltr{Windows} أو \ltr{macOS} أو \ltr{Linux}.⟧
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch2}
+
+\qism{⟦L'idée : tout est une table¦The idea: everything is a table¦الفكرة: كلّ شيء جدول⟧}
+
+\begin{pont}
+⟦En C, un client est un \texttt{struct}, et tous les clients sont un tableau de \texttt{struct}. Une table, c'est exactement ce tableau.¦In C, a customer is a \texttt{struct}, and all the customers are an array of \texttt{struct}. A table is exactly this array.¦في لغة \ltr{C} الزبون هو \ltr{struct}، وكلّ الزبائن مصفوفة من \ltr{struct}. الجدول هو هذه المصفوفة بالضبط.⟧
+\end{pont}
+\begin{ccode}
+struct client {
+    int  num_client;     // ⟦le numéro : un entier¦the number: an integer⟧
+    char nom[31];        // ⟦le nom : 30 lettres au plus¦the name: 30 letters at most⟧
+    char ville[31];      // ⟦la ville¦the city⟧
+};
+struct client clients[1000];   // ⟦le tableau : une case par client¦the array: one box per customer⟧
+\end{ccode}
+@@TABLES
+client | SELECT * FROM client | pk=num_client l=2 c=3
+@@
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{30mm}|L{34mm}|L{84mm}|}\hline
+\ras{⟦En C¦In C¦في \ltr{C}⟧} & \ras{⟦Modèle relationnel¦Relational model¦النموذج العلائقي⟧} & \ras{⟦Dans la table ci-dessus¦In the table above¦في الجدول أعلاه⟧}\\\hline
+⟦tableau de \texttt{struct}¦array of \texttt{struct}¦مصفوفة \ltr{struct}⟧ & \kalima{⟦relation¦relation¦علاقة⟧} & ⟦toute la table `client`¦the whole table `client`¦كلّ الجدول `client`⟧\\\hline
+⟦une case du tableau¦one box of the array¦خانة من المصفوفة⟧ & \kalima{⟦tuple¦tuple¦سطر (\ltr{tuple})⟧} & ⟦une ligne, en vert : (2, Bilal, Oran)¦one row, in green: (2, Bilal, Oran)¦سطر واحد، بالأخضر: \ltr{(2, Bilal, Oran)}⟧\\\hline
+⟦un champ¦a field¦حقل⟧ & \kalima{⟦attribut¦attribute¦خاصّية⟧} & ⟦une colonne, en jaune : `ville`¦one column, in yellow: `ville`¦عمود واحد، بالأصفر: `ville`⟧\\\hline
+⟦le type (\texttt{int}, \texttt{char[]})¦the type (\texttt{int}, \texttt{char[]})¦النوع (\ltr{int}، \ltr{char[]})⟧ & \kalima{⟦domaine¦domain¦مجال⟧} & ⟦les valeurs permises : les villes¦the allowed values: the cities¦القيم المسموحة: المدن⟧\\\hline
+\end{tabular}\end{center}
+
+\qism{⟦Les concepts de base¦The basic concepts¦المفاهيم الأساسية⟧}
+
+\begin{taarif}[⟦Relation¦Relation¦العلاقة⟧]
+⟦Soient des domaines $D_1, D_2, \dots, D_n$ (des ensembles de valeurs). Une \kalima{relation} est un \textbf{sous-ensemble} du produit cartésien $D_1\times D_2\times\dots\times D_n$.¦Let $D_1, D_2, \dots, D_n$ be domains (sets of values). A \kalima{relation} is a \textbf{subset} of the Cartesian product $D_1\times D_2\times\dots\times D_n$.¦لتكن المجالات $D_1, D_2, \dots, D_n$ (مجموعات قيم). \kalima{العلاقة} هي \textbf{مجموعة جزئية} من الجداء الديكارتي $D_1\times D_2\times\dots\times D_n$.⟧
+\end{taarif}
+
+\begin{deroule}[: ⟦du produit cartésien à la relation¦from the Cartesian product to the relation¦من الجداء الديكارتي إلى العلاقة⟧]
+\pas{⟦Deux petits domaines.¦Two small domains.¦مجالان صغيران.⟧} $D_1=\{\text{Amine},\text{Bilal}\}$ ⟦et¦and¦و⟧ $D_2=\{\text{Oran},\text{⟦Alger¦Algiers⟧}\}$.
+\pas{⟦Tous les couples.¦All the pairs.¦كلّ الأزواج.⟧} ⟦$2\times 2=4$ couples possibles : (Amine, Oran), (Amine, Alger), (Bilal, Oran), (Bilal, Alger).¦$2\times 2=4$ possible pairs: (Amine, Oran), (Amine, Algiers), (Bilal, Oran), (Bilal, Algiers).¦$2\times 2=4$ أزواج ممكنة: \ltr{(Amine, Oran)}، \ltr{(Amine, Algiers)}، \ltr{(Bilal, Oran)}، \ltr{(Bilal, Algiers)}.⟧
+\pas{⟦Garder les vrais.¦Keep the true ones.¦نحتفظ بالصحيحة.⟧} ⟦Amine habite Alger, Bilal habite Oran : il reste 2 couples. \textbf{Voilà la relation} « habite ».¦Amine lives in Algiers, Bilal lives in Oran: 2 pairs remain. \textbf{This is the relation} ``lives in''.¦أمين يسكن في الجزائر وبلال في وهران: يبقى زوجان. \textbf{هذه هي العلاقة} «يسكن في».⟧
+\end{deroule}
+
+\cartes{prune/\faArrowsAltH/{⟦Degré¦Degree¦الدرجة⟧}/{⟦nombre de colonnes : 3 pour \texttt{client}¦number of columns: 3 for \texttt{customer}¦عدد الأعمدة: 3 في \ltr{customer}⟧}, rose/\faArrowsAltV/{⟦Cardinalité¦Cardinality¦عدد الأسطر⟧}/{⟦nombre de lignes : 5 pour \texttt{client}¦number of rows: 5 for \texttt{customer}¦عدد الأسطر: 5 في \ltr{customer}⟧}, soleil/\faQuestion/{NULL}/{⟦valeur inconnue : la ville d'Omar¦unknown value: the city of Omar¦قيمة مجهولة: مدينة عمر⟧}, menthe/\faClone/{⟦Pas de double¦No duplicate¦لا تكرار⟧}/{⟦un ensemble n'a jamais deux tuples égaux¦a set never has two equal tuples¦المجموعة لا تحتوي سطرين متساويين⟧}, corail/\faRandom/{⟦Pas d'ordre¦No order¦لا ترتيب⟧}/{⟦changer l'ordre des lignes ne change rien¦changing the order of rows changes nothing¦تغيير ترتيب الأسطر لا يغيّر شيئًا⟧}, gris/\faSquare/{⟦Une case, une valeur¦One box, one value¦خانة واحدة، قيمة واحدة⟧}/{⟦jamais une liste dans une case¦never a list in a box¦لا نضع قائمة في خانة⟧}}
+
+\toi{⟦Table `produit` : 6 produits, colonnes `num_produit`, `libelle`, `categorie`, `prix`, `stock`. Donnez le degré, la cardinalité, et le domaine de `prix`.¦Table `produit`: 6 products, columns `num_produit`, `libelle`, `categorie`, `prix`, `stock`. Give the degree, the cardinality, and the domain of `prix`.¦الجدول `produit`: 6 منتجات، والأعمدة `num_produit`، `libelle`، `categorie`، `prix`، `stock`. أعطِ الدرجة وعدد الأسطر ومجال `prix`.⟧}{⟦Degré 5, cardinalité 6, domaine : les entiers plus grands que 0.¦Degree 5, cardinality 6, domain: the integers greater than 0.¦الدرجة 5، عدد الأسطر 6، المجال: الأعداد الصحيحة الأكبر من 0.⟧}
+
+\qism{⟦Le schéma de relation¦The relation schema¦مخطّط العلاقة⟧}
+
+\begin{simple}
+⟦Le \kalima{schéma}, c'est l'étiquette de la table : son nom et ses colonnes. Les lignes changent chaque jour, le schéma presque jamais. En C : le \texttt{struct} est le schéma, le contenu du tableau change.¦The \kalima{schema} is the label of the table: its name and its columns. The rows change every day, the schema almost never. In C: the \texttt{struct} is the schema, the content of the array changes.¦\kalima{المخطّط} هو بطاقة الجدول: اسمه وأعمدته. الأسطر تتغيّر كلّ يوم، أمّا المخطّط فلا يتغيّر تقريبًا. في \ltr{C}: الـ \ltr{struct} هو المخطّط، ومحتوى المصفوفة يتغيّر.⟧
+\end{simple}
+
+§§client(!num_client, nom, ville)§§
+⟦On lit : la relation `client` a trois attributs. L'attribut \underline{souligné} est la \textbf{clé primaire} : il identifie la ligne.¦We read: the relation `client` has three attributes. The \underline{underlined} attribute is the \textbf{primary key}: it identifies the row.¦نقرأ: للعلاقة `client` ثلاث خواصّ. الخاصّية التي تحتها خطّ هي \textbf{المفتاح الأساسي}: تحدّد السطر.⟧
+
+§§commande(!num_commande, date_commande, #num_client)§§
+⟦Le signe \# marque une \textbf{clé étrangère} : `num_client` montre une ligne de la table `client`.¦The sign \# marks a \textbf{foreign key}: `num_client` points to a row of the table `client`.¦العلامة \ltr{\#} تدلّ على \textbf{مفتاح خارجي}: `num_client` يشير إلى سطر في الجدول `client`.⟧
+
+\qism{⟦Les clés¦The keys¦المفاتيح⟧}
+
+\far{⟦La dépendance fonctionnelle¦The functional dependency¦التبعية الوظيفية⟧}
+\begin{simple}
+⟦Donnez-moi le numéro du client, je vous donne \textbf{son} nom : il n'y en a qu'un. En C, c'est une fonction : une entrée, un seul résultat.¦Give me the customer's number, I give you \textbf{his} name: there is only one. In C, this is a function: one input, one single result.¦أعطني رقم الزبون أعطك \textbf{اسمه}: لا يوجد إلا اسم واحد. مثل الدالّة في \ltr{C}: مدخل واحد ونتيجة واحدة.⟧
+\end{simple}
+\begin{taarif}[⟦Dépendance fonctionnelle (DF)¦Functional dependency (FD)¦التبعية الوظيفية⟧]
+⟦$X\rightarrow Y$ (« $X$ détermine $Y$ ») : deux lignes qui ont le même $X$ ont \textbf{toujours} le même $Y$.¦$X\rightarrow Y$ (``$X$ determines $Y$''): two rows with the same $X$ \textbf{always} have the same $Y$.¦$X\rightarrow Y$ («$X$ يحدّد $Y$»): كلّ سطرين لهما نفس $X$ لهما \textbf{دائمًا} نفس $Y$.⟧
+\end{taarif}
+
+@@TABLES
+| SELECT num_client, nom, ville FROM client WHERE num_client<5 | l=1,3
+@@
+\begin{deroule}[: ⟦tester deux DF¦testing two FDs¦اختبار تبعيتين⟧]
+\pas{§num_client → nom§ ?} ⟦Chaque numéro est écrit une seule fois, donc un numéro donne un seul nom. \vrai\ Vrai.¦Each number is written only once, so one number gives one name. \vrai\ True.¦كلّ رقم مكتوب مرّة واحدة، إذن الرقم يعطي اسمًا واحدًا. \vrai\ صحيح.⟧
+\pas{§ville → nom§ ?} ⟦Regardez les lignes vertes : même ville (Alger), mais Amine d'un côté, Karim de l'autre. \faux\ Faux.¦Look at the green rows: same city (Algiers), but Amine on one side and Karim on the other. \faux\ False.¦انظر إلى السطرين الأخضرين: نفس المدينة (الجزائر) لكن أمين من جهة وكريم من جهة أخرى. \faux\ خطأ.⟧
+\pas{⟦Attention.¦Careful.¦انتبه.⟧} ⟦Les données peuvent prouver qu'une DF est \textbf{fausse}. Pour dire qu'elle est vraie, il faut connaître \textbf{la règle} de la boutique.¦Data can prove that an FD is \textbf{false}. To say it is true, you must know \textbf{the rule} of the shop.¦البيانات تثبت أنّ التبعية \textbf{خاطئة}. أمّا لنقول إنّها صحيحة فيجب أن نعرف \textbf{قاعدة} المتجر.⟧
+\end{deroule}
+
+\far{⟦Trois règles pour calculer (Armstrong)¦Three rules to compute (Armstrong)¦ثلاث قواعد للحساب (أرمسترونغ)⟧}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{28mm}|L{52mm}|L{70mm}|}\hline
+\ras{⟦Règle¦Rule¦القاعدة⟧} & \ras{⟦Formule¦Formula¦الصيغة⟧} & \ras{⟦Exemple¦Example¦مثال⟧}\\\hline
+\textbf{⟦Réflexivité¦Reflexivity¦الانعكاس⟧} & ⟦si $Y\subseteq X$ alors $X\rightarrow Y$¦if $Y\subseteq X$ then $X\rightarrow Y$¦إذا $Y\subseteq X$ فإنّ $X\rightarrow Y$⟧ & §nom, ville → ville§\\\hline
+\textbf{⟦Augmentation¦Augmentation¦الزيادة⟧} & ⟦si $X\rightarrow Y$ alors $XZ\rightarrow YZ$¦if $X\rightarrow Y$ then $XZ\rightarrow YZ$¦إذا $X\rightarrow Y$ فإنّ $XZ\rightarrow YZ$⟧ & §num_client, prix → nom, prix§\\\hline
+\textbf{⟦Transitivité¦Transitivity¦التعدّي⟧} & ⟦si $X\rightarrow Y$ et $Y\rightarrow Z$ alors $X\rightarrow Z$¦if $X\rightarrow Y$ and $Y\rightarrow Z$ then $X\rightarrow Z$¦إذا $X\rightarrow Y$ و$Y\rightarrow Z$ فإنّ $X\rightarrow Z$⟧ & §num_commande → num_client → ville§\\\hline
+\end{tabular}\end{center}
+
+\far{⟦Sortes de clés¦Kinds of keys¦أنواع المفاتيح⟧}
+\begin{taarif}[⟦Clé¦Key¦المفتاح⟧]
+⟦Une \kalima{clé} est un ensemble d'attributs qui détermine \textbf{toutes} les colonnes, et où \textbf{rien n'est en trop} : si on enlève un attribut, ce n'est plus vrai.¦A \kalima{key} is a set of attributes that determines \textbf{all} the columns, with \textbf{nothing extra}: if we remove one attribute, it is no longer true.¦\kalima{المفتاح} هو مجموعة خواصّ تحدّد \textbf{كلّ} الأعمدة، \textbf{دون أيّ زيادة}: إذا حذفنا خاصّية واحدة لم يعد ذلك صحيحًا.⟧
+\end{taarif}
+\cartearbo{⟦Clés¦Keys¦المفاتيح⟧}{prune/{⟦Primaire¦Primary¦أساسي⟧}/{{⟦la clé choisie, soulignée¦the chosen key, underlined¦المفتاح المختار، تحته خطّ⟧},{⟦unique, jamais NULL¦unique, never NULL¦وحيد، وليس \ltr{NULL} أبدًا⟧}},rose/{⟦Candidate¦Candidate¦مرشّح⟧}/{{⟦une autre clé possible : l'e-mail¦another possible key: the e-mail¦مفتاح آخر ممكن: البريد⟧}},menthe/{⟦Composée¦Composite¦مركّب⟧}/{{⟦plusieurs colonnes ensemble :¦several columns together:¦عدّة أعمدة معًا:⟧},{\ltr{(⟦num\_commande, num\_produit¦order\_id, product\_id⟧)}}},soleil/{⟦Étrangère¦Foreign¦خارجي⟧}/{{⟦la clé primaire d'une autre table¦the primary key of another table¦المفتاح الأساسي لجدول آخر⟧}}}
+
+@@TABLES
+ligne | SELECT * FROM ligne WHERE num_commande IN (101,103) | c=1,2 pk=num_commande,num_produit
+@@
+⟦Ici, `num_commande` seul ne suffit pas (101 est écrit deux fois). `num_produit` seul non plus, dans toute la table. \textbf{Les deux ensemble} sont la clé.¦Here, `num_commande` alone is not enough (101 is written twice). `num_produit` alone is not enough either, in the whole table. \textbf{Both together} are the key.¦هنا `num_commande` وحده لا يكفي (101 مكتوب مرّتين). و`num_produit` وحده لا يكفي أيضًا في كلّ الجدول. \textbf{الاثنان معًا} هما المفتاح.⟧
+
+\far{⟦Trouver une clé par le calcul : la fermeture¦Finding a key by computing: the closure¦إيجاد المفتاح بالحساب: الإغلاق⟧}
+⟦La \kalima{fermeture} $X^+$ est tout ce que l'on peut connaître en partant de $X$. Si $X^+$ contient toutes les colonnes, $X$ contient une clé.¦The \kalima{closure} $X^+$ is everything we can know starting from $X$. If $X^+$ contains all the columns, $X$ contains a key.¦\kalima{الإغلاق} $X^+$ هو كلّ ما يمكن معرفته انطلاقًا من $X$. إذا احتوى $X^+$ على كلّ الأعمدة فإنّ $X$ يحتوي على مفتاح.⟧
+
+⟦Voici le grand tableau des ventes et ses règles :¦Here is the big sales table and its rules:¦هذا جدول المبيعات الكبير وقواعده:⟧
+§§vente(num_commande, date_commande, num_client, nom, ville, num_produit, libelle, prix, quantite)§§
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|C{12mm}|L{78mm}|L{60mm}|}\hline
+\ras{⟦DF¦FD¦\ltr{FD}⟧} & \ras{⟦Formule¦Formula¦الصيغة⟧} & \ras{⟦En mots¦In words¦بالكلمات⟧}\\\hline
+\ltr{F1} & §num_commande → date_commande, num_client§ & ⟦une commande a une date et un client¦an order has one date and one customer¦للطلبية تاريخ واحد وزبون واحد⟧\\\hline
+\ltr{F2} & §num_client → nom, ville§ & ⟦un client a un nom et une ville¦a customer has one name and one city¦للزبون اسم واحد ومدينة واحدة⟧\\\hline
+\ltr{F3} & §num_produit → libelle, prix§ & ⟦un produit a un libellé et un prix¦a product has one label and one price¦للمنتج اسم واحد وسعر واحد⟧\\\hline
+\ltr{F4} & §num_commande, num_produit → quantite§ & ⟦combien de ce produit dans cette commande¦how many of this product in this order¦كم من هذا المنتج في هذه الطلبية⟧\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[: §{num_commande, num_produit}⁺§]
+\pas{⟦Départ.¦Start.¦البداية.⟧} ⟦Je connais¦I know¦أعرف⟧ §num_commande, num_produit§.
+\pas{\ltr{F1}.} ⟦J'ai `num_commande`, donc j'ajoute¦I have `num_commande`, so I add¦لديّ `num_commande`، إذن أضيف⟧ §date_commande, num_client§.
+\pas{\ltr{F2}.} ⟦J'ai maintenant `num_client`, donc j'ajoute¦Now I have `num_client`, so I add¦الآن لديّ `num_client`، إذن أضيف⟧ §nom, ville§.
+\pas{\ltr{F3}.} ⟦J'ai `num_produit`, donc j'ajoute¦I have `num_produit`, so I add¦لديّ `num_produit`، إذن أضيف⟧ §libelle, prix§.
+\pas{\ltr{F4}.} ⟦J'ai les deux numéros, donc j'ajoute¦I have both numbers, so I add¦لديّ الرقمان، إذن أضيف⟧ §quantite§.
+\pas{⟦Fin.¦End.¦النهاية.⟧} ⟦J'ai les 9 colonnes. Et un seul numéro ne suffit pas : sans `num_produit`, je ne trouve jamais `libelle` ; sans `num_commande`, jamais la date. La clé est donc le couple.¦I have the 9 columns. And one number alone is not enough: without `num_produit`, I never find `libelle`; without `num_commande`, never the date. So the key is the pair.¦لديّ الأعمدة التسعة. ورقم واحد لا يكفي: بدون `num_produit` لا أجد `libelle` أبدًا، وبدون `num_commande` لا أجد التاريخ. إذن المفتاح هو الزوج.⟧
+\end{deroule}
+
+\toi{⟦Calculez §{num_commande}⁺§ avec F1 à F4.¦Compute §{num_commande}⁺§ with F1 to F4.¦احسب §{num_commande}⁺§ باستعمال \ltr{F1} إلى \ltr{F4}.⟧}{§{num_commande, date_commande, num_client, nom, ville}§. ⟦F1 puis F2. Il manque le produit, ce n'est pas une clé.¦F1 then F2. The product is missing, it is not a key.¦\ltr{F1} ثم \ltr{F2}. المنتج ناقص، إذن ليس مفتاحًا.⟧}
+
+\qism{⟦Les contraintes d'intégrité¦Integrity constraints¦قيود السلامة⟧}
+⟦Une \kalima{contrainte d'intégrité} est une règle que les données doivent \textbf{toujours} respecter. Le SGBD refuse ce qui la casse.¦An \kalima{integrity constraint} is a rule that the data must \textbf{always} respect. The DBMS refuses anything that breaks it.¦\kalima{قيد السلامة} هو قاعدة يجب أن تحترمها البيانات \textbf{دائمًا}. النظام يرفض كلّ ما يخالفها.⟧
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{30mm}|L{62mm}|L{58mm}|}\hline
+\ras{⟦Contrainte¦Constraint¦القيد⟧} & \ras{⟦La règle¦The rule¦القاعدة⟧} & \ras{⟦Refusé¦Refused¦مرفوض⟧}\\\hline
+\textbf{⟦De domaine¦Domain¦المجال⟧} & ⟦la valeur est dans le domaine¦the value is in the domain¦القيمة داخل المجال⟧ & ⟦un prix de $-50$¦a price of $-50$¦سعر يساوي $-50$⟧\\\hline
+\textbf{⟦D'entité¦Entity¦الكيان⟧} & ⟦la clé primaire est unique et jamais NULL¦the primary key is unique and never NULL¦المفتاح الأساسي وحيد وليس \ltr{NULL}⟧ & ⟦deux clients numéro 1¦two customers with number 1¦زبونان رقمهما 1⟧\\\hline
+\textbf{⟦Référentielle¦Referential¦المرجعية⟧} & ⟦la clé étrangère montre une ligne qui existe¦the foreign key points to a row that exists¦المفتاح الخارجي يشير إلى سطر موجود⟧ & ⟦une commande du client 99¦an order from customer 99¦طلبية من الزبون 99⟧\\\hline
+\end{tabular}\end{center}
+
+\toi{⟦On efface le client 1, mais ses commandes 101 et 103 restent. Quelle contrainte est cassée ?¦We delete customer 1, but his orders 101 and 103 stay. Which constraint is broken?¦نحذف الزبون 1 لكن تبقى طلبيتاه 101 و103. أيّ قيد انكسر؟⟧}{⟦La contrainte référentielle : 101 et 103 montrent un client qui n'existe plus. MySQL refusera.¦The referential constraint: 101 and 103 point to a customer that no longer exists. MySQL will refuse.¦القيد المرجعي: 101 و103 يشيران إلى زبون لم يعد موجودًا. سيرفض \ltr{MySQL}.⟧}
+
+\qism{⟦La normalisation¦Normalisation¦التطبيع⟧}
+
+\far{⟦Pourquoi découper ?¦Why split?¦لماذا نقسّم؟⟧}
+⟦Regardons la table `vente` avec tout dedans.¦Let us look at the table `vente` with everything inside.¦لننظر إلى الجدول الذي يحتوي على كلّ شيء.⟧
+@@TABLES
+| SELECT num_commande, date_commande, num_client, nom, ville, num_produit, libelle, prix, quantite FROM ligne NATURAL JOIN commande NATURAL JOIN client NATURAL JOIN produit WHERE num_commande < 104 ORDER BY 1, 6 | c=4,5
+@@
+\etapes{corail/{⟦Insérer¦Insert¦الإضافة⟧}/{⟦un nouveau produit sans commande ? impossible, la clé serait incomplète¦a new product without an order? impossible, the key would be incomplete¦منتج جديد دون طلبية؟ مستحيل، المفتاح ناقص⟧}, soleil/{⟦Modifier¦Update¦التعديل⟧}/{⟦Amine déménage : 4 lignes à changer¦Amine moves: 4 rows to change¦أمين ينتقل: 4 أسطر نغيّرها⟧}, prune/{⟦Supprimer¦Delete¦الحذف⟧}/{⟦j'efface la commande 102 : Bilal disparaît !¦I delete order 102: Bilal disappears!¦أحذف الطلبية 102: يختفي بلال!⟧}}
+⟦Ces trois problèmes s'appellent des \kalima{anomalies}. Le remède : une table = \textbf{une seule idée}.¦These three problems are called \kalima{anomalies}. The cure: one table = \textbf{one single idea}.¦هذه المشاكل الثلاث اسمها \kalima{الشذوذ}. العلاج: لكلّ جدول \textbf{فكرة واحدة فقط}.⟧
+
+\escalier{corail/{⟦1FN¦1NF⟧}/{⟦une case, une valeur¦one box, one value¦خانة واحدة، قيمة واحدة⟧}, soleil/{⟦2FN¦2NF⟧}/{⟦tout dépend de \textbf{toute} la clé¦all depends on the \textbf{whole} key¦كلّ شيء يتبع \textbf{كلّ} المفتاح⟧}, menthe/{⟦3FN¦3NF⟧}/{⟦et de \textbf{rien d'autre} que la clé¦and on \textbf{nothing but} the key¦ولا يتبع \textbf{شيئًا آخر}⟧}, prune/{⟦FNBC¦BCNF⟧}/{⟦toute flèche part d'une clé¦every arrow starts from a key¦كلّ سهم يبدأ من مفتاح⟧}}
+
+\far{⟦Première forme normale (1FN)¦First normal form (1NF)¦الشكل الطبيعي الأوّل (\ltr{1NF})⟧}
+\begin{taarif}[⟦1FN¦1NF¦\ltr{1NF}⟧]
+⟦Chaque case contient \textbf{une seule valeur} (atomique) : pas de liste.¦Each box contains \textbf{one single value} (atomic): no list.¦كلّ خانة تحتوي على \textbf{قيمة واحدة فقط}: لا توجد قائمة.⟧
+\end{taarif}
+@@TABLES
+⟦pas 1FN¦not 1NF⟧ | (num_commande, nom, libelle) 101, Amine, Casque/Souris; 102, Bilal, Écouteurs | c=3
+= ⇒
+⟦1FN¦1NF⟧ | (num_commande, nom, libelle) 101, Amine, Casque; 101, Amine, Souris; 102, Bilal, Écouteurs | l=1,2
+@@
+⟦Une ligne par valeur : la commande 101 prend deux lignes.¦One row per value: order 101 takes two rows.¦سطر لكلّ قيمة: الطلبية 101 تأخذ سطرين.⟧
+
+\far{⟦Deuxième forme normale (2FN)¦Second normal form (2NF)¦الشكل الطبيعي الثاني (\ltr{2NF})⟧}
+\begin{taarif}[⟦2FN¦2NF¦\ltr{2NF}⟧]
+⟦La table est en 1FN, et aucun attribut hors clé ne dépend d'\textbf{une partie} seulement de la clé.¦The table is in 1NF, and no attribute outside the key depends on \textbf{only a part} of the key.¦الجدول في \ltr{1NF}، ولا توجد خاصّية خارج المفتاح تتبع \textbf{جزءًا} فقط من المفتاح.⟧
+\end{taarif}
+\begin{deroule}[: ⟦de `vente` à la 2FN¦from `vente` to 2NF¦من الجدول الكبير إلى \ltr{2NF}⟧]
+\pas{⟦La clé.¦The key.¦المفتاح.⟧} §num_commande, num_produit§ ⟦: deux parties.¦: two parts.¦: جزءان.⟧
+\pas{⟦Partie 1 seule.¦Part 1 alone.¦الجزء 1 وحده.⟧} ⟦F1 (puis F2) : la date, le client, le nom, la ville dépendent seulement de `num_commande`. Je les sors avec leur chef :¦F1 (then F2): the date, the customer, the name, the city depend only on `num_commande`. I take them out with their leader:¦\ltr{F1} ثم \ltr{F2}: التاريخ والزبون والاسم والمدينة تتبع `num_commande` وحده. أُخرجها مع رئيسها:⟧\par §commande(!num_commande, date_commande, num_client, nom, ville)§.
+\pas{⟦Partie 2 seule.¦Part 2 alone.¦الجزء 2 وحده.⟧} ⟦F3 : le libellé et le prix dépendent seulement de `num_produit` :¦F3: the label and the price depend only on `num_produit`:¦\ltr{F3}: الاسم والسعر يتبعان `num_produit` وحده:⟧ §produit(!num_produit, libelle, prix)§.
+\pas{⟦Ce qui reste.¦What is left.¦ما يبقى.⟧} ⟦F4 : la quantité dépend des deux :¦F4: the quantity depends on both:¦\ltr{F4}: الكمّية تتبع الاثنين:⟧ §ligne(!#num_commande, !#num_produit, quantite)§.
+\end{deroule}
+
+\far{⟦Troisième forme normale (3FN)¦Third normal form (3NF)¦الشكل الطبيعي الثالث (\ltr{3NF})⟧}
+\begin{taarif}[⟦3FN¦3NF¦\ltr{3NF}⟧]
+⟦La table est en 2FN, et aucun attribut hors clé ne dépend d'un \textbf{autre attribut hors clé}.¦The table is in 2NF, and no attribute outside the key depends on \textbf{another attribute outside the key}.¦الجدول في \ltr{2NF}، ولا توجد خاصّية خارج المفتاح تتبع \textbf{خاصّية أخرى خارج المفتاح}.⟧
+\end{taarif}
+\begin{deroule}[: ⟦de la 2FN à la 3FN¦from 2NF to 3NF¦من \ltr{2NF} إلى \ltr{3NF}⟧]
+\pas{⟦Je regarde `commande`.¦I look at `commande`.¦أنظر إلى `commande`.⟧} §commande(!num_commande, date_commande, num_client, nom, ville)§.
+\pas{⟦Je cherche une flèche hors clé.¦I look for an arrow outside the key.¦أبحث عن سهم خارج المفتاح.⟧} ⟦F2 :¦F2:¦\ltr{F2}:⟧ §num_client → nom, ville§. ⟦`num_client` n'est pas la clé ici : c'est une dépendance \textbf{transitive},¦`num_client` is not the key here: this is a \textbf{transitive} dependency,¦`num_client` ليس المفتاح هنا: هذه تبعية \textbf{متعدّية}،⟧ §num_commande → num_client → ville§.
+\pas{⟦Je sors le client.¦I take the customer out.¦أُخرج الزبون.⟧} §client(!num_client, nom, ville)§.
+\pas{⟦Je laisse le lien.¦I leave the link.¦أترك الرابط.⟧} §commande(!num_commande, date_commande, #num_client)§ ⟦: `num_client` reste, comme clé étrangère.¦: `num_client` stays, as a foreign key.¦: يبقى `num_client` كمفتاح خارجي.⟧
+\end{deroule}
+
+\begin{nasiha}[⟦Une phrase pour s'en souvenir¦One sentence to remember¦جملة واحدة للتذكّر⟧]
+⟦« Chaque attribut dépend de la clé (1FN), de \textbf{toute} la clé (2FN), et de \textbf{rien d'autre} que la clé (3FN). »¦``Every attribute depends on the key (1NF), the \textbf{whole} key (2NF), and \textbf{nothing but} the key (3NF).''¦«كلّ خاصّية تتبع المفتاح (\ltr{1NF})، و\textbf{كلّ} المفتاح (\ltr{2NF})، \textbf{ولا شيء غير} المفتاح (\ltr{3NF}).»⟧
+\end{nasiha}
+
+\far{⟦Forme normale de Boyce-Codd (FNBC)¦Boyce-Codd normal form (BCNF)¦شكل بويس-كود الطبيعي (\ltr{BCNF})⟧}
+\begin{taarif}[⟦FNBC¦BCNF¦\ltr{BCNF}⟧]
+⟦Pour \textbf{toute} DF $X\rightarrow Y$ (où $Y$ n'est pas dans $X$), $X$ contient une clé. Plus simple : seules les clés commandent.¦For \textbf{every} FD $X\rightarrow Y$ (where $Y$ is not in $X$), $X$ contains a key. Simpler: only keys give orders.¦من أجل \textbf{كلّ} تبعية $X\rightarrow Y$ (حيث $Y$ ليس في $X$) يحتوي $X$ على مفتاح. ببساطة: المفاتيح وحدها تأمر.⟧
+\end{taarif}
+⟦La boutique a des \textbf{agents IA} pour répondre aux clients. Deux règles : un agent connaît \textbf{une seule} catégorie ; pour une catégorie, un client parle toujours au même agent.¦The shop has \textbf{AI agents} that answer customers. Two rules: an agent knows \textbf{only one} category; for a category, a customer always talks to the same agent.¦للمتجر \textbf{وكلاء ذكاء اصطناعي} يجيبون الزبائن. قاعدتان: كلّ وكيل يعرف \textbf{صنفًا واحدًا فقط}؛ ومن أجل صنف واحد يكلّم الزبون دائمًا نفس الوكيل.⟧
+@@TABLES
+conversation | (client, categorie, agent) Amine, Audio, Zed; Amine, Informatique, Kilo; Bilal, Audio, Zed; Karim, Audio, Nova | c=2,3
+= ⇒
+agent | (agent, categorie) Zed, Audio; Kilo, Informatique; Nova, Audio | pk=agent
+= ~
+conversation | (client, agent) Amine, Zed; Amine, Kilo; Bilal, Zed; Karim, Nova | pk=client,agent
+@@
+\begin{deroule}
+\pas{⟦Les DF.¦The FDs.¦التبعيات.⟧} §client, categorie → agent§ ⟦et¦and¦و⟧ §agent → categorie§.
+\pas{⟦Les clés.¦The keys.¦المفاتيح.⟧} §{client, categorie}§ ⟦et aussi¦and also¦وأيضًا⟧ §{client, agent}§ ⟦(l'agent donne la catégorie).¦(the agent gives the category).¦(الوكيل يعطي الصنف).⟧
+\pas{⟦3FN ?¦3NF?¦هل هو \ltr{3NF}؟⟧} \vrai\ ⟦Oui : toutes les colonnes sont dans une clé, il n'y a pas d'attribut hors clé.¦Yes: all the columns are inside a key, there is no attribute outside a key.¦نعم: كلّ الأعمدة داخل مفتاح ما، ولا توجد خاصّية خارج المفاتيح.⟧
+\pas{⟦FNBC ?¦BCNF?¦هل هو \ltr{BCNF}؟⟧} \faux\ ⟦Non : §agent → categorie§, et `agent` tout seul n'est pas une clé. « Zed, Audio » est écrit deux fois.¦No: §agent → categorie§, and `agent` alone is not a key. ``Zed, Audio'' is written twice.¦لا: §agent → categorie§ و`agent` وحده ليس مفتاحًا. «\ltr{Zed, Audio}» مكتوب مرّتين.⟧
+\pas{⟦Je découpe.¦I split.¦أقسّم.⟧} §agent(!agent, categorie)§ ⟦et¦and¦و⟧ §conversation(!client, !#agent)§.
+\end{deroule}
+\begin{intabih}
+⟦On gagne : plus de redondance. On perd : la règle « un client, une catégorie, un seul agent » n'est plus gardée par une clé. Voilà pourquoi, en pratique, la \textbf{3FN} suffit souvent.¦We win: no more redundancy. We lose: the rule ``one customer, one category, one agent'' is no longer guarded by a key. That is why, in practice, \textbf{3NF} is often enough.¦نربح: لا تكرار. ونخسر: القاعدة «زبون واحد، صنف واحد، وكيل واحد» لم يعد يحرسها مفتاح. لذلك يكفي \textbf{الشكل الثالث} غالبًا في الواقع.⟧
+\end{intabih}
+
+\Needspace*{16\baselineskip}
+\far{⟦Quelle forme normale ? Suivez les questions¦Which normal form? Follow the questions¦أيّ شكل طبيعي؟ اتبع الأسئلة⟧}
+\questions{{⟦Une case contient une liste ?¦Does a box contain a list?¦هل توجد خانة فيها قائمة؟⟧}/{⟦pas 1FN : une ligne par valeur¦not 1NF: one row per value¦ليس \ltr{1NF}: سطر لكلّ قيمة⟧}, {⟦Un attribut hors clé dépend d'une \textbf{partie} de la clé ?¦Does an attribute outside the key depend on a \textbf{part} of the key?¦هل توجد خاصّية خارج المفتاح تتبع \textbf{جزءًا} من المفتاح؟⟧}/{⟦1FN seulement : sortir cette partie¦only 1NF: take this part out¦\ltr{1NF} فقط: أخرج هذا الجزء⟧}, {⟦Un attribut hors clé dépend d'un autre attribut hors clé ?¦Does an attribute outside the key depend on another one outside the key?¦هل توجد خاصّية خارج المفتاح تتبع أخرى خارج المفتاح؟⟧}/{⟦2FN seulement : sortir ce chef¦only 2NF: take this leader out¦\ltr{2NF} فقط: أخرج هذا الرئيس⟧}, {⟦Une flèche part d'autre chose qu'une clé ?¦Does an arrow start from something that is not a key?¦هل يوجد سهم لا يبدأ من مفتاح؟⟧}/{⟦3FN, mais pas FNBC¦3NF, but not BCNF¦\ltr{3NF} لكن ليس \ltr{BCNF}⟧}}{⟦FNBC : bravo !¦BCNF: well done!¦\ltr{BCNF}: أحسنت!⟧}
+
+\toi{§livreur(!num_livreur, nom, wilaya, region)§\ ⟦avec¦with¦مع⟧ §wilaya → region§. ⟦Quelle forme normale ? Découpez.¦Which normal form? Split it.¦أيّ شكل طبيعي؟ قسّم الجدول.⟧}{⟦2FN seulement (clé simple, mais `wilaya` commande `region`).¦Only 2NF (simple key, but `wilaya` determines `region`).¦\ltr{2NF} فقط (المفتاح بسيط، لكن `wilaya` يحدّد `region`).⟧ §livreur(!num_livreur, nom, #wilaya)§ ⟦et¦and¦و⟧ §wilaya(!wilaya, region)§.}
+
+\qism{⟦Le schéma de la base¦The database schema¦مخطّط قاعدة البيانات⟧}
+⟦Le \kalima{schéma de base de données} est l'ensemble de tous les schémas de relation, avec leurs clés. Voici notre boutique, en 3FN :¦The \kalima{database schema} is the set of all the relation schemas, with their keys. Here is our shop, in 3NF:¦\kalima{مخطّط قاعدة البيانات} هو مجموع مخطّطات كلّ العلاقات مع مفاتيحها. هذا متجرنا في الشكل الثالث:⟧
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\tb{c}{0,0}{⟦client¦customer⟧}{\underline{⟦num\_client¦customer\_id⟧}\\⟦nom¦name⟧\\⟦ville¦city⟧}
+\tb{o}{44,0}{⟦commande¦orders⟧}{\underline{⟦num\_commande¦order\_id⟧}\\⟦date\_commande¦order\_date⟧\\\#⟦num\_client¦customer\_id⟧}
+\tb{l}{88,0}{⟦ligne¦order\_line⟧}{\underline{\#⟦num\_commande¦order\_id⟧}\\\underline{\#⟦num\_produit¦product\_id⟧}\\⟦quantite¦quantity⟧}
+\tb{p}{132,0}{⟦produit¦product⟧}{\underline{⟦num\_produit¦product\_id⟧}\\⟦libelle¦label⟧\\⟦categorie¦category⟧\\⟦prix¦price⟧\\stock}
+\draw[-{Stealth[length=3mm]},rose,very thick] (o.west)--(c.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.west)--(o.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.east)--(p.west);
+\end{tikzpicture}\end{dessin}
+⟦Chaque flèche part d'une clé étrangère et montre la clé primaire.¦Each arrow starts from a foreign key and points to the primary key.¦كلّ سهم يبدأ من مفتاح خارجي ويشير إلى المفتاح الأساسي.⟧
+
+\far{⟦Du dessin entité-association aux tables¦From the entity-relationship drawing to tables¦من رسم الكيان والعلاقة إلى الجداول⟧}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{46mm}|L{52mm}|L{52mm}|}\hline
+\ras{⟦Dans le dessin¦In the drawing¦في الرسم⟧} & \ras{⟦Dans les tables¦In the tables¦في الجداول⟧} & \ras{⟦Exemple¦Example¦مثال⟧}\\\hline
+⟦une entité¦an entity¦كيان⟧ & ⟦une table, son identifiant = clé primaire¦a table, its identifier = primary key¦جدول، ومعرّفه هو المفتاح الأساسي⟧ & `client`, `produit`\\\hline
+⟦un lien avec un côté \ltr{1,1}¦a link with one side \ltr{1,1}¦رابط أحد طرفيه \ltr{1,1}⟧ & ⟦une clé étrangère du côté \ltr{1,1}¦a foreign key on the \ltr{1,1} side¦مفتاح خارجي في جهة \ltr{1,1}⟧ & ⟦`num_client` dans `commande`¦`num_client` in `commande`¦`num_client` في `commande`⟧\\\hline
+⟦un lien avec n des deux côtés¦a link with n on both sides¦رابط فيه \ltr{n} من الجهتين⟧ & ⟦une nouvelle table, clé = les deux clés¦a new table, key = both keys¦جدول جديد، مفتاحه المفتاحان معًا⟧ & `ligne`\\\hline
+\end{tabular}\end{center}
+
+\qism{⟦Du papier à l'ordinateur : SQL¦From paper to computer: SQL¦من الورق إلى الحاسوب: \ltr{SQL}⟧}
+
+\begin{taarif}[SQL]
+⟦\textit{Structured Query Language} : le langage pour parler à une base relationnelle. On dit \textbf{ce que l'on veut}, pas comment le calculer.¦\textit{Structured Query Language}: the language to talk to a relational database. You say \textbf{what you want}, not how to compute it.¦\ltr{Structured Query Language}: لغة مخاطبة القاعدة العلائقية. نقول \textbf{ماذا نريد} لا كيف نحسبه.⟧
+\end{taarif}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{46mm}|L{46mm}|L{46mm}|}\hline
+\ras{⟦Sur le papier¦On paper¦على الورق⟧} & \ras{⟦En SQL¦In SQL¦في \ltr{SQL}⟧} & \ras{⟦Mot anglais¦Keyword¦بالإنجليزية⟧}\\\hline
+⟦relation¦relation¦علاقة⟧ & \textbf{⟦table¦table¦جدول⟧} & \ltr{table}\\\hline ⟦attribut¦attribute¦خاصّية⟧ & \textbf{⟦colonne¦column¦عمود⟧} & \ltr{column}\\\hline ⟦tuple¦tuple¦\ltr{tuple}⟧ & \textbf{⟦ligne¦row¦سطر⟧} & \ltr{row}\\\hline ⟦domaine¦domain¦مجال⟧ & \textbf{⟦type (et CHECK)¦type (and CHECK)¦نوع (و\ltr{CHECK})⟧} & \ltr{data type}\\\hline
+\end{tabular}\end{center}
+\cartearbo{SQL}{prune/{⟦Décrire (LDD)¦Define (DDL)¦التعريف (\ltr{DDL})⟧}/{{\ltr{CREATE}⟦ : créer¦: create¦: إنشاء⟧},{\ltr{ALTER}⟦ : modifier¦: change¦: تعديل⟧},{\ltr{DROP}⟦ : détruire¦: destroy¦: حذف الجدول⟧}},rose/{⟦Manipuler (LMD)¦Manipulate (DML)¦المعالجة (\ltr{DML})⟧}/{{\ltr{INSERT}⟦ : ajouter¦: add¦: إضافة⟧},{\ltr{UPDATE}⟦ : corriger¦: correct¦: تصحيح⟧},{\ltr{DELETE}⟦ : effacer¦: erase¦: مسح⟧}},menthe/{⟦Interroger¦Query¦الاستعلام⟧}/{{\ltr{SELECT}⟦ : poser une question (chap. 3)¦: ask a question (chap. 3)¦: طرح سؤال (الفصل 3)⟧}}}
+
+@@INCLURE installation.tex
+
+\qism{⟦Créer une table : CREATE¦Create a table: CREATE¦إنشاء جدول: \ltr{CREATE}⟧}
+
+\begin{pont}
+⟦Un \texttt{struct} en C : nom, puis champs avec leur type. `CREATE TABLE` : pareil, mais on écrit le nom d'abord, puis le type, puis les \textbf{règles}.¦A \texttt{struct} in C: name, then fields with their type. `CREATE TABLE`: the same, but we write the name first, then the type, then the \textbf{rules}.¦الـ \ltr{struct} في \ltr{C}: اسم ثم حقول مع أنواعها. و`CREATE TABLE` نفس الشيء، لكن نكتب الاسم أوّلًا ثم النوع ثم \textbf{القواعد}.⟧
+\end{pont}
+@@SQL
+CREATE TABLE fournisseur (
+  num_fournisseur INT PRIMARY KEY,      -- ⟦entier ; clé primaire : unique et jamais NULL¦integer; primary key: unique and never NULL⟧
+  nom VARCHAR(40) NOT NULL,             -- ⟦texte de 40 lettres au plus ; obligatoire¦text of at most 40 letters; required⟧
+  email VARCHAR(60) UNIQUE,             -- ⟦deux fournisseurs n'ont pas le même e-mail¦two suppliers cannot have the same e-mail⟧
+  delai INT DEFAULT 3 CHECK (delai > 0) -- ⟦délai en jours : 3 si on ne dit rien, toujours positif¦delay in days: 3 if we say nothing, always positive⟧
+);
+@@
+⟦Voir la forme de la table :¦See the shape of the table:¦لرؤية شكل الجدول:⟧
+@@SQL suite
+DESCRIBE fournisseur;    -- ⟦montre les colonnes, leurs types et leurs règles¦shows the columns, their types and their rules⟧
+@@
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{32mm}|L{58mm}|L{58mm}|}\hline
+\ras{⟦Type¦Type¦النوع⟧} & \ras{⟦Pour...¦For...¦من أجل...⟧} & \ras{⟦En C¦In C¦في \ltr{C}⟧}\\\hline
+`INT` & ⟦un entier : 4500¦an integer: 4500¦عدد صحيح: 4500⟧ & \ltr{\texttt{int}}\\\hline
+`DECIMAL(8,2)` & ⟦un nombre exact, 2 chiffres après la virgule¦an exact number, 2 digits after the point¦عدد دقيق برقمين بعد الفاصلة⟧ & ⟦pas d'équivalent (\texttt{float} arrondit)¦no equivalent (\texttt{float} rounds)¦لا مقابل (\ltr{float} يقرّب)⟧\\\hline
+`VARCHAR(30)` & ⟦un texte de 30 lettres au plus¦a text of at most 30 letters¦نصّ من 30 حرفًا على الأكثر⟧ & \ltr{\texttt{char[31]}}\\\hline
+`DATE` & ⟦une date : \ltr{'2027-01-05'}¦a date: \ltr{'2027-01-05'}¦تاريخ: \ltr{'2027-01-05'}⟧ & ⟦un \texttt{struct} à faire soi-même¦a \texttt{struct} you write yourself¦\ltr{struct} تكتبه بنفسك⟧\\\hline
+\end{tabular}\end{center}
+
+\far{⟦La clé étrangère et la clé composée¦The foreign key and the composite key¦المفتاح الخارجي والمفتاح المركّب⟧}
+⟦Quel fournisseur livre quel produit ? Un lien « n des deux côtés », donc une table avec deux clés étrangères.¦Which supplier delivers which product? A link with ``n on both sides'', so a table with two foreign keys.¦أيّ مورّد يوفّر أيّ منتج؟ رابط فيه \ltr{n} من الجهتين، إذن جدول بمفتاحين خارجيين.⟧
+@@SQL suite
+CREATE TABLE livre (
+  num_fournisseur INT,                    -- ⟦qui livre¦who delivers⟧
+  num_produit INT,                        -- ⟦quel produit¦which product⟧
+  PRIMARY KEY (num_fournisseur, num_produit),                              -- ⟦clé composée¦composite key⟧
+  FOREIGN KEY (num_fournisseur) REFERENCES fournisseur(num_fournisseur),   -- ⟦ce fournisseur existe¦this supplier exists⟧
+  FOREIGN KEY (num_produit) REFERENCES produit(num_produit)                -- ⟦ce produit existe¦this product exists⟧
+);
+@@
+\begin{nasiha}[⟦L'ordre compte¦The order matters¦الترتيب مهمّ⟧]
+⟦On crée d'abord les tables \textbf{montrées} (`client`, `produit`), ensuite celles qui montrent (`commande`, `ligne`). Pour détruire, c'est l'ordre inverse.¦First create the tables that are \textbf{pointed to} (`client`, `produit`), then those that point (`commande`, `ligne`). To destroy, use the opposite order.¦ننشئ أوّلًا الجداول \textbf{المشار إليها} (`client`، `produit`) ثم التي تشير (`commande`، `ligne`). وعند الحذف نعكس الترتيب.⟧
+\end{nasiha}
+
+\qism{⟦Modifier ou détruire : ALTER, DROP¦Change or destroy: ALTER, DROP¦التعديل والحذف: \ltr{ALTER, DROP}⟧}
+@@SQL
+ALTER TABLE client ADD COLUMN email VARCHAR(60);       -- ⟦ajoute une colonne (NULL partout)¦adds a column (NULL everywhere)⟧
+ALTER TABLE client MODIFY COLUMN nom VARCHAR(50) NOT NULL; -- ⟦change le type de nom¦changes the type of name⟧
+ALTER TABLE client RENAME COLUMN email TO adresse;     -- ⟦change le nom de la colonne¦renames the column⟧
+ALTER TABLE client DROP COLUMN adresse;                -- ⟦enlève la colonne et ses données¦removes the column and its data⟧
+@@
+@@SQL erreur
+DROP TABLE client;       -- ⟦détruit la table... si personne ne la montre¦destroys the table... if nobody points to it⟧
+@@
+⟦Refusé : `commande` montre `client`. C'est la contrainte référentielle qui protège.¦Refused: `commande` points to `client`. The referential constraint protects us.¦مرفوض: `commande` يشير إلى `client`. القيد المرجعي هو الذي يحمي.⟧
+@@SQL
+DROP TABLE abonne;       -- ⟦personne ne montre cette table : elle disparaît, avec ses lignes¦nobody points to this table: it disappears, with its rows⟧
+@@
+
+\qism{⟦Remplir : INSERT¦Fill: INSERT¦الملء: \ltr{INSERT}⟧}
+@@SQL
+INSERT INTO client (num_client, nom, ville)   -- ⟦la table et les colonnes que je donne¦the table and the columns I give⟧
+VALUES (6, 'Sami', 'Béjaïa');                 -- ⟦les valeurs, dans le même ordre ; texte entre ' '¦the values, in the same order; text between ' '⟧
+INSERT INTO client (num_client, nom)          -- ⟦sans la ville¦without the city⟧
+VALUES (7, 'Nabil'), (8, 'Walid');            -- ⟦deux lignes d'un coup¦two rows at once⟧
+@@
+@@VUE suite
+SELECT * FROM client WHERE num_client > 4;
+@@
+⟦Nabil et Walid n'ont pas de ville : la case vaut `NULL`, « inconnu ».¦Nabil and Walid have no city: the box is `NULL`, ``unknown''.¦\ltr{Nabil} و\ltr{Walid} دون مدينة: الخانة تساوي `NULL` أي «مجهول».⟧
+
+\far{⟦Le SGBD dit non¦The DBMS says no¦النظام يقول لا⟧}
+@@SQL erreur
+INSERT INTO client VALUES (1, 'Rachid', 'Oran');            -- ⟦le numéro 1 existe déjà : contrainte d'entité¦number 1 already exists: entity constraint⟧
+@@
+@@SQL erreur
+INSERT INTO commande VALUES (106, '2027-01-15', 99);        -- ⟦le client 99 n'existe pas : contrainte référentielle¦customer 99 does not exist: referential constraint⟧
+@@
+@@SQL erreur
+INSERT INTO produit VALUES (16, 'Tapis', 'Informatique', -50, 5);  -- ⟦prix négatif : contrainte de domaine¦negative price: domain constraint⟧
+@@
+
+\qism{⟦Corriger et effacer : UPDATE, DELETE¦Correct and erase: UPDATE, DELETE¦التصحيح والمسح: \ltr{UPDATE, DELETE}⟧}
+@@SQL
+UPDATE client              -- ⟦dans quelle table ?¦in which table?⟧
+SET ville = 'Oran'         -- ⟦quelle nouvelle valeur ?¦which new value?⟧
+WHERE num_client = 1;      -- ⟦pour quelles lignes ? seulement Amine¦for which rows? only Amine⟧
+@@
+⟦« 1 row affected » : Amine a déménagé, et \textbf{une seule} case a changé. Souvenez-vous des quatre lignes du fichier !¦``1 row affected'': Amine has moved, and \textbf{only one} box changed. Remember the four lines of the file!¦«\ltr{1 row affected}»: انتقل أمين وتغيّرت خانة \textbf{واحدة فقط}. تذكّر الأسطر الأربعة في الملفّ!⟧
+@@SQL
+UPDATE produit SET prix = prix - 300 WHERE categorie = 'Audio';  -- ⟦300 DA de moins pour tout l'audio¦300 DA less for all audio products⟧
+@@
+@@VUE suite
+SELECT num_produit, libelle, prix FROM produit WHERE categorie = 'Audio';
+@@
+@@SQL
+DELETE FROM produit WHERE num_produit = 15;      -- ⟦efface la batterie : jamais commandée, donc permis¦erases the powerbank: never ordered, so it is allowed⟧
+@@
+@@SQL erreur
+DELETE FROM client WHERE num_client = 1;         -- ⟦Amine a des commandes : refusé¦Amine has orders: refused⟧
+@@
+\begin{intabih}[⟦L'erreur la plus chère¦The most expensive mistake¦أغلى خطأ⟧]
+⟦Sans `WHERE`, `UPDATE` et `DELETE` touchent \textbf{toutes} les lignes. L'habitude à prendre : écrire d'abord un `SELECT` avec le même `WHERE`, regarder, puis changer.¦Without `WHERE`, `UPDATE` and `DELETE` touch \textbf{all} the rows. A good habit: first write a `SELECT` with the same `WHERE`, look, then change.¦بدون `WHERE` يمسّ `UPDATE` و`DELETE` \textbf{كلّ} الأسطر. عادة جيّدة: اكتب أوّلًا `SELECT` بنفس `WHERE`، انظر، ثم غيّر.⟧
+\end{intabih}
+
+\cartebulles{DROP}{DELETE}{{⟦efface la table entière¦erases the whole table¦يحذف الجدول كلّه⟧},{⟦le schéma disparaît¦the schema disappears¦يختفي المخطّط⟧}}{{⟦perdre des données¦lose data¦فقدان بيانات⟧},{⟦respecte les clés étrangères¦respects foreign keys¦يحترم المفاتيح الخارجية⟧}}{{⟦efface des lignes¦erases rows¦يمسح أسطرًا⟧},{⟦la table reste¦the table stays¦يبقى الجدول⟧}}
+
+\toi{⟦Écrivez en SQL : 1) le stock du clavier (produit 12) baisse de 2 ; 2) la commande 102 disparaît, avec ses lignes.¦Write in SQL: 1) the stock of the keyboard (product 12) goes down by 2; 2) order 102 disappears, with its lines.¦اكتب بـ \ltr{SQL}: 1) ينقص مخزون لوحة المفاتيح (المنتج 12) بـ 2؛ 2) تختفي الطلبية 102 مع أسطرها.⟧}{⟦D'abord les lignes, ensuite la commande (sinon : refus).¦First the lines, then the order (otherwise: refused).¦الأسطر أوّلًا ثم الطلبية (وإلا رُفض الأمر).⟧}
+@@SQL
+UPDATE produit SET stock = stock - 2 WHERE num_produit = 12;   -- ⟦1) 15 devient 13¦1) 15 becomes 13⟧
+DELETE FROM ligne WHERE num_commande = 102;                    -- ⟦2) d'abord les lignes qui montrent 102¦2) first the lines that point to 102⟧
+DELETE FROM commande WHERE num_commande = 102;                 -- ⟦puis la commande¦then the order⟧
+@@
+
+\qism{⟦Testez-vous¦Check yourself¦اختبر فهمك⟧}
+\begin{quiz}
+\q{⟦Le degré de `ligne` ?¦The degree of `ligne`?¦ما درجة `ligne`؟⟧}{⟦3 : trois colonnes¦3: three columns¦3: ثلاثة أعمدة⟧}
+\q{⟦Une clé étrangère peut-elle se répéter ?¦Can a foreign key be repeated?¦هل يمكن أن يتكرّر المفتاح الخارجي؟⟧}{⟦oui : le client 1 a deux commandes¦yes: customer 1 has two orders¦نعم: للزبون 1 طلبيتان⟧}
+\q{⟦Table en 1FN avec une clé d'une seule colonne : 2FN ?¦A 1NF table whose key is one single column: 2NF?¦جدول في \ltr{1NF} ومفتاحه عمود واحد: هل هو \ltr{2NF}؟⟧}{⟦oui, toujours : la clé n'a pas de « partie »¦yes, always: the key has no ``part''¦نعم دائمًا: المفتاح ليس له «جزء»⟧}
+\q{⟦Quelle commande ajoute une colonne ?¦Which command adds a column?¦أيّ أمر يضيف عمودًا؟⟧}{`ALTER TABLE ... ADD COLUMN`}
+\q{⟦Et une ligne ?¦And a row?¦وسطرًا؟⟧}{`INSERT INTO ... VALUES`}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item ⟦Relation = table ; tuple = ligne ; attribut = colonne ; domaine = valeurs permises.¦Relation = table; tuple = row; attribute = column; domain = allowed values.¦العلاقة = جدول؛ \ltr{tuple} = سطر؛ الخاصّية = عمود؛ المجال = القيم المسموحة.⟧
+\item ⟦La clé primaire identifie, la clé étrangère relie.¦The primary key identifies, the foreign key links.¦المفتاح الأساسي يحدّد، والمفتاح الخارجي يربط.⟧
+\item ⟦La clé, toute la clé, rien que la clé : 3FN.¦The key, the whole key, nothing but the key: 3NF.¦المفتاح، كلّ المفتاح، ولا شيء غير المفتاح: \ltr{3NF}.⟧
+\item ⟦`CREATE`, `ALTER`, `DROP` changent la \textbf{table} ; `INSERT`, `UPDATE`, `DELETE` changent les \textbf{lignes}.¦`CREATE`, `ALTER`, `DROP` change the \textbf{table}; `INSERT`, `UPDATE`, `DELETE` change the \textbf{rows}.¦`CREATE` و`ALTER` و`DROP` تغيّر \textbf{الجدول}؛ و`INSERT` و`UPDATE` و`DELETE` تغيّر \textbf{الأسطر}.⟧
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,134 @@
+\unwan{6}{Listes, piles, files et matrices creuses}{Ranger les données pour que l'opération fréquente soit rapide}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item manipuler les liens d'une liste sans perdre de maillon~;
+\item reconnaître les problèmes de pile (dernier arrivé, premier sorti) et de file (premier arrivé, premier sorti)~;
+\item choisir une représentation pour une matrice pleine de zéros.
+\end{itemize}
+\end{ahdaf}
+
+\qism{La liste chaînée}
+\begin{pont}
+En C, \cc{struct Maillon \{ int val; struct Maillon *suiv; \};}~: une valeur, et l'adresse du maillon suivant. Le dernier pointe vers \cc{NULL}.
+\end{pont}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{5cm}|C{4cm}|C{4.4cm}|}\hline
+\ras{Opération} & \ras{Tableau} & \ras{Liste chaînée}\\\hline
+Lire l'élément numéro $i$ & $\Theta(1)$ & $\Theta(i)$~: il faut avancer\\\hline
+Insérer au début & $\Theta(n)$~: tout décaler & $\Theta(1)$\\\hline
+Insérer après un maillon connu & $\Theta(n)$ & $\Theta(1)$\\\hline
+Dichotomie & possible si trié & \textbf{inutile}~: pas d'accès direct\\\hline
+\end{tabular}\end{center}
+\begin{nasiha}[La règle d'or]
+Avant de changer \cc{p->suiv}, demandez-vous~: «~qui d'autre connaît la suite~?~» Si personne, \textbf{gardez-la} dans une variable.
+\end{nasiha}
+
+\far{Inverser une liste}
+\begin{center}\begin{tikzpicture}[every node/.style={draw=prune,fill=lavande,rounded corners=1mm,minimum size=7mm,font=\small},>=Stealth]
+\foreach \i in {1,2,3,4} \node (a\i) at (\i*1.5,0) {\i};\foreach \i/\j in {1/2,2/3,3/4} \draw[->,thick,prune] (a\i)--(a\j);
+\foreach \i in {1,2,3,4} \node[fill=menthe!25,draw=menthe] (b\i) at (\i*1.5+7.5,0) {\i};\foreach \i/\j in {2/1,3/2,4/3} \draw[->,thick,menthe] (b\i)--(b\j);
+\node[draw=none,fill=none] at (7.5,0) {$\Longrightarrow$};\node[draw=none,fill=none,font=\scriptsize] at (13.5,.65) {nouvelle tête};
+\end{tikzpicture}\end{center}
+On avance dans la liste, et on retourne chaque flèche. Trois pointeurs~: \cc{prec} (derrière), \cc{L} (ici), \cc{s} (devant). Le code est dans \cc{Inverser}, au sujet 1. Coût $\Theta(n)$, mémoire $O(1)$.
+
+\far{Fusionner deux listes triées}
+\code{c_fusion_listes}
+Aucune copie~: on change seulement les liens. Au plus $m+n-1$ comparaisons.
+\begin{mithal}[$1\to4\to9$ et $2\to3$]
+$1<2$~: prendre 1~; $4>2$~: prendre 2~; $4>3$~: prendre 3~; $B$ est vide~: accrocher $4\to9$ \textbf{d'un seul coup}.
+\end{mithal}
+
+\far{Les questions de liste qui reviennent}
+\cartes{prune/\faCut/{Couper en deux}/{lent et rapide (sujet 1)}, rose/\faSync*/{Détecter un cycle}/{lent et rapide~: s'ils se rencontrent, il y a un cycle}, soleil/\faRandom/{Alterner deux listes}/{El Tarf 2023, sujet 1}, menthe/\faSortNumericDown/{Trier}/{fusion~: $\Theta(n\log n)$ sans tableau~; bulles (sujet 17)}, corail/\faTrash/{Supprimer}/{garder le maillon \textbf{précédent}}, encre/\faCircleNotch/{Liste circulaire}/{le dernier pointe vers le premier (Mascara 2021)}}
+\vu{USTHB 2026, Sétif 2017, M'sila 2022, Guelma 2019, El Tarf 2023, Batna 2018 et 2019, BBA 2023}
+
+\qism{La pile}
+\begin{taarif}[Pile, LIFO]
+Le \textbf{dernier} arrivé est le \textbf{premier} sorti. On ajoute (\emph{empiler}) et on retire (\emph{dépiler}) au \kalima{sommet} seulement. Chaque opération coûte $\Theta(1)$.
+\end{taarif}
+\begin{simple}
+Le bouton «~retour~» du navigateur est une pile~: la dernière page visitée est la première où l'on revient.
+\end{simple}
+\begin{mithal}[Vérifier les parenthèses (Sétif 2019, Batna 2018)]
+Une ouvrante attend dans la pile. Une fermante doit correspondre à la \textbf{dernière} ouverte.
+\code{c_parentheses}
+\trace{|C{2.2cm}|L{5cm}|C{3cm}|}{\ras{On lit} & \ras{Action sur \m{\{[()]\}}} & \ras{Pile après}}{\m{\{} & on empile & \m{\{}\\\hline \m{[} & on empile & \m{\{ [}\\\hline \m{(} & on empile & \m{\{ [ (}\\\hline \m{)} & on dépile \m{(}~: bon couple & \m{\{ [}\\\hline \m{]} & on dépile \m{[}~: bon couple & \m{\{}\\\hline \m{\}} & on dépile \m{\{}~: bon couple & vide\\\hline}
+\m{\{[()]\}}~: empiler \m{\{}, \m{[}, \m{(}~; \m{)} ferme \m{(}~; \m{]} ferme \m{[}~; \m{\}} ferme \m{\{}~; pile vide~: \textbf{correct}. \ \m{([)]}~: \m{)} rencontre \m{[}~: \textbf{faux}.
+\end{mithal}
+Autres usages~: évaluer une expression, passer de l'infixe au postfixe (sujet 13), remplacer la récursivité (sujet 15), blocs d'un compilateur (sujet 12).
+
+\begin{mithal}[Évaluer une expression postfixée (El Oued 2022)]
+Un nombre~: on l'empile. Un opérateur~: on dépile \textbf{deux} valeurs, on calcule, on empile le résultat. Pour \m{7 4 + 2 *}~:
+\begin{center}\small empiler 7, 4 $\to$ \m{+}~: $7+4=11$ $\to$ empiler 2 $\to$ \m{*}~: $11\times2=\mathbf{22}$.\end{center}
+Attention à l'ordre~: pour \m{9 4 -}, on dépile 4 puis 9, et on calcule $9-4$.
+\end{mithal}
+
+\qism{La file}
+\begin{taarif}[File, FIFO]
+Le \textbf{premier} arrivé est le \textbf{premier} sorti~: on \emph{enfile} à la fin, on \emph{défile} en tête. C'est la file d'attente des commandes d'une boutique.
+\end{taarif}
+Dans un tableau, la tête avance. Pour réutiliser les cases libérées au début, on tourne en rond avec le \textbf{modulo}~: c'est la \kalima{file circulaire}.
+\begin{center}\begin{tikzpicture}\foreach \i/\v/\c in {0/{40}/menthe!30,1/{50}/menthe!30,2/{}/white,3/{}/white,4/{}/white,5/{10}/menthe!30,6/{20}/menthe!30,7/{30}/menthe!30}{\node[draw=prune,fill=\c,minimum size=8mm,font=\small] at (\i*.8,0) {\v};\node[font=\tiny,text=gris] at (\i*.8,-.6) {\i};}
+\draw[->,corail,thick] (4,.95)--(4,.45) node[pos=0,above right,font=\scriptsize] {tête = 5};\draw[->,prune,thick] (1.6,.95)--(1.6,.45) node[pos=0,above left=0mm and -14mm,font=\scriptsize] {prochaine place~: $(5+5)\bmod8=2$};\end{tikzpicture}\end{center}
+\code{c_file}
+\begin{intabih}[Deux pièges]
+(1) Pleine ou vide~? Si on garde seulement \cc{tete} et \cc{queue}, les deux cas ont \cc{tete == queue}. Le compteur \cc{nb} enlève le doute. \ (2) Avec un tableau de 1 à $N$, écrire \cc{(i mod N) + 1}, et non \cc{(i + 1) mod N}, qui peut donner la case 0. Un corrigé de Batna (2017) contient cette erreur.
+\end{intabih}
+
+\begin{mithal}[Une file avec deux piles (Ouargla 2021)]
+On enfile dans la pile $E$. Pour défiler~: si la pile $S$ est vide, on verse tout $E$ dans $S$ (l'ordre se \textbf{renverse}), puis on dépile $S$.
+
+Un défilement peut coûter $n$. Mais chaque élément est déplacé \textbf{une seule fois} de $E$ vers $S$~: sur $n$ opérations, le total est $O(n)$, soit $O(1)$ \kalima{amorti} par opération.
+\end{mithal}
+\toi{On empile 1, 2, 3, puis on dépile deux fois. Et avec une file~?}{Pile~: on sort 3, puis 2. File~: on sort 1, puis 2.}
+
+\qism{Les matrices creuses}
+\begin{simple}
+Un site a 100\,000 clients et 50\,000 produits. La matrice «~qui a acheté quoi~» a 5 milliards de cases, presque toutes à 0. On garde seulement les achats.
+\end{simple}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{3cm}|L{5.4cm}|C{2.6cm}|L{3cm}|}\hline
+\ras{Représentation} & \ras{Ce qu'on garde} & \ras{Mémoire} & \ras{Rentable si}\\\hline
+Triplets & (valeur, ligne, colonne) & $3p$ & $p<\frac{n^2}3$\\\hline
+Yale (CSR) & valeurs, colonnes, début de chaque ligne & $2p+n+1$ & $p<\frac{n^2-n-1}2$\\\hline
+Listes croisées & maillon avec 2 liens~: ligne et colonne & $5p+2n$ & $p<\frac{n^2-2n}5$\\\hline
+\end{tabular}\end{center}
+$p$~: nombre d'éléments non nuls~; on compte un entier ou un pointeur pour 1 case.
+\begin{mithal}[Yale]
+$$\begin{pmatrix}5&0&0\\0&0&8\\3&6&0\end{pmatrix}\quad\text{valeurs~: }5\ 8\ 3\ 6\qquad\text{colonnes~: }1\ 3\ 1\ 2\qquad\text{débuts~: }1\ 2\ 3\ 5$$
+La ligne 3 va de la place 3 à la place $5-1=4$~: valeurs 3 et 6, colonnes 1 et 2.
+\end{mithal}
+\begin{center}\begin{tikzpicture}\begin{axis}[cours,width=12cm,height=6cm,xlabel={nombre $p$ d'éléments non nuls},ylabel={cases mémoire},xmin=0,xmax=6500,ymin=0,ymax=16000,scaled ticks=false,xticklabel style={/pgf/number format/1000 sep={\,}},yticklabel style={/pgf/number format/1000 sep={\,}},legend pos=north west]
+\addplot[encre,very thick,dashed,domain=0:6500]{10000};\addlegendentry{matrice pleine, $n^2$}
+\addplot[prune,very thick,domain=0:5300]{3*x};\addlegendentry{triplets, $3p$}
+\addplot[menthe,very thick,domain=0:6500]{2*x+101};\addlegendentry{Yale, $2p+n+1$}
+\addplot[only marks,mark=*,corail] coordinates {(3333,10000)(4950,10000)};\end{axis}\end{tikzpicture}\end{center}
+Matrice $100\times100$. Sous la ligne pointillée, on gagne de la place. Les triplets perdent à partir de $p\approx3333$, Yale à partir de $p\approx4950$.
+La somme de deux matrices en triplets est une \textbf{fusion}~: voir le sujet 6.
+\vu{USTHB 2013 (sujet 6), Batna 2017, Oran 2021, Oum El Bouaghi 2021, Guelma 2021, El Oued 2022, Mila 2023}
+
+\entraine
+\begin{tamrin}[Constantine 2022]
+Implémenter deux piles dans un seul tableau de $N$ cases, sans jamais déborder tant qu'il reste une place libre.
+\end{tamrin}
+\begin{hall}
+Une pile part de la gauche, l'autre de la droite, et elles grandissent l'une vers l'autre. Au départ $s_1=0$, $s_2=N-1$ (prochaines places libres).
+
+Empiler dans 1~: \cc{T[s1++] = x}. \ Empiler dans 2~: \cc{T[s2-{}-] = x}. \ Plein~: $s_1>s_2$. Tout est en $\Theta(1)$.
+\end{hall}
+\begin{tamrin}[Biskra 2022]
+Deux piles $P$ et $Q$ sont triées, le plus petit au sommet. Les fusionner dans une pile $R$ triée, le plus petit au sommet.
+\end{tamrin}
+\begin{hall}
+On dépile toujours le plus petit des deux sommets et on l'empile dans une pile provisoire $X$. $X$ a alors le plus \textbf{grand} au sommet. On verse ensuite $X$ dans $R$~: l'ordre se renverse, le plus petit est au sommet.
+
+Chaque élément est déplacé deux fois~: $\Theta(m+n)$.
+\end{hall}
+\far{Pile ou file~?}
+\cartebulles{Pile}{File}{{dernier arrivé, premier sorti},{un seul bout~: le sommet},{parenthèses, retour arrière}}{{ajouter et retirer en $\Theta(1)$},{tableau ou liste chaînée},{un ordre de sortie imposé}}{{premier arrivé, premier sorti},{deux bouts~: tête et queue},{attente, parcours en largeur}}
+\begin{khulasa}
+\begin{itemize}
+\item Liste~: gardez la suite avant de changer un lien~; dessinez avant de coder.
+\item Pile~: «~le dernier d'abord~». File~: «~le premier d'abord~», avec un modulo.
+\item Matrice creuse~: comparez toujours la mémoire avec $n^2$, avec une inégalité.
+\end{itemize}
+\end{khulasa}

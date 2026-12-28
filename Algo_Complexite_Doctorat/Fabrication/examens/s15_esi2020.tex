@@ -1,0 +1,113 @@
+\sujet{ESI (Alger)}{session 2019-2020}{Algorithmique et complexité, 2 h}{Comparer des structures avec des arguments, une récurrence hors du théorème maître, et bien comprendre la NP-complétude.}
+
+\begin{enonce}[Exercice 1 (4 points)]
+On veut représenter en mémoire un ensemble d'entiers. Expliquer les avantages et les inconvénients des représentations par tableaux ordonnés et par arbres de recherche binaires équilibrés (AVL ou rouge-noir).
+\end{enonce}
+
+On compare \textbf{opération par opération}~: c'est ce que le correcteur attend.
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4cm}|L{5cm}|L{5cm}|}\hline
+\ras{} & \ras{Tableau ordonné} & \ras{Arbre équilibré}\\\hline
+Rechercher & $O(\log n)$ par dichotomie & $O(\log n)$\\\hline
+Insérer, supprimer & $O(n)$~: il faut \textbf{décaler} & $O(\log n)$, avec quelques rotations\\\hline
+Minimum, $k$-ième & $O(1)$, accès direct & $O(\log n)$ ($k$-ième~: si on garde les tailles)\\\hline
+Mémoire & $n$ entiers, tout est collé & $n$ entiers + $2n$ pointeurs + équilibre\\\hline
+Taille & à prévoir, ou à recopier & grandit librement\\\hline
+Programmation & simple & délicate (rotations)\\\hline
+\end{tabular}\end{center}
+\final{Ensemble qui change \textbf{rarement}~: tableau ordonné (plus compact, et plus rapide en pratique grâce au cache). Beaucoup d'\textbf{insertions et de suppressions}~: arbre équilibré.}
+
+\begin{enonce}[Exercice 2 (4 points)]
+Calculer la complexité de l'algorithme~: \cc{A(n)}~: si ($n=0$) action1~; sinon \{ \cc{A(n/4)}~; action2~; \cc{A(n/2)} \}. Les deux actions sont élémentaires.
+\end{enonce}
+
+\rep{1}{La récurrence}
+$T(0)=1$ et $T(n)=T(n/4)+T(n/2)+1$. Les deux sous-problèmes n'ont \textbf{pas la même taille}~: le théorème maître ne s'applique pas directement.
+
+\rep{2}{Une borne simple}
+On cherche $n^p$ qui «~reste égal à lui-même~» quand on découpe~:
+\begin{calcul}
+\Bigl(\frac n4\Bigr)^p+\Bigl(\frac n2\Bigr)^p&=n^p \why{on veut que les deux morceaux redonnent $n^p$}\\
+\frac1{4^p}+\frac1{2^p}&=1 \why{on divise par $n^p$}\\
+x^2+x&=1 \why{on pose $x=\frac1{2^p}$, donc $x^2=\frac1{4^p}$}\\
+x&=\frac{\sqrt5-1}2\approx0{,}618 \why{la racine positive}\\
+p&=\lo{\frac1x}\approx\lo{1{,}618}\approx0{,}694 \why{car $2^p=\frac1x$}
+\end{calcul}
+
+\begin{deroule}[— résoudre $x^2+x=1$ et trouver $p$]
+\pas{Tout mettre à gauche~:} $x^2+x-1=0$, donc $a=1$, $b=1$, $c=-1$.
+\pas{Discriminant~:} $\Delta=1^2-4\times1\times(-1)=1+4=5$.
+\pas{Racines~:} $\frac{-1+\sqrt5}2\approx0{,}618$ \ et \ $\frac{-1-\sqrt5}2\approx-1{,}618$. Or $x=\frac1{2^p}$ est positif~: on garde $0{,}618$.
+\pas{Revenir à $p$~:} $2^p=\frac1x=\frac1{0{,}618}\approx1{,}618$, donc $p=\lo{1{,}618}=\frac{\ln1{,}618}{\ln2}\approx\frac{0{,}481}{0{,}693}\approx0{,}694$.
+\end{deroule}
+\rep{3}{Vérification exacte avec $n=2^k$}
+On note $a_k=T(2^k)$. Alors $a_k=a_{k-1}+a_{k-2}+1$~: c'est presque Fibonacci~! Avec $a_0=T(1)=3$ et $a_1=T(2)=5$~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.4cm}|*{6}{C{1.3cm}|}}\hline
+\ras{$n=2^k$} & \ras{1} & \ras{2} & \ras{4} & \ras{8} & \ras{16} & \ras{32}\\\hline
+$T(n)$ & 3 & 5 & 9 & 15 & 25 & 41\\\hline
+$T(n)+1$ & 4 & 6 & 10 & 16 & 26 & 42\\\hline
+\end{tabular}\end{center}
+\begin{deroule}[— calculer les premières valeurs]
+\pas{$T(0)=1$~:} une seule action. \pas{$T(1)$~:} $1/4=0$ et $1/2=0$, donc $T(1)=T(0)+T(0)+1=3$.
+\pas{$T(2)$~:} $2/4=0$ et $2/2=1$, donc $T(2)=T(0)+T(1)+1=1+3+1=5$.
+\pas{$T(4)$~:} $T(1)+T(2)+1=3+5+1=9$. \pas{$T(8)$~:} $T(2)+T(4)+1=5+9+1=15$.
+\pas{Pourquoi ajouter 1~?} $a_k+1=(a_{k-1}+1)+(a_{k-2}+1)$~: le «~$+1$~» disparaît, et il reste exactement la règle de Fibonacci.
+\end{deroule}
+$T(n)+1$ est le double de $2,3,5,8,13,21$~: la suite de Fibonacci. Elle est multipliée par $\varphi\approx1{,}618$ à chaque étape, et $\varphi^k=\varphi^{\lo n}=n^{\lo\varphi}$.
+\final{$T(n)=\Theta(n^{\lo\varphi})\approx\Theta(n^{0,69})$. Une réponse plus simple, juste mais moins précise~: $T(n)=O(n)$, car $\frac14+\frac12<1$.}
+
+\begin{enonce}[Exercice 3 (6 points)]
+Le problème du voyageur de commerce (PVC) est NP-complet, et le parcours en largeur d'un graphe de $n$ sommets est linéaire ($O(n)$). Peut-on alors résoudre le PVC par un parcours en largeur~? Si non, dire pourquoi~; si oui, donner l'algorithme.
+
+\textbf{Rappel.} PVC~: existe-t-il un cycle hamiltonien de coût $\leq K$ dans un graphe complet non orienté $G$ de $n$ sommets~?
+\end{enonce}
+
+\begin{simple}
+Il faut séparer deux choses~: parcourir le \textbf{graphe des villes} (petit), et parcourir l'\textbf{arbre de toutes les tournées} (gigantesque). C'est le même algorithme, mais pas sur le même graphe.
+\end{simple}
+\cartechemins{Parcours en largeur sur\dots}{corail/{les $n$ villes}/{rapide, mais il visite chaque ville \textbf{une seule fois} et ignore les coûts~: \textbf{ne résout pas} le PVC}, menthe/{l'arbre des tournées}/{\textbf{résout} le PVC, mais il y a $(n-1)!$ feuilles~: temps exponentiel}}
+
+\textbf{Sur le graphe des villes~: non.} Le parcours en largeur donne des chemins avec le moins d'\textbf{arêtes} depuis le départ. Il ne construit ni un cycle passant par toutes les villes, ni un coût minimal. Dans un graphe complet, il trouve seulement que chaque ville est à une arête du départ.
+
+\textbf{Sur l'arbre des solutions partielles~: oui, mais lentement.}
+\begin{algo}[PVC par largeur]
+File $\leftarrow$ \{ (ville 1), coût 0 \}\\
+\kw{tant que} la file n'est pas vide \kw{faire}\\
+\ind défiler un chemin $c$ de coût $w$\\
+\ind \kw{si} $c$ contient les $n$ villes \kw{alors}\\
+\ind\ind \kw{si} $w+$ coût(dernière ville, ville 1) $\leq K$ \kw{alors} répondre OUI\\
+\ind \kw{sinon} pour chaque ville $v$ absente de $c$~: enfiler ($c$ suivi de $v$, $w+$ coût(dernière, $v$))\\
+répondre NON
+\end{algo}
+\begin{deroule}[— 4 villes, $K=7$]
+Coûts~: 1-2~: 1~; \ 1-3~: 4~; \ 1-4~: 3~; \ 2-3~: 2~; \ 2-4~: 5~; \ 3-4~: 1.
+\pas{Niveau 1~:} (1), coût 0. \pas{Niveau 2~:} (1,2) coût 1~; (1,3) coût 4~; (1,4) coût 3.
+\pas{Niveau 3~:} (1,2,3)~: $1+2=3$~; (1,2,4)~: 6~; (1,3,2)~: 6~; (1,3,4)~: 5~; (1,4,2)~: 8~; (1,4,3)~: 4.
+\pas{Niveau 4, puis retour à la ville 1~:}
+\trace{|C{3cm}|C{5cm}|C{2cm}|C{2cm}|}{\ras{Tournée} & \ras{Calcul} & \ras{Coût} & \ras{$\leq7$~?}}{1-2-3-4-1 & $1+2+1+3$ & \textbf{7} & \textbf{oui}\\\hline 1-2-4-3-1 & $1+5+1+4$ & 11 & non\\\hline 1-3-2-4-1 & $4+2+5+3$ & 14 & non\\\hline 1-3-4-2-1 & $4+1+5+1$ & 11 & non\\\hline 1-4-2-3-1 & $3+5+2+4$ & 14 & non\\\hline 1-4-3-2-1 & $3+1+2+1$ & \textbf{7} & \textbf{oui}\\\hline}
+Il y a $3!=6$ feuilles. L'algorithme répond OUI dès la première.
+\end{deroule}
+\begin{calcul}
+\text{feuilles}&=(n-1)(n-2)\cdots1=(n-1)! \why{$n-1$ choix, puis $n-2$, etc.}\\
+n=20&:\ 19!\approx1{,}2\cdot10^{17} \why{impossible en pratique}
+\end{calcul}
+\final{Un parcours en largeur \textbf{du graphe}, en temps polynomial, ne résout pas le PVC~: sinon on aurait P = NP. Appliqué à l'arbre des solutions, il le résout, mais en temps exponentiel.}
+\begin{nasiha}[Une précision sur l'énoncé]
+Le parcours en largeur coûte $O(n+m)$, avec $m$ arêtes. Dans un graphe \textbf{complet}, $m=\frac{n(n-1)}2$~: c'est $O(n^2)$, et non $O(n)$. Le sujet demande lui-même de signaler ce genre de chose.
+\end{nasiha}
+
+\begin{enonce}[Exercice 4 (6 points)]
+Donner l'algorithme non récursif de parcours d'un arbre binaire en inordre (infixe), en utilisant une pile.
+\end{enonce}
+\begin{simple}
+La récursivité utilise une pile cachée. Ici, on la gère nous-mêmes~: un nœud \textbf{attend} dans la pile pendant qu'on visite toute sa gauche.
+\end{simple}
+\code{infixe_iter}
+\begin{minipage}{.24\linewidth}\centering\dessinarbre[petitarbre]{\node{4} child{node{2} child{node{1}} child{node{3}}} child{node{5}}}\end{minipage}\hfill
+\begin{minipage}{.7\linewidth}\setstretch{1}\small\begin{tabular}{|L{5.2cm}|C{1.6cm}|C{1.5cm}|}\hline
+\ras{Action} & \ras{Pile} & \ras{Affiché}\\\hline
+empiler 4, 2, 1 & 4 2 1 &\\\hline
+dépiler 1~; pas de droite~; dépiler 2 & 4 & 1 2\\\hline
+droite de 2~: empiler 3, dépiler 3 & 4 & 3\\\hline
+dépiler 4~; droite~: empiler 5, dépiler 5 & vide & 4 5\\\hline
+\end{tabular}\end{minipage}
+\final{Chaque nœud est empilé et dépilé une fois~: $\Theta(n)$ en temps, $O(h)$ en mémoire. (Si le tableau \cc{pile} est trop petit, il déborde~: il faut au moins $h$ cases.)}

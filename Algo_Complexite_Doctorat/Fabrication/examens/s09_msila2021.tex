@@ -1,0 +1,111 @@
+\sujet{Université de M'sila}{27 mars 2021}{Algorithmique avancée et complexité, 1 h 30}{Récurrence avec produit, trois coûts pour un même calcul, lecture d'un code inconnu, récursivité terminale.}
+
+\begin{enonce}[Exercice 1 (7 points)]
+\begin{enumerate}
+\item Est-ce que la solution de la récurrence $T(n)=2^nT(n-1)$ est $\Theta\bigl((\sqrt2)^{n^2}\bigr)$~? Justifier.
+\item Donner trois algorithmes, en $O(n^2)$, $O(n)$ et $O(1)$, pour calculer $1+2+\dots+n$.
+\item Soit $T=\{15,25,36,1,1,25,63,8,8,8,1,1,1,8,9,8,96,8\}$ et la fonction~:\par
+\cc{int Fun(int[] array)}~: \ $i=j=m=c=0$~; tant que ($i<$ longueur) \{ si (array[$i$] == array[$j$]) $c$++~; $j$++~; si ($j\geq$ longueur) \{ si ($c>m$) $m=c$~; $c=0$~; $i$++~; $j=i$~; \} \}~; rendre $m$.\par
+a) Que rend \cc{Fun(T)}~? \ b) Que fait \cc{Fun}~? \ c) Complexité pour un tableau de taille $n$~? \ d) Proposer l'idée d'une solution plus rapide.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{$T(n)=2^nT(n-1)$}
+On déroule~:
+\begin{calcul}
+T(n)&=2^n\cdot2^{n-1}\cdot T(n-2) \why{on remplace $T(n-1)$}\\
+&=2^n\cdot2^{n-1}\cdots2^1\cdot T(0) \why{jusqu'à 0}\\
+&=T(0)\cdot2^{\,n+(n-1)+\dots+1} \why{on additionne les exposants}\\
+&=T(0)\cdot2^{\,n(n+1)/2} \why{somme des $n$ premiers entiers}
+\end{calcul}
+On écrit l'autre fonction avec la même base~: $(\sqrt2)^{n^2}=2^{n^2/2}$. On compare par le rapport~:
+$$\frac{2^{n(n+1)/2}}{2^{n^2/2}}=2^{\frac{n^2+n-n^2}2}=2^{n/2}\longrightarrow\infty .$$
+\begin{deroule}[— les petits calculs, un par un]
+\pas{Changer de base.} $\sqrt2=2^{1/2}$, donc $(\sqrt2)^{n^2}=\bigl(2^{1/2}\bigr)^{n^2}=2^{n^2/2}$.
+\pas{Diviser deux puissances de 2}, c'est soustraire les exposants~: $\frac{n(n+1)}2-\frac{n^2}2=\frac{n^2+n-n^2}2=\frac n2$.
+\pas{Voir avec des nombres}, en prenant $T(0)=1$~:
+\trace{|C{1.2cm}|C{4.4cm}|C{3.4cm}|C{3cm}|}{\ras{$n$} & \ras{$T(n)=2^{n(n+1)/2}$} & \ras{$2^{n^2/2}$} & \ras{Rapport $2^{n/2}$}}{2 & $2^3=8$ & $2^2=4$ & 2\\\hline 4 & $2^{10}=1024$ & $2^8=256$ & 4\\\hline 10 & $2^{55}$ & $2^{50}$ & 32\\\hline 20 & $2^{210}$ & $2^{200}$ & 1024\\\hline}
+Le rapport ne se stabilise pas~: ce n'est donc pas un $\Theta$.
+\end{deroule}
+\final{\textbf{Non.} Le rapport tend vers l'infini~: $T(n)=\Omega\bigl((\sqrt2)^{n^2}\bigr)$, mais pas $O$. La bonne réponse est $T(n)=\Theta\bigl((\sqrt2)^{n^2+n}\bigr)$.}
+\begin{intabih}
+\textbf{Le piège~:} «~$\frac{n^2+n}2$ et $\frac{n^2}2$ sont du même ordre, donc c'est pareil~». Vrai pour les exposants seuls, \textbf{faux dans une exponentielle}~: de même, $2^{2n}$ n'est pas $\Theta(2^n)$.
+\end{intabih}
+
+\rep{2}{Trois algorithmes pour une somme}
+\code{sommes_n}
+\begin{deroule}[— pour $n=4$]
+\pas{A~:} on ajoute 1, encore et encore~: $1$ fois, $2$ fois, $3$ fois, $4$ fois. $s=10$ après \textbf{10} additions.
+\pas{B~:} $0+1=1$, $1+2=3$, $3+3=6$, $6+4=10$. \textbf{4} additions.
+\pas{C~:} $4\times5/2=10$. \textbf{3} opérations, même pour $n=1\,000\,000$.
+\end{deroule}
+\final{A~: $\frac{n(n+1)}2$ additions. \ B~: $n$ additions. \ C~: une addition, une multiplication, une division.}
+
+\rep{3}{Comprendre \cc{Fun}}
+\begin{simple}
+Pour lire un code inconnu, on donne un \textbf{rôle} à chaque variable. $i$~: l'élément étudié. $j$~: il parcourt de $i$ à la fin. $c$~: combien de fois on a vu l'élément $i$. $m$~: le meilleur $c$.
+\end{simple}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.4cm}|*{8}{C{1cm}|}}\hline
+\ras{Valeur} & \ras{8} & \ras{1} & \ras{25} & \ras{15} & \ras{36} & \ras{63} & \ras{9} & \ras{96}\\\hline
+Nombre de fois & \textbf{6} & 5 & 2 & 1 & 1 & 1 & 1 & 1\\\hline
+\end{tabular}\end{center}
+\begin{deroule}[— \cc{Fun} sur un petit tableau $\{8,1,8\}$]
+\trace{|C{1.2cm}|C{2cm}|L{5.4cm}|C{1.6cm}|C{1.6cm}|}{\ras{$i$} & \ras{Élément} & \ras{$j$ parcourt} & \ras{$c$} & \ras{$m$}}{0 & 8 & 8 (oui), 1 (non), 8 (oui) & 2 & 2\\\hline 1 & 1 & 1 (oui), 8 (non) & 1 & 2\\\hline 2 & 8 & 8 (oui) & 1 & 2\\\hline}
+Résultat~: 2. Nombre de tours~: $3+2+1=6=\frac{3\times4}2$.
+Compter seulement à partir de $i$ ne pose pas de problème~: la \textbf{première} apparition d'une valeur les compte toutes.
+\end{deroule}
+\textbf{a)} \cc{Fun(T)} rend \textbf{6}. \ \textbf{b)} Elle rend le nombre d'apparitions de la valeur la plus fréquente.
+
+\textbf{c)} Une seule boucle \cc{while}, mais pour chaque $i$, $j$ va de $i$ à la fin~: $n+(n-1)+\dots+1=\frac{n(n+1)}2$ tours. Ici $n=18$~: 171 tours.
+
+\textbf{d)} Trier, puis compter les valeurs égales qui se suivent~: $\Theta(n\log n)$. Ou compter avec une table de hachage (valeur $\to$ nombre)~: $\Theta(n)$ en moyenne.
+\final{$\Theta(n^2)$ pour \cc{Fun}~; $\Theta(n\log n)$ avec un tri.}
+
+\begin{enonce}[Exercice 2 (7 points) — produit maximum de deux entiers]
+\begin{enumerate}
+\item Proposer un algorithme naïf pour trouver le produit maximum de deux entiers de $T$. Exemple~: pour $\{-5,-2,10,-6,3\}$, c'est la paire $(10,3)$ ou $(-5,-6)$. Complexité au pire~?
+\item Proposer un algorithme basé sur le tri, de meilleure complexité au pire (appeler le tri sans le détailler). Complexité~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Toutes les paires}
+\code{prodpaire1}
+\begin{deroule}[— les 10 paires de $\{-5,-2,10,-6,3\}$]
+\trace{|C{2.2cm}|L{9.6cm}|}{\ras{Avec} & \ras{Produits}}{$-5$ & $\times(-2)=10$~; \ $\times10=-50$~; \ $\times(-6)=\mathbf{30}$~; \ $\times3=-15$\\\hline $-2$ & $\times10=-20$~; \ $\times(-6)=12$~; \ $\times3=-6$\\\hline $10$ & $\times(-6)=-60$~; \ $\times3=\mathbf{30}$\\\hline $-6$ & $\times3=-18$\\\hline}
+Nombre de paires~: $4+3+2+1=10=\frac{5\times4}2$. Le maximum est 30.
+\end{deroule}
+\final{$\frac{n(n-1)}2$ paires~: $\Theta(n^2)$.}
+
+\rep{2}{Avec un tri}
+\begin{simple}
+Un grand produit vient de deux grands positifs, ou de \textbf{deux négatifs très petits}~: moins par moins donne plus. Après le tri, il n'y a que deux candidats~: les deux derniers et les deux premiers.
+\end{simple}
+Trié~: $-6\ {-5}\ {-2}\ 3\ 10$. Candidats~: $10\times3=30$ et $(-6)\times(-5)=30$. Égalité~: l'un ou l'autre.
+\code{prodpaire2}
+\final{Le tri domine~: $\Theta(n\log n)$ avec un tri fusion. (On peut faire $\Theta(n)$ en cherchant les deux plus grands et les deux plus petits en un passage.)}
+
+\begin{enonce}[Exercice 3 (6 points) — ajouter 1 à un nombre binaire]
+Un nombre binaire est dans un tableau $T$ de $n$ bits.
+\begin{enumerate}
+\item Écrire une procédure récursive \cc{INCREMENTER} qui ajoute 1 à ce nombre et l'affiche en même temps. Exemples~: $001011\to001100$ et $111111\to000000$.
+\item Complexité au pire et au mieux~? En déduire la complexité de la procédure.
+\item La récursivité est-elle terminale~? Justifier.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Incrementer}
+Comme à la main, on part de la droite. $1+1=10$~: on écrit 0 et on retient 1. $0+1=1$~: la retenue s'arrête.
+\code{incrementer}
+\begin{mithal}[$001011+1$]
+Bit 5~: $1\to0$, appel. Bit 4~: $1\to0$, appel. Bit 3~: $0\to1$, stop~: on affiche les bits 0 à 2 (\m{001}), puis le bit 3 (\m{1}). Au retour des appels~: \m{0}, puis \m{0}. Affichage~: \m{001100}.
+\end{mithal}
+
+\rep{2}{Complexité}
+\begin{itemize}
+\item \textbf{Appels}~: au mieux 1 (dernier bit à 0)~; au pire $n+1$ (tous les bits à 1).
+\item \textbf{Affichage}~: toujours exactement $n$ bits.
+\end{itemize}
+\final{Incrémenter seul~: $\Theta(1)$ au mieux, $\Theta(n)$ au pire. Avec l'affichage de $n$ bits, la procédure est en $\Theta(n)$ dans \textbf{tous} les cas.}
+
+\rep{3}{Terminale~?}
+\final{\textbf{Non.} L'appel récursif n'est pas la dernière instruction~: après lui, il reste \cc{printf(T[i])} à faire. C'est justement ce travail au retour qui affiche les bits dans le bon ordre.}

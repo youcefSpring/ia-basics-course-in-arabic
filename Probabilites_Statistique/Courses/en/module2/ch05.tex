@@ -1,0 +1,111 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{5}{Limit theorems}{With many trials, chance becomes regular}
+
+\begin{ahdaf}
+\begin{itemize}
+\item bound a probability without knowing the distribution;
+\item explain the law of large numbers;
+\item use the central limit theorem for a mean or a sum.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The experiment first}
+Each visitor buys with probability $p=0.2$. We count the \textbf{frequency} of purchases after $n$ visitors.
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int purchases = 0;   // number of purchases
+    srand(1);            // fixed seed: same result every time
+    for (int n = 1; n <= 1000000; n++) {
+        double u = rand() / (RAND_MAX + 1.0);   // random number in [0,1[
+        if (u < 0.2) purchases++;               // true with probability 0.2
+        if (n == 10 || n == 100 || n == 10000 || n == 1000000)
+            printf("n = %7d   f = %.4f\n", n, (double)purchases / n);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+n =      10   f = 0.1000
+n =     100   f = 0.1500
+n =   10000   f = 0.2021
+n = 1000000   f = 0.1999
+\end{sortie}
+
+The frequency gets closer to $0.2$. This chapter answers two questions:
+\cartechemins{Mean of $n$ trials}{prune/{where?}/{\textbf{Large numbers}: it goes to $\mu$}, rose/{how?}/{\textbf{Central limit}: the error is a bell of width $\sigma/\sqrt n$}}
+
+\qism{Two inequalities}
+\begin{formule}[{Markov and Chebyshev}]
+$P(X\ge a)\le\dfrac{\E(X)}{a}\ \ (X\ge0,\ a>0)\qquad\qquad P\big(|X-\mu|\ge\varepsilon\big)\le\dfrac{\V(X)}{\varepsilon^2}$
+\end{formule}
+\begin{simple}
+Markov: if the mean basket is 4\,000 DA, at most one customer in ten can spend 40\,000 DA or more; otherwise the mean would be larger. Chebyshev: few values are far from the mean when the variance is small.
+\end{simple}
+The second comes from the first. We apply Markov to $Y=(X-\mu)^2$, which is positive:
+\begin{calcul}
+P(|X-\mu|\ge\varepsilon)&=P\big((X-\mu)^2\ge\varepsilon^2\big)\why{I square two positive numbers}\\
+&\le\frac{\E\big((X-\mu)^2\big)}{\varepsilon^2}\why{Markov with $a=\varepsilon^2$}\\
+&=\frac{\V(X)}{\varepsilon^2}\why{definition of the variance}
+\end{calcul}
+\toi{A delivery takes 48 h on average, with $\sigma=6$ h. Bound the probability of a gap of at least 12 h.}{$\dfrac{6^2}{12^2}=\dfrac{36}{144}=0.25$. If we also know that the distribution is normal, the true value is $0.0455$: the inequality is careful, because it works for \textbf{all} distributions.}
+
+\qism{The law of large numbers}
+Let $X_1,\dots,X_n$ be independent, with the same distribution, expectation $\mu$ and variance $\sigma^2$. Their mean is $\bar{X}_n=\frac1n(X_1+\dots+X_n)$.
+\begin{calcul}
+\E(\bar{X}_n)&=\tfrac1n(\mu+\mu+\dots+\mu)=\tfrac1n\times n\mu=\mu\why{expectation of a sum}\\
+\V(\bar{X}_n)&=\tfrac1{n^2}(\sigma^2+\dots+\sigma^2)=\tfrac{1}{n^2}\times n\sigma^2=\frac{\sigma^2}{n}\why{independence, and $\V(aX)=a^2\V(X)$}
+\end{calcul}
+The mean aims right ($\mu$) and its spread decreases when $n$ grows.
+\begin{taarif}[{(Weak) law of large numbers}]
+For every $\varepsilon>0$: $P\big(|\bar{X}_n-\mu|\ge\varepsilon\big)\le\dfrac{\sigma^2}{n\,\varepsilon^2}\longrightarrow0$ when $n\to+\infty$.
+\end{taarif}
+\textbf{Example.} How many visitors must we observe to know $p=0.2$ within $0.02$, with a risk of at most $5\,\%$? Here $\sigma^2=0.2\times0.8=0.16$.
+\begin{deroule}
+\pas{I write.} I want $\dfrac{0.16}{n\times0.02^2}\le0.05$.
+\pas{I isolate $n$.} $n\ge\dfrac{0.16}{0.0004\times0.05}=\dfrac{0.16}{0.00002}=8000$ visitors.
+\end{deroule}
+\far{Three ways to “go to”}
+\cartes{prune/\faBullseye/{In probability}/{a large gap becomes very rare: $P(|X_n-X|\ge\varepsilon)\to0$}, rose/\faRoute/{Almost sure}/{each observed sequence converges: $P(X_n\to X)=1$}, menthe/\faChartArea/{In distribution}/{the probabilities look alike: $F_n(x)\to F(x)$}}
+Almost sure $\Rightarrow$ in probability $\Rightarrow$ in distribution. The law of large numbers is also true in the almost sure sense (strong law).
+
+\qism{The central limit theorem}
+Roll one die, then take the mean of 2 dice, then of 10 dice. The distribution of one die is flat, but the one of the mean becomes a bell.
+\begin{dessin}\begin{tikzpicture}
+\begin{axis}[cloche,width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.3,xtick={1,...,6},title={$n=1$}]
+\addplot[ycomb,prune,line width=5pt] coordinates {(1,.1667)(2,.1667)(3,.1667)(4,.1667)(5,.1667)(6,.1667)};\end{axis}
+\begin{axis}[cloche,at={(5.7cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.21,xtick={1,...,6},title={$n=2$}]
+\addplot[ycomb,rose,line width=4pt] coordinates {(1.0,0.0278) (1.5,0.0556) (2.0,0.0833) (2.5,0.1111) (3.0,0.1389) (3.5,0.1667) (4.0,0.1389) (4.5,0.1111) (5.0,0.0833) (5.5,0.0556) (6.0,0.0278)};\end{axis}
+\begin{axis}[cloche,at={(11.4cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.09,xtick={1,...,6},title={$n=10$}]
+\addplot[ycomb,menthe,line width=1.6pt] coordinates {(1.0,0.00000) (1.1,0.00000) (1.2,0.00000) (1.3,0.00000) (1.4,0.00001) (1.5,0.00003) (1.6,0.00008) (1.7,0.00019) (1.8,0.00039) (1.9,0.00077) (2.0,0.00141) (2.1,0.00245) (2.2,0.00403) (2.3,0.00634) (2.4,0.00954) (2.5,0.01375) (2.6,0.01904) (2.7,0.02539) (2.8,0.03262) (2.9,0.04046) (3.0,0.04846) (3.1,0.05612) (3.2,0.06287) (3.3,0.06816) (3.4,0.07153) (3.5,0.07269) (3.6,0.07153) (3.7,0.06816) (3.8,0.06287) (3.9,0.05612) (4.0,0.04846) (4.1,0.04046) (4.2,0.03262) (4.3,0.02539) (4.4,0.01904) (4.5,0.01375) (4.6,0.00954) (4.7,0.00634) (4.8,0.00403) (4.9,0.00245) (5.0,0.00141) (5.1,0.00077) (5.2,0.00039) (5.3,0.00019) (5.4,0.00008) (5.5,0.00003) (5.6,0.00001) (5.7,0.00000) (5.8,0.00000) (5.9,0.00000) (6.0,0.00000)};\end{axis}
+\end{tikzpicture}\end{dessin}
+\begin{taarif}[{Central limit theorem (CLT)}]
+If $X_1,\dots,X_n$ are independent, with the same distribution, expectation $\mu$ and variance $\sigma^2>0$, then, for $n$ large,
+\[Z_n=\frac{\bar{X}_n-\mu}{\sigma/\sqrt n}\ \approx\ \N(0,1)\qquad\text{and}\qquad S_n=X_1+\dots+X_n\ \approx\ \N(n\mu,\ n\sigma^2).\]
+\end{taarif}
+\begin{nasiha}[{Idea of the proof}]
+With the characteristic functions of chapter 4: the one of $Z_n$ looks like $\big(1-\frac{t^2}{2n}\big)^n$, which goes to $\e^{-t^2/2}$. It is the identity card of $\N(0,1)$. In practice, $n\ge30$ is often enough.
+\end{nasiha}
+\textbf{Example.} The basket of a customer has a mean of 4\,000 DA and a standard deviation of 1\,500 DA. Its distribution is not normal. We take 100 customers.
+\begin{deroule}
+\pas{Standard deviation of the mean.} $\dfrac{\sigma}{\sqrt n}=\dfrac{1500}{\sqrt{100}}=\dfrac{1500}{10}=150$.
+\pas{$P(\bar{X}>4200)$.} $z=\dfrac{4200-4000}{150}\approx1.33$ ; so $P\approx1-\Phi(1.33)=1-0.9082=0.0918$.
+\pas{The total.} $S\approx\N(400\,000,\ 15\,000^2)$, because $\sqrt{100}\times1500=15\,000$.
+\pas{$P(S>430\,000)$.} $z=\dfrac{30\,000}{15\,000}=2$ ; so $P\approx1-0.9772=0.0228$.
+\end{deroule}
+
+\qism{Replacing the binomial with the normal}
+A binomial is a sum of Bernoulli: the CLT applies. If $np\ge5$ and $n(1-p)\ge5$, then $\mathcal{B}(n,p)\approx\N(np,\ np(1-p))$.
+\begin{intabih}[{Continuity correction}]
+A bar at $k$ takes the place $[k-0.5,\ k+0.5]$. So $P(X\le k)\approx\Phi\Big(\dfrac{k+0.5-np}{\sqrt{np(1-p)}}\Big)$.
+\end{intabih}
+\toi{100 visitors, $p=0.2$. Compute $P(X\le25)$.}{$np=20$, $\sqrt{100\times0.2\times0.8}=4$. $z=\dfrac{25.5-20}{4}=1.375$, $\Phi(1.375)\approx0.915$. Exact value: $0.913$. Without correction: $0.894$, not as good.}
+\begin{khulasa}
+\begin{itemize}
+\item $\E(\bar X_n)=\mu$ and $\V(\bar X_n)=\sigma^2/n$ : to divide the error by 2, we need 4 times more data.
+\item Large numbers: the mean goes to $\mu$. CLT: the error is almost normal, whatever the starting distribution.
+\end{itemize}
+\end{khulasa}

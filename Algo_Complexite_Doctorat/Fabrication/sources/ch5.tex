@@ -1,0 +1,128 @@
+\unwan{5}{Diviser pour régner}{Couper, résoudre chaque partie, réunir}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item reconnaître un problème qui se découpe, et écrire l'algorithme en trois étapes~;
+\item trouver ce qui se passe \textbf{à cheval} sur les deux moitiés~;
+\item expliquer les produits rapides de Karatsuba et de Strassen.
+\end{itemize}
+\end{ahdaf}
+\cartecycle{même méthode,\\problème\\plus petit}{prune/{Diviser}/{couper en sous-problèmes du même type}, rose/{Assez petit~?}/{oui~: répondre tout de suite, c'est le cas d'arrêt}, soleil/{Régner}/{non~: recommencer sur chaque partie}, menthe/{Combiner}/{construire la réponse avec les morceaux}}
+\begin{nasiha}[La question à se poser]
+«~Si on me donne la réponse de la moitié gauche et celle de la moitié droite, que me \textbf{manque}-t-il~?~» Le coût total dépend surtout du coût de cette partie manquante.
+\end{nasiha}
+
+\qism{Le maximum et le minimum ensemble}
+Avec une boucle simple, chercher le maximum puis le minimum coûte $2(n-1)$ comparaisons. Peut-on faire moins~?
+\code{c_maxmin}
+\begin{calcul}
+T(2)&=1 \why{une comparaison pour deux cases}\\
+T(n)&=2T\bigl(\tfrac n2\bigr)+2 \why{deux moitiés, puis max et min}\\
+&=2^kT\bigl(\tfrac n{2^k}\bigr)+(2+4+\dots+2^k) \why{après $k$ étapes}\\
+&=\frac n2\cdot1+(n-2) \why{arrêt quand $\frac n{2^k}=2$, donc $2^k=\frac n2$ et $2^{k+1}-2=n-2$}\\
+&=\frac{3n}2-2 \why{pour $n=2^p$}
+\end{calcul}
+Pour $n=1024$~: $1534$ comparaisons au lieu de $2046$, un quart de moins. L'ordre reste $\Theta(n)$~: seule la \textbf{constante} change.
+\begin{nasiha}[Même résultat sans récursivité]
+On prend les éléments \textbf{deux par deux}~: une comparaison dans la paire, puis le plus grand contre le maximum et le plus petit contre le minimum. 3 comparaisons pour 2 éléments~: $\approx\frac{3n}2$ (Skikda 2015).
+\end{nasiha}
+\vu{Sétif 2018 et 2019, Skikda 2015}
+
+\qism{L'élément majoritaire}
+\begin{taarif}[Élément majoritaire]
+C'est une valeur présente \textbf{strictement plus de la moitié} du temps~: plus de $\frac n2$ fois. Il y en a au plus un.
+\end{taarif}
+\begin{simple}
+Un vote sur un site~: 9 bulletins, un produit a-t-il plus de la moitié~? Si un produit gagne au total, il gagne forcément dans \textbf{au moins une} des deux moitiés. S'il perdait dans les deux, il perdrait au total.
+\end{simple}
+Il y a donc au plus deux candidats~: le gagnant de gauche et celui de droite. On les recompte dans tout le tableau.
+\code{c_majorite}
+\begin{deroule}[— sur $7\ 3\ |\ 7\ 7$]
+\pas{À gauche, $7\ 3$~:} 7 apparaît 1 fois sur 2, 3 aussi. Il faut \textbf{plus} de la moitié~: pas de gagnant à gauche.
+\pas{À droite, $7\ 7$~:} 7 apparaît 2 fois sur 2~: gagnant 7.
+\pas{Recompter 7 dans tout le tableau~:} 3 fois sur 4. $3>\frac42$~: 7 est \textbf{majoritaire}.
+\end{deroule}
+\begin{calcul}
+T(n)&=2T\bigl(\tfrac n2\bigr)+2n \why{deux moitiés, deux recomptages au plus}\\
+&=\Theta(n\log n) \why{théorème maître, cas 2}
+\end{calcul}
+\begin{mithal}[Encore mieux~: le duel, $\Theta(n)$]
+On garde un candidat et un compteur. Même valeur~: $+1$. Autre valeur~: $-1$. Compteur à 0~: le suivant devient candidat. Les voix différentes s'annulent deux par deux.
+
+Sur $A\ B\ A\ C\ A$~: $A(1)$, $B$~: $A(0)$, $A(1)$, $C$~: $A(0)$, $A(1)$. Candidat $A$~: on \textbf{vérifie} en recomptant~: 3 fois sur 5, c'est gagné.
+\end{mithal}
+\vu{Béjaïa 2018, Blida 2018}
+
+\qism{Ce qui est à cheval}
+Pour les problèmes de sous-tableau, la réponse est à gauche, à droite, ou \textbf{à cheval} sur le milieu. Trois exemples corrigés dans le recueil~:
+\cartes{prune/\faTimes/{Produit maximal}/{à cheval~: du milieu vers chaque côté, $\Theta(n)$\\ sujet 3}, rose/\faSortAmountDown/{Inversions}/{à cheval~: pendant la fusion, $\Theta(n)$\\ sujet 4}, menthe/\faBalanceScale/{Médiane}/{on jette une moitié~: un seul appel, $\Theta(\log n)$\\ sujet 16}}
+\begin{intabih}[Diviser ne suffit pas]
+Si la partie «~à cheval~» coûte $n^2$, le total reste $\Theta(n^2)$~: on n'a rien gagné (sujet 4, question 2). Et si l'on doit lire tous les éléments, comme pour une somme, on reste à $\Theta(n)$ (sujet 16).
+\end{intabih}
+
+\qism{Multiplier de grands nombres~: Karatsuba}
+\begin{pont}
+À l'école, multiplier deux nombres de $n$ chiffres demande $n\times n$ petites multiplications~: $\Theta(n^2)$.
+\end{pont}
+On coupe chaque nombre en deux~: $X=A\cdot10^{m}+B$ et $Y=C\cdot10^{m}+D$, avec $m=\frac n2$.
+\begin{calcul}
+XY&=AC\cdot10^{2m}+(AD+BC)\cdot10^m+BD \why{on développe~: \textbf{4} produits}\\
+T(n)&=4T\bigl(\tfrac n2\bigr)+\Theta(n)=\Theta(n^2) \why{aucun gain~!}\\
+AD+BC&=(A+B)(C+D)-AC-BD \why{l'astuce~: \textbf{1} produit au lieu de 2}\\
+T(n)&=3T\bigl(\tfrac n2\bigr)+\Theta(n)=\Theta(n^{\lo3})\approx\Theta(n^{1,585}) \why{\textbf{3} produits seulement}
+\end{calcul}
+\begin{mithal}[$1234\times5678$]
+$A=12$, $B=34$, $C=56$, $D=78$, $m=2$.
+\begin{calcul}
+AC&=12\times56=672\\
+BD&=34\times78=2652\\
+(A+B)(C+D)&=46\times134=6164\\
+AD+BC&=6164-672-2652=2840 \why{l'astuce}\\
+XY&=672\cdot10^4+2840\cdot10^2+2652\\
+&=6\,720\,000+284\,000+2\,652=7\,006\,652
+\end{calcul}
+\end{mithal}
+\vu{Biskra 2022}
+
+\begin{center}\begin{tikzpicture}\begin{axis}[cours,width=11.5cm,height=5.6cm,xlabel={nombre de chiffres $n$},ylabel={petites multiplications},xmin=0,xmax=300,ymin=0,ymax=68000,scaled y ticks=false,yticklabel style={/pgf/number format/1000 sep={\,}},clip=false]
+\addplot[corail,very thick,domain=0:256,samples=50]{x^2} node[right,black] {$n^2$ (école)};
+\addplot[menthe,very thick,domain=1:256,samples=50]{x^1.585} node[right,black] {$n^{1,585}$};\end{axis}\end{tikzpicture}\end{center}
+Pour 256 chiffres~: $256^2=65\,536$ produits à l'école, $3^8=6\,561$ avec Karatsuba, dix fois moins.
+\qism{Multiplier des matrices~: Strassen}
+Le produit classique de deux matrices $n\times n$ fait $n^3$ multiplications. En coupant en 4 blocs, on trouve 8 produits de blocs $\frac n2\times\frac n2$~:
+$$T(n)=8T\bigl(\tfrac n2\bigr)+\Theta(n^2)=\Theta(n^{\lo8})=\Theta(n^3).$$
+\textbf{Strassen} (1969) réussit avec \textbf{7} produits, et plus d'additions~:
+$$T(n)=7T\bigl(\tfrac n2\bigr)+\Theta(n^2)=\Theta(n^{\lo7})\approx\Theta(n^{2,807}).$$
+C'est la même idée que Karatsuba~: \textbf{un produit de moins à chaque niveau} change l'exposant. (Comparaison avec 48 produits de blocs $\frac n4$~: sujet 11.)
+
+\entraine
+\begin{tamrin}[Biskra 2022]
+On peut réduire un problème de taille $n$~: soit à 4 problèmes de taille $\frac n2$, soit à 3 problèmes de taille $\frac n2$, avec un travail $\Theta(n)$ dans les deux cas. Donner les deux complexités. Pour $n=1024$, comparer le nombre de feuilles.
+\end{tamrin}
+\begin{hall}
+$4T(\frac n2)+n=\Theta(n^2)$ et $3T(\frac n2)+n=\Theta(n^{1,585})$. L'arbre a $\lo{1024}=10$ niveaux sous la racine~: $4^{10}=1\,048\,576$ feuilles contre $3^{10}=59\,049$, soit environ 18 fois moins.
+\end{hall}
+\begin{tamrin}[plus grande somme de jours consécutifs]
+$T$ contient les gains ou pertes de chaque jour, par exemple $-2\ 4\ -1\ 3\ -5\ 2$. Trouver la plus grande somme de jours consécutifs par «~diviser pour régner~», puis en $\Theta(n)$.
+\end{tamrin}
+\begin{hall}
+\textbf{Diviser pour régner}~: comme au sujet 3, avec des sommes au lieu de produits. À cheval~: meilleure somme finissant en $m$ $+$ meilleure somme commençant en $m+1$. $T(n)=2T(\frac n2)+n=\Theta(n\log n)$.
+
+\textbf{Linéaire}~: meilleure somme \textbf{finissant} en $j$~: $M_j=\max(T[j],\,M_{j-1}+T[j])$.
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.6cm}|*{6}{C{1.1cm}|}}\hline
+\ras{$T[j]$} & \ras{$-2$} & \ras{4} & \ras{$-1$} & \ras{3} & \ras{$-5$} & \ras{2}\\\hline
+$M_j$ & $-2$ & 4 & 3 & \textbf{6} & 1 & 3\\\hline
+\end{tabular}\end{center}
+\begin{deroule}[— remplir $M_j$]
+\pas{$M_1$~:} une seule case, $-2$. \pas{$M_2$~:} recommencer à 4, ou garder $-2+4=2$~? Le plus grand est \textbf{4}. \pas{$M_3$~:} $-1$ ou $4-1=3$~? \textbf{3}.
+\pas{$M_4$~:} $3$ ou $3+3=6$~? \textbf{6}. \pas{$M_5$~:} $-5$ ou $6-5=1$~? \textbf{1}. \pas{$M_6$~:} $2$ ou $1+2=3$~? \textbf{3}.
+\end{deroule}
+La réponse est 6~: jours 2 à 4.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item Trois étapes~: diviser, régner, combiner. La \textbf{combinaison} décide du coût.
+\item Un sous-problème de moins (Karatsuba, Strassen) change l'exposant.
+\item Si les sous-problèmes se répètent, ce n'est plus la bonne méthode~: voir la programmation dynamique, chapitre 8.
+\end{itemize}
+\end{khulasa}

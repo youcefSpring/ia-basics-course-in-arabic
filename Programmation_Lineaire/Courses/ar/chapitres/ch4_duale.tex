@@ -1,0 +1,902 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{4}{الطرق الثنائية}{لكلّ مسألة توأم، وهو يعطي الأسعار}
+
+\bd{ch4}
+
+\begin{ahdaf}
+في نهاية هذا الفصل، ستعرف كيف:
+\begin{itemize}
+  \item تكتب البرنامج الثنائي، وتقول ماذا تعني متغيّراته؛
+  \item تبرهن أنّ حلًّا ما أمثل بفضل الثنائي؛
+  \item تطبّق خوارزمية السمبلكس \textbf{الثنائي}، وتبدؤها.
+\end{itemize}
+\end{ahdaf}
+
+\qism{الفكرة: شخص يريد شراء مواردي}
+
+لنعد إلى المتجر: 18 ساعة طباعة، و42 ساعة تغليف، و24 خرطوشة حبر. أفضل ربح له هو 33.
+
+جار يريد أن \textbf{يشتري كلّ شيء}. يقترح سعرًا: $y_1$ لساعة الطباعة، و$y_2$ لساعة التغليف، و$y_3$ للخرطوشة.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{2.6cm}|L{5.8cm}|L{6.2cm}|}\hline
+\ras{من؟} & \ras{ماذا يريد} & \ras{بالصيغة} \\ \hline
+الجار & أن يدفع أقلّ ما يمكن & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+المتجر & دفعة قمصان تستعمل ساعتين وساعتين و3 خراطيش، وتُربح 3. بيع هذه الموارد يجب أن يُربح \textbf{على الأقلّ نفس الشيء} & $2y_1+2y_2+3y_3\geq 3$ \\ \hline
+المتجر & نفس الشيء لدفعة أكواب، وهي تُربح 2 & $y_1+3y_2+y_3\geq 2$ \\ \hline
+\end{tabular}\end{center}
+
+هذا \textbf{برنامج خطي جديد}، بنفس الأعداد. نسمّيه \kalima{الثنائي}. ومسألة البداية هي \kalima{الأوّلي}.
+
+\begin{center}\setstretch{1.1}\begin{tabular}{|C{7cm}|C{7cm}|}\hline
+\ras{الأوّلي: كم ننتج؟} & \ras{الثنائي: بأيّ سعر؟} \\ \hline
+$\max Z=3x_1+2x_2$ & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+$\begin{array}{rcrcl}2x_1&+&x_2&\leq&18\\2x_1&+&3x_2&\leq&42\\3x_1&+&x_2&\leq&24\end{array}$ & $\begin{array}{rcrcrcl}2y_1&+&2y_2&+&3y_3&\geq&3\\y_1&+&3y_2&+&y_3&\geq&2\end{array}$ \\ \hline
+$x_1,x_2\geq 0$ & $y_1,y_2,y_3\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{nasiha}
+انظر إلى الأعداد: \textbf{أسطر} الأوّلي تصبح \textbf{أعمدة} الثنائي. الأعداد 18 و42 و24 تتبادل المكان مع 3 و2.
+\end{nasiha}
+
+\qism{تعريفات}
+
+\begin{formule}[الأوّلي والثنائي، شكل المتراجحات]
+$\begin{array}{l}\max\ c'x\\ Ax\leq b,\ x\geq 0\end{array}\qquad\longleftrightarrow\qquad\begin{array}{l}\min\ b'y\\ A'y\geq c,\ y\geq 0\end{array}$
+\end{formule}
+
+$A'$ هي \textbf{منقول} المصفوفة: نبدّل الأسطر والأعمدة.
+
+\far{القواعد، في كلّ الحالات}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.6cm}|L{6.6cm}|}\hline
+\ras{الأوّلي $(\max)$} & \ras{الثنائي $(\min)$} \\ \hline
+\textbf{قيد} & \textbf{متغيّر} \\ \hline
+\quad قيد $\leq$ & \quad $y_i\geq 0$ \\ \hline
+\quad قيد $\geq$ & \quad $y_i\leq 0$ \\ \hline
+\quad قيد $=$ & \quad $y_i$ حرّ الإشارة \\ \hline
+\textbf{متغيّر} & \textbf{قيد} \\ \hline
+\quad $x_j\geq 0$ & \quad قيد $\geq$ \\ \hline
+\quad $x_j$ حرّ الإشارة & \quad قيد $=$ \\ \hline
+\end{tabular}\end{center}
+
+\carteetoile{كتابة الثنائي}{prune/{أعدّ}/{كلّ قيد يعطي متغيّرًا $y_i$}, rose/{الهدف}/{أعداد الطرف الأيمن؛ و$\max$ يصبح $\min$}, soleil/{القيود}/{كلّ عمود $x_j$ يعطي قيدًا، و$c_j$ على اليمين}, menthe/{الإشارات}/{أقرأ جدول القواعد}}
+
+\begin{mithal}[الثنائي، خطوة بخطوة]
+متجر يبيع لوحات مفاتيح ($x_1$) وفأرات ($x_2$). عنده 10 كراتين على الأكثر، وعقد يحدّد 9 ساعات عمل بالضبط.
+
+الأوّلي: $\max Z=5x_1+4x_2$ مع $x_1+2x_2\leq 10$، و$3x_1+x_2=9$، و$x_1,x_2\geq 0$.
+\begin{pasapas}
+  \item قيدان، إذن \textbf{متغيّران}: $y_1$ و$y_2$.
+  \item الهدف يأخذ أعداد الطرف الأيمن، 10 و9. الأوّلي هو $\max$، إذن الثنائي هو $\min$: $\min W=10y_1+9y_2$.
+  \item أقرأ العدد الذي أمام $x_1$: 1 في القيد الأوّل، و3 في القيد الثاني. عموده هو $(1,3)$، وربحه 5. أكتب $1\cdot y_1+3\cdot y_2\geq 5$. الإشارة هي $\geq$، لأنّ $x_1\geq 0$.
+  \item نفس الشيء أمام $x_2$: 2، ثم 1. عموده هو $(2,1)$، وربحه 4. أكتب $2y_1+y_2\geq 4$.
+  \item الإشارات: القيد الأوّل هو $\leq$، إذن $y_1\geq 0$. القيد الثاني هو $=$، إذن $y_2$ حرّ.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[خاصّية]
+\textbf{ثنائي الثنائي هو الأوّلي.} المسألتان توأمان حقًّا.
+\end{taarif}
+
+بالنسبة للشكل القياسي من الفصل 3 (مساويات)، يُكتب الثنائي إذن هكذا:
+
+\begin{formule}[ثنائي الشكل القياسي]
+$\max\ c'x,\ Ax=b,\ x\geq 0\qquad\longleftrightarrow\qquad\min\ b'y,\ A'y\geq c,\ y\ \text{\RL{حرّ}}$
+\end{formule}
+
+\toi{اكتب ثنائي مسألة الخوادم: $\min 2x_1+3x_2$، و$x_1+x_2\geq 4$، و$x_1+3x_2\geq 6$، و$x\geq 0$. (هذا هو العمود الأيسر في جدول القواعد: نقرأ من اليسار إلى اليمين.)}{$\max 4y_1+6y_2$ مع $y_1+y_2\leq 2$، و$y_1+3y_2\leq 3$، و$y_1,y_2\geq 0$.}
+
+\qism{العلاقة بين الاثنين: الثنائية الضعيفة}
+
+\begin{simple}
+الجار يدفع دائمًا \textbf{على الأقلّ} ما يمكن أن يربحه المتجر. وإلّا، يرفض المتجر البيع.
+\end{simple}
+
+\begin{taarif}[الثنائية الضعيفة]
+إذا كان $x$ مقبولًا للأوّلي $(\max)$ و$y$ مقبولًا للثنائي $(\min)$، فإنّ $c'x\leq b'y$.
+\end{taarif}
+
+\begin{mithal}[البرهان، ثم مثال]
+\begin{calcul}
+c'x&\leq (A'y)'x \why{$c\leq A'y$ و$x\geq 0$}\\
+&=y'(Ax) \why{نغيّر ترتيب الجداء}\\
+&\leq y'b \why{$Ax\leq b$ و$y\geq 0$}
+\end{calcul}
+مع المتجر: $x=(5,5)$ يعطي $Z=25$. و$y=(1,1,0)$ مقبول، لأنّ $2+2=4\geq 3$ و$1+3=4\geq 2$. وهو يعطي $W=18+42=60$. فعلًا، $25\leq 60$.
+\end{mithal}
+
+\begin{taarif}[ماذا نستنتج]
+\begin{itemize}
+  \item إذا كان $c'x=b'y$، فإنّ $x$ \textbf{و}$y$ كلاهما أمثل: القيمتان تتلامسان.
+  \item إذا كان الأوّلي غير محدود، فليس للثنائي \textbf{أيّ} حلّ مقبول. والعكس أيضًا: إذا كان الثنائي غير محدود، فليس للأوّلي أيّ حلّ مقبول.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[برهان قصير جدًّا على الأمثلية]
+بالنسبة للمتجر، لنأخذ $y=\left(\frac54,\frac14,0\right)$.
+\begin{calcul}
+2\cdot\tfrac54+2\cdot\tfrac14+3\cdot 0&=\tfrac{10}{4}+\tfrac24=3\geq 3 \why{القيد الأوّل: نعم}\\
+\tfrac54+3\cdot\tfrac14+0&=\tfrac54+\tfrac34=2\geq 2 \why{القيد الثاني: نعم}\\
+W&=18\cdot\tfrac54+42\cdot\tfrac14=22{,}5+10{,}5=33 \why{نفس قيمة $Z=33$!}
+\end{calcul}
+إذن $x=(3,12)$ و$y=\left(\frac54,\frac14,0\right)$ كلاهما أمثل.
+\end{mithal}
+
+\qism{صيغة تزايد الدالّة الثنائية}
+
+نعمل بالشكل القياسي. نأخذ أساسًا $A_B$، كما في الفصل 3. ونستعمله \textbf{للمسألتين} معًا.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5.2cm}|C{4.6cm}|L{4.8cm}|}\hline
+\ras{بنفس الأساس} & \ras{الصيغة} & \ras{مقبول إذا كان} \\ \hline
+للأوّلي & $\beta=A_B^{-1}b$ & $\beta\geq 0$ \\ \hline
+للثنائي & $y'=c_B'A_B^{-1}$ & كلّ $E_j=a_j'y-c_j\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{taarif}[أساس مقبول ثنائيًّا]
+يكون الأساس \kalima{مقبولًا ثنائيًّا} إذا كانت كلّ قيم $E_j$ فيه $\geq 0$. ويمكن أن توجد في العمود $\beta$ أعداد \textbf{سالبة}.
+\end{taarif}
+
+\begin{mithal}[برهان الصيغة]
+لتكن $\bar y$ نقطة أخرى مقبولة للثنائي. نضع $\bar E_j=a_j'\bar y-c_j\geq 0$. نستعمل $b=A_B\beta$.
+\begin{calcul}
+b'\bar y&=\beta'A_B'\bar y \why{لأنّ $b=A_B\beta$}\\
+&=\beta'(c_B+\bar E_B) \why{لأنّ $a_j'\bar y=c_j+\bar E_j$}\\
+b'y&=\beta'c_B \why{بالنسبة إلى $y$، لدينا $E_B=0$}\\
+b'\bar y-b'y&=\beta'\bar E_B \why{أحسب الفرق}
+\end{calcul}
+\end{mithal}
+
+\begin{formule}[تزايد الدالّة الثنائية]
+$\Delta W=b'\bar y-b'y=\displaystyle\sum_{\text{\RL{$i$ في الأساس}}}\beta_i\,\bar E_i$
+\end{formule}
+
+\begin{taarif}[معيار الأمثلية]
+ليكن لدينا أساس مقبول ثنائيًّا. \textbf{إذا كان $\beta=A_B^{-1}b\geq 0$، فإنّ $y$ أمثل للثنائي}، و$\beta$ يعطي الحلّ الأمثل للأوّلي.
+\end{taarif}
+
+\begin{mithal}[البرهان]
+$\beta\geq 0$ و$\bar E_B\geq 0$، إذن $\Delta W\geq 0$: لا توجد $\bar y$ تنزل أكثر.
+
+وأيضًا، $\beta\geq 0$ تعني أنّ الأساس مقبول للأوّلي كذلك. وكلّ $E_j\geq 0$: هذا هو معيار الفصل 3.
+\end{mithal}
+
+\begin{mithal}[لنتحقّق مع الخوادم]
+الشكل $\max$: $-x_1-x_2+x_3=-4$ و$-x_1-3x_2+x_4=-6$، مع $c'=(-2,-3,0,0)$.
+
+الأساس $(x_3,x_4)$ يعطي $\beta=(-4,-6)$ و$y=(0,0)$. لنأخذ $\bar y=\left(\frac32,\frac12\right)$. عمودا $x_3$ و$x_4$ هما $(1,0)$ و$(0,1)$، وقيمة $c_j$ لهما 0. إذن $\bar E_3=1\cdot\frac32+0\cdot\frac12-0=\frac32$ و$\bar E_4=\frac12$.
+\begin{calcul}
+\Delta W&=-4\cdot\tfrac32-6\cdot\tfrac12=-6-3=-9 \why{الصيغة}\\
+b'\bar y-b'y&=\left(-4\cdot\tfrac32-6\cdot\tfrac12\right)-0=-9 \why{الحساب المباشر: نفس الشيء}
+\end{calcul}
+\end{mithal}
+
+\qism{الثنائية القويّة والأسعار}
+
+\begin{taarif}[نظرية الثنائية القويّة]
+إذا كان للأوّلي حلّ أمثل، فللثنائي أيضًا حلّ أمثل، والقيمتان \textbf{متساويتان}: $Z^*=W^*$.
+\end{taarif}
+
+\textbf{لماذا؟} السمبلكس يتوقّف في أساس فيه $\beta\geq 0$ وكلّ $E_j\geq 0$. نفس الأساس يعطي $x$ و$y$، و$c'x=c_B'A_B^{-1}b=y'b$.
+
+\far{قراءة الثنائي في الجدول الأخير}
+
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $12$ & $0$ & $1$ & $-\tfrac{1}{2}$ & $\tfrac{1}{2}$ & $0$\\ \hline
+$0$ & $x_5$ & $3$ & $0$ & $0$ & $-\tfrac{7}{4}$ & $\tfrac{1}{4}$ & $1$\\ \hline
+$3$ & $x_1$ & $3$ & $1$ & $0$ & $\tfrac{3}{4}$ & $-\tfrac{1}{4}$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$33$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{5}{4}$ & \cellcolor{lavande}$\tfrac{1}{4}$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}}\end{center}
+
+
+\begin{nasiha}
+انظر إلى السطر الأخير، تحت متغيّرات الفارق $x_3$ و$x_4$ و$x_5$: نقرأ $\frac54$ و$\frac14$ و$0$. \textbf{هذا هو حلّ الثنائي، مجّانًا!}
+\end{nasiha}
+
+\far{ماذا تحكي هذه الأعداد}
+
+\cartes{prune/\faPrint/{$y_1=\frac54$}/{ساعة طباعة إضافية تُربح $1\,250$ دج}, menthe/\faBox/{$y_2=\frac14$}/{ساعة تغليف إضافية تُربح 250 دج}, corail/\faTint/{$y_3=0$}/{خرطوشة إضافية لا تُربح شيئًا: بقيت 3 من قبل}}
+
+\begin{mithal}[لنتحقّق: 19 ساعة طباعة بدل 18]
+\begin{calcul}
+2x_1+x_2=19,\quad &2x_1+3x_2=42 \why{نفس الأساس، إذن نفس المستقيمات}\\
+2x_2&=42-19=23\ \Rightarrow\ x_2=11{,}5 \why{السطر 2 ناقص السطر 1}\\
+x_1&=\tfrac{19-11{,}5}{2}=3{,}75 \why{أعوّض}\\
+3x_1+x_2&=11{,}25+11{,}5=22{,}75\leq 24 \why{الحبر يكفي}\\
+Z&=3\cdot 3{,}75+2\cdot 11{,}5=34{,}25 \why{$34{,}25-33=1{,}25$: هو فعلًا $\tfrac54$}
+\end{calcul}
+يُعرض علينا ساعة بـ $1\,000$ دج؟ هي تُربح $1\,250$ دج. \textbf{نقبل!}
+\end{mithal}
+
+\begin{intabih}
+هذا السعر صحيح \textbf{للتغييرات الصغيرة}. هنا، يبقى صالحًا ما دام الحبر يكفي. القسم 8 يبيّن ماذا نفعل بعد ذلك.
+
+\textbf{إلى أين؟} لتكن $h$ ساعات الطباعة. $2x_2=42-h$، إذن $x_2=\frac{42-h}{2}$ و$x_1=\frac{h-x_2}{2}=\frac{3h-42}{4}$. الحبر المستعمل هو $3x_1+x_2=\frac{7h-42}{4}$. يجب ألّا يتجاوز 24. نجد $7h\leq 138$، إذن $h\leq\frac{138}{7}\approx 19{,}7$ ساعة.
+\end{intabih}
+
+\far{الفوارق المتكاملة}
+
+\begin{taarif}[نظرية الفوارق المتكاملة]
+يكون $x$ و$y$ المقبولان أمثلين إذا وفقط إذا تحقّق، لكلّ سطر $i$ ولكلّ عمود $j$:
+\[y_i\times(\text{\RL{ما يبقى من المورد $i$}})=0\qquad\text{\RL{و}}\qquad x_j\times(a_j'y-c_j)=0\]
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3cm}|C{2.8cm}|C{2.8cm}|C{2.6cm}|L{3cm}|}\hline
+\ras{المورد} & \ras{يبقى} & \ras{السعر $y_i$} & \ras{الجداء} & \ras{بالكلمات} \\ \hline
+الطباعة & 0 & $\frac54$ & 0 & نادرة، إذن غالية \\ \hline
+التغليف & 0 & $\frac14$ & 0 & نادر، إذن غالٍ \\ \hline
+الحبر & 3 & 0 & 0 & زائد: سعره صفر \\ \hline
+\end{tabular}\end{center}
+
+\toi{مورد سعره الثنائي $y_i=2$. هل يبقى شيء من هذا المورد عند الحلّ الأمثل؟}{لا. السعر في الباقي يساوي 0، و$y_i=2$، إذن الباقي يساوي 0.}
+
+\qism{هل للأوّلي حلّ مقبول؟}
+
+لدينا أساس مقبول ثنائيًّا (كلّ $E_j\geq 0$). ننظر إلى العمود $\beta$، ثم إلى \textbf{سطر} من الجدول.
+
+\begin{taarif}[شروط كافية]
+\begin{itemize}
+  \item إذا كان $\beta\geq 0$: الحلّ الأساسي \textbf{مقبول} للأوّلي، بل هو أمثل.
+  \item إذا وُجد سطر $r$ فيه $\beta_r<0$ و\textbf{لا توجد فيه أيّ خانة سالبة}: ليس للأوّلي \textbf{أيّ} حلّ مقبول.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[برهان النقطة الثانية]
+السطر $r$ من الجدول هو معادلة يجب أن يحقّقها كلّ حلّ $x$:
+\begin{calcul}
+\alpha_{r1}x_1+\alpha_{r2}x_2+\dots+\alpha_{rn}x_n&=\beta_r \why{السطر $r$}\\
+\text{\RL{(الطرف الأيسر)}}&\geq 0 \why{خانات $\geq 0$ في متغيّرات $x_j\geq 0$}\\
+\text{\RL{(الطرف الأيمن)}}&<0 \why{$\beta_r<0$: تناقض}
+\end{calcul}
+عدد موجب أو معدوم لا يمكن أن يساوي عددًا سالبًا.
+\end{mithal}
+
+\qism{خوارزمية السمبلكس الثنائي}
+
+\begin{pont}
+السمبلكس \textbf{الأوّلي} يحافظ على $b\geq 0$، ويصلح السطر الأخير. السمبلكس \textbf{الثنائي} يفعل العكس: يحافظ على $E\geq 0$، ويصلح العمود $b$.
+\end{pont}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}\hline
+\ras{} & \ras{السمبلكس الأوّلي} & \ras{السمبلكس الثنائي} \\ \hline
+يحافظ دائمًا على & $b\geq 0$ & $E_j\geq 0$ \\ \hline
+يختار أوّلًا & من \textbf{يدخل}: أصغر $E_k$ سالب & من \textbf{يخرج}: أصغر $\beta_r$ سالب \\ \hline
+ثم & من \textbf{يخرج}: أصغر $\theta=\beta_i\div\alpha_{ik}$ & من \textbf{يدخل}: أصغر $\sigma=E_j\div(-\alpha_{rj})$ \\ \hline
+يقسم على & خانات العمود التي هي $>0$ & خانات السطر التي هي $<0$ \\ \hline
+يتوقّف عندما & كلّ $E_j\geq 0$ & كلّ $\beta_i\geq 0$ \\ \hline
+خبر سيّئ & عمود بلا خانة $>0$: غير محدودة & سطر بلا خانة $<0$: مستحيلة \\ \hline
+\end{tabular}\end{center}
+
+\etapes{corail/{من يخرج؟}/{أصغر $b$ سالب}, menthe/{من يدخل؟}/{أصغر قسمة: $E_j$ على (ناقص الخانة)}, soleil/{أدور}/{1 في المحور، و0 في الباقي}, prune/{أتحقّق}/{العمود $b$: هل بقي عدد سالب؟}}
+
+\begin{algo}[السمبلكس الثنائي]
+\kw{0.} أنطلق من أساس فيه كلّ $E_j\geq 0$.\\
+\kw{1.} إذا كانت كلّ $\beta_i\geq 0$: \kw{النهاية}، الحلّ أمثل.\\
+\kw{2.} أختار السطر $r$ حيث $\beta_r$ هو أصغر عدد سالب: متغيّره \textbf{يخرج}.\\
+\kw{3.} إذا لم توجد في السطر $r$ أيّ خانة $<0$: \kw{النهاية}، لا يوجد حلّ مقبول.\\
+\kw{4.} أحسب $\sigma_j=E_j\div(-\alpha_{rj})$ للخانات التي هي $<0$. الأصغر يعطي $x_k$، وهو \textbf{يدخل}.\\
+\kw{5.} أدور حول المحور، كما في الفصل 3، ثم أعود إلى الخطوة 1.
+\end{algo}
+
+\far{الخوادم، بدون متغيّر اصطناعي}
+
+\begin{mithal}[التحضير]
+\begin{calcul}
+x_1+x_2\geq 4&\ \Rightarrow\ -x_1-x_2\leq -4\ \Rightarrow\ -x_1-x_2+x_3=-4 \why{أضرب في $-1$}\\
+x_1+3x_2\geq 6&\ \Rightarrow\ -x_1-3x_2\leq -6\ \Rightarrow\ -x_1-3x_2+x_4=-6 \why{نفس الشيء}\\
+\max Z&=-2x_1-3x_2 \why{$Z=-W$}
+\end{calcul}
+الأساس $(x_3,x_4)$ يساوي $(-4,-6)$: سالب. لكن $E_1=2$ و$E_2=3$ هما $\geq 0$. \textbf{السمبلكس الثنائي يمكنه أن ينطلق.}
+\end{mithal}
+
+الأساس هو $(x_3,x_4)$. أنقل أعداد $c_j$ الخاصّة بها: $c_B=(0,\ 0)$. لكلّ عمود: أضرب خانة بخانة في $c_B$، أجمع، ثمّ أطرح $c_j$. من أجل $Z$، أفعل نفس الشيء مع العمود $b$. تحت متغيّرات الأساس، $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-1) + 0\cdot (-1) - (-2) = 2\\
+E_{2} &= 0\cdot (-1) + 0\cdot (-3) - (-3) = 3\\
+Z &= 0\cdot (-4) + 0\cdot (-6) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$0$ & $x_3$ & $-4$ & $-1$ & \cellcolor{soleil!13}$-1$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-6$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!45}$-3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{lavande}$2$ & \cellcolor{soleil!25}$3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $2$ & $1$ & -- & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=-4$ و $x_4=-6$. الأعداد السالبة هي $-4$ و $-6$. الأصغر هو $-6$. هذا سطر $x_4$: $x_4$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_1$: الخانة هي $-1$، إذن $2\div 1=2$\newline عمود $x_2$: الخانة هي $-3$، إذن $3\div 3=1$.
+\item \textbf{من يدخل؟} أقارن: $1<2$. الأصغر هو $1$، في عمود $x_2$. إذن $x_2$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_2$ مع سطر $x_4$، أي $L_2$. الخانة تساوي $-3$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-3$. من أجل الخانة $b$: $(-6)\div (-3)=2$. \par في $L_1$ يوجد $-1$ في هذا العمود. لأحصل على 0، أضيف السطر الجديد $L_2'$. من أجل الخانة $b$: $-4+2=-2$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_2' = L_2 \div (-3)$} & \ras{$L_1' = L_1 + \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-6\div (-3)=\mathbf{2}$ & $-4+2=\mathbf{-2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-1\div (-3)=\mathbf{\tfrac{1}{3}}$ & $-1+\tfrac{1}{3}=\mathbf{-\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-3\div (-3)=\mathbf{1}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0\div (-3)=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-3)=\mathbf{-\tfrac{1}{3}}$ & $0+(-\tfrac{1}{3})=\mathbf{-\tfrac{1}{3}}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_2$ يأخذ مكان $x_4$. الأساس هو $(x_3,x_2)$، إذن $c_B=(0,\ -3)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-\tfrac{2}{3}) + (-3)\cdot \tfrac{1}{3} - (-2) = 1\\
+E_{4} &= 0\cdot (-\tfrac{1}{3}) + (-3)\cdot (-\tfrac{1}{3}) - 0 = 1\\
+Z &= 0\cdot (-2) + (-3)\cdot 2 = -6
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 1 \\ باختصار}{corail/{من يخرج؟}/{$x_4$، لأنّ $-6$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_2$، لأنّ $1$ هو أصغر قسمة}, soleil/{المحور}/{$-3$: السطر $L_2$، عمود $x_2$}, prune/{بعد ذلك}/{الأساس $(x_3,x_2)$، و$Z$ ينتقل من $0$ إلى $-6$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-2$ & \cellcolor{soleil!45}$-\tfrac{2}{3}$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$-\tfrac{1}{3}$\\ \hline
+$-3$ & $x_2$ & $2$ & \cellcolor{soleil!13}$\tfrac{1}{3}$ & $1$ & $0$ & $-\tfrac{1}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$-6$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $\tfrac{3}{2}$ & -- & -- & $3$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=-2$ و $x_2=2$. واحد فقط سالب: $-2$. هذا سطر $x_3$: $x_3$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_1$: الخانة هي $-\tfrac{2}{3}$، إذن $1\div \tfrac{2}{3}=\tfrac{3}{2}$\newline عمود $x_4$: الخانة هي $-\tfrac{1}{3}$، إذن $1\div \tfrac{1}{3}=3$.
+\item \textbf{من يدخل؟} أقارن: $\tfrac{3}{2}<3$. الأصغر هو $\tfrac{3}{2}$، في عمود $x_1$. إذن $x_1$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_1$ مع سطر $x_3$، أي $L_1$. الخانة تساوي $-\tfrac{2}{3}$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-\tfrac{2}{3}$. من أجل الخانة $b$: $(-2)\div (-\tfrac{2}{3})=3$. \par في $L_2$ يوجد $\tfrac{1}{3}$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_1'$ مضروبًا في $\tfrac{1}{3}$. من أجل الخانة $b$: $2-\tfrac{1}{3}\cdot 3=1$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_1' = L_1 \div (-\tfrac{2}{3})$} & \ras{$L_2' = L_2 - \tfrac{1}{3}\,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-2\div (-\tfrac{2}{3})=\mathbf{3}$ & $2-\tfrac{1}{3}\cdot 3=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-\tfrac{2}{3}\div (-\tfrac{2}{3})=\mathbf{1}$ & $\tfrac{1}{3}-\tfrac{1}{3}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-\tfrac{2}{3})=\mathbf{0}$ & $1-\tfrac{1}{3}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-\tfrac{2}{3})=\mathbf{-\tfrac{3}{2}}$ & $0-\tfrac{1}{3}\cdot (-\tfrac{3}{2})=\mathbf{\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $-\tfrac{1}{3}\div (-\tfrac{2}{3})=\mathbf{\tfrac{1}{2}}$ & $-\tfrac{1}{3}-\tfrac{1}{3}\cdot \tfrac{1}{2}=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_1$ يأخذ مكان $x_3$. الأساس هو $(x_1,x_2)$، إذن $c_B=(-2,\ -3)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{3} &= (-2)\cdot (-\tfrac{3}{2}) + (-3)\cdot \tfrac{1}{2} - 0 = \tfrac{3}{2}\\
+E_{4} &= (-2)\cdot \tfrac{1}{2} + (-3)\cdot (-\tfrac{1}{2}) - 0 = \tfrac{1}{2}\\
+Z &= (-2)\cdot 3 + (-3)\cdot 1 = -9
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 2 \\ باختصار}{corail/{من يخرج؟}/{$x_3$، لأنّ $-2$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_1$، لأنّ $\tfrac{3}{2}$ هو أصغر قسمة}, soleil/{المحور}/{$-\tfrac{2}{3}$: السطر $L_1$، عمود $x_1$}, prune/{بعد ذلك}/{الأساس $(x_1,x_2)$، و$Z$ ينتقل من $-6$ إلى $-9$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-2$ & $x_1$ & $3$ & $1$ & $0$ & $-\tfrac{3}{2}$ & $\tfrac{1}{2}$\\ \hline
+$-3$ & $x_2$ & $1$ & $0$ & $1$ & $\tfrac{1}{2}$ & $-\tfrac{1}{2}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$-9$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{3}{2}$ & \cellcolor{lavande}$\tfrac{1}{2}$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{هل أتوقّف؟} أقرأ العمود $b$: $x_1=3$ و $x_2=1$. لا يوجد أيّ عدد سالب، ولا في $E_j$ أيضًا: \textbf{انتهينا}، هذه النقطة مثلى.
+\item \textbf{أقرأ الجواب.} على اليسار، عمود «الأساس» يقول \textbf{من}؛ والعمود $b$ يقول \textbf{كم}: $x_1=3$ و $x_2=1$. $x_3$ و $x_4$ ليست في الأساس: قيمتها 0. في أسفل العمود $b$: $Z=-9$.
+\end{pasapas}
+\carteetoile{الجواب}{menthe/{لماذا نتوقّف؟}/{كلّ $b\geq 0$، وكلّ $E_j\geq 0$}, prune/{في الأساس}/{$x_1=3$، $x_2=1$}, rose/{خارج الأساس}/{$x_3$، $x_4$ تساوي 0}, soleil/{القيمة}/{$Z=-9$}}
+
+
+\begin{mithal}[الجواب]
+$x_1=3$ و$x_2=1$ و$W=9$. هذه نفس نتيجة طريقة $M$ الكبيرة، لكن مع \textbf{4 أعمدة} بدل 6.
+
+وهديّة إضافية: الثنائي موجود تحت $x_3$ و$x_4$: $y=\left(\frac32,\frac12\right)$. نواة إضافية تكلّف $1\,500$ دج.
+\end{mithal}
+
+\far{مسألة مستحيلة}
+
+هذه هي الشاحنة من جديد: طنّان على الأكثر، لكن 3 أطنان على الأقلّ للتوصيل. $\max Z=-x_1-x_2$ مع $x_1+x_2\leq 2$ و$x_1+x_2\geq 3$. القيد الأوّل يصبح $x_1+x_2+x_3=2$. والثاني، مضروبًا في $-1$، يصبح $-x_1-x_2+x_4=-3$.
+
+الأساس هو $(x_3,x_4)$. أنقل أعداد $c_j$ الخاصّة بها: $c_B=(0,\ 0)$. لكلّ عمود: أضرب خانة بخانة في $c_B$، أجمع، ثمّ أطرح $c_j$. من أجل $Z$، أفعل نفس الشيء مع العمود $b$. تحت متغيّرات الأساس، $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 1 + 0\cdot (-1) - (-1) = 1\\
+E_{2} &= 0\cdot 1 + 0\cdot (-1) - (-1) = 1\\
+Z &= 0\cdot 2 + 0\cdot (-3) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-1$ & $-1$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$0$ & $x_3$ & $2$ & \cellcolor{soleil!13}$1$ & $1$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-3$ & \cellcolor{soleil!45}$-1$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $1$ & $1$ & -- & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=2$ و $x_4=-3$. واحد فقط سالب: $-3$. هذا سطر $x_4$: $x_4$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_1$: الخانة هي $-1$، إذن $1\div 1=1$\newline عمود $x_2$: الخانة هي $-1$، إذن $1\div 1=1$.
+\item \textbf{من يدخل؟} أقارن: $1=1$. الأصغر هو $1$ (يوجد تساوٍ: آخذ الأوّل)، في عمود $x_1$. إذن $x_1$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_1$ مع سطر $x_4$، أي $L_2$. الخانة تساوي $-1$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-1$. من أجل الخانة $b$: $(-3)\div (-1)=3$. \par في $L_1$ يوجد $1$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_2'$. من أجل الخانة $b$: $2-3=-1$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_2' = L_2 \div (-1)$} & \ras{$L_1' = L_1 - \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-3\div (-1)=\mathbf{3}$ & $2-3=\mathbf{-1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-1)=\mathbf{-1}$ & $0-(-1)=\mathbf{1}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_1$ يأخذ مكان $x_4$. الأساس هو $(x_3,x_1)$، إذن $c_B=(0,\ -1)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + (-1)\cdot 1 - (-1) = 0\\
+E_{4} &= 0\cdot 1 + (-1)\cdot (-1) - 0 = 1\\
+Z &= 0\cdot (-1) + (-1)\cdot 3 = -3
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 1 \\ باختصار}{corail/{من يخرج؟}/{$x_4$، لأنّ $-3$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_1$، لأنّ $1$ هو أصغر قسمة}, soleil/{المحور}/{$-1$: السطر $L_2$، عمود $x_1$}, prune/{بعد ذلك}/{الأساس $(x_3,x_1)$، و$Z$ ينتقل من $0$ إلى $-3$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-1$ & $-1$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$1$\\ \hline
+$-1$ & $x_1$ & $3$ & $1$ & $1$ & $0$ & $-1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$-3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & -- & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=-1$ و $x_1=3$. واحد فقط سالب: $-1$. هذا سطر $x_3$: $x_3$ \textbf{يخرج} من الأساس.
+\item \textbf{من يدخل؟} أقرأ هذا السطر: $0$، $0$، $1$ و $1$. لا توجد أيّ خانة سالبة، إذن لا أستطيع أيّ قسمة. \textbf{لا يوجد حلّ مقبول}: المسألة مستحيلة.
+\end{pasapas}
+\cartechemins{سطر $x_3$}{menthe/{خانة سالبة}/{أقسم وأواصل}, corail/{لا توجد: نحن هنا}/{توقّف: لا يوجد حلّ مقبول}}
+
+
+\qism{بدء الخوارزمية الثنائية}
+
+نحتاج إلى أساس فيه كلّ $E_j\geq 0$. توجد ثلاث حالات:
+
+\cartearbre{كيف نبدأ؟}{menthe/{الحالة 1: سهلة}/{$\max$ مع كلّ $c_j\leq 0$: أساس الفوارق صالح}, prune/{الحالة 2: نواصل}/{عندنا جدول أمثل من قبل، و$b$ يتغيّر}, soleil/{الحالة 3: الباقي}/{نضيف قيدًا اصطناعيًّا}}
+
+\far{الحالة 1: كلّ التكاليف في الجهة الجيّدة}
+
+مع أساس الفوارق، $E_j=0-c_j=-c_j$. إذن $E_j\geq 0$ عندما $c_j\leq 0$. هذه حالة كلّ $\min$ بأسعار موجبة، مثل الخوادم.
+
+\far{الحالة 2: المواصلة بعد تغيير}
+
+المتجر يستأجر طابعة ثانية: \textbf{22 ساعة} طباعة بدل 18. هل يجب أن نعيد كلّ شيء؟ لا!
+
+\begin{mithal}[إعادة حساب العمود $b$ فقط]
+آخذ الجدول 4 للمتجر (الفصل 3). الأعمدة $x_3,x_4,x_5$ فيه تحتوي على $A_B^{-1}$. أضرب كلّ سطر في الأعداد الجديدة $(22,42,24)$. في سطر $x_2$، الخانات هي $-\frac12$ و$\frac12$ و$0$:
+\begin{calcul}
+x_2&=-\tfrac12\cdot 22+\tfrac12\cdot 42=-11+21=10 \why{سطر $x_2$}\\
+x_5&=-\tfrac74\cdot 22+\tfrac14\cdot 42+24=-38{,}5+10{,}5+24=-4 \why{سالب: الحبر ينقص}\\
+x_1&=\tfrac34\cdot 22-\tfrac14\cdot 42=16{,}5-10{,}5=6 \why{سطر $x_1$}
+\end{calcul}
+قيم $E_j$ لا تتغيّر: هي دائمًا $\geq 0$. نواصل بالسمبلكس \textbf{الثنائي}.
+\end{mithal}
+
+الأساس هو $(x_2,x_5,x_1)$. أنقل أعداد $c_j$ الخاصّة بها: $c_B=(2,\ 0,\ 3)$. لكلّ عمود: أضرب خانة بخانة في $c_B$، أجمع، ثمّ أطرح $c_j$. من أجل $Z$، أفعل نفس الشيء مع العمود $b$. تحت متغيّرات الأساس، $E_j=0$.
+\[\begin{aligned}
+E_{3} &= 2\cdot (-\tfrac{1}{2}) + 0\cdot (-\tfrac{7}{4}) + 3\cdot \tfrac{3}{4} - 0 = \tfrac{5}{4}\\
+E_{4} &= 2\cdot \tfrac{1}{2} + 0\cdot \tfrac{1}{4} + 3\cdot (-\tfrac{1}{4}) - 0 = \tfrac{1}{4}\\
+Z &= 2\cdot 10 + 0\cdot (-4) + 3\cdot 6 = 38
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $10$ & $0$ & $1$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & $\tfrac{1}{2}$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_5$ & \cellcolor{soleil!13}$-4$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-\tfrac{7}{4}$ & \cellcolor{soleil!13}$\tfrac{1}{4}$ & \cellcolor{soleil!13}$1$\\ \hline
+$3$ & $x_1$ & $6$ & $1$ & $0$ & \cellcolor{soleil!13}$\tfrac{3}{4}$ & $-\tfrac{1}{4}$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$38$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$\tfrac{5}{4}$ & \cellcolor{lavande}$\tfrac{1}{4}$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & $\tfrac{5}{7}$ & -- & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_2=10$، $x_5=-4$ و $x_1=6$. واحد فقط سالب: $-4$. هذا سطر $x_5$: $x_5$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_3$: الخانة هي $-\tfrac{7}{4}$، إذن $\tfrac{5}{4}\div \tfrac{7}{4}=\tfrac{5}{7}$.
+\item \textbf{من يدخل؟} توجد نتيجة واحدة فقط: $\tfrac{5}{7}$، في عمود $x_3$. إذن $x_3$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_3$ مع سطر $x_5$، أي $L_2$. الخانة تساوي $-\tfrac{7}{4}$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-\tfrac{7}{4}$. من أجل الخانة $b$: $(-4)\div (-\tfrac{7}{4})=\tfrac{16}{7}$. \par في $L_1$ يوجد $-\tfrac{1}{2}$ في هذا العمود. لأحصل على 0، أضيف السطر الجديد $L_2'$ مضروبًا في $\tfrac{1}{2}$. من أجل الخانة $b$: $10+\tfrac{1}{2}\cdot \tfrac{16}{7}=\tfrac{78}{7}$. \par في $L_3$ يوجد $\tfrac{3}{4}$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_2'$ مضروبًا في $\tfrac{3}{4}$. من أجل الخانة $b$: $6-\tfrac{3}{4}\cdot \tfrac{16}{7}=\tfrac{30}{7}$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_2' = L_2 \div (-\tfrac{7}{4})$} & \ras{$L_1' = L_1 + \tfrac{1}{2}\,L_2'$} & \ras{$L_3' = L_3 - \tfrac{3}{4}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-4\div (-\tfrac{7}{4})=\mathbf{\tfrac{16}{7}}$ & $10+\tfrac{1}{2}\cdot \tfrac{16}{7}=\mathbf{\tfrac{78}{7}}$ & $6-\tfrac{3}{4}\cdot \tfrac{16}{7}=\mathbf{\tfrac{30}{7}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-\tfrac{7}{4})=\mathbf{0}$ & $0+\tfrac{1}{2}\cdot 0=\mathbf{0}$ & $1-\tfrac{3}{4}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-\tfrac{7}{4})=\mathbf{0}$ & $1+\tfrac{1}{2}\cdot 0=\mathbf{1}$ & $0-\tfrac{3}{4}\cdot 0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-\tfrac{7}{4}\div (-\tfrac{7}{4})=\mathbf{1}$ & $-\tfrac{1}{2}+\tfrac{1}{2}\cdot 1=\mathbf{0}$ & $\tfrac{3}{4}-\tfrac{3}{4}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $\tfrac{1}{4}\div (-\tfrac{7}{4})=\mathbf{-\tfrac{1}{7}}$ & $\tfrac{1}{2}+\tfrac{1}{2}\cdot (-\tfrac{1}{7})=\mathbf{\tfrac{3}{7}}$ & $-\tfrac{1}{4}-\tfrac{3}{4}\cdot (-\tfrac{1}{7})=\mathbf{-\tfrac{1}{7}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $1\div (-\tfrac{7}{4})=\mathbf{-\tfrac{4}{7}}$ & $0+\tfrac{1}{2}\cdot (-\tfrac{4}{7})=\mathbf{-\tfrac{2}{7}}$ & $0-\tfrac{3}{4}\cdot (-\tfrac{4}{7})=\mathbf{\tfrac{3}{7}}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_3$ يأخذ مكان $x_5$. الأساس هو $(x_2,x_3,x_1)$، إذن $c_B=(2,\ 0,\ 3)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{4} &= 2\cdot \tfrac{3}{7} + 0\cdot (-\tfrac{1}{7}) + 3\cdot (-\tfrac{1}{7}) - 0 = \tfrac{3}{7}\\
+E_{5} &= 2\cdot (-\tfrac{2}{7}) + 0\cdot (-\tfrac{4}{7}) + 3\cdot \tfrac{3}{7} - 0 = \tfrac{5}{7}\\
+Z &= 2\cdot \tfrac{78}{7} + 0\cdot \tfrac{16}{7} + 3\cdot \tfrac{30}{7} = \tfrac{246}{7}
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 1 \\ باختصار}{corail/{من يخرج؟}/{$x_5$، لأنّ $-4$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_3$، لأنّ $\tfrac{5}{7}$ هو أصغر قسمة}, soleil/{المحور}/{$-\tfrac{7}{4}$: السطر $L_2$، عمود $x_3$}, prune/{بعد ذلك}/{الأساس $(x_2,x_3,x_1)$، و$Z$ ينتقل من $38$ إلى $\tfrac{246}{7}$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $\tfrac{78}{7}$ & $0$ & $1$ & $0$ & $\tfrac{3}{7}$ & $-\tfrac{2}{7}$\\ \hline
+$0$ & $x_3$ & $\tfrac{16}{7}$ & $0$ & $0$ & $1$ & $-\tfrac{1}{7}$ & $-\tfrac{4}{7}$\\ \hline
+$3$ & $x_1$ & $\tfrac{30}{7}$ & $1$ & $0$ & $0$ & $-\tfrac{1}{7}$ & $\tfrac{3}{7}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$\tfrac{246}{7}$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{3}{7}$ & \cellcolor{lavande}$\tfrac{5}{7}$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{هل أتوقّف؟} أقرأ العمود $b$: $x_2=\tfrac{78}{7}$، $x_3=\tfrac{16}{7}$ و $x_1=\tfrac{30}{7}$. لا يوجد أيّ عدد سالب، ولا في $E_j$ أيضًا: \textbf{انتهينا}، هذه النقطة مثلى.
+\item \textbf{أقرأ الجواب.} على اليسار، عمود «الأساس» يقول \textbf{من}؛ والعمود $b$ يقول \textbf{كم}: $x_2=\tfrac{78}{7}$، $x_3=\tfrac{16}{7}$ و $x_1=\tfrac{30}{7}$. $x_4$ و $x_5$ ليست في الأساس: قيمتها 0. في أسفل العمود $b$: $Z=\tfrac{246}{7}$.
+\end{pasapas}
+\carteetoile{الجواب}{menthe/{لماذا نتوقّف؟}/{كلّ $b\geq 0$، وكلّ $E_j\geq 0$}, prune/{في الأساس}/{$x_2=\tfrac{78}{7}$، $x_3=\tfrac{16}{7}$، $x_1=\tfrac{30}{7}$}, rose/{خارج الأساس}/{$x_4$، $x_5$ تساوي 0}, soleil/{القيمة}/{$Z=\tfrac{246}{7}$}}
+
+
+محور واحد فقط! الربح الجديد هو $\frac{246}{7}\approx 35{,}14$ ألف دج. ليس $33+4\cdot 1{,}25=38$، لأنّ الحبر يمنع ذلك.
+
+\Needspace*{16\baselineskip}
+\far{الحالة 3: القيد الاصطناعي}
+
+\begin{simple}
+نضيف حدًّا \textbf{ضخمًا جدًّا}، لا يزعج أحدًا: «مجموع المتغيّرات خارج الأساس لا يتجاوز $M$».
+\end{simple}
+
+\begin{mithal}[$\max Z=2x_1+x_2$، $x_1+x_2\leq 5$، $x_1\geq 2$]
+عند متجر 5 كراتين وقد وعد بحزمتين \ltr{A} على الأقلّ. مع الفوارق: $x_1+x_2+x_3=5$ و$-x_1+x_4=-2$. في أساس الفوارق، $E_j=-c_j$: لدينا $E_1=-2$ و$E_2=-1$. و$b$ يحتوي على $-2$. لا الأوّلي ولا الثنائي يمكنه أن ينطلق.
+\begin{pasapas}
+  \item أضيف $x_1+x_2+x_0=M$، مع $M$ كبير جدًّا و$x_0\geq 0$.
+  \item أدور مرّة واحدة، \textbf{عمدًا}، حول محور في هذا السطر، في عمود أصغر $E_j$ سالب. بعد هذا الدوران، كلّ $E_j$ تصبح $\geq 0$.
+  \item أواصل بالسمبلكس الثنائي العادي.
+\end{pasapas}
+\end{mithal}
+
+الأساس هو $(x_3,x_4,x_0)$. أنقل أعداد $c_j$ الخاصّة بها: $c_B=(0,\ 0,\ 0)$. لكلّ عمود: أضرب خانة بخانة في $c_B$، أجمع، ثمّ أطرح $c_j$. من أجل $Z$، أفعل نفس الشيء مع العمود $b$. تحت متغيّرات الأساس، $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 1 + 0\cdot (-1) + 0\cdot 1 - 2 = -2\\
+E_{2} &= 0\cdot 1 + 0\cdot 0 + 0\cdot 1 - 1 = -1\\
+Z &= 0\cdot 5 + 0\cdot (-2) + 0\cdot M = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+$0$ & $x_3$ & $5$ & \cellcolor{soleil!13}$1$ & $1$ & $1$ & $0$ & $0$\\ \hline
+$0$ & $x_4$ & $-2$ & \cellcolor{soleil!13}$-1$ & $0$ & $0$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_0$ & \cellcolor{soleil!13}$M$ & \cellcolor{soleil!45}$1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-2$ & \cellcolor{lavande}$-1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يدخل؟} أقرأ السطر الأخير، تحت المتغيّرات خارج الأساس: $E_{1}=-2$ و $E_{2}=-1$. الأعداد السالبة هي $-2$ و $-1$. الأصغر هو $-2$. هذا عمود $x_1$: $x_1$ \textbf{يدخل} إلى الأساس. بالكلمات: إذا زاد $x_1$ بمقدار 1، يربح $Z$ مقدار $2$.
+\item \textbf{من يخرج؟} في الدورة الأولى، لا أقسم. أختار \textbf{عمدًا} السطر المضاف، سطر $x_0$: $x_0$ \textbf{يخرج}. بعد هذه الدورة، كلّ $E_j$ ستكون $\geq 0$.
+\item \textbf{المحور.} أقاطع عمود $x_1$ مع سطر $x_0$، أي $L_3$. الخانة تساوي $1$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. المحور يساوي 1 من قبل: $L_3'=L_3$، أنقله كما هو. \par في $L_1$ يوجد $1$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_3'$. من أجل الخانة $b$: $5-M=5-M$. \par في $L_2$ يوجد $-1$ في هذا العمود. لأحصل على 0، أضيف السطر الجديد $L_3'$. من أجل الخانة $b$: $-2+M=M-2$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_3' = L_3 \div 1$} & \ras{$L_1' = L_1 - \,L_3'$} & \ras{$L_2' = L_2 + \,L_3'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $M$ & $5-M=\mathbf{5-M}$ & $-2+M=\mathbf{M-2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $1$ & $1-1=\mathbf{0}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $1$ & $1-1=\mathbf{0}$ & $0+1=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0$ & $1-0=\mathbf{1}$ & $0+0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0$ & $0-0=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_0}$ & $1$ & $0-1=\mathbf{-1}$ & $0+1=\mathbf{1}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=5]
+\item \textbf{السطر الأخير الجديد.} $x_1$ يأخذ مكان $x_0$. الأساس هو $(x_3,x_4,x_1)$، إذن $c_B=(0,\ 0,\ 2)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + 0\cdot 1 + 2\cdot 1 - 1 = 1\\
+E_{0} &= 0\cdot (-1) + 0\cdot 1 + 2\cdot 1 - 0 = 2\\
+Z &= 0\cdot (5-M) + 0\cdot (M-2) + 2\cdot M = 2M
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 1 \\ باختصار}{menthe/{من يدخل؟}/{$x_1$، لأنّ $-2$ هو أصغر $E_j$}, corail/{من يخرج؟}/{$x_0$، السطر المضاف عمدًا}, soleil/{المحور}/{$1$: السطر $L_3$، عمود $x_1$}, prune/{بعد ذلك}/{الأساس $(x_3,x_4,x_1)$، و$Z$ ينتقل من $0$ إلى $2M$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$5-M$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-1$\\ \hline
+$0$ & $x_4$ & $M-2$ & $0$ & $1$ & $0$ & $1$ & \cellcolor{soleil!13}$1$\\ \hline
+$2$ & $x_1$ & $M$ & $1$ & $1$ & $0$ & $0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$2M$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$2$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & -- & -- & $2$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=5-M$، $x_4=M-2$ و $x_1=M$. واحد فقط سالب: $5-M$. هذا سطر $x_3$: $x_3$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_0$: الخانة هي $-1$، إذن $2\div 1=2$.
+\item \textbf{من يدخل؟} توجد نتيجة واحدة فقط: $2$، في عمود $x_0$. إذن $x_0$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_0$ مع سطر $x_3$، أي $L_1$. الخانة تساوي $-1$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-1$. من أجل الخانة $b$: $(5-M)\div (-1)=M-5$. \par في $L_2$ يوجد $1$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_1'$. من أجل الخانة $b$: $M-2-(M-5)=3$. \par في $L_3$ يوجد $1$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_1'$. من أجل الخانة $b$: $M-(M-5)=5$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_1' = L_1 \div (-1)$} & \ras{$L_2' = L_2 - \,L_1'$} & \ras{$L_3' = L_3 - \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $(5-M)\div (-1)=\mathbf{M-5}$ & $M-2-(M-5)=\mathbf{3}$ & $M-(M-5)=\mathbf{5}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-1)=\mathbf{0}$ & $0-0=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-1)=\mathbf{-1}$ & $0-(-1)=\mathbf{1}$ & $0-(-1)=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$ & $0-0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_0}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$ & $1-1=\mathbf{0}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_0$ يأخذ مكان $x_3$. الأساس هو $(x_0,x_4,x_1)$، إذن $c_B=(0,\ 0,\ 2)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + 0\cdot 1 + 2\cdot 1 - 1 = 1\\
+E_{3} &= 0\cdot (-1) + 0\cdot 1 + 2\cdot 1 - 0 = 2\\
+Z &= 0\cdot (M-5) + 0\cdot 3 + 2\cdot 5 = 10
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 2 \\ باختصار}{corail/{من يخرج؟}/{$x_3$، لأنّ $5-M$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_0$، لأنّ $2$ هو أصغر قسمة}, soleil/{المحور}/{$-1$: السطر $L_1$، عمود $x_0$}, prune/{بعد ذلك}/{الأساس $(x_0,x_4,x_1)$، و$Z$ ينتقل من $2M$ إلى $10$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+$0$ & $x_0$ & $M-5$ & $0$ & $0$ & $-1$ & $0$ & $1$\\ \hline
+$0$ & $x_4$ & $3$ & $0$ & $1$ & $1$ & $1$ & $0$\\ \hline
+$2$ & $x_1$ & $5$ & $1$ & $1$ & $1$ & $0$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$10$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$2$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{هل أتوقّف؟} أقرأ العمود $b$: $x_0=M-5$، $x_4=3$ و $x_1=5$. لا يوجد أيّ عدد سالب، ولا في $E_j$ أيضًا: \textbf{انتهينا}، هذه النقطة مثلى.
+\item \textbf{أقرأ الجواب.} على اليسار، عمود «الأساس» يقول \textbf{من}؛ والعمود $b$ يقول \textbf{كم}: $x_0=M-5$، $x_4=3$ و $x_1=5$. $x_2$ و $x_3$ ليست في الأساس: قيمتها 0. في أسفل العمود $b$: $Z=10$.
+\end{pasapas}
+\carteetoile{الجواب}{menthe/{لماذا نتوقّف؟}/{كلّ $b\geq 0$، وكلّ $E_j\geq 0$}, prune/{في الأساس}/{$x_0=M-5$، $x_4=3$، $x_1=5$}, rose/{خارج الأساس}/{$x_2$، $x_3$ تساوي 0}, soleil/{القيمة}/{$Z=10$}}
+
+
+\begin{mithal}[الجواب]
+$x_1=5$ و$x_2=0$ و$Z=10$. $x_0=M-5$ موجود في الأساس، إذن الحدّ $M$ لا يؤثّر في النهاية: \textbf{الحلّ صحيح}.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item إذا وصلنا إلى الحدّ $M$ في النهاية ($x_0=0$) وكان $Z$ مرتبطًا بـ $M$: مسألة البداية \textbf{غير محدودة}.
+  \item إذا أجابت الخوارزمية «مستحيل»: مسألة البداية مستحيلة أيضًا.
+\end{itemize}
+\end{intabih}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.4cm}|L{8.2cm}|}\hline
+\ras{استراحة: أيّ طريقة؟} & \ras{الحالة} \\ \hline
+السمبلكس الأوّلي & قيود $\leq$ مع $b\geq 0$ \\ \hline
+طريقة $M$ الكبيرة أو المرحلتين & لا يوجد أساس مقبول، وتكاليف كيفما كانت \\ \hline
+السمبلكس الثنائي & $\min$ بأسعار $\geq 0$ وقيود $\geq$ \\ \hline
+السمبلكس الثنائي، للمواصلة & $b$ يتغيّر، أو نضيف قيدًا \\ \hline
+\end{tabular}\end{center}
+
+\qism{التحقّق بالحاسوب}
+
+نتعلّم باليد \textbf{لنفهم}. وفي العمل الحقيقي، الحاسوب هو الذي يحسب.
+
+\far{التثبيت، مرّة واحدة فقط}
+
+\begin{pasapas}
+  \item نثبّت \ltr{Python}: في \ltr{Windows}، من الموقع \m{python.org}، مع اختيار الخانة \ltr{“Add python.exe to PATH”}. في \ltr{Linux}، هو موجود من قبل.
+  \item نثبّت مكتبة الحساب \m{scipy}. نفتح الطرفية \ltr{(Terminal)}، ثم نكتب سطرًا واحدًا:
+\end{pasapas}
+\begin{commande}
+pip install scipy            # Windows: download and install scipy
+sudo apt install python3-scipy   # Linux (Ubuntu, Mint): the same thing
+\end{commande}
+\begin{pasapas}[start=3]
+  \item نكتب البرنامج في ملفّ \m{boutique.py}.
+  \item نشغّله بالأمر \m{python boutique.py}، أو \m{python3 boutique.py} في \ltr{Linux}.
+\end{pasapas}
+
+\far{المتجر بلغة \ltr{Python}}
+
+\begin{pcode}
+from scipy.optimize import linprog        # linprog: the function that solves an LP
+
+c = [-3, -2]                              # linprog does a min: we change the signs
+A = [[2, 1],                              # printing : 2 x1 +   x2
+     [2, 3],                              # packing  : 2 x1 + 3 x2
+     [3, 1]]                              # ink      : 3 x1 +   x2
+b = [18, 42, 24]                          # the limits: we have A x <= b
+
+r = linprog(c, A_ub=A, b_ub=b)            # x1 >= 0 and x2 >= 0: this is the default choice
+
+print("x1 =", round(r.x[0], 4))           # number of batches of t-shirts
+print("x2 =", round(r.x[1], 4))           # number of batches of mugs
+print("Z  =", round(-r.fun, 4))           # we put the right sign back
+print("prices =", [round(float(-y), 4) + 0.0 for y in r.ineqlin.marginals])   # the solution of the dual
+\end{pcode}
+
+\far{النتيجة}
+
+\begin{sortie}
+x1 = 3.0
+x2 = 12.0
+Z  = 33.0
+prices = [1.25, 0.25, 0.0]
+\end{sortie}
+
+نجد من جديد $x=(3,12)$ و$Z=33$، والأسعار $\frac54$ و$\frac14$ و$0$. \textbf{حساباتك باليد كانت صحيحة.}
+
+\qism{تمارين}
+
+\begin{tamrin}[كتابة الثنائي]
+متجر يبيع ثلاثة منتجات. عنده 7 أماكن على الرفّ، واتّفاق مع مورّد يعطي القيد الثاني.
+
+اكتب ثنائي: $\max Z=4x_1+x_2+3x_3$ مع $x_1+x_2+x_3\leq 7$، و$2x_1-x_3\geq 1$، وكلّ $x_j\geq 0$.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item قيدان، إذن متغيّران: $y_1$ و$y_2$. أعداد الطرف الأيمن هي 7 و1: $\min W=7y_1+y_2$.
+  \item أمام $x_1$، أقرأ 1 ثم 2. العمود $(1,2)$، الربح 4: $y_1+2y_2\geq 4$.
+  \item أمام $x_2$، أقرأ 1، و$x_2$ ليس في القيد الثاني: هو 0. العمود $(1,0)$، الربح 1: $y_1\geq 1$.
+  \item أمام $x_3$، أقرأ 1 ثم $-1$. العمود $(1,-1)$، الربح 3: $y_1-y_2\geq 3$.
+  \item الإشارات: القيد 1 هو $\leq$، إذن $y_1\geq 0$. القيد 2 هو $\geq$، إذن $y_2\leq 0$.
+\end{pasapas}
+\carteetoile{الثنائي}{prune/{المتغيّرات}/{$y_1$ و$y_2$}, rose/{الهدف}/{$\min 7y_1+y_2$}, soleil/{القيود}/{3 أعمدة: 3 قيود $\geq$}, menthe/{الإشارات}/{$y_1\geq 0$، و$y_2\leq 0$}}
+
+\end{hall}
+
+\begin{tamrin}[مورّدان]
+يجب أن يستلم متجر 6 سمّاعات رأس و6 شواحن على الأقلّ. طلبية عند \ltr{A} تعطي سمّاعتين وشاحنًا واحدًا، بـ 4 آلاف دج. طلبية عند \ltr{B} تعطي سمّاعة واحدة وشاحنين، بـ 3 آلاف دج.
+
+حلّ بالسمبلكس الثنائي: $\min W=4x_1+3x_2$، و$2x_1+x_2\geq 6$، و$x_1+2x_2\geq 6$، و$x_1,x_2\geq 0$.
+\end{tamrin}
+\begin{hall}
+أحوّل $\min W$ إلى $\max Z=-W=-4x_1-3x_2$. أضرب كلّ قيد $\geq$ في $-1$، فيصبح $\leq$، ثم أضيف فارقًا:
+\begin{calcul}
+2x_1+x_2\geq 6&\ \Rightarrow\ -2x_1-x_2+x_3=-6 \why{سمّاعات الرأس}\\
+x_1+2x_2\geq 6&\ \Rightarrow\ -x_1-2x_2+x_4=-6 \why{الشواحن}
+\end{calcul}
+في الأساس $(x_3,x_4)$، $E_1=4$ و$E_2=3$ هما $\geq 0$: السمبلكس الثنائي يمكنه أن ينطلق.
+
+الأساس هو $(x_3,x_4)$. أنقل أعداد $c_j$ الخاصّة بها: $c_B=(0,\ 0)$. لكلّ عمود: أضرب خانة بخانة في $c_B$، أجمع، ثمّ أطرح $c_j$. من أجل $Z$، أفعل نفس الشيء مع العمود $b$. تحت متغيّرات الأساس، $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-2) + 0\cdot (-1) - (-4) = 4\\
+E_{2} &= 0\cdot (-1) + 0\cdot (-2) - (-3) = 3\\
+Z &= 0\cdot (-6) + 0\cdot (-6) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-6$ & \cellcolor{soleil!45}$-2$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$\\ \hline
+$0$ & $x_4$ & $-6$ & \cellcolor{soleil!13}$-1$ & $-2$ & $0$ & $1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$4$ & \cellcolor{lavande}$3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $2$ & $3$ & -- & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_3=-6$ و $x_4=-6$. الأعداد السالبة هي $-6$ و $-6$. الأصغر هو $-6$ (يوجد تساوٍ: آخذ السطر الأوّل). هذا سطر $x_3$: $x_3$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_1$: الخانة هي $-2$، إذن $4\div 2=2$\newline عمود $x_2$: الخانة هي $-1$، إذن $3\div 1=3$.
+\item \textbf{من يدخل؟} أقارن: $2<3$. الأصغر هو $2$، في عمود $x_1$. إذن $x_1$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_1$ مع سطر $x_3$، أي $L_1$. الخانة تساوي $-2$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-2$. من أجل الخانة $b$: $(-6)\div (-2)=3$. \par في $L_2$ يوجد $-1$ في هذا العمود. لأحصل على 0، أضيف السطر الجديد $L_1'$. من أجل الخانة $b$: $-6+3=-3$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_1' = L_1 \div (-2)$} & \ras{$L_2' = L_2 + \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-6\div (-2)=\mathbf{3}$ & $-6+3=\mathbf{-3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-2\div (-2)=\mathbf{1}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-1\div (-2)=\mathbf{\tfrac{1}{2}}$ & $-2+\tfrac{1}{2}=\mathbf{-\tfrac{3}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-2)=\mathbf{-\tfrac{1}{2}}$ & $0+(-\tfrac{1}{2})=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div (-2)=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_1$ يأخذ مكان $x_3$. الأساس هو $(x_1,x_4)$، إذن $c_B=(-4,\ 0)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{2} &= (-4)\cdot \tfrac{1}{2} + 0\cdot (-\tfrac{3}{2}) - (-3) = 1\\
+E_{3} &= (-4)\cdot (-\tfrac{1}{2}) + 0\cdot (-\tfrac{1}{2}) - 0 = 2\\
+Z &= (-4)\cdot 3 + 0\cdot (-3) = -12
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 1 \\ باختصار}{corail/{من يخرج؟}/{$x_3$، لأنّ $-6$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_1$، لأنّ $2$ هو أصغر قسمة}, soleil/{المحور}/{$-2$: السطر $L_1$، عمود $x_1$}, prune/{بعد ذلك}/{الأساس $(x_1,x_4)$، و$Z$ ينتقل من $0$ إلى $-12$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-4$ & $x_1$ & $3$ & $1$ & \cellcolor{soleil!13}$\tfrac{1}{2}$ & $-\tfrac{1}{2}$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-\tfrac{3}{2}$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$-12$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$2$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & $\tfrac{2}{3}$ & $4$ & --\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{من يخرج؟} أقرأ العمود $b$: $x_1=3$ و $x_4=-3$. واحد فقط سالب: $-3$. هذا سطر $x_4$: $x_4$ \textbf{يخرج} من الأساس.
+\item \textbf{القسمات.} في هذا السطر، أحتفظ فقط بالخانات \textbf{السالبة}. أقسم $E_j$ (في أسفل العمود) على الخانة، \textbf{بدون إشارة الناقص}.\newline عمود $x_2$: الخانة هي $-\tfrac{3}{2}$، إذن $1\div \tfrac{3}{2}=\tfrac{2}{3}$\newline عمود $x_3$: الخانة هي $-\tfrac{1}{2}$، إذن $2\div \tfrac{1}{2}=4$.
+\item \textbf{من يدخل؟} أقارن: $\tfrac{2}{3}<4$. الأصغر هو $\tfrac{2}{3}$، في عمود $x_2$. إذن $x_2$ \textbf{يدخل}.
+\item \textbf{المحور.} أقاطع عمود $x_2$ مع سطر $x_4$، أي $L_2$. الخانة تساوي $-\tfrac{3}{2}$. أريد 1 في هذا المكان، و0 في بقيّة العمود.
+\item \textbf{الأسطر الجديدة.} أبدأ بسطر المحور. أقسم الكلّ على $-\tfrac{3}{2}$. من أجل الخانة $b$: $(-3)\div (-\tfrac{3}{2})=2$. \par في $L_1$ يوجد $\tfrac{1}{2}$ في هذا العمود. لأحصل على 0، أطرح السطر الجديد $L_2'$ مضروبًا في $\tfrac{1}{2}$. من أجل الخانة $b$: $3-\tfrac{1}{2}\cdot 2=2$. \par أفعل نفس الشيء لكلّ عمود:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\LR{\setLTR \begin{tabular}{|c|c|c|}\hline
+\ras{\RL{العمود}} & \ras{$L_2' = L_2 \div (-\tfrac{3}{2})$} & \ras{$L_1' = L_1 - \tfrac{1}{2}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-3\div (-\tfrac{3}{2})=\mathbf{2}$ & $3-\tfrac{1}{2}\cdot 2=\mathbf{2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-\tfrac{3}{2})=\mathbf{0}$ & $1-\tfrac{1}{2}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-\tfrac{3}{2}\div (-\tfrac{3}{2})=\mathbf{1}$ & $\tfrac{1}{2}-\tfrac{1}{2}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-\tfrac{1}{2}\div (-\tfrac{3}{2})=\mathbf{\tfrac{1}{3}}$ & $-\tfrac{1}{2}-\tfrac{1}{2}\cdot \tfrac{1}{3}=\mathbf{-\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-\tfrac{3}{2})=\mathbf{-\tfrac{2}{3}}$ & $0-\tfrac{1}{2}\cdot (-\tfrac{2}{3})=\mathbf{\tfrac{1}{3}}$\\ \hline
+\end{tabular}}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{السطر الأخير الجديد.} $x_2$ يأخذ مكان $x_4$. الأساس هو $(x_1,x_2)$، إذن $c_B=(-4,\ -3)$. نفس القاعدة: $c_B$ في العمود، ناقص $c_j$؛ و0 تحت الأساس.
+\[\begin{aligned}
+E_{3} &= (-4)\cdot (-\tfrac{2}{3}) + (-3)\cdot \tfrac{1}{3} - 0 = \tfrac{5}{3}\\
+E_{4} &= (-4)\cdot \tfrac{1}{3} + (-3)\cdot (-\tfrac{2}{3}) - 0 = \tfrac{2}{3}\\
+Z &= (-4)\cdot 2 + (-3)\cdot 2 = -14
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{الجدول 2 \\ باختصار}{corail/{من يخرج؟}/{$x_4$، لأنّ $-3$ هو أصغر $b$}, menthe/{من يدخل؟}/{$x_2$، لأنّ $\tfrac{2}{3}$ هو أصغر قسمة}, soleil/{المحور}/{$-\tfrac{3}{2}$: السطر $L_2$، عمود $x_2$}, prune/{بعد ذلك}/{الأساس $(x_1,x_2)$، و$Z$ ينتقل من $-12$ إلى $-14$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\LR{\setLTR \begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{\RL{الأساس}} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-4$ & $x_1$ & $2$ & $1$ & $0$ & $-\tfrac{2}{3}$ & $\tfrac{1}{3}$\\ \hline
+$-3$ & $x_2$ & $2$ & $0$ & $1$ & $\tfrac{1}{3}$ & $-\tfrac{2}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ \RL{و} $E_j$}} & \cellcolor{lavande}$-14$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{5}{3}$ & \cellcolor{lavande}$\tfrac{2}{3}$\\ \hline
+\end{tabular}}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{هل أتوقّف؟} أقرأ العمود $b$: $x_1=2$ و $x_2=2$. لا يوجد أيّ عدد سالب، ولا في $E_j$ أيضًا: \textbf{انتهينا}، هذه النقطة مثلى.
+\item \textbf{أقرأ الجواب.} على اليسار، عمود «الأساس» يقول \textbf{من}؛ والعمود $b$ يقول \textbf{كم}: $x_1=2$ و $x_2=2$. $x_3$ و $x_4$ ليست في الأساس: قيمتها 0. في أسفل العمود $b$: $Z=-14$.
+\end{pasapas}
+\carteetoile{الجواب}{menthe/{لماذا نتوقّف؟}/{كلّ $b\geq 0$، وكلّ $E_j\geq 0$}, prune/{في الأساس}/{$x_1=2$، $x_2=2$}, rose/{خارج الأساس}/{$x_3$، $x_4$ تساوي 0}, soleil/{القيمة}/{$Z=-14$}}
+
+
+الجواب: طلبيتان عند \ltr{A} وطلبيتان عند \ltr{B}، و$W=4\cdot 2+3\cdot 2=14$. أقرأ الثنائي في أسفل الجدول الأخير، تحت $x_3$ و$x_4$: $y=\left(\frac53,\frac23\right)$. أتحقّق من قيمته:
+\begin{calcul}
+6\cdot\tfrac53+6\cdot\tfrac23&=10+4=14 \why{القيمتان متساويتان: صحيح}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[البرهان بدون سمبلكس]
+هذه هي السمّاعات وساعات اليد من جديد: $\max Z=2x_1+4x_2$، و$x_1+x_2\leq 6$، و$x_1+3x_2\leq 12$، و$x\geq 0$. نعطيك الخطّة $x=(3,3)$ والأسعار $y=(1,1)$. برهن أنّ $x$ أمثل.
+\end{tamrin}
+\begin{hall}
+\etapes{prune/{هل $x$ مقبول؟}/{حدوده}, rose/{هل $y$ مقبول؟}/{حدود الثنائي}, soleil/{$Z$ و$W$}/{أحسبهما}, menthe/{هل $Z=W$؟}/{إذن كلاهما أمثل}}
+الثنائي هو: $\min 6y_1+12y_2$ مع $y_1+y_2\geq 2$ (عمود $x_1$) و$y_1+3y_2\geq 4$ (عمود $x_2$).
+\begin{calcul}
+3+3&=6\leq 6,\quad 3+9=12\leq 12 \why{$x$ مقبول}\\
+1+1&=2\geq 2,\quad 1+3\cdot 1=4\geq 4 \why{$y$ مقبول للثنائي}\\
+Z&=2\cdot 3+4\cdot 3=18 \why{قيمة الأوّلي}\\
+W&=6\cdot 1+12\cdot 1=18 \why{قيمة الثنائي}
+\end{calcul}
+القيمتان متساويتان: $x$ و$y$ كلاهما أمثل.
+\end{hall}
+
+\begin{tamrin}[القرار بالأسعار]
+يُعرض على المتجر (18 ساعة طباعة) ساعة \textbf{تغليف} إضافية، بـ 400 دج. هل يجب أن يقبل؟
+\end{tamrin}
+\begin{hall}
+السعر الثنائي للتغليف هو $y_2=\frac14$ ألف دج، أي 250 دج. الساعة تُربح 250 دج وتكلّف 400 دج: نخسر 150 دج. \textbf{يجب أن نرفض.}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & 3 قيود في الأوّلي: كم متغيّرًا في الثنائي؟ & 3. \\ \hline
+2 & ماذا تقول الثنائية الضعيفة (الأوّلي هو $\max$)؟ & $c'x\leq b'y$ من أجل نقاط مقبولة. \\ \hline
+3 & في السمبلكس الثنائي، ماذا نختار أوّلًا؟ & المتغيّر الذي يخرج: أصغر $\beta_r$ سالب. \\ \hline
+4 & سطر فيه $\beta_r<0$ وبلا خانة سالبة؟ & لا يوجد حلّ مقبول. \\ \hline
+5 & مورد لم يُستعمل كلّه: ما سعره؟ & 0. \\ \hline
+\end{quiz}
+
+\cartearbre{أيّ سمبلكس أختار؟}{menthe/{$b\geq 0$، ويوجد $E_j<0$}/{السمبلكس الأوّلي}, prune/{يوجد $b<0$، وكلّ $E_j\geq 0$}/{السمبلكس الثنائي}, soleil/{يوجد $b<0$ ويوجد $E_j<0$}/{قيد اصطناعي، ثم الثنائي}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item لكلّ برنامج خطي \textbf{ثنائي}: القيود تصبح متغيّرات والعكس، و$\max\leftrightarrow\min$.
+  \item عند الحلّ الأمثل، القيمتان \textbf{متساويتان}، والثنائي يعطي \textbf{سعر} كلّ مورد.
+  \item السمبلكس الثنائي يحافظ على $E\geq 0$ ويصلح العمود $b$: \textbf{من يخرج؟ من يدخل؟ ندور حول المحور}.
+  \item هو ممتاز لمواصلة حساب عندما يتغيّر $b$.
+\end{itemize}
+\end{khulasa}

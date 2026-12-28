@@ -1,0 +1,499 @@
+\unwan{2}{Géométrie de la programmation linéaire}{Dessiner le problème pour voir la solution}
+
+\bd{ch2}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item calculer le rang d'une matrice et résoudre un système d'équations ;
+  \item reconnaître un ensemble convexe, un hyperplan, un polyèdre, un simplexe ;
+  \item trouver les points extrêmes, et résoudre un PL à deux variables \textbf{avec un dessin}.
+\end{itemize}
+\end{ahdaf}
+
+Ce chapitre a deux parties. D'abord un rappel de \textbf{calcul}, puis de la \textbf{géométrie}. Voici à quoi chaque idée va servir :
+
+\carteetoile{Le chapitre 2}{prune/{Le calcul}/{vecteurs, rang, systèmes : pour \textbf{calculer} un coin}, menthe/{Les formes}/{demi-plan, convexe, polyèdre : pour \textbf{voir} la zone}, soleil/{Le dessin}/{pousser une droite : pour \textbf{trouver} le meilleur coin}}
+
+
+\qism{Les vecteurs}
+
+\begin{pont}
+En C, \cc{float u[2] = \{2, 1\};} range deux nombres dans un ordre. C'est un \textbf{vecteur} : $u=(2,1)$.
+
+Ajouter deux tableaux case par case, c'est l'addition de deux vecteurs.
+\end{pont}
+
+\begin{taarif}[Espace vectoriel]
+$\R^n$ est l'ensemble des vecteurs de $n$ nombres. On sait y faire \textbf{deux opérations} : ajouter deux vecteurs, et multiplier un vecteur par un nombre. Le résultat reste dans $\R^n$.
+
+Un ensemble avec ces deux opérations, et leurs règles de calcul habituelles, s'appelle un \kalima{espace vectoriel}.
+\end{taarif}
+
+\begin{taarif}[Combinaison linéaire]
+C'est une somme de vecteurs, multipliés chacun par un nombre : $\alpha_1u_1+\alpha_2u_2+\dots+\alpha_ku_k$.
+\end{taarif}
+
+\begin{mithal}[Calculer $3u+v$ avec $u=(2,1)$ et $v=(1,2)$]
+\begin{calcul}
+3u&=(3\cdot 2,\ 3\cdot 1)=(6,3) \why{je multiplie chaque case par 3}\\
+3u+v&=(6+1,\ 3+2)=(7,5) \why{j'ajoute case par case}
+\end{calcul}
+\fig{combinaison}
+On avance de trois pas $u$, puis d'un pas $v$. On arrive en $(7,5)$.
+\end{mithal}
+
+\toi{Calculez $2u-v$ avec les mêmes vecteurs.}{$2u=(4,2)$, puis $(4-1,\ 2-2)=(3,0)$.}
+
+\qism{Vecteurs libres, base}
+
+\begin{simple}
+Des vecteurs sont \textbf{libres} si aucun n'est inutile : on ne peut fabriquer aucun d'eux avec les autres.
+\end{simple}
+
+\begin{taarif}[Linéairement indépendants]
+$u_1,\dots,u_k$ sont \kalima{linéairement indépendants} (ou libres) si la \textbf{seule} façon d'avoir $\alpha_1u_1+\dots+\alpha_ku_k=0$ est $\alpha_1=\dots=\alpha_k=0$. Sinon, ils sont \kalima{liés}.
+\end{taarif}
+
+\begin{mithal}[Libres ou liés ?]
+\textbf{a)} $u=(2,1)$ et $v=(1,2)$. Je cherche $\alpha$ et $\beta$ tels que $\alpha u+\beta v=(0,0)$.
+\begin{calcul}
+2\alpha+\beta&=0 \why{première case}\\
+\alpha+2\beta&=0 \why{deuxième case}\\
+\beta&=-2\alpha \why{de la première ligne}\\
+\alpha+2(-2\alpha)&=0 \why{je remplace dans la deuxième}\\
+-3\alpha&=0\ \Rightarrow\ \alpha=0,\ \beta=0 \why{une seule solution : \textbf{libres}}
+\end{calcul}
+\textbf{b)} $u=(2,1)$ et $w=(6,3)$. On voit que $w=3u$, donc $3u-w=0$ : ils sont \textbf{liés}.
+\end{mithal}
+
+\begin{taarif}[Base]
+Une \kalima{base} de $\R^m$ est un groupe de $m$ vecteurs libres de $\R^m$. Tout vecteur s'écrit alors avec eux, d'une \textbf{seule} façon.
+\end{taarif}
+
+\begin{nasiha}
+Retenez ce mot : \textbf{base}. Tout le simplexe repose dessus. À chaque étape, on change \textbf{un seul} vecteur de la base.
+\end{nasiha}
+
+\toi{$(1,0)$ et $(0,1)$ forment-ils une base de $\R^2$ ?}{Oui : $\alpha(1,0)+\beta(0,1)=(\alpha,\beta)$ vaut $(0,0)$ seulement si $\alpha=\beta=0$. Ils sont libres, et ils sont 2.}
+
+\qism{Le rang d'une matrice}
+
+\begin{pont}
+En C, \cc{float A[3][3];} est une \textbf{matrice} : 3 lignes et 3 colonnes. $a_{ij}$ est la case de la ligne $i$, colonne $j$.
+\end{pont}
+
+\begin{simple}
+Le \textbf{rang} compte les lignes vraiment \textbf{utiles}. Une ligne fabriquée avec les autres n'apporte rien de nouveau.
+\end{simple}
+
+\begin{taarif}[Rang]
+Le \kalima{rang} d'une matrice $A$ est le plus grand nombre de lignes libres. C'est aussi le plus grand nombre de colonnes libres.
+\end{taarif}
+
+\far{Méthode : faire des zéros (méthode de Gauss)}
+
+\etapes{prune/{Je regarde}/{le premier nombre de la ligne 1 : le pivot}, rose/{J'efface}/{je fais 0 au-dessous}, soleil/{J'avance}/{ligne 2, je recommence}, menthe/{Je compte}/{les lignes non nulles : c'est le rang}}
+
+\begin{mithal}[Rang de $A$, sans sauter d'étape]
+\[A=\begin{pmatrix}1&1&2\\2&3&5\\1&2&3\end{pmatrix}\]
+\begin{pasapas}
+  \item Je veux un 0 sous le premier 1. La ligne 2 commence par 2 : j'enlève donc \textbf{2 fois} la ligne 1. $2L_1=(2,2,4)$, et $L_2-2L_1=(2-2,\ 3-2,\ 5-4)=(0,1,1)$.
+  \item La ligne 3 commence par 1 : j'enlève \textbf{1 fois} la ligne 1. $L_3-L_1=(1-1,\ 2-1,\ 3-2)=(0,1,1)$.
+  \item Je passe à la ligne 2, qui est maintenant $(0,1,1)$. Je veux un 0 sous son 1. La nouvelle ligne 3 a 1 à cette place : j'enlève 1 fois la nouvelle ligne 2. $L_3-L_2=(0-0,\ 1-1,\ 1-1)=(0,0,0)$.
+  \item Je compte les lignes non nulles : $(1,1,2)$ et $(0,1,1)$. Il y en a \textbf{2}, donc le rang est 2.
+\end{pasapas}
+\[\begin{pmatrix}1&1&2\\2&3&5\\1&2&3\end{pmatrix}\ \to\ \begin{pmatrix}1&1&2\\0&1&1\\0&1&1\end{pmatrix}\ \to\ \begin{pmatrix}1&1&2\\0&1&1\\0&0&0\end{pmatrix}\qquad \operatorname{rang}(A)=2\]
+\end{mithal}
+
+\toi{Quel est le rang de $\begin{pmatrix}1&2\\3&6\end{pmatrix}$ ?}{$L_2-3L_1=(0,0)$. Il reste une ligne : le rang est 1.}
+
+\qism{Les systèmes d'équations linéaires}
+
+Une boutique a livré 6 colis, pour 12 kg en tout. Un petit colis pèse 1 kg, un grand pèse 3 kg. Combien de petits ($x_1$) et de grands ($x_2$) ?
+
+On écrit un système, $Ax=b$ :
+\[\left\{\begin{array}{rcrcr}x_1&+&x_2&=&6\\x_1&+&3x_2&=&12\end{array}\right.\qquad\Longleftrightarrow\qquad \underbrace{\begin{pmatrix}1&1\\1&3\end{pmatrix}}_{A}\underbrace{\begin{pmatrix}x_1\\x_2\end{pmatrix}}_{x}=\underbrace{\begin{pmatrix}6\\12\end{pmatrix}}_{b}\]
+
+\etapes{prune/{J'enlève}/{une ligne moins l'autre : une inconnue disparaît}, soleil/{Je résous}/{il reste une seule inconnue}, rose/{Je remplace}/{pour trouver l'autre}, menthe/{Je vérifie}/{dans les deux lignes}}
+
+\begin{mithal}[Résoudre ce système]
+\begin{calcul}
+(x_1+3x_2)-(x_1+x_2)&=12-6 \why{ligne 2 moins ligne 1 : $x_1$ disparaît}\\
+2x_2&=6 \why{je calcule}\\
+x_2&=3 \why{je divise par 2}\\
+x_1&=6-3=3 \why{je remplace dans la ligne 1}
+\end{calcul}
+Je vérifie dans la ligne 2 : $3+3\cdot 3=12$. C'est juste : 3 petits colis et 3 grands.
+\end{mithal}
+
+\far{Combien de solutions ?}
+
+\begin{taarif}[Théorème du rang]
+Soit $n$ le nombre d'inconnues, et $(A\,|\,b)$ la matrice $A$ avec la colonne $b$ en plus.
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.4cm}|L{6.6cm}|}\hline
+\ras{Si\dots} & \ras{alors} \\ \hline
+$\operatorname{rang}(A)<\operatorname{rang}(A\,|\,b)$ & \textbf{aucune} solution \\ \hline
+$\operatorname{rang}(A)=\operatorname{rang}(A\,|\,b)=n$ & \textbf{une seule} solution \\ \hline
+$\operatorname{rang}(A)=\operatorname{rang}(A\,|\,b)<n$ & une \textbf{infinité} de solutions \\ \hline
+\end{tabular}\end{center}
+\end{taarif}
+
+\begin{mithal}[Les trois cas avec $x_1+x_2=6$]
+\begin{itemize}
+  \item J'ajoute $x_1+3x_2=12$ : les deux droites se coupent en \textbf{un point}.
+  \item J'ajoute $2x_1+2x_2=20$ : la moitié donne $x_1+x_2=10$. Or $x_1+x_2=6$. \textbf{Impossible.}
+  \item J'ajoute $2x_1+2x_2=12$ : la moitié donne $x_1+x_2=6$. C'est la même droite : \textbf{infinité}.
+\end{itemize}
+\end{mithal}
+
+\far{Plus d'inconnues que d'équations : le cas du simplexe}
+
+\begin{mithal}[Mettre des variables à zéro]
+Le système $\left\{\begin{array}{l}x_1+x_2+x_3=6\\x_1+3x_2+x_4=12\end{array}\right.$ a 4 inconnues et seulement 2 équations. Il a une infinité de solutions.
+
+\textbf{L'astuce :} je choisis 2 inconnues, et je mets les 2 autres à zéro. Il reste un système facile.
+\begin{calcul}
+x_1=0,\ x_2=0&\ \Rightarrow\ x_3=6,\ x_4=12 \why{premier choix}\\
+x_3=0,\ x_4=0&\ \Rightarrow\ x_1=3,\ x_2=3 \why{on l'a résolu juste avant}
+\end{calcul}
+Une telle solution s'appelle une \kalima{solution de base}. Le chapitre 3 montre que, si elle est réalisable, c'est un \textbf{coin} du dessin.
+\end{mithal}
+
+\far{La matrice inverse, pour une matrice $2\times 2$}
+
+\begin{formule}[Inverse]
+$\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\dfrac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}\qquad\text{si } ad-bc\neq 0$
+\end{formule}
+
+Si $A$ a une inverse, alors $Ax=b$ donne tout de suite $x=A^{-1}b$.
+
+\begin{mithal}[Le même système avec l'inverse]
+\textbf{Où sont $a,b,c,d$ ?} Dans $A=\begin{pmatrix}1&1\\1&3\end{pmatrix}$ : ligne 1, puis ligne 2. J'échange $a$ et $d$, et je change le signe de $b$ et $c$.
+\begin{calcul}
+ad-bc&=1\cdot 3-1\cdot 1=2 \why{avec $a=1,\ b=1,\ c=1,\ d=3$}\\
+A^{-1}&=\tfrac12\begin{pmatrix}3&-1\\-1&1\end{pmatrix} \why{la formule}\\
+x&=\tfrac12\begin{pmatrix}3\cdot 6-1\cdot 12\\-1\cdot 6+1\cdot 12\end{pmatrix}=\tfrac12\begin{pmatrix}6\\6\end{pmatrix}=\begin{pmatrix}3\\3\end{pmatrix} \why{$x=A^{-1}b$ : le même résultat}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|L{6.2cm}|L{5.2cm}|}\hline
+\ras{Pause : le mot} & \ras{L'idée} & \ras{À quoi ça va servir} \\ \hline
+libres & aucun vecteur inutile & choisir une base \\ \hline
+rang & nombre de lignes utiles & enlever les équations en double \\ \hline
+solution de base & le reste des variables à zéro & trouver les coins \\ \hline
+\end{tabular}\end{center}
+
+\qism{Droite, demi-plan, hyperplan}
+
+On quitte le calcul : on dessine. Prenons la limite d'impression $2x_1+x_2\leq 18$.
+
+\begin{mithal}[Dessiner une contrainte]
+\begin{pasapas}
+  \item Je remplace $\leq$ par $=$ : $2x_1+x_2=18$. C'est une droite. Il me faut deux points.
+  \item $x_1=0$ donne $x_2=18$ : le point $(0,18)$. \quad $x_2=0$ donne $2x_1=18$, $x_1=9$ : le point $(9,0)$.
+  \item Je trace la droite. Elle coupe la feuille en deux côtés.
+  \item Quel côté garder ? Je teste $(0,0)$ : $2\cdot 0+0=0\leq 18$, c'est vrai. Je garde le côté de $(0,0)$.
+\end{pasapas}
+\fig{droite}
+\end{mithal}
+
+\begin{taarif}[Hyperplan, demi-espace]
+Soit $a=(a_1,\dots,a_n)$ un vecteur non nul et $\beta$ un nombre.
+\begin{itemize}
+  \item \kalima{Hyperplan} : tous les $x$ avec $a_1x_1+\dots+a_nx_n=\beta$.
+  \item \kalima{Demi-espace} (fermé) : tous les $x$ avec $a_1x_1+\dots+a_nx_n\leq\beta$. C'est un côté de l'hyperplan.
+\end{itemize}
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|C{3cm}|L{5cm}|L{6.4cm}|}\hline
+\ras{Dimension} & \ras{Un hyperplan est\dots} & \ras{Exemple} \\ \hline
+2 (une feuille) & une droite & $2x_1+x_2=18$ \\ \hline
+3 (une pièce) & un plan, comme un mur & $x_1+x_2+x_3=10$ \\ \hline
+$n$ & pareil, mais on ne peut plus le dessiner & $a_1x_1+\dots+a_nx_n=\beta$ \\ \hline
+\end{tabular}\end{center}
+
+\toi{Le point $(4,5)$ est-il dans le demi-plan $2x_1+3x_2\leq 20$ ?}{$2\cdot 4+3\cdot 5=23>20$ : non.}
+
+\qism{Le segment et l'ensemble convexe}
+
+\begin{simple}
+Marchez tout droit de $B$ vers $A$. Chaque endroit de la marche est un \textbf{mélange} de $A$ et de $B$. À mi-chemin, c'est moitié-moitié.
+\end{simple}
+
+\begin{formule}[Le segment entre $B$ et $A$]
+$x=\lambda A+(1-\lambda)B\qquad\text{avec } 0\leq\lambda\leq 1$
+\end{formule}
+
+\begin{mithal}[$A=(9,6)$ et $B=(1,2)$, avec $\lambda=\frac14$]
+\begin{calcul}
+x&=\tfrac14(9,6)+\tfrac34(1,2) \why{$1-\lambda=\frac34$}\\
+&=\left(\tfrac{9+3}{4},\ \tfrac{6+6}{4}\right) \why{case par case}\\
+&=(3,3) \why{le point est à un quart du chemin}
+\end{calcul}
+\fig{segment}
+\end{mithal}
+
+\begin{taarif}[Ensemble convexe]
+Un ensemble $S$ est \kalima{convexe} si, pour deux points de $S$, \textbf{tout le segment} entre eux reste dans $S$.
+\end{taarif}
+
+\fig{convexes}
+
+\begin{mithal}[Pourquoi un demi-espace est convexe]
+Je prends deux points $A$ et $B$ du même côté : $a\cdot A\leq\beta$ et $a\cdot B\leq\beta$. Soit $x$ un point du segment.
+\begin{calcul}
+a\cdot x&=a\cdot(\lambda A+(1-\lambda)B) \why{la formule du segment}\\
+&=\lambda\,(a\cdot A)+(1-\lambda)\,(a\cdot B) \why{je développe}\\
+&\leq\lambda\beta+(1-\lambda)\beta \why{$\lambda\geq 0$ et $1-\lambda\geq 0$}\\
+&=\beta \why{donc $x$ est du même côté}
+\end{calcul}
+\end{mithal}
+
+\begin{taarif}[Propriété]
+L'\textbf{intersection} (la partie commune) d'ensembles convexes est convexe.
+
+\textbf{Preuve.} Si $A$ et $B$ sont dans tous les ensembles, le segment est dans chacun d'eux. Il est donc dans la partie commune.
+\end{taarif}
+
+\toi{Un anneau est-il convexe ? Et une balle pleine ?}{L'anneau : non, un segment peut traverser le trou. La balle pleine : oui.}
+
+\qism{Polyèdre et simplexe}
+
+Chaque contrainte garde un côté. Avec \textbf{toutes} les contraintes, on garde la partie commune.
+
+\fig{bout_3}
+
+La zone verte contient tous les plans possibles de la boutique. C'est le \textbf{domaine réalisable}.
+
+\begin{taarif}[Polyèdre]
+Un \kalima{polyèdre} est l'intersection d'un nombre \textbf{fini} de demi-espaces. S'il est borné (il ne part pas à l'infini), on l'appelle un \kalima{polytope}.
+\end{taarif}
+
+\textbf{Donc le domaine d'un programme linéaire est un polyèdre, et il est toujours convexe.}
+
+\begin{taarif}[Simplexe]
+Un \kalima{simplexe} de dimension $n$ est le polytope le plus \textbf{simple} : il a seulement $n+1$ coins, qui ne sont pas « à plat ».
+
+Précisément, si $S_0,\dots,S_n$ sont ses coins, les vecteurs $S_1-S_0,\dots,S_n-S_0$ sont libres.
+\end{taarif}
+
+\fig{simplexes}
+
+\begin{intabih}
+Ne mélangez pas : un \textbf{simplexe} est une forme (point, segment, triangle, tétraèdre). L'\textbf{algorithme du simplexe} est la méthode de Dantzig.
+\end{intabih}
+
+\qism{Le point extrême}
+
+\begin{simple}
+Un point extrême est un \textbf{coin}. On ne peut pas passer « à travers » lui en ligne droite sans sortir de l'ensemble.
+\end{simple}
+
+\begin{taarif}[Point extrême (ou sommet)]
+Un point $x$ d'un convexe $S$ est \kalima{extrême} s'il n'est \textbf{jamais à l'intérieur} d'un segment de $S$.
+
+On ne peut pas écrire $x=\lambda A+(1-\lambda)B$ avec $A\neq B$ dans $S$ et $0<\lambda<1$.
+\end{taarif}
+
+\fig{extremes}
+
+\begin{mithal}[Calculer les cinq coins de la boutique]
+Un coin est au croisement de deux droites. \textbf{Lesquelles ?} Je suis le bord de la zone verte sur le dessin, et je regarde quelles droites se touchent :
+\begin{center}\setstretch{1}\begin{tabular}{|C{1.6cm}|L{5.4cm}|L{6.4cm}|}\hline
+\ras{Coin} & \ras{Il est au croisement de} & \ras{Donc deux égalités} \\ \hline
+$A$ & les deux axes & $x_1=0$ et $x_2=0$ \\ \hline
+$B$ & l'axe du bas et l'encre & $x_2=0$ et $3x_1+x_2=24$ \\ \hline
+$C$ & l'encre et l'impression & $3x_1+x_2=24$ et $2x_1+x_2=18$ \\ \hline
+$D$ & l'impression et l'emballage & $2x_1+x_2=18$ et $2x_1+3x_2=42$ \\ \hline
+$E$ & l'axe de gauche et l'emballage & $x_1=0$ et $2x_1+3x_2=42$ \\ \hline
+\end{tabular}\end{center}
+Je résous chaque système :
+\begin{calcul}
+A&=(0,0) \why{$x_1=0$ et $x_2=0$}\\
+B&: x_2=0,\ 3x_1=24\ \Rightarrow\ x_1=8 \why{l'encre coupe l'axe : $B=(8,0)$}\\
+C&: (3x_1+x_2)-(2x_1+x_2)=24-18 \why{encre moins impression}\\
+&\ \Rightarrow\ x_1=6 \why{$x_2$ disparaît}\\
+&\ \Rightarrow\ x_2=18-2\cdot 6=6 \why{dans l'impression : $C=(6,6)$}\\
+D&: (2x_1+3x_2)-(2x_1+x_2)=42-18 \why{emballage moins impression}\\
+&\ \Rightarrow\ 2x_2=24\ \Rightarrow\ x_2=12 \why{$x_1$ disparaît}\\
+&\ \Rightarrow\ 2x_1=18-12=6\ \Rightarrow\ x_1=3 \why{dans l'impression : $D=(3,12)$}\\
+E&: x_1=0,\ 3x_2=42\ \Rightarrow\ x_2=14 \why{l'emballage coupe l'axe : $E=(0,14)$}
+\end{calcul}
+\end{mithal}
+
+\begin{intabih}
+Tous les croisements ne sont pas des coins. Encre et emballage se croisent en $\left(\frac{30}{7},\frac{78}{7}\right)$. Mais $2\cdot\frac{30}{7}+\frac{78}{7}=\frac{138}{7}\approx 19{,}7>18$ : ce point est \textbf{dehors}.
+\end{intabih}
+
+\qism{Résoudre avec un dessin}
+
+\far{Le plan de la méthode}
+
+\carteetoile{Résoudre par un dessin}{prune/{Tracer}/{chaque contrainte : une droite, avec 2 points}, rose/{Garder}/{le bon côté : je teste $(0,0)$}, soleil/{Calculer}/{les coins : 2 droites, 2 équations}, menthe/{Comparer}/{$Z$ à chaque coin : je garde le meilleur}}
+
+\far{L'idée : pousser une droite}
+
+Tous les points avec $3x_1+2x_2=12$ donnent le même gain : 12. Ils forment une droite, la \kalima{droite de niveau}.
+
+Avec un gain de 24, on a une droite \textbf{parallèle}, plus haute. On pousse la droite, tant qu'elle touche la zone verte.
+
+\fig{bout_z}
+
+Le dernier point touché est $D=(3,12)$ : le gain vaut 33. \textbf{Et ce dernier point est un coin.}
+
+\begin{taarif}[Théorème]
+Si un programme linéaire a une solution optimale, et si son domaine a un coin, alors \textbf{au moins un coin est optimal}.
+\end{taarif}
+
+La preuve est au chapitre 3. Pour l'instant, utilisons ce résultat : il suffit d'essayer les coins !
+
+\begin{mithal}[Essayer les cinq coins]
+\begin{center}\setstretch{1}\begin{tabular}{|C{2cm}|C{2.6cm}|L{6cm}|C{2.6cm}|}\hline
+\ras{Coin} & \ras{$(x_1,x_2)$} & \ras{$Z=3x_1+2x_2$} & \ras{Gain} \\ \hline
+$A$ & $(0,0)$ & $3\cdot 0+2\cdot 0$ & 0 \\ \hline
+$B$ & $(8,0)$ & $3\cdot 8+2\cdot 0$ & 24 \\ \hline
+$C$ & $(6,6)$ & $3\cdot 6+2\cdot 6$ & 30 \\ \hline
+\rowcolor{soleil!25}$D$ & $(3,12)$ & $3\cdot 3+2\cdot 12$ & \textbf{33} \\ \hline
+$E$ & $(0,14)$ & $3\cdot 0+2\cdot 14$ & 28 \\ \hline
+\end{tabular}\end{center}
+\textbf{Réponse :} 3 lots de t-shirts et 12 lots de mugs, pour un gain de 33 milliers de DA.
+\end{mithal}
+
+\begin{algo}[Méthode graphique, pour deux variables]
+\kw{1.} Tracer la droite de chaque contrainte.\\
+\kw{2.} Tester $(0,0)$ pour choisir le bon côté.\\
+\kw{3.} Colorier la partie commune.\\
+\kw{4.} Calculer les coins : résoudre des systèmes de deux équations.\\
+\kw{5.} Calculer $Z$ à chaque coin, et garder le meilleur.\\
+\kw{6.} Si la zone n'est pas bornée, pousser aussi la droite de niveau.
+\end{algo}
+
+\far{Un minimum : les serveurs}
+
+\begin{mithal}[$\min W=2x_1+3x_2$, $x_1+x_2\geq 4$, $x_1+3x_2\geq 6$]
+\fig{serv}
+« Au moins » : je teste $(0,0)$. $0\geq 4$ est faux, donc je garde \textbf{l'autre} côté, en haut. Je calcule les coins :
+\begin{calcul}
+x_1=0&:\ x_2\geq 4\ \text{et}\ x_2\geq 2\ \Rightarrow\ x_2=4 \why{les deux limites : la plus forte est 4}\\
+x_2=0&:\ x_1\geq 4\ \text{et}\ x_1\geq 6\ \Rightarrow\ x_1=6 \why{la plus forte est 6}\\
+(x_1+3x_2)-(x_1+x_2)&=6-4\ \Rightarrow\ x_2=1 \why{$2x_2=2$}\\
+x_1&=4-1=3 \why{le croisement : $(3,1)$}
+\end{calcul}
+Je veux le plus petit prix, donc je pousse la droite vers le \textbf{bas}. Je calcule $W$ à chaque coin :
+\begin{calcul}
+(0,4)&: W=2\cdot 0+3\cdot 4=12\\
+(3,1)&: W=2\cdot 3+3\cdot 1=9 \why{le plus petit}\\
+(6,0)&: W=2\cdot 6+3\cdot 0=12
+\end{calcul}
+La zone n'est pas bornée. Mais les prix sont positifs, donc $W$ ne descend pas sans fin : 9 est bien le minimum.
+\end{mithal}
+
+\qism{Les quatre cas possibles}
+
+\cartearbre{Un PL peut avoir…}{menthe/{Une solution}/{un seul coin gagne}, prune/{Une infinité}/{tout un bord gagne}, soleil/{Pas de limite}/{$Z$ grandit sans fin}, corail/{Rien}/{aucun point ne respecte tout}}
+
+\far{Une infinité de solutions}
+
+\fig{plusieurs}
+
+Deux produits rapportent autant. L'étagère a 6 places, et le stock du produit 1 est de 4.
+
+On écrit $\max Z=x_1+x_2$ avec $x_1+x_2\leq 6$ et $x_1\leq 4$. La droite de niveau est \textbf{parallèle} à un bord. Tout le bord entre $(0,6)$ et $(4,2)$ donne $Z=6$.
+
+\Needspace*{24\baselineskip}
+\far{Pas de limite : le problème est non borné}
+
+\fig{infini}
+
+Une boutique vend des e-books et des formations en ligne. Il n'y a ni stock ni livraison. Seul l'équilibre entre les deux est limité.
+
+On écrit $\max Z=x_1+x_2$ avec $-x_1+x_2\leq 2$ et $x_1-2x_2\leq 2$.
+
+La zone est ouverte. On pousse la droite sans jamais s'arrêter.
+
+\begin{nasiha}
+Dans la vraie vie, un gain infini n'existe pas. Cela veut dire qu'on a \textbf{oublié une contrainte}.
+\end{nasiha}
+
+\Needspace*{20\baselineskip}
+\far{Aucune solution réalisable}
+
+\fig{vide}
+
+Le camion porte au plus 2 tonnes, mais la commande fait au moins 3 tonnes : $x_1+x_2\leq 2$ et $x_1+x_2\geq 3$. Un nombre ne peut pas être à la fois au plus 2 et au moins 3.
+
+\qism{Exercices}
+
+\begin{tamrin}[rang d'un tableau de ventes]
+Une boutique note ses ventes : une ligne par jour, une colonne par produit. $B=\begin{pmatrix}1&2&1\\2&5&3\\1&3&3\end{pmatrix}$. Calculez le rang de $B$. Un jour peut-il se calculer avec les deux autres ?
+\end{tamrin}
+\begin{hall}
+La ligne 2 commence par 2, donc j'enlève 2 fois la ligne 1. La ligne 3 commence par 1, donc j'enlève 1 fois la ligne 1.
+\begin{calcul}
+L_2-2L_1&=(2-2,\ 5-4,\ 3-2)=(0,1,1) \why{un zéro sous le premier 1}\\
+L_3-L_1&=(1-1,\ 3-2,\ 3-1)=(0,1,2) \why{pareil}\\
+(0,1,2)-(0,1,1)&=(0,0,1) \why{un zéro sous le deuxième 1}
+\end{calcul}
+Il reste trois lignes non nulles : $(1,2,1)$, $(0,1,1)$ et $(0,0,1)$. Le rang est \textbf{3} : aucun jour ne se calcule avec les deux autres.
+\end{hall}
+
+\begin{tamrin}[écouteurs et montres]
+Une boutique vend $x_1$ lots d'écouteurs et $x_2$ lots de montres. Elle a 6 cartons (1 par lot) et 12 heures de travail (1 h par lot d'écouteurs, 3 h par lot de montres). Les gains sont 2 et 4 milliers de DA.
+
+Résolvez avec un dessin : $\max Z=2x_1+4x_2$ avec $x_1+x_2\leq 6$, $x_1+3x_2\leq 12$, $x_1,x_2\geq 0$.
+\end{tamrin}
+\begin{hall}
+\fig{ex_graph}
+Le point $(0,0)$ vérifie les deux contraintes ($0\leq 6$ et $0\leq 12$) : on garde les côtés du bas. Les coins :
+\begin{calcul}
+x_2=0&:\ x_1\leq 6\ \text{et}\ x_1\leq 12\ \Rightarrow\ (6,0) \why{la limite la plus petite}\\
+x_1=0&:\ x_2\leq 6\ \text{et}\ x_2\leq 4\ \Rightarrow\ (0,4) \why{$12\div 3=4$}\\
+(x_1+3x_2)-(x_1+x_2)&=12-6\ \Rightarrow\ x_2=3 \why{$2x_2=6$}\\
+x_1&=6-3=3\ \Rightarrow\ (3,3) \why{le croisement}
+\end{calcul}
+Je calcule $Z$ à chaque coin :
+\begin{calcul}
+(0,0)&: Z=0\\
+(6,0)&: Z=2\cdot 6+4\cdot 0=12\\
+(3,3)&: Z=2\cdot 3+4\cdot 3=18 \why{le plus grand}\\
+(0,4)&: Z=2\cdot 0+4\cdot 4=16
+\end{calcul}
+La solution optimale est $(3,3)$ : 3 lots d'écouteurs et 3 lots de montres, pour 18 milliers de DA.
+\end{hall}
+
+\begin{tamrin}[partager les colis]
+Une boutique partage 6 tonnes de colis entre deux transporteurs : $x_1+x_2=6$. Montrez que $S=\{(x_1,x_2) : x_1+x_2=6\}$ est convexe.
+\end{tamrin}
+\begin{hall}
+Soit deux partages $A=(a_1,a_2)$ et $B=(b_1,b_2)$ dans $S$ : $a_1+a_2=6$ et $b_1+b_2=6$. Soit $x=\lambda A+(1-\lambda)B$.
+\begin{calcul}
+x_1+x_2&=\lambda a_1+(1-\lambda)b_1+\lambda a_2+(1-\lambda)b_2 \why{case 1 plus case 2}\\
+&=\lambda(a_1+a_2)+(1-\lambda)(b_1+b_2) \why{je regroupe}\\
+&=6\lambda+6(1-\lambda)=6 \why{donc $x$ est dans $S$}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[quel cas ?]
+Une boutique vend $x_1$ e-books (sans stock) et $x_2$ livres en papier (3 en stock). Elle veut vendre le plus d'e-books : $\max Z=x_1$ avec $x_2\leq 3$ et $x_1,x_2\geq 0$. Combien de solutions optimales ?
+\end{tamrin}
+\begin{hall}
+Rien ne limite les e-books, $x_1$. Les points $(10,0)$, $(100,0)$, $(1000,0)$ sont tous réalisables, et $Z$ vaut 10, 100, 1000. $Z$ grandit sans fin : \textbf{pas de solution optimale}, le problème est non borné.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Rang de $\begin{pmatrix}1&1\\2&2\end{pmatrix}$ ? & 1 : la ligne 2 est le double de la ligne 1. \\ \hline
+2 & Dans le plan, un hyperplan est\dots & une droite. \\ \hline
+3 & L'intersection de deux convexes est-elle convexe ? & Oui, toujours. \\ \hline
+4 & Combien de coins a un simplexe de dimension 2 ? & 3 : c'est un triangle. \\ \hline
+5 & Où chercher la solution optimale ? & Sur les coins du domaine. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Le domaine d'un PL est un \textbf{polyèdre convexe} : une partie commune de demi-espaces.
+  \item Si une solution optimale existe, on en trouve une sur un \textbf{coin}.
+  \item Quatre cas : une solution, une infinité, non borné, vide.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,122 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../../Courses/style2}
+\begin{document}
+\emergencystretch=2em
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\serie{2}{Limites, vecteurs gaussiens, simulation}{Chapitres 5 à 7}
+\begin{tamrin}[{Le temps de réponse}]
+Le serveur répond en moyenne en 200 ms, avec un écart type de 20 ms.
+\begin{enumerate}
+\item Borner $P(|X-200|\ge50)$ sans connaître la loi.
+\item Calculer cette probabilité si la loi est normale. Comparer.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{Combien de visiteurs~?}]
+On ne connaît pas du tout le taux d'achat $p$. On veut l'estimer à $0{,}05$ près, avec un risque de $5\,\%$.
+\begin{enumerate}
+\item Montrer que $p(1-p)\le\frac14$.
+\item Trouver $n$ avec Tchebychev, puis avec le TCL.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{Le camion}]
+Un colis pèse en moyenne 2 kg, avec un écart type de $0{,}8$ kg. Un camion prend 100 colis.
+\begin{enumerate}
+\item Quelle est à peu près la loi du poids total~?
+\item La limite est 216 kg. Probabilité de la dépasser~?
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{La campagne}]
+On envoie 1\,000 e-mails. Chacun donne un clic avec la probabilité $0{,}1$. Calculer $P(X\ge120)$ avec la loi normale et la correction de continuité.
+\end{tamrin}
+\begin{tamrin}[{Prix et ventes}]
+Le prix $X$ (centaines de DA) et les ventes $Y$ (unités par jour) forment un vecteur gaussien, avec $\mu=\begin{pmatrix}10\\20\end{pmatrix}$, $\Sigma=\begin{pmatrix}4&-3\\-3&9\end{pmatrix}$.
+\begin{enumerate}
+\item Calculer $\rho$. $X$ et $Y$ sont-elles indépendantes~?
+\item Lois de $X+Y$ et de $X-Y$~?
+\item Calculer $P(Y>23)$, puis $P(Y>23\mid X=12)$.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{Simuler à la main, puis en C}]
+\begin{enumerate}
+\item Avec la loi des retours (série 1~: $0{,}5$, $0{,}25$, $0{,}15$, $0{,}1$), quelles valeurs donnent $U=0{,}10$, $0{,}62$, $0{,}80$, $0{,}93$~?
+\item Trouver $F^{-1}$ pour la densité $f(x)=2x$ sur $[0,1]$. Que donne $U=0{,}49$~?
+\item Une commande passe par 3 étapes, chacune de durée uniforme sur $[0,10]$ minutes. Écrire un programme qui estime la probabilité que le total dépasse 20 minutes.
+\end{enumerate}
+\end{tamrin}
+\corriges
+\sol{1}{Le temps de réponse}
+\begin{hall}
+\begin{enumerate}
+\item Tchebychev~: $P(|X-200|\ge50)\le\dfrac{20^2}{50^2}=\dfrac{400}{2500}=0{,}16$.
+\item $z=\dfrac{50}{20}=2{,}5$~; des deux côtés~: $2(1-\Phi(2{,}5))=2(1-0{,}9938)=0{,}0124$. C'est bien plus petit que $0{,}16$~: la borne est vraie pour toutes les lois, donc prudente.
+\end{enumerate}
+\end{hall}
+\sol{2}{Combien de visiteurs~?}
+\begin{hall}
+\begin{enumerate}
+\item $\dfrac14-p(1-p)=p^2-p+\dfrac14=\Big(p-\dfrac12\Big)^2\ge0$. Un carré est toujours positif.
+\item Tchebychev~: $\dfrac{1/4}{n\times0{,}05^2}\le0{,}05$, donc $n\ge\dfrac{0{,}25}{0{,}0025\times0{,}05}=2000$.\par
+TCL~: la marge est $1{,}96\sqrt{\dfrac{1/4}{n}}\le0{,}05$, donc $n\ge\Big(\dfrac{1{,}96}{0{,}05}\Big)^2\times\dfrac14=39{,}2^2\times0{,}25=384{,}16$~: 385 visiteurs.
+\end{enumerate}
+\end{hall}
+\sol{3}{Le camion}
+\begin{hall}
+\begin{enumerate}
+\item TCL, $n=100$~: moyenne $100\times2=200$, écart type $\sqrt{100}\times0{,}8=8$. Donc $S\approx\N(200,8^2)$.
+\item $z=\dfrac{216-200}{8}=2$~; donc $P(S>216)\approx1-0{,}9772=0{,}0228$~: environ un camion sur 44.
+\end{enumerate}
+\end{hall}
+\sol{4}{La campagne}
+\begin{hall}
+$X\sim\mathcal{B}(1000,0{,}1)$~: $np=100\ge5$ et $n(1-p)=900\ge5$, la loi normale convient. $\sigma=\sqrt{1000\times0{,}1\times0{,}9}=\sqrt{90}\approx9{,}487$.
+
+Le bâton 120 commence à $119{,}5$~: $z=\dfrac{119{,}5-100}{9{,}487}\approx2{,}06$~; donc $P(X\ge120)\approx1-0{,}9803=0{,}0197$. (Valeur exacte~: $0{,}022$.)
+\end{hall}
+\sol{5}{Prix et ventes}
+\begin{hall}
+\begin{enumerate}
+\item $\rho=\dfrac{-3}{\sqrt4\,\sqrt9}=\dfrac{-3}{6}=-0{,}5$. La covariance n'est pas nulle~: elles ne sont pas indépendantes. Prix plus haut, ventes plus basses.
+\item Combinaisons linéaires, donc normales.\par
+$X+Y$~: moyenne $30$, variance $4+9+2\times(-3)=7$~: $\N(30,7)$.\par
+$X-Y$~: moyenne $-10$, variance $4+9-2\times(-3)=19$~: $\N(-10,19)$.
+\item $z=\dfrac{23-20}{3}=1$, $P(Y>23)=0{,}1587$.\par
+Sachant $X=12$~: moyenne $20+(-0{,}5)\times\dfrac32\times(12-10)=18{,}5$~; variance $9(1-0{,}25)=6{,}75$.\par
+$z=\dfrac{23-18{,}5}{\sqrt{6{,}75}}\approx1{,}73$, $P(Y>23\mid X=12)\approx1-0{,}9582=0{,}0418$.
+\end{enumerate}
+\end{hall}
+\sol{6}{Simuler à la main, puis en C}
+\begin{hall}
+\begin{enumerate}
+\item Limites cumulées~: $0{,}5$, $0{,}75$, $0{,}90$, $1$. Donc $0{,}10\to0$, $0{,}62\to1$, $0{,}80\to2$, $0{,}93\to3$.
+\item $F(x)=\int_0^x2t\dd t=x^2$. On résout $x^2=u$ avec $x\ge0$~: $F^{-1}(u)=\sqrt u$~; $U=0{,}49$ donne $X=0{,}7$.
+\item On répète, on compte, on divise. La valeur exacte est $\frac16\approx0{,}1667$.
+\end{enumerate}
+\end{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 1000000   // nombre de commandes simulées
+
+double uniforme(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+
+int main(void)
+{
+    int k = 0;   // commandes de plus de 20 minutes
+    srand(1);
+    for (int i = 0; i < N; i++) {
+        double t = 10 * uniforme() + 10 * uniforme() + 10 * uniforme();
+        if (t > 20) k++;
+    }
+    double p = (double)k / N;
+    printf("p = %.4f  +/- %.4f\n", p, 1.96 * sqrt(p * (1 - p) / N));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+p = 0.1661  +/- 0.0007
+\end{sortie}
+
+
+\end{document}

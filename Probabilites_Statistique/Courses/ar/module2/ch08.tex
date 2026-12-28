@@ -1,0 +1,145 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{8}{المقدِّرات}{تخمين وسيط مجهول انطلاقًا من البيانات}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تحكم على جودة مقدّر: الانحياز والتباين والخطأ التربيعي؛
+\item أن تقدّر متوسّطًا ونسبة وتباينًا؛
+\item أن تبني مقدّرًا: العزوم، والمعقولية العظمى.
+\end{itemize}
+\end{ahdaf}
+
+\qism{نغيّر الاتّجاه}
+حتّى الآن كنّا نعرف القانون ونحسب الاحتمالات. الآن لدينا \textbf{بيانات} والقانون يحوي عددًا مجهولًا.
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[racine,text width=42mm] (m) at (0,0) {\w{النموذج: $p$، $\mu$، $\sigma$، $\lambda$}};
+\node[racine,fill=menthe,text width=42mm] (d) at (95,0) {\w{البيانات: $x_1,\dots,x_n$}};
+\draw[sahm,prune,line width=1.6pt] (m) to[bend left=22] node[above,font=\small,text=prune] {\w{الاحتمالات (الفصول 1 إلى 7)}} (d);
+\draw[sahm,menthe,line width=1.6pt] (d) to[bend left=22] node[below,font=\small,text=menthe] {\w{الإحصاء (الفصول 8 إلى 10)}} (m);
+\end{tikzpicture}\end{dessin}
+\begin{taarif}[{العيّنة، المقدِّر، التقدير}]
+\begin{itemize}
+\item \kalima{العيّنة}: $X_1,\dots,X_n$ مستقلّة ولها نفس القانون المتعلّق بوسيط مجهول $\theta$.
+\item \kalima{المقدِّر} $\hat\theta$: \textbf{صيغة} تطبَّق على العيّنة. إنّه متغيّر عشوائي.
+\item \kalima{التقدير}: \textbf{العدد} الناتج عن البيانات الملاحَظة.
+\end{itemize}
+\end{taarif}
+\begin{pont}
+في \ltr{C} المقدِّر هو الدالّة \py{double~mean(double~x[],~int~n)}. والتقدير هو القيمة التي تعيدها لجدول معيّن. جدول آخر يعطي قيمة أخرى.
+\end{pont}
+
+\qism{ما هو المقدِّر الجيّد؟}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\foreach \cx/\ox/\oy/\s/\c/\ta/\tb in {0/0/0/1/menthe/{دون انحياز}/{تباين صغير},42/0/0/3.4/soleil/{دون انحياز}/{تباين كبير},84/7/5/1/rose/{منحاز}/{تباين صغير},126/6/5/2.8/corail/{منحاز}/{تباين كبير}}{
+\foreach \r in {15,10,5}{\draw[gris!60] (\cx,0) circle (\r);}\fill[prune] (\cx,0) circle (1);
+\foreach \x/\y in {-1.6/1.2,1.4/1.7,.3/-1.9,2.1/-.6,-2.2/-.9,-.4/2.4,1/-.2,-1/-2.3}{\fill[\c] ({\cx+\ox+\x*\s},{\oy+\y*\s}) circle (.9);}
+\node[font=\footnotesize\bfseries,text=\c] at (\cx,-19) {\w{\ta}};\node[font=\footnotesize] at (\cx,-23.5) {\w{\tb}};}
+\end{tikzpicture}\end{dessin}
+مركز الهدف هو القيمة الحقيقية $\theta$. كلّ نقطة هي تقدير من عيّنة.
+\begin{center}\small\begin{tabular}{|L{38mm}|C{48mm}|L{66mm}|}\hline
+\ras{الجودة} & \ras{الصيغة} & \ras{بالكلمات}\\\hline
+الانحياز & $b=\E(\hat\theta)-\theta$ & هل يصيب في المتوسّط؟ دون انحياز: $b=0$\\\hline
+التباين & $\V(\hat\theta)$ & هل الأجوبة متقاربة؟\\\hline
+الخطأ التربيعي & $\E\big((\hat\theta-\theta)^2\big)=\V(\hat\theta)+b^2$ & حصيلة الاثنين\\\hline
+متقارب & $\hat\theta_n\to\theta$ & مع بيانات كثيرة نجد $\theta$\\\hline
+\end{tabular}\end{center}
+لماذا $\V+b^2$؟ من أجل كلّ متغيّر $D$: $\E(D^2)=\V(D)+\E(D)^2$. نأخذ $D=\hat\theta-\theta$: تباينه $\V(\hat\theta)$ ومتوسّطه $b$.
+
+\qism{المقدِّرات الأساسية الثلاثة}
+\begin{formule}[{المتوسّط، النسبة، التباين}]
+$\bar{X}=\dfrac1n\sum X_i\qquad\hat{p}=\dfrac{\text{عدد «نعم»}}{n}\qquad S^2=\dfrac{1}{n-1}\sum(X_i-\bar{X})^2$
+\end{formule}
+أثبت الفصل 5 أنّ $\E(\bar X)=\mu$ و$\V(\bar X)=\sigma^2/n$: المتوسّط دون انحياز ومتقارب. النسبة $\hat p$ هي متوسّط أعداد $0$ و$1$: $\E(\hat p)=p$ و$\V(\hat p)=p(1-p)/n$.
+\far{لماذا $n-1$ وليس $n$؟}
+\begin{simple}
+نقيس الفروق بالنسبة إلى $\bar x$ المحسوب من نفس البيانات: موضعه دائمًا «جيّد أكثر من اللازم»، فتكون الفروق أصغر قليلًا. القسمة على $n-1$ تصحّح هذا العيب بالضبط.
+\end{simple}
+\begin{calcul}
+\E\Big(\sum(X_i-\bar X)^2\Big)&=\E\Big(\sum X_i^2-n\bar X^2\Big)\why{أنشر المربّع}\\
+&=n\,\E(X_1^2)-n\,\E(\bar X^2)\why{نفس القانون للجميع}\\
+&=n(\sigma^2+\mu^2)-n\Big(\frac{\sigma^2}{n}+\mu^2\Big)\why{$\E(D^2)=\V(D)+\E(D)^2$}\\
+&=n\sigma^2-\sigma^2=(n-1)\,\sigma^2\why{تُحذف حدود $\mu^2$}
+\end{calcul}
+إذن $\E(S^2)=\sigma^2$: دون انحياز.
+\textbf{مثال.} خمس مدد توصيل (بالساعات): $46,\ 50,\ 44,\ 52,\ 48$.
+\begin{deroule}
+\pas{المتوسّط.} $\bar x=\dfrac{46+50+44+52+48}{5}=\dfrac{240}{5}=48$.
+\pas{الفروق.} $-2,\ 2,\ -4,\ 4,\ 0$ ؛ المربّعات: $4,\ 4,\ 16,\ 16,\ 0$ ؛ المجموع $40$.
+\pas{التباين المقدَّر.} $s^2=\dfrac{40}{5-1}=10$ و $s=\sqrt{10}\approx3.16$ ساعة.
+\end{deroule}
+نتحقّق بالمحاكاة: نسحب \ensuremath{200\,000} عيّنة حجمها 5 من $\N(48,6^2)$. التباين الحقيقي $36$.
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 5        // size of a sample
+#define M 200000   // number of samples
+
+double uniform(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+double normal(double mu, double s)
+{
+    return mu + s * sqrt(-2 * log(uniform())) * cos(2 * acos(-1) * uniform());
+}
+
+int main(void)
+{
+    double a = 0, b = 0;   // sums of the two estimates
+    srand(1);
+    for (int k = 0; k < M; k++) {
+        double x[N], m = 0, sum = 0;
+        for (int i = 0; i < N; i++) { x[i] = normal(48, 6); m += x[i] / N; }
+        for (int i = 0; i < N; i++) sum += (x[i] - m) * (x[i] - m);
+        a += sum / N;         // divide by n
+        b += sum / (N - 1);   // divide by n - 1
+    }
+    printf("n     : %.2f\n", a / M);
+    printf("n - 1 : %.2f\n", b / M);
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+n     : 28.76
+n - 1 : 35.95
+\end{sortie}
+
+مع $n$ نجد حوالي $\frac45\times36=28.8$: صغير جدًّا. ومع $n-1$ نجد فعلًا حوالي $36$.
+
+\qism{طريقة العزوم}
+الفكرة: نكتب أنّ المتوسّط النظري يساوي المتوسّط الملاحَظ ثم نعزل الوسيط.
+\toi{أزمنة الانتظار بين الطلبيات تتبع $\mathcal{E}(\lambda)$. المتوسّط الملاحَظ $\bar x=4$ دقائق. قدّر $\lambda$.}{$\E(X)=\dfrac1\lambda$، إذن نكتب $\dfrac{1}{\hat\lambda}=4$ و $\hat\lambda=\dfrac14=0.25$ في الدقيقة.}
+
+\qism{المعقولية العظمى}
+\begin{simple}
+من بين كلّ القيم الممكنة لـ $\theta$ نختار القيمة التي تجعل البيانات الملاحَظة \textbf{الأكثر احتمالًا}. هكذا تُدرَّب نماذج ذكاء اصطناعي كثيرة.
+\end{simple}
+\begin{taarif}[{المعقولية}]
+$L(\theta)=\prod_{i=1}^n P_\theta(X=x_i)$ (متقطّع) أو $L(\theta)=\prod_{i=1}^n f_\theta(x_i)$ (مستمرّ). المقدِّر $\hat\theta$ هو القيمة التي تكون عندها $L$ عظمى.
+\end{taarif}
+\etapes{prune/{$L(\theta)$}/{أكتب الجداء}, rose/{$\ln L(\theta)$}/{يصبح الجداء مجموعًا}, soleil/{$(\ln L)'=0$}/{أشتقّ وأحلّ}, menthe/{قيمة عظمى؟}/{$(\ln L)''<0$}}
+\textbf{مثال.} من بين $n=60$ زائرًا اشترى $k=12$. قدّر $p$.
+\begin{calcul}
+L(p)&=p^{12}(1-p)^{48}\why{12 نعم و48 لا}\\
+\ln L(p)&=12\ln p+48\ln(1-p)\why{$\ln(ab)=\ln a+\ln b$}\\
+(\ln L)'(p)&=\frac{12}{p}-\frac{48}{1-p}\why{$(\ln(1-p))'=-\frac{1}{1-p}$}\\
+\frac{12}{p}&=\frac{48}{1-p}\ \Rightarrow\ 12(1-p)=48p\ \Rightarrow\ 12=60p\why{مشتقّ معدوم ثم جداء الطرفين}\\
+\hat p&=\frac{12}{60}=0.2\why{التكرار الملاحَظ!}
+\end{calcul}
+المشتقّ الثاني $-\dfrac{12}{p^2}-\dfrac{48}{(1-p)^2}$ سالب: إنّها فعلًا قيمة عظمى.
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cours,width=11cm,height=4.6cm,xmin=0,xmax=0.5,ymin=0,ymax=1.15,xlabel={$p$},ylabel={$L(p)/L(\hat p)$},xtick={0,0.1,0.2,0.3,0.4},xticklabels={\ensuremath{0},\ensuremath{0.1},\ensuremath{0.2},\ensuremath{0.3},\ensuremath{0.4}},ytick={0,1}]
+\addplot[prune,line width=1.5pt] coordinates {(0.0050,0.00000) (0.0106,0.00000) (0.0161,0.00000) (0.0217,0.00000) (0.0272,0.00000) (0.0328,0.00000) (0.0384,0.00002) (0.0439,0.00007) (0.0495,0.00021) (0.0551,0.00056) (0.0606,0.00134) (0.0662,0.00289) (0.0717,0.00571) (0.0773,0.01048) (0.0829,0.01805) (0.0884,0.02940) (0.0940,0.04557) (0.0996,0.06759) (0.1051,0.09640) (0.1107,0.13268) (0.1162,0.17683) (0.1218,0.22884) (0.1274,0.28827) (0.1329,0.35421) (0.1385,0.42535) (0.1440,0.49997) (0.1496,0.57608) (0.1552,0.65152) (0.1607,0.72405) (0.1663,0.79150) (0.1719,0.85186) (0.1774,0.90341) (0.1830,0.94477) (0.1885,0.97495) (0.1941,0.99340) (0.1997,0.99998) (0.2052,0.99496) (0.2108,0.97897) (0.2163,0.95295) (0.2219,0.91807) (0.2275,0.87567) (0.2330,0.82719) (0.2386,0.77412) (0.2442,0.71790) (0.2497,0.65992) (0.2553,0.60142) (0.2608,0.54354) (0.2664,0.48724) (0.2720,0.43328) (0.2775,0.38231) (0.2831,0.33475) (0.2887,0.29091) (0.2942,0.25095) (0.2998,0.21492) (0.3053,0.18274) (0.3109,0.15429) (0.3165,0.12936) (0.3220,0.10772) (0.3276,0.08909) (0.3331,0.07318) (0.3387,0.05972) (0.3443,0.04841) (0.3498,0.03898) (0.3554,0.03119) (0.3610,0.02479) (0.3665,0.01958) (0.3721,0.01536) (0.3776,0.01197) (0.3832,0.00927) (0.3888,0.00714) (0.3943,0.00546) (0.3999,0.00415) (0.4054,0.00313) (0.4110,0.00235) (0.4166,0.00175) (0.4221,0.00130) (0.4277,0.00095) (0.4333,0.00070) (0.4388,0.00051) (0.4444,0.00036) (0.4499,0.00026) (0.4555,0.00019) (0.4611,0.00013) (0.4666,0.00009) (0.4722,0.00006) (0.4778,0.00004) (0.4833,0.00003) (0.4889,0.00002) (0.4944,0.00001) (0.5000,0.00001)};
+\draw[rose,dashed,thick] (axis cs:.2,0)--(axis cs:.2,1);\fill[rose] (axis cs:.2,1) circle (2pt);
+\end{axis}\end{tikzpicture}\end{dessin}
+\textbf{الأسّي.} من أجل $x_1,\dots,x_n$ ذات الكثافة $\lambda\e^{-\lambda x}$:
+\begin{calcul}
+L(\lambda)&=\lambda^n\,\e^{-\lambda\sum x_i}\why{جداء الكثافات}\\
+\ln L(\lambda)&=n\ln\lambda-\lambda\sum x_i\why{اللوغاريتم}\\
+(\ln L)'(\lambda)&=\frac{n}{\lambda}-\sum x_i=0\ \Rightarrow\ \hat\lambda=\frac{n}{\sum x_i}=\frac{1}{\bar x}\why{مثل طريقة العزوم}
+\end{calcul}
+\begin{khulasa}
+\begin{itemize}
+\item المقدِّر = صيغة (عشوائية)، والتقدير = عدد.
+\item الخطأ التربيعي = التباين + مربّع الانحياز.
+\item $\bar X$ و$\hat p$ و$S^2$ (مع $n-1$) دون انحياز.
+\item المعقولية: جداء، لوغاريتم، مشتقّ معدوم.
+\end{itemize}
+\end{khulasa}

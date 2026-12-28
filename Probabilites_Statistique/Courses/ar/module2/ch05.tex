@@ -1,0 +1,111 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{5}{النظريات الحدّية}{مع تجارب كثيرة تصبح الصدفة منتظمة}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تحصر احتمالًا دون معرفة القانون؛
+\item أن تشرح قانون الأعداد الكبيرة؛
+\item أن تستعمل نظرية النهاية المركزية لمتوسّط أو لمجموع.
+\end{itemize}
+\end{ahdaf}
+
+\qism{التجربة أوّلًا}
+كلّ زائر يشتري باحتمال $p=0.2$. نحسب \textbf{تكرار} المشتريات بعد $n$ زائرًا.
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int purchases = 0;   // number of purchases
+    srand(1);            // fixed seed: same result every time
+    for (int n = 1; n <= 1000000; n++) {
+        double u = rand() / (RAND_MAX + 1.0);   // random number in [0,1[
+        if (u < 0.2) purchases++;               // true with probability 0.2
+        if (n == 10 || n == 100 || n == 10000 || n == 1000000)
+            printf("n = %7d   f = %.4f\n", n, (double)purchases / n);
+    }
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+n =      10   f = 0.1000
+n =     100   f = 0.1500
+n =   10000   f = 0.2021
+n = 1000000   f = 0.1999
+\end{sortie}
+
+التكرار يقترب من $0.2$. هذا الفصل يجيب عن سؤالين:
+\cartechemins{متوسّط $n$ تجربة}{prune/{أين؟}/{\textbf{الأعداد الكبيرة}: يتّجه نحو $\mu$}, rose/{كيف؟}/{\textbf{النهاية المركزية}: الخطأ جرس عرضه $\sigma/\sqrt n$}}
+
+\qism{متباينتان}
+\begin{formule}[{ماركوف وتشيبيشيف}]
+$P(X\ge a)\le\dfrac{\E(X)}{a}\ \ (X\ge0,\ a>0)\qquad\qquad P\big(|X-\mu|\ge\varepsilon\big)\le\dfrac{\V(X)}{\varepsilon^2}$
+\end{formule}
+\begin{simple}
+ماركوف: إذا كان متوسّط السلّة \ensuremath{4\,000} دج فإنّ زبونًا من عشرة على الأكثر ينفق \ensuremath{40\,000} دج أو أكثر، وإلّا لكان المتوسّط أكبر. تشيبيشيف: قليل من القيم بعيد عن المتوسّط عندما يكون التباين صغيرًا.
+\end{simple}
+الثانية تأتي من الأولى. نطبّق ماركوف على $Y=(X-\mu)^2$ وهو موجب:
+\begin{calcul}
+P(|X-\mu|\ge\varepsilon)&=P\big((X-\mu)^2\ge\varepsilon^2\big)\why{أربّع عددين موجبين}\\
+&\le\frac{\E\big((X-\mu)^2\big)}{\varepsilon^2}\why{ماركوف مع $a=\varepsilon^2$}\\
+&=\frac{\V(X)}{\varepsilon^2}\why{تعريف التباين}
+\end{calcul}
+\toi{التوصيل يستغرق 48 ساعة في المتوسّط و$\sigma=6$ ساعات. احصر احتمال فارق لا يقلّ عن 12 ساعة.}{$\dfrac{6^2}{12^2}=\dfrac{36}{144}=0.25$. وإذا علمنا أنّ القانون طبيعي فالقيمة الحقيقية $0.0455$: المتباينة حذرة لأنّها صالحة \textbf{لكلّ} القوانين.}
+
+\qism{قانون الأعداد الكبيرة}
+لتكن $X_1,\dots,X_n$ مستقلّة ولها نفس القانون وأملها $\mu$ وتباينها $\sigma^2$. متوسّطها $\bar{X}_n=\frac1n(X_1+\dots+X_n)$.
+\begin{calcul}
+\E(\bar{X}_n)&=\tfrac1n(\mu+\mu+\dots+\mu)=\tfrac1n\times n\mu=\mu\why{أمل مجموع}\\
+\V(\bar{X}_n)&=\tfrac1{n^2}(\sigma^2+\dots+\sigma^2)=\tfrac{1}{n^2}\times n\sigma^2=\frac{\sigma^2}{n}\why{الاستقلال و$\V(aX)=a^2\V(X)$}
+\end{calcul}
+المتوسّط يصيب الهدف ($\mu$) وتشتّته ينقص عندما يكبر $n$.
+\begin{taarif}[{القانون (الضعيف) للأعداد الكبيرة}]
+من أجل كلّ $\varepsilon>0$: $P\big(|\bar{X}_n-\mu|\ge\varepsilon\big)\le\dfrac{\sigma^2}{n\,\varepsilon^2}\longrightarrow0$ عندما $n\to+\infty$.
+\end{taarif}
+\textbf{مثال.} كم زائرًا نراقب لنعرف $p=0.2$ بخطأ أقلّ من $0.02$ ومخاطرة لا تتعدّى $5\,\%$؟ هنا $\sigma^2=0.2\times0.8=0.16$.
+\begin{deroule}
+\pas{أكتب.} أريد $\dfrac{0.16}{n\times0.02^2}\le0.05$.
+\pas{أعزل $n$.} $n\ge\dfrac{0.16}{0.0004\times0.05}=\dfrac{0.16}{0.00002}=8000$ زائر.
+\end{deroule}
+\far{ثلاث طرق للتقارب}
+\cartes{prune/\faBullseye/{بالاحتمال}/{الفارق الكبير يصبح نادرًا جدًّا: $P(|X_n-X|\ge\varepsilon)\to0$}, rose/\faRoute/{شبه الأكيد}/{كلّ متتالية ملاحَظة تتقارب: $P(X_n\to X)=1$}, menthe/\faChartArea/{بالقانون}/{الاحتمالات تتشابه: $F_n(x)\to F(x)$}}
+شبه الأكيد يستلزم بالاحتمال، وبالاحتمال يستلزم بالقانون. قانون الأعداد الكبيرة صحيح أيضًا بالمعنى شبه الأكيد (القانون القوي).
+
+\qism{نظرية النهاية المركزية}
+نرمي نردًا واحدًا، ثم نأخذ متوسّط نردين، ثم 10 نرود. قانون النرد الواحد مسطّح لكنّ قانون المتوسّط يصبح جرسًا.
+\begin{dessin}\begin{tikzpicture}
+\begin{axis}[cloche,width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.3,xtick={1,...,6},title={$n=1$}]
+\addplot[ycomb,prune,line width=5pt] coordinates {(1,.1667)(2,.1667)(3,.1667)(4,.1667)(5,.1667)(6,.1667)};\end{axis}
+\begin{axis}[cloche,at={(5.7cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.21,xtick={1,...,6},title={$n=2$}]
+\addplot[ycomb,rose,line width=4pt] coordinates {(1.0,0.0278) (1.5,0.0556) (2.0,0.0833) (2.5,0.1111) (3.0,0.1389) (3.5,0.1667) (4.0,0.1389) (4.5,0.1111) (5.0,0.0833) (5.5,0.0556) (6.0,0.0278)};\end{axis}
+\begin{axis}[cloche,at={(11.4cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.09,xtick={1,...,6},title={$n=10$}]
+\addplot[ycomb,menthe,line width=1.6pt] coordinates {(1.0,0.00000) (1.1,0.00000) (1.2,0.00000) (1.3,0.00000) (1.4,0.00001) (1.5,0.00003) (1.6,0.00008) (1.7,0.00019) (1.8,0.00039) (1.9,0.00077) (2.0,0.00141) (2.1,0.00245) (2.2,0.00403) (2.3,0.00634) (2.4,0.00954) (2.5,0.01375) (2.6,0.01904) (2.7,0.02539) (2.8,0.03262) (2.9,0.04046) (3.0,0.04846) (3.1,0.05612) (3.2,0.06287) (3.3,0.06816) (3.4,0.07153) (3.5,0.07269) (3.6,0.07153) (3.7,0.06816) (3.8,0.06287) (3.9,0.05612) (4.0,0.04846) (4.1,0.04046) (4.2,0.03262) (4.3,0.02539) (4.4,0.01904) (4.5,0.01375) (4.6,0.00954) (4.7,0.00634) (4.8,0.00403) (4.9,0.00245) (5.0,0.00141) (5.1,0.00077) (5.2,0.00039) (5.3,0.00019) (5.4,0.00008) (5.5,0.00003) (5.6,0.00001) (5.7,0.00000) (5.8,0.00000) (5.9,0.00000) (6.0,0.00000)};\end{axis}
+\end{tikzpicture}\end{dessin}
+\begin{taarif}[{نظرية النهاية المركزية}]
+إذا كانت $X_1,\dots,X_n$ مستقلّة ولها نفس القانون وأملها $\mu$ وتباينها $\sigma^2>0$ فإنّه عندما يكون $n$ كبيرًا
+\[Z_n=\frac{\bar{X}_n-\mu}{\sigma/\sqrt n}\ \approx\ \N(0,1)\qquad\text{و}\qquad S_n=X_1+\dots+X_n\ \approx\ \N(n\mu,\ n\sigma^2).\]
+\end{taarif}
+\begin{nasiha}[{فكرة البرهان}]
+بالدوال المميّزة من الفصل 4: دالّة $Z_n$ تشبه $\big(1-\frac{t^2}{2n}\big)^n$ وهي تؤول إلى $\e^{-t^2/2}$، بطاقة هويّة $\N(0,1)$. عمليًّا $n\ge30$ يكفي غالبًا.
+\end{nasiha}
+\textbf{مثال.} سلّة الزبون متوسّطها \ensuremath{4\,000} دج وانحرافها المعياري \ensuremath{1\,500} دج، وقانونها ليس طبيعيًّا. نأخذ 100 زبون.
+\begin{deroule}
+\pas{الانحراف المعياري للمتوسّط.} $\dfrac{\sigma}{\sqrt n}=\dfrac{1500}{\sqrt{100}}=\dfrac{1500}{10}=150$.
+\pas{$P(\bar{X}>4200)$.} $z=\dfrac{4200-4000}{150}\approx1.33$ ؛ إذن $P\approx1-\Phi(1.33)=1-0.9082=0.0918$.
+\pas{المجموع.} $S\approx\N(\ensuremath{400\,000},\ \ensuremath{15\,000}^2)$، لأنّ $\sqrt{100}\times1500=\ensuremath{15\,000}$.
+\pas{$P(S>\ensuremath{430\,000})$.} $z=\dfrac{30\,000}{15\,000}=2$ ؛ إذن $P\approx1-0.9772=0.0228$.
+\end{deroule}
+
+\qism{تعويض ثنائي الحدّ بالطبيعي}
+ثنائي الحدّ مجموع برنولي: النظرية تنطبق. إذا كان $np\ge5$ و$n(1-p)\ge5$ فإنّ $\mathcal{B}(n,p)\approx\N(np,\ np(1-p))$.
+\begin{intabih}[{تصحيح الاستمرارية}]
+العمود عند $k$ يشغل المكان $[k-0.5,\ k+0.5]$. إذن $P(X\le k)\approx\Phi\Big(\dfrac{k+0.5-np}{\sqrt{np(1-p)}}\Big)$.
+\end{intabih}
+\toi{100 زائر، $p=0.2$. احسب $P(X\le25)$.}{$np=20$، $\sqrt{100\times0.2\times0.8}=4$. $z=\dfrac{25.5-20}{4}=1.375$، $\Phi(1.375)\approx0.915$. القيمة المضبوطة: $0.913$. دون تصحيح: $0.894$، أقلّ دقّة.}
+\begin{khulasa}
+\begin{itemize}
+\item $\E(\bar X_n)=\mu$ و $\V(\bar X_n)=\sigma^2/n$ : لقسمة الخطأ على 2 نحتاج بيانات أكثر بـ 4 مرّات.
+\item الأعداد الكبيرة: المتوسّط يؤول إلى $\mu$. النهاية المركزية: الخطأ شبه طبيعي مهما كان القانون الأصلي.
+\end{itemize}
+\end{khulasa}

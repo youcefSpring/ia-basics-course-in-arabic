@@ -1,0 +1,467 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{3}{L'algèbre relationnelle}{Calculer avec des tables, puis le dire en SQL}
+
+\begin{ahdaf}
+\begin{itemize}
+\item calculer à la main une sélection, une projection, une jointure, une division~;
+\item écrire la même chose en SQL et vérifier le résultat~;
+\item faire des statistiques avec \py{GROUP~BY} et \py{HAVING}.
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch3}
+
+Toutes les questions portent sur ces tables. Gardez cette page sous les yeux.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily client}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_client}} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline 1 & Amine & Alger\\\hline 2 & Bilal & Oran\\\hline 3 & Karim & Alger\\\hline 4 & Yacine & Sétif\\\hline 5 & Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily commande}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_commande}} & \cellcolor{prune}\textcolor{white}{\bfseries date\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries num\_client}\\\hline 101 & 2027-01-05 & 1\\\hline 102 & 2027-01-06 & 2\\\hline 103 & 2027-01-08 & 1\\\hline 104 & 2027-01-09 & 3\\\hline 105 & 2027-01-12 & 4\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily abonne}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{nom}} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Yacine & Sétif\\\hline Sami & Béjaïa\\\hline Nabil & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily produit}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_produit}} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries prix} & \cellcolor{prune}\textcolor{white}{\bfseries stock}\\\hline 10 & Casque & Audio & 4500 & 12\\\hline 11 & Écouteurs & Audio & 3200 & 30\\\hline 12 & Clavier & Informatique & 2800 & 15\\\hline 13 & Souris & Informatique & 1500 & 40\\\hline 14 & Chargeur & Téléphonie & 1800 & 25\\\hline 15 & Batterie & Téléphonie & 3900 & 0\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily ligne}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_commande}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_produit}} & \cellcolor{prune}\textcolor{white}{\bfseries quantite}\\\hline 101 & 10 & 1\\\hline 101 & 13 & 2\\\hline 102 & 11 & 1\\\hline 103 & 11 & 2\\\hline 103 & 14 & 1\\\hline 104 & 12 & 1\\\hline 104 & 13 & 1\\\hline 105 & 10 & 1\\\hline 105 & 11 & 1\\\hline 105 & 14 & 3\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily tranche}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{prix\_min}} & \cellcolor{prune}\textcolor{white}{\bfseries prix\_max} & \cellcolor{prune}\textcolor{white}{\bfseries remise}\\\hline 0 & 1999 & 0\\\hline 2000 & 3999 & 5\\\hline 4000 & 9999 & 10\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+
+\qism{Définition}
+\begin{pont}
+En arithmétique~: $2+3$ donne un nombre, qu'on peut encore multiplier~: $(2+3)\times 4$. Ici, pareil~: une opération prend des \textbf{tables} et donne une \textbf{table}, qu'on peut réutiliser.
+\end{pont}
+\begin{taarif}
+L'\kalima{algèbre relationnelle} est un ensemble d'\textbf{opérations} sur les relations. Le résultat de chaque opération est toujours une relation.
+\end{taarif}
+\cartearbo{Opérations}{prune/{Une table}/{{$\sigma $ sélection~: garder des lignes},{$\pi $ projection~: garder des colonnes}},rose/{Même forme}/{{$\cup $ union~: l'une ou l'autre},{$\cap $ intersection~: dans les deux},{$- $ différence~: ici mais pas là}},menthe/{Deux tables}/{{$\times $ produit~: toutes les paires},{$\bowtie $ jointure~: les bonnes paires},{$\div $ division~: le mot «~tous~»}}}
+
+\qism{La sélection $\sigma $ et \ltr{WHERE}}
+\begin{pont}
+En C~: une boucle sur toutes les lignes, et un \texttt{if} qui choisit lesquelles garder.
+\end{pont}
+\begin{ccode}
+for (int i = 0; i < n; i++)        // je lis chaque produit
+    if (produits[i].prix > 3000)   // la condition
+        affiche(produits[i]);      // je garde la ligne entière
+\end{ccode}
+\begin{taarif}[Sélection]
+$\sigma_{condition}(R)$ garde les \textbf{lignes} de $R$ où la condition est vraie. Les colonnes ne changent pas.
+\end{taarif}
+\begin{formule}$\sigma _{ \mathit{prix} > 3000} (\mathit{produit})$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily produit}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline \cellcolor{menthe!25}10 & \cellcolor{menthe!25}Casque & \cellcolor{menthe!25}4500\\\hline \cellcolor{menthe!25}11 & \cellcolor{menthe!25}Écouteurs & \cellcolor{menthe!25}3200\\\hline \textcolor{gris!55}{12} & \textcolor{gris!55}{Clavier} & \textcolor{gris!55}{2800}\\\hline \textcolor{gris!55}{13} & \textcolor{gris!55}{Souris} & \textcolor{gris!55}{1500}\\\hline \textcolor{gris!55}{14} & \textcolor{gris!55}{Chargeur} & \textcolor{gris!55}{1800}\\\hline \cellcolor{menthe!25}15 & \cellcolor{menthe!25}Batterie & \cellcolor{menthe!25}3900\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily résultat}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline 10 & Casque & 4500\\\hline 11 & Écouteurs & 3200\\\hline 15 & Batterie & 3900\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{deroule}[: ligne par ligne]
+\pas{Casque.} $4500>3000$ \vrai\ je garde.
+\pas{Écouteurs.} $3200>3000$ \vrai\ je garde.
+\pas{Clavier, souris, chargeur.} $2800$, $1500$, $1800$~: \faux\ je ne garde pas.
+\pas{Batterie.} $3900>3000$ \vrai\ je garde. Total~: 3 lignes.
+\end{deroule}
+En SQL, la condition s'écrit après \py{WHERE}. L'étoile \py{*} veut dire «~toutes les colonnes~».
+\begin{sqlc}
+SELECT *             -- toutes les colonnes
+FROM produit         -- dans quelle table ?
+WHERE prix > 3000;   -- quelles lignes ?
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries prix} & \cellcolor{prune}\textcolor{white}{\bfseries stock}\\\hline 10 & Casque & Audio & 4500 & 12\\\hline 11 & Écouteurs & Audio & 3200 & 30\\\hline 15 & Batterie & Téléphonie & 3900 & 0\\\hline \end{tabular}}}\end{center}
+
+
+\far{Les conditions}
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{44mm}|L{50mm}|L{56mm}|}\hline
+\ras{En C} & \ras{En SQL} & \ras{Ça veut dire}\\\hline
+\ltr{\texttt{a == b}}, \ltr{\texttt{a~!= b}} & \py{a~=~b}, \py{a~<>~b} & égal (un seul =), différent\\\hline
+\ltr{\texttt{\&\&}}, \ltr{\texttt{||}}, \ltr{\texttt{!}} & \py{AND}, \py{OR}, \py{NOT} & et, ou, non~: $\wedge $, $\vee $, $\neg $\\\hline
+\ltr{\texttt{a >= 2 \&\& a <= 5}} & \py{a~BETWEEN~2~AND~5} & entre 2 et 5, bords compris\\\hline
+\ltr{\texttt{a == 1 || a == 3}} & \py{a~IN~(1,~3)} & dans la liste\\\hline
+\texttt{strstr}, à peu près & \py{nom~LIKE~\textquotesingle{}A\%\textquotesingle{}} & commence par A (\% = n'importe quoi)\\\hline
+\ltr{\texttt{p == NULL}} & \py{ville~IS~NULL} & la valeur est inconnue\\\hline
+\end{tabular}\end{center}
+\begin{sqlc}
+SELECT nom, ville FROM client
+-- habite Alger, ou son nom commence par B
+WHERE ville = 'Alger' OR nom LIKE 'B%';
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline \end{tabular}}}\end{center}
+
+\begin{intabih}[NULL n'est égal à rien]
+\py{ville~=~NULL} n'est \textbf{jamais} vrai, même pour Omar~: «~inconnu = inconnu~?~» donne «~je ne sais pas~». Il faut écrire \py{IS~NULL}.
+\end{intabih}
+\begin{sqlc}
+SELECT nom FROM client WHERE ville = NULL;    -- le piège : aucune ligne
+SELECT nom FROM client WHERE ville IS NULL;   -- la bonne écriture
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline \multicolumn{1}{|c|}{\textcolor{gris}{\itshape (aucune ligne)}}\\\hline\end{tabular}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Omar\\\hline \end{tabular}}}\end{center}
+
+\toi{Algèbre puis SQL~: les produits de téléphonie à moins de 2000 DA.}{$\sigma _{ \mathit{categorie} = \text{'Téléphonie'} \wedge  \mathit{prix} < 2000} (\mathit{produit})$. Résultat~: le chargeur (1800).\par {\ttfamily\textcolor{prune}{SELECT * FROM produit WHERE categorie = \textquotesingle{}Téléphonie\textquotesingle{} AND prix < 2000;}}}
+
+\qism{La projection $\pi $ et \ltr{SELECT}}
+\begin{simple}
+La sélection coupe la table \textbf{en lignes}. La projection la coupe \textbf{en colonnes}.
+\end{simple}
+\begin{taarif}[Projection]
+$\pi_{A,B}(R)$ garde seulement les \textbf{colonnes} $A$ et $B$ de $R$, puis enlève les lignes en double (une relation est un ensemble).
+\end{taarif}
+\begin{formule}$\pi _{ \mathit{categorie}} (\mathit{produit})$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily produit}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries categorie}\\\hline 10 & Casque & \cellcolor{soleil!25}Audio\\\hline 11 & Écouteurs & \cellcolor{soleil!25}Audio\\\hline 12 & Clavier & \cellcolor{soleil!25}Informatique\\\hline 13 & Souris & \cellcolor{soleil!25}Informatique\\\hline 14 & Chargeur & \cellcolor{soleil!25}Téléphonie\\\hline 15 & Batterie & \cellcolor{soleil!25}Téléphonie\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily je copie}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie}\\\hline Audio\\\hline \textcolor{gris!55}{Audio}\\\hline Informatique\\\hline \textcolor{gris!55}{Informatique}\\\hline Téléphonie\\\hline \textcolor{gris!55}{Téléphonie}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily sans double}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie}\\\hline \cellcolor{menthe!25}Audio\\\hline \cellcolor{menthe!25}Informatique\\\hline \cellcolor{menthe!25}Téléphonie\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{intabih}[SQL garde les doubles~!]
+\py{SELECT~categorie~FROM~produit} donne 6 lignes. Pour avoir la vraie projection~: \py{SELECT~DISTINCT}.
+\end{intabih}
+\begin{sqlc}
+SELECT DISTINCT categorie FROM produit;   -- DISTINCT enlève les doubles
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie}\\\hline Audio\\\hline Informatique\\\hline Téléphonie\\\hline \end{tabular}}}\end{center}
+
+
+\far{Combiner les deux}
+Question~: \textit{le nom des clients d'Alger~?} On lit la formule \textbf{de l'intérieur vers l'extérieur}.
+\begin{formule}$\pi _{ \mathit{nom}} (\sigma _{ \mathit{ville} = \text{'Alger'}} (\mathit{client}))$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily client}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Alger\\\hline \textcolor{gris!55}{2} & \textcolor{gris!55}{Bilal} & \textcolor{gris!55}{Oran}\\\hline \cellcolor{menthe!25}3 & \cellcolor{menthe!25}Karim & \cellcolor{menthe!25}Alger\\\hline \textcolor{gris!55}{4} & \textcolor{gris!55}{Yacine} & \textcolor{gris!55}{Sétif}\\\hline \textcolor{gris!55}{5} & \textcolor{gris!55}{Omar} & \textcolor{gris!55}{\textcolor{gris}{\itshape NULL}}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\sigma $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 1 : les lignes}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline 1 & \cellcolor{soleil!25}Amine & Alger\\\hline 3 & \cellcolor{soleil!25}Karim & Alger\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\pi $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 2 : la colonne}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Amine\\\hline Karim\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{intabih}[L'ordre compte]
+$\sigma _{ \mathit{ville} = \text{'Alger'}} (\pi _{ \mathit{nom}} (\mathit{client}))$ est \textbf{impossible}~: après la projection, la colonne \py{ville} n'existe plus.
+\end{intabih}
+\begin{sqlc}
+SELECT nom               -- 2) la projection
+FROM client
+WHERE ville = 'Alger';   -- 1) la sélection
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Amine\\\hline Karim\\\hline \end{tabular}}}\end{center}
+
+
+\far{Calculer et renommer}
+\py{SELECT} peut aussi calculer. \py{AS} donne un nom à la nouvelle colonne (en algèbre~: le renommage $\rho $).
+\begin{sqlc}
+SELECT libelle, prix * stock AS valeur_stock   -- prix x quantité en dépôt
+FROM produit
+WHERE stock > 0;                               -- sans les produits en rupture
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries valeur\_stock}\\\hline Casque & 54000\\\hline Écouteurs & 96000\\\hline Clavier & 42000\\\hline Souris & 60000\\\hline Chargeur & 45000\\\hline \end{tabular}}}\end{center}
+
+
+\qism{Trier~: \ltr{ORDER BY}}
+Une relation n'a pas d'ordre, donc le tri n'existe pas en algèbre. Il sert seulement à \textbf{afficher}. En C, c'était \py{qsort}.
+\begin{sqlc}
+SELECT libelle, categorie, prix
+FROM produit
+ORDER BY categorie ASC,   -- d'abord par catégorie, de A à Z
+         prix DESC;       -- dans une catégorie : le plus cher en premier
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline Casque & Audio & 4500\\\hline Écouteurs & Audio & 3200\\\hline Clavier & Informatique & 2800\\\hline Souris & Informatique & 1500\\\hline Batterie & Téléphonie & 3900\\\hline Chargeur & Téléphonie & 1800\\\hline \end{tabular}}}\end{center}
+
+\begin{sqlc}
+SELECT libelle, prix FROM produit
+ORDER BY prix DESC
+LIMIT 2;   -- seulement les 2 premières lignes
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline Casque & 4500\\\hline Batterie & 3900\\\hline \end{tabular}}}\end{center}
+
+\etapes{prune/{FROM}/{je prends la table}, rose/{WHERE}/{je garde des lignes}, menthe/{SELECT}/{je garde des colonnes}, soleil/{\ltr{ORDER BY}}/{je trie}, corail/{LIMIT}/{je coupe}}
+C'est l'ordre du \textbf{calcul}. On écrit \py{SELECT} en premier, mais il est calculé après \py{WHERE}.
+
+\toi{Le nom et le prix des deux produits \textbf{en stock} les moins chers.}{{\ttfamily\textcolor{prune}{SELECT libelle, prix FROM produit WHERE stock > 0 ORDER BY prix LIMIT 2;}}\par Souris (1500), chargeur (1800).}
+
+\qism{Union, intersection, différence}
+\begin{taarif}[Relations compatibles]
+Pour ces trois opérations, les deux tables doivent avoir \textbf{le même nombre de colonnes}, avec les \textbf{mêmes domaines}, dans le même ordre.
+\end{taarif}
+\py{client} a 3 colonnes et \py{abonne} en a 2~: pas compatibles. On projette d'abord~: \par $\mathit{C} = \pi _{ \mathit{nom},\ \mathit{ville}} (\mathit{client})$\qquad $\mathit{A} = \mathit{abonne}$
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Alger\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline \cellcolor{menthe!25}Yacine & \cellcolor{menthe!25}Sétif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Alger\\\hline \cellcolor{menthe!25}Yacine & \cellcolor{menthe!25}Sétif\\\hline Sami & Béjaïa\\\hline Nabil & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\newcommand{\venn}[4]{\begin{scope}[xshift=#1mm]#2\draw[prune,thick] (-7,0) circle (11) (7,0) circle (11);\node[font=\bfseries\small] at (-12,0) {C};\node[font=\bfseries\small] at (12,0) {A};\node[font=\small\bfseries] at (0,16) {#3};\node[font=\footnotesize] at (0,-16) {#4};\end{scope}}
+\venn{0}{\fill[menthe!35] (-7,0) circle (11) (7,0) circle (11);}{$C\cup A$}{\w{client ou abonné}}
+\venn{52}{\begin{scope}\clip (-7,0) circle (11);\fill[menthe!35] (7,0) circle (11);\end{scope}}{$C\cap A$}{\w{client et abonné}}
+\venn{104}{\fill[menthe!35] (-7,0) circle (11);\fill[white] (7,0) circle (11);}{$C-A$}{\w{client, pas abonné}}
+\end{tikzpicture}\end{dessin}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C ∪ A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline Yacine & Sétif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline Nabil & Oran\\\hline Sami & Béjaïa\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C ∩ A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Yacine & Sétif\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C − A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily A − C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Nabil & Oran\\\hline Sami & Béjaïa\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{deroule}[: compter les lignes]
+\pas{$\mathit{C} \cup  \mathit{A}$.} $5+4=9$, mais Amine et Yacine sont dans les deux~: on les écrit une seule fois, $9-2=7$.
+\pas{$\mathit{C} -  \mathit{A}$.} Je pars des 5 clients et j'enlève ceux qui sont abonnés~: $5-2=3$.
+\pas{$\mathit{A} -  \mathit{C}$.} C'est \textbf{autre chose}~: $4-2=2$. L'ordre compte, comme $5-4\neq 4-5$.
+\end{deroule}
+En SQL, l'opérateur se place \textbf{entre} deux \py{SELECT} complets~:
+\begin{sqlc}
+SELECT nom, ville FROM client    -- la relation C
+INTERSECT                        -- ou UNION, ou EXCEPT (la différence)
+SELECT nom, ville FROM abonne;   -- la relation A
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Yacine & Sétif\\\hline \end{tabular}}}\end{center}
+
+\begin{nasiha}[UNION ou UNION ALL~?]
+\py{UNION} enlève les doubles (7 lignes)~; \py{UNION~ALL} garde tout (9 lignes). \py{INTERSECT} et \py{EXCEPT} demandent MySQL 8.0.31 ou plus récent. Sur une vieille version, on écrit \py{WHERE~nom~IN~(SELECT~...)} ou \py{NOT~IN}.
+\end{nasiha}
+\toi{Les numéros des produits \textbf{jamais commandés} (algèbre).}{$\pi _{ \mathit{num\_produit}} (\mathit{produit}) -  \pi _{ \mathit{num\_produit}} (\mathit{ligne})$ $=\{10,11,12,13,14,15\}-\{10,11,12,13,14\}=\{15\}$~: la batterie.}
+
+\qism{Le produit cartésien $\times $}
+\begin{pont}
+Deux boucles \texttt{for} l'une dans l'autre~: chaque ligne de la première table rencontre \textbf{toutes} les lignes de la deuxième.
+\end{pont}
+Prenons deux clients et deux commandes seulement~:
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline 1 & Amine\\\hline 2 & Bilal\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\times $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily O}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries num\_client}\\\hline 101 & 1\\\hline 102 & 2\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C × O}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries num\_client}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}101 & \cellcolor{menthe!25}1\\\hline \textcolor{gris!55}{1} & \textcolor{gris!55}{Amine} & \textcolor{gris!55}{102} & \textcolor{gris!55}{2}\\\hline \textcolor{gris!55}{2} & \textcolor{gris!55}{Bilal} & \textcolor{gris!55}{101} & \textcolor{gris!55}{1}\\\hline \cellcolor{menthe!25}2 & \cellcolor{menthe!25}Bilal & \cellcolor{menthe!25}102 & \cellcolor{menthe!25}2\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{formule}lignes~: $m\times n$ \qquad colonnes~: $p+q$\end{formule}
+Ici~: $2\times 2=4$ lignes et $2+2=4$ colonnes. Mais les lignes grises n'ont \textbf{aucun sens}~: Amine à côté de la commande de Bilal. Les vertes sont bonnes~: les deux \py{num\_client} sont égaux.
+\begin{sqlc}
+SELECT COUNT(*) AS total           -- combien de lignes ?
+FROM client CROSS JOIN commande;   -- toutes les paires : 5 x 5
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline 25\\\hline \end{tabular}}}\end{center}
+
+\begin{intabih}
+\py{FROM~client,~commande} sans condition fait la même chose. Avec 10\,000 clients et 50\,000 commandes~: 500 millions de lignes~!
+\end{intabih}
+
+\qism{La jointure $\bowtie $}
+\begin{simple}
+Une jointure = un produit cartésien où l'on garde \textbf{seulement les bonnes paires}.
+\end{simple}
+\begin{taarif}[Jointure thêta]
+$R\bowtie_{condition} S=\sigma_{condition}(R\times S)$. Si la condition est une égalité (=), c'est une \kalima{équijointure}.
+\end{taarif}
+
+\far{L'équijointure}
+Question~: \textit{quel client a passé quelle commande~?}
+\begin{formule}$\mathit{client} \bowtie _{ \mathit{client}.\mathit{num\_client} = \mathit{commande}.\mathit{num\_client}}  \mathit{commande}$\end{formule}
+\begin{deroule}[: chercher les bonnes paires]
+\pas{Client 1, Amine.} Quelles commandes ont \py{num\_client} = 1~? 101 et 103. \textbf{Deux lignes}.
+\pas{Clients 2, 3 et 4.} 102, 104 et 105~: une ligne chacun.
+\pas{Client 5, Omar.} Aucune commande~: Omar \textbf{disparaît} du résultat.
+\pas{Total.} $2+1+1+1+0=5$ lignes.
+\end{deroule}
+\begin{sqlc}
+-- c. et o. : de quelle table vient la colonne
+SELECT c.nom, o.num_commande, o.date_commande
+-- c est un petit nom pour client
+FROM client c
+-- o est un petit nom pour commande
+JOIN commande o
+  -- la condition de jointure
+  ON c.num_client = o.num_client;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries date\_commande}\\\hline Amine & 101 & 2027-01-05\\\hline Bilal & 102 & 2027-01-06\\\hline Amine & 103 & 2027-01-08\\\hline Karim & 104 & 2027-01-09\\\hline Yacine & 105 & 2027-01-12\\\hline \end{tabular}}}\end{center}
+
+
+\far{La jointure naturelle}
+$R\bowtie S$ sans condition~: égalité sur \textbf{toutes les colonnes de même nom}, et chaque colonne commune est écrite \textbf{une seule fois}.
+\begin{sqlc}
+SELECT * FROM client NATURAL JOIN commande;   -- colonne commune : num_client
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville} & \cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries date\_commande}\\\hline 1 & Amine & Alger & 101 & 2027-01-05\\\hline 2 & Bilal & Oran & 102 & 2027-01-06\\\hline 1 & Amine & Alger & 103 & 2027-01-08\\\hline 3 & Karim & Alger & 104 & 2027-01-09\\\hline 4 & Yacine & Sétif & 105 & 2027-01-12\\\hline \end{tabular}}}\end{center}
+
+\begin{intabih}
+En pratique, préférez \py{JOIN~...~ON}~: si demain on ajoute une colonne \py{nom} dans les deux tables, \py{NATURAL~JOIN} change de sens sans rien dire.
+\end{intabih}
+
+\far{Une jointure thêta avec ≤}
+Question~: \textit{quelle remise pour chaque produit~?} Il n'y a pas de clé commune~: on compare le prix aux bornes.
+\begin{formule}$\mathit{produit} \bowtie _{ \mathit{prix\_min} \leq  \mathit{prix} \wedge  \mathit{prix} \leq  \mathit{prix\_max}}  \mathit{tranche}$\end{formule}
+\begin{sqlc}
+SELECT p.libelle, p.prix, t.remise
+FROM produit p
+JOIN tranche t ON p.prix BETWEEN t.prix_min AND t.prix_max;   -- la bonne tranche
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix} & \cellcolor{prune}\textcolor{white}{\bfseries remise}\\\hline Casque & 4500 & 10\\\hline Écouteurs & 3200 & 5\\\hline Clavier & 2800 & 5\\\hline Souris & 1500 & 0\\\hline Chargeur & 1800 & 0\\\hline Batterie & 3900 & 5\\\hline \end{tabular}}}\end{center}
+
+Vérifions le clavier~: $0\leq 2800\leq 1999$ \faux~; $2000\leq 2800\leq 3999$ \vrai, donc 5 \%.
+
+\far{Trois tables et plus}
+Question~: \textit{qui a acheté un casque~?} Le nom est dans \py{client}, le casque dans \py{produit}. On suit le \textbf{chemin} des clés étrangères.
+\etapes{prune/{\ltr{produit}}/{casque~: 10}, rose/{\ltr{ligne}}/{10 est dans 101 et 105}, menthe/{\ltr{commande}}/{101~: client 1, 105~: client 4}, soleil/{\ltr{client}}/{Amine et Yacine}}
+\begin{formule}$\pi _{ \mathit{nom}} (\sigma _{ \mathit{libelle} = \text{'Casque'}} (\mathit{client} \bowtie  \mathit{commande} \bowtie  \mathit{ligne} \bowtie  \mathit{produit}))$\end{formule}
+\begin{sqlc}
+-- chaque nom une seule fois
+SELECT DISTINCT c.nom
+FROM client c
+-- du client à ses commandes
+JOIN commande o ON c.num_client = o.num_client
+-- de la commande à ses lignes
+JOIN ligne l    ON o.num_commande = l.num_commande
+-- de la ligne au produit
+JOIN produit p  ON l.num_produit = p.num_produit
+-- seulement le casque
+WHERE p.libelle = 'Casque';
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Amine\\\hline Yacine\\\hline \end{tabular}}}\end{center}
+
+\begin{nasiha}[Combien de conditions~?]
+Pour relier $n$ tables, il faut $n-1$ jointures. Ici~: 4 tables, 3 \py{JOIN}.
+\end{nasiha}
+
+\far{La jointure externe}
+Le directeur veut \textbf{tous} les clients, même Omar. La \kalima{jointure externe} garde les lignes sans partenaire et met \py{NULL} en face.
+\begin{sqlc}
+SELECT c.nom, o.num_commande
+-- LEFT : tous les clients (la table de gauche)
+FROM client c LEFT JOIN commande o
+  ON c.num_client = o.num_client;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries num\_commande}\\\hline Amine & 101\\\hline Amine & 103\\\hline Bilal & 102\\\hline Karim & 104\\\hline Yacine & 105\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}\end{center}
+
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{32mm}|C{18mm}|L{50mm}|L{48mm}|}\hline
+\ras{Jointure externe} & \ras{Algèbre} & \ras{SQL} & \ras{Garde tout de...}\\\hline
+\textbf{gauche} & $\mathit{R} \jointg  \mathit{S}$ & \py{LEFT~JOIN} & la table de gauche\\\hline
+\textbf{droite} & $\mathit{R} \jointd  \mathit{S}$ & \py{RIGHT~JOIN} & la table de droite\\\hline
+\textbf{complète} & $\mathit{R} \jointf  \mathit{S}$ & \py{LEFT~...~UNION~...~RIGHT} & les deux (MySQL n'a pas \py{FULL~JOIN})\\\hline
+\end{tabular}\end{center}
+Un bon usage~: trouver \textbf{ceux qui n'ont rien fait}.
+\begin{sqlc}
+SELECT c.nom
+FROM client c LEFT JOIN commande o ON c.num_client = o.num_client
+WHERE o.num_commande IS NULL;   -- aucune commande en face
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Omar\\\hline \end{tabular}}}\end{center}
+
+
+\questions{{Je veux seulement les paires qui vont ensemble~?}/{\py{JOIN~...~ON}}, {Je veux aussi ceux qui n'ont personne~?}/{\py{LEFT~JOIN}}, {Je veux seulement ceux qui n'ont personne~?}/{\py{LEFT~JOIN~+~IS~NULL}}}{toutes les paires~: \ltr{CROSS JOIN}}
+
+\toi{Le libellé et la quantité de chaque produit de la commande 105.}{$\pi _{ \mathit{libelle},\ \mathit{quantite}} (\sigma _{ \mathit{num\_commande} = 105} (\mathit{ligne}) \bowtie  \mathit{produit})$\par {\ttfamily\textcolor{prune}{SELECT p.libelle, l.quantite FROM ligne l JOIN produit p ON l.num\_produit = p.num\_produit WHERE l.num\_commande = 105;}}\par Casque 1, écouteurs 1, chargeur 3.}
+
+\qism{La division $\div $}
+\begin{simple}
+Le mot qui annonce une division~: \textbf{«~tous~»}. «~Quels clients ont acheté \textbf{tous} les produits audio~?~»
+\end{simple}
+\begin{taarif}[Division]
+Soient $R(A,B)$ et $S(B)$. $R\div S$ donne les valeurs $a$ telles que, pour \textbf{chaque} $b$ de $S$, le couple $(a,b)$ est dans $R$.
+\end{taarif}
+$\mathit{R} = \pi _{ \mathit{num\_client},\ \mathit{num\_produit}} (\mathit{commande} \bowtie  \mathit{ligne})$, \quad $\mathit{S} = \pi _{ \mathit{num\_produit}} (\sigma _{ \mathit{categorie} = \text{'Audio'}} (\mathit{produit}))$
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily R}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries num\_produit}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}10\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}11\\\hline 1 & 13\\\hline 1 & 14\\\hline 2 & 11\\\hline 3 & 12\\\hline 3 & 13\\\hline \cellcolor{menthe!25}4 & \cellcolor{menthe!25}10\\\hline \cellcolor{menthe!25}4 & \cellcolor{menthe!25}11\\\hline 4 & 14\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\div $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily S}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit}\\\hline 10\\\hline 11\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily R ÷ S}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client}\\\hline \cellcolor{menthe!25}1\\\hline \cellcolor{menthe!25}4\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{deroule}[: client par client]
+\pas{Ce qu'il faut avoir.} $S=\{10,11\}$.
+\pas{Client 1.} $\{10,11,13,14\}$ contient 10 et 11 \vrai
+\pas{Client 2.} $\{11\}$~: il manque 10 \faux
+\pas{Client 3.} $\{12,13\}$~: il manque les deux \faux
+\pas{Client 4.} $\{10,11,14\}$ contient 10 et 11 \vrai\ Réponse~: 1 et 4.
+\end{deroule}
+
+\far{La division avec les autres opérations}
+\begin{formule}$R\div S=\pi_A(R)-\pi_A\big((\pi_A(R)\times S)-R\big)$\end{formule}
+\begin{deroule}[: lire la formule]
+\pas{$\pi_A(R)\times S$ :} tout ce qu'il \textbf{faudrait}~: $4\times 2=8$ couples, de (1,10) à (4,11).
+\pas{$\dots-R$ :} ce qui \textbf{manque} : (2,10), (3,10), (3,11).
+\pas{$\pi_A(\dots)$ :} les clients à qui il manque quelque chose~: $\{2,3\}$.
+\pas{$\pi_A(R)-\dots$ :} $\{1,2,3,4\}-\{2,3\}=\{1,4\}$. \vrai
+\end{deroule}
+
+\far{En SQL~: dire «~tous~» autrement}
+Il n'y a pas de mot \py{DIVIDE}. On dit~: «~il \textbf{n'existe pas} de produit audio que ce client \textbf{n'a pas} acheté~».
+\begin{sqlc}
+SELECT c.nom FROM client c
+WHERE NOT EXISTS (                             -- il n'existe pas...
+  SELECT * FROM produit p
+  WHERE p.categorie = 'Audio'                  -- ... de produit audio...
+    AND NOT EXISTS (                           -- ... sans un achat...
+      SELECT * FROM commande o
+      JOIN ligne l ON o.num_commande = l.num_commande
+      WHERE o.num_client = c.num_client        -- ... par ce client...
+        AND l.num_produit = p.num_produit));   -- ... de ce produit
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Amine\\\hline Yacine\\\hline \end{tabular}}}\end{center}
+
+
+\qism{Les fonctions d'agrégat}
+\begin{pont}
+En C, pour une somme~: \texttt{s = 0}, une boucle, \texttt{s += x}. En SQL, un seul mot~: \py{SUM}.
+\end{pont}
+\cartes{prune/\faHashtag/{COUNT}/{combien de lignes~?}, rose/\faPlus/{SUM}/{la somme}, menthe/\faBalanceScale/{AVG}/{la moyenne}, soleil/\faArrowDown/{MIN}/{le plus petit}, corail/\faArrowUp/{MAX}/{le plus grand}}
+\begin{sqlc}
+SELECT COUNT(*)  AS nb_produits,   -- nombre de lignes : 6
+       MIN(prix) AS moins_cher,    -- le plus petit prix
+       MAX(prix) AS plus_cher,     -- le plus grand prix
+       AVG(prix) AS prix_moyen     -- (4500+3200+2800+1500+1800+3900) / 6
+FROM produit;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nb\_produits} & \cellcolor{prune}\textcolor{white}{\bfseries moins\_cher} & \cellcolor{prune}\textcolor{white}{\bfseries plus\_cher} & \cellcolor{prune}\textcolor{white}{\bfseries prix\_moyen}\\\hline 6 & 1500 & 4500 & 2950.0000\\\hline \end{tabular}}}\end{center}
+
+Vérification~: $4500+3200+2800+1500+1800+3900=17\,700$ et $17\,700\div 6=2950$. \vrai
+\begin{sqlc}
+-- COUNT(colonne) ne compte pas les NULL
+SELECT COUNT(*) AS nb_clients, COUNT(ville) AS ville
+FROM client;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nb\_clients} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline 5 & 4\\\hline \end{tabular}}}\end{center}
+
+
+\qism{Grouper~: \ltr{GROUP BY} et \ltr{HAVING}}
+\begin{simple}
+On fait des \textbf{paquets}~: un paquet par ville, par client, par catégorie. Puis on calcule \textbf{un résultat par paquet}.
+\end{simple}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily les paquets}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}Casque & \cellcolor{menthe!25}4500\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}Écouteurs & \cellcolor{menthe!25}3200\\\hline \cellcolor{soleil!25}Informatique & \cellcolor{soleil!25}Clavier & \cellcolor{soleil!25}2800\\\hline \cellcolor{soleil!25}Informatique & \cellcolor{soleil!25}Souris & \cellcolor{soleil!25}1500\\\hline \cellcolor{rose!22}Téléphonie & \cellcolor{rose!22}Chargeur & \cellcolor{rose!22}1800\\\hline \cellcolor{rose!22}Téléphonie & \cellcolor{rose!22}Batterie & \cellcolor{rose!22}3900\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily un résultat par paquet}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries nb\_produits} & \cellcolor{prune}\textcolor{white}{\bfseries prix\_moyen}\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}2 & \cellcolor{menthe!25}3850.0000\\\hline \cellcolor{soleil!25}Informatique & \cellcolor{soleil!25}2 & \cellcolor{soleil!25}2150.0000\\\hline \cellcolor{rose!22}Téléphonie & \cellcolor{rose!22}2 & \cellcolor{rose!22}2850.0000\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{sqlc}
+SELECT categorie,
+       COUNT(*)  AS nb_produits,   -- combien dans le paquet
+       AVG(prix) AS prix_moyen     -- audio : (4500 + 3200) / 2 = 3850
+FROM produit
+GROUP BY categorie;                -- un paquet par catégorie
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries nb\_produits} & \cellcolor{prune}\textcolor{white}{\bfseries prix\_moyen}\\\hline Audio & 2 & 3850.0000\\\hline Informatique & 2 & 2150.0000\\\hline Téléphonie & 2 & 2850.0000\\\hline \end{tabular}}}\end{center}
+
+\begin{intabih}[La règle d'or]
+Dans \py{SELECT}, on met seulement~: les colonnes du \py{GROUP~BY}, et des fonctions d'agrégat. Sinon, quelle valeur choisir dans le paquet~? MySQL refuse~:
+\end{intabih}
+\begin{sqlc}
+-- quel libellé ? il y en a deux
+SELECT categorie, libelle FROM produit GROUP BY categorie;
+\end{sqlc}
+\begin{sortie}
+ERROR 1055 (42000): Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'boutique.produit.libelle' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by
+\end{sortie}
+
+
+\far{HAVING~: choisir des paquets}
+\cartebulles{WHERE}{HAVING}{{trie les \textbf{lignes}},{avant les paquets},{pas de SUM, COUNT}}{{une condition},{enlève ce qui est faux}}{{trie les \textbf{paquets}},{après les paquets},{avec SUM, COUNT}}
+Question~: \textit{combien a dépensé chaque client~? Seulement ceux qui ont dépensé plus de 4000 DA.}
+\begin{sqlc}
+-- quantité x prix, puis la somme du paquet
+SELECT c.nom, SUM(l.quantite * p.prix) AS total
+FROM client c
+JOIN commande o ON c.num_client = o.num_client
+JOIN ligne l    ON o.num_commande = l.num_commande
+JOIN produit p  ON l.num_produit = p.num_produit
+-- un paquet par client
+GROUP BY c.num_client, c.nom
+-- on garde les gros paquets
+HAVING total > 4000
+-- le meilleur client en premier
+ORDER BY total DESC;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline Amine & 15700\\\hline Yacine & 13100\\\hline Karim & 4300\\\hline \end{tabular}}}\end{center}
+
+\begin{deroule}[: vérifier Amine à la main]
+\pas{Commande 101.} $1\times 4500+2\times 1500=4500+3000=7500$.
+\pas{Commande 103.} $2\times 3200+1\times 1800=6400+1800=8200$.
+\pas{Total.} $7500+8200=15\,700$. \vrai\ Et Bilal~: $1\times 3200=3200$, pas plus que 4000, donc \py{HAVING} l'enlève.
+\end{deroule}
+Tous les clients qui ont acheté, en image (total en DA)~:
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]\node[anchor=east,font=\small] at (-2,0) {Amine};\fill[prune!65,rounded corners=1mm] (0,-2.6) rectangle (85.0,2.6);\node[anchor=west,font=\small\bfseries] at (86.0,0) {15700};\node[anchor=east,font=\small] at (-2,-8) {Yacine};\fill[rose!65,rounded corners=1mm] (0,-10.6) rectangle (70.9,-5.4);\node[anchor=west,font=\small\bfseries] at (71.9,-8) {13100};\node[anchor=east,font=\small] at (-2,-16) {Karim};\fill[menthe!65,rounded corners=1mm] (0,-18.6) rectangle (23.3,-13.4);\node[anchor=west,font=\small\bfseries] at (24.3,-16) {4300};\node[anchor=east,font=\small] at (-2,-24) {Bilal};\fill[soleil!65,rounded corners=1mm] (0,-26.6) rectangle (17.3,-21.4);\node[anchor=west,font=\small\bfseries] at (18.3,-24) {3200};\end{tikzpicture}\end{dessin}
+
+
+\far{L'ordre complet}
+\cartepoisson{Résultat}{prune/{\ltr{1. FROM, JOIN}}/{relier les tables}, rose/{\ltr{2. WHERE}}/{garder des lignes}, menthe/{\ltr{3. GROUP BY}}/{faire les paquets}, soleil/{\ltr{4. HAVING}}/{garder des paquets}, corail/{\ltr{5. SELECT}}/{calculer les colonnes}, gris/{\ltr{6. ORDER BY}}/{trier, puis LIMIT}}
+
+\toi{Le nombre de clients par ville, seulement les villes avec au moins 2 clients.}{{\ttfamily\textcolor{prune}{SELECT ville, COUNT(*) AS nb\_clients FROM client GROUP BY ville HAVING COUNT(*) >= 2;}}\par Une seule ligne~: Alger, 2.}
+
+\qism{De la question à la requête}
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|L{40mm}|L{44mm}|L{64mm}|}\hline
+\ras{Opération} & \ras{Algèbre} & \ras{SQL}\\\hline
+Sélection & $\sigma_{c}(R)$ & \py{SELECT~*~FROM~R~WHERE~c}\\\hline
+Projection & $\pi_{A,B}(R)$ & \py{SELECT~DISTINCT~A,~B~FROM~R}\\\hline
+Union & $R\cup S$ & \py{R~UNION~S} (deux SELECT)\\\hline
+Intersection & $R\cap S$ & \py{R~INTERSECT~S}\\\hline
+Différence & $R-S$ & \py{R~EXCEPT~S}\\\hline
+Produit & $R\times S$ & \py{FROM~R~CROSS~JOIN~S}\\\hline
+Jointure & $R\bowtie_{c}S$ & \py{FROM~R~JOIN~S~ON~c}\\\hline
+Division & $R\div S$ & \py{NOT~EXISTS~(...~NOT~EXISTS~(...))}\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{Quoi~?}/{les colonnes demandées~: \ltr{SELECT}}, rose/{Où~?}/{les tables et leur chemin~: \ltr{FROM, JOIN}}, menthe/{Lesquels~?}/{les conditions~: \ltr{WHERE}}, soleil/{«~Par~»~?}/{un paquet~: \ltr{GROUP BY}}}
+
+\qism{Testez-vous}
+\begin{quiz}
+\q{$\pi _{ \mathit{ville}} (\mathit{client})$~: combien de lignes~?}{4~: Alger, Oran, Sétif, NULL}
+\q{$\mathit{client} \times  \mathit{produit}$~: combien de lignes et de colonnes~?}{$5\times 6=30$~; $3+5=8$}
+\q{Quel mot SQL enlève les doubles~?}{\py{DISTINCT}}
+\q{«~Tous les clients, même sans commande~»~?}{\py{LEFT~JOIN}}
+\q{«~Les catégories avec plus de 3 produits~»~: WHERE ou HAVING~?}{\py{HAVING}~: on compte dans un paquet}
+\end{quiz}
+\begin{khulasa}
+\begin{itemize}
+\item $\sigma $ garde des lignes (\py{WHERE}), $\pi $ garde des colonnes (\py{SELECT~DISTINCT}).
+\item $\cup $, $\cap $, $- $~: même nombre de colonnes, mêmes domaines.
+\item Jointure = produit + condition. Externe~: on garde aussi les solitaires, avec \py{NULL}.
+\item «~Tous~»~: division. «~Par~»~: \py{GROUP~BY}. Condition sur un paquet~: \py{HAVING}.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,108 @@
+\sujet{Université de Béjaïa}{16 novembre 2019}{Programmation avancée (réseaux et systèmes distribués)}{«~Diviser pour régner~» qui ne fait rien gagner, puis qui fait tout gagner (médiane), et les nombres de Catalan.}
+
+\begin{enonce}[Exercice 1, partie I]
+Soit $A[1..n]$ un tableau de $n$ éléments.
+\begin{enumerate}
+\item Donner une fonction qui retourne VRAI s'il existe un indice $i$ tel que $A[i]=i$, et FAUX sinon.
+\item Calculer sa complexité, puis donner son ordre de grandeur.
+\item Écrire une fonction qui retourne la somme des éléments de $A$ et calculer sa complexité.
+\item Écrire une fonction «~diviser pour régner~» qui retourne cette somme. \quad 5. Quelle est sa complexité~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1, 3 et 4}{Les trois fonctions}
+\code{bejaia1}
+\begin{deroule}[— \cc{SommeDPR} sur $4\ 1\ 3\ 2$]
+\pas{Couper~:} $4\ 1$ et $3\ 2$. \pas{Couper encore~:} $4$ | $1$ | $3$ | $2$. Une case~: on rend sa valeur.
+\pas{Remonter~:} $4+1=5$ \ et \ $3+2=5$. \pas{Dernière addition~:} $5+5=10$.
+\pas{Compter~:} 3 additions, soit $n-1=4-1$. La boucle simple ne fait pas mieux, ni pire.
+\end{deroule}
+
+\rep{2}{Complexité de la première}
+\begin{itemize}
+\item \textbf{Meilleur cas}~: $A[1]=1$, une seule comparaison.
+\item \textbf{Pire cas}~: aucun $i$ ne convient, $n$ comparaisons.
+\end{itemize}
+\final{$O(n)$. Le tableau n'est \textbf{pas trié}~: on ne peut pas faire mieux. (Trié avec des entiers distincts~: $O(\log n)$, voir le chapitre 3 du cours.)}
+
+\rep{3 et 5}{Les deux sommes}
+Version simple~: $n$ additions, $\Theta(n)$. Version «~diviser pour régner~», en nombre d'additions~:
+\begin{calcul}
+T(1)&=0 \why{une case~: rien à additionner}\\
+T(n)&=2T\bigl(\tfrac n2\bigr)+1 \why{deux moitiés, une addition}\\
+&=2^kT\bigl(\tfrac n{2^k}\bigr)+(1+2+\dots+2^{k-1}) \why{après $k$ étapes}\\
+&=2^k-1=n-1 \why{avec $\frac n{2^k}=1$}
+\end{calcul}
+\final{$\Theta(n)$ aussi~: diviser ne fait \textbf{rien gagner} ici, car il faut lire toutes les cases. Et les appels prennent $O(\log n)$ de mémoire en plus.}
+
+\begin{enonce}[Exercice 1, partie II — médiane de deux tableaux triés]
+$B[1..n]$ et $C[1..n]$ sont triés par ordre croissant. On cherche l'élément médian des deux tableaux réunis~: celui qui a autant d'éléments strictement supérieurs que d'éléments inférieurs ou égaux.
+\begin{enumerate}
+\item Écrire une fonction «~diviser pour régner~» qui retourne l'élément médian. \quad 2. Calculer sa complexité.
+\end{enumerate}
+\end{enonce}
+
+\begin{simple}
+Il y a $2n$ éléments. $n$ doivent être $\leq$ médiane (elle comprise)~: on cherche donc le \textbf{$n$-ième plus petit}.
+
+On compare les deux milieux. Si celui de $B$ est plus petit, le début de $B$ est trop petit et la fin de $C$ est trop grande. On jette \textbf{autant des deux côtés}~: la médiane ne bouge pas.
+\end{simple}
+\rep{1}{La fonction}
+\code{mediane}
+\begin{deroule}[— pourquoi a-t-on le droit de jeter ?]
+On suppose que le milieu de $B$ est plus petit que le milieu de $C$, avec $n$ cases chacun.
+\pas{Le début de $B$ est trop petit.} Il est avant le milieu de $B$, donc aussi avant celui de $C$. Trop de valeurs sont plus grandes que lui~: il ne peut pas être la médiane.
+\pas{La fin de $C$ est trop grande.} Même raison, dans l'autre sens.
+\pas{On jette $k=\ent{\frac n2}$ cases de chaque côté.} On enlève autant de petites valeurs que de grandes~: le milieu reste au milieu.
+\pas{Dans le code,} jeter le début de $B$ s'écrit \cc{B + k}. Jeter la fin de $C$ ne s'écrit pas~: la nouvelle taille $n-k$ suffit.
+\end{deroule}
+\begin{mithal}[$B=1\ 5\ 9\ 14$ \ et \ $C=2\ 3\ 8\ 20$]
+$n=4$~: milieux $B_2=5$ et $C_2=3$. $5>3$~: on jette le début de $C$ (2, 3) et la fin de $B$ (9, 14).\par
+$n=2$~: reste $1\ 5$ et $8\ 20$. Milieux $1<8$~: on jette 1 et 20. \ $n=1$~: reste 5 et 8, on rend \textbf{5}.\par
+Vérification~: $1\ 2\ 3\ \mathbf5\ |\ 8\ 9\ 14\ 20$. Quatre éléments $\leq5$, quatre $>5$.
+\end{mithal}
+\rep{2}{Complexité}
+$T(n)=T(n/2)+\Theta(1)$~: un seul appel, sur la moitié.
+\final{$\Theta(\log n)$. Fusionner les deux tableaux coûterait $\Theta(n)$. (Avec des doublons, la condition «~strictement supérieurs~» peut être impossible~: on rend le $n$-ième plus petit.)}
+
+\begin{enonce}[Exercice 2]
+On considère $C(n)=1$ si $n=0$ ou $n=1$, et $C(n)=\sum_{i=0}^{n-1}C(i)*C(n-i-1)$ si $n>1$.
+\begin{enumerate}
+\item Écrire une fonction récursive qui retourne $C(n)$. \quad 2. Calculer $C(2)$, $C(3)$ et $C(4)$.
+\item[3.] Calculer sa complexité en nombre de multiplications, puis donner son ordre de grandeur.
+\item[4.] Quel est le type de récursivité dans cette fonction~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{La fonction}
+\code{catalan}
+\rep{2}{Trois valeurs}
+\begin{calcul}
+C(2)&=C(0)C(1)+C(1)C(0)=1+1=\mathbf2\\
+C(3)&=C(0)C(2)+C(1)C(1)+C(2)C(0)=2+1+2=\mathbf5\\
+C(4)&=C(0)C(3)+C(1)C(2)+C(2)C(1)+C(3)C(0)=5+2+2+5=\mathbf{14}
+\end{calcul}
+Ce sont les \textbf{nombres de Catalan}.
+
+\rep{3}{Nombre de multiplications}
+Soit $M(n)$ ce nombre, avec $M(0)=M(1)=0$. La boucle fait $n$ multiplications, et appelle $C(i)$ et $C(n-i-1)$~: chaque valeur de 0 à $n-1$ est donc appelée \textbf{deux fois}.
+\begin{calcul}
+M(n)&=n+2\sum_{i=0}^{n-1}M(i) \why{pour $n\geq2$}\\
+M(n-1)&=(n-1)+2\sum_{i=0}^{n-2}M(i) \why{la même formule, un rang plus bas ($n\geq3$)}\\
+M(n)-M(n-1)&=1+2M(n-1) \why{on soustrait~: presque tout disparaît}\\
+M(n)&=3M(n-1)+1 \why{avec $M(2)=2$}\\
+M(n)+\tfrac12&=3\bigl(M(n-1)+\tfrac12\bigr) \why{on ajoute $\frac12$ des deux côtés}\\
+M(n)&=\frac{5\cdot3^{n-2}-1}2 \why{suite géométrique, départ $2+\frac12=\frac52$}
+\end{calcul}
+\begin{deroule}[— de $M(n)=3M(n-1)+1$ à la formule]
+\pas{Pourquoi ajouter $\frac12$~?} On cherche un nombre $c$ tel que $M(n)+c=3\bigl(M(n-1)+c\bigr)$. À droite~: $3M(n-1)+3c$. Il faut donc $1+c=3c$, soit $c=\frac12$.
+\pas{Une suite géométrique.} On pose $u_n=M(n)+\frac12$. Alors $u_n=3u_{n-1}$.
+\pas{Le départ.} $M(2)=2$ (deux multiplications pour $C(2)$), donc $u_2=\frac52$.
+\pas{Dérouler.} $u_3=3\cdot\frac52$, \ $u_4=3^2\cdot\frac52$, \ \dots, \ $u_n=3^{n-2}\cdot\frac52$.
+\pas{Revenir à $M$.} $M(n)=u_n-\frac12=\frac{5\cdot3^{n-2}}2-\frac12=\frac{5\cdot3^{n-2}-1}2$.
+\end{deroule}
+\textbf{Vérification.} $M(3)=\frac{5\cdot3-1}2=7$, et $3+2(0+0+2)=7$. \ $M(4)=\frac{45-1}2=22$, et $4+2(0+0+2+7)=22$.
+\final{$M(n)=\frac{5\cdot3^{n-2}-1}2=\Theta(3^n)$~: exponentiel. En gardant les valeurs dans un tableau (programmation dynamique), on tombe à $\Theta(n^2)$.}
+
+\rep{4}{Type de récursivité}
+\final{Récursivité \textbf{multiple} (arborescente)~: un appel de $C(n)$ lance $2n$ autres appels. Elle n'est pas terminale~: il reste à multiplier et à additionner.}

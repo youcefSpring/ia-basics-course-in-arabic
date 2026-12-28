@@ -1,0 +1,232 @@
+\sujet{USTHB (Alger)}{31 janvier 2026}{Algorithmique avancée et complexité, 1 h 30}{Listes chaînées (couper, inverser, intercaler), complexité des boucles, notations $O$ et $\Theta$, récurrence à deux variables, parcours d'arbre et tri.}
+
+\begin{enonce}[Exercice 1 (5 points) — réorganiser une liste]
+Soit une liste $L$ simplement chaînée~: $L_0\to L_1\to L_2\to\dots\to L_{n-1}\to L_n$.
+\begin{enumerate}
+\item Écrire une procédure \cc{Split} qui coupe la liste $L$ en deux listes simplement chaînées de tailles quasi égales, sans nouvelle allocation.
+\item Écrire une procédure \cc{Reorganise} pour obtenir~: $L_0\to L_n\to L_1\to L_{n-1}\to L_2\to L_{n-2}\to\dots$
+\item Analyser la complexité temporelle de \cc{Reorganise}.
+\end{enumerate}
+\textbf{N.B.}~: modifier les liens uniquement (pas les valeurs) et n'utiliser \textbf{aucune} structure auxiliaire (tableau, pile, etc.).
+\end{enonce}
+
+\begin{simple}
+On cherche d'abord sur un dessin. Avec 6 maillons, on veut passer de $0\,1\,2\,3\,4\,5$ à $0\,5\,1\,4\,2\,3$.
+
+Une ligne sur deux vient du début ($0\,1\,2$). L'autre vient de la fin, \textbf{à l'envers} ($5\,4\,3$). D'où trois étapes.
+\end{simple}
+
+\etapes{prune/{Couper}/{$0\,1\,2$ \ et \ $3\,4\,5$}, rose/{Inverser la fin}/{$3\,4\,5$ devient $5\,4\,3$}, menthe/{Intercaler}/{$0\,5\,1\,4\,2\,3$}}
+
+\rep{1}{Split~: le pointeur lent et le pointeur rapide}
+On ne connaît pas la longueur. Deux pointeurs partent ensemble~: \cc{lent} avance de 1, \cc{rapide} avance de 2. Quand \cc{rapide} est au bout, \cc{lent} est au milieu.
+\code{ex26_split}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.6cm}|C{3cm}|C{3cm}|L{5.2cm}|}\hline
+\ras{Tour} & \ras{lent} & \ras{rapide} & \ras{Que se passe-t-il~?}\\\hline
+départ & 0 & 1 & \cc{rapide} part une case devant\\\hline
+1 & 1 & 3 & on continue\\\hline
+2 & 2 & 5 & après 5, il n'y a rien~: on s'arrête\\\hline
+\end{tabular}\end{center}
+On coupe après \cc{lent}~: $0\,1\,2$ et $3\,4\,5$. Avec un nombre impair, la première partie a un maillon de plus.
+
+\rep{2}{Reorganise}
+\code{ex26_reorganise}
+\begin{deroule}[— inverser $3\to4\to5$]
+\pas{Le problème.} Si je retourne la flèche de 3, je ne sais plus où est 4. Je garde donc la suite dans \cc{s} avant de toucher au lien.
+\pas{Je répète les 4 mêmes lignes.}
+\trace{|C{1.3cm}|C{2cm}|L{4.2cm}|C{2.6cm}|C{1.6cm}|}{\ras{Tour} & \ras{\cc{s} garde} & \ras{Flèche retournée} & \ras{\cc{prec} devient} & \ras{\cc{L} devient}}{1 & 4 & $3\to$ NULL & 3 & 4\\\hline 2 & 5 & $4\to3$ & 4 & 5\\\hline 3 & NULL & $5\to4$ & 5 & NULL\\\hline}
+\pas{La fin.} \cc{L} vaut NULL, on sort. \cc{prec} est la nouvelle tête~: $5\to4\to3$.
+\end{deroule}
+\begin{deroule}[— intercaler $0\,1\,2$ et $5\,4\,3$]
+\pas{À chaque tour, deux liens changent.} Le maillon de $A$ pointe vers celui de $B$, puis celui de $B$ pointe vers la suite de $A$.
+\trace{|C{1.2cm}|C{1cm}|C{1cm}|C{1.3cm}|C{1.3cm}|L{3cm}|L{3.4cm}|}{\ras{Tour} & \ras{A} & \ras{B} & \ras{\cc{sa}} & \ras{\cc{sb}} & \ras{Liens écrits} & \ras{Liste construite}}{1 & 0 & 5 & 1 & 4 & $0\to5$, $5\to1$ & $0\,5\,1\dots$\\\hline 2 & 1 & 4 & 2 & 3 & $1\to4$, $4\to2$ & $0\,5\,1\,4\,2\dots$\\\hline 3 & 2 & 3 & NULL & NULL & $2\to3$, $3\to$ NULL & $0\,5\,1\,4\,2\,3$\\\hline}
+\pas{Arrêt.} \cc{B} vaut NULL~: tous les maillons de la fin sont placés.
+\end{deroule}
+La boucle teste seulement \cc{B}~: la seconde liste n'est jamais plus longue que la première.
+\begin{intabih}
+\textbf{Le piège~:} écrire \cc{A->suiv = B} \textbf{avant} d'avoir gardé \cc{A->suiv}. On perd alors toute la fin de la liste. C'est pour cela que \cc{sa} et \cc{sb} sont lus en premier.
+\end{intabih}
+
+\rep{3}{Complexité}
+Soit $N$ le nombre de maillons ($N=n+1$ dans l'énoncé).
+\begin{calcul}
+\text{Split} &\leq \tfrac N2 \text{ tours} \why{le rapide avance de 2}\\
+\text{Inverser} &\approx \tfrac N2 \text{ tours} \why{un tour par maillon de $B$}\\
+\text{Intercaler} &\approx \tfrac N2 \text{ tours} \why{un maillon de $B$ placé par tour}\\
+\text{Total} &\approx \tfrac{3N}{2} \why{chaque tour coûte un temps constant}
+\end{calcul}
+\final{\cc{Reorganise} est en $\Theta(n)$ en temps et $O(1)$ en mémoire (quelques pointeurs).}
+
+\begin{enonce}[Exercice 2 (7 points) — complexité]
+\textbf{1.} Donner la complexité temporelle $C(n)$ (grand $O$) de chacune des fonctions suivantes, en expliquant. Quelle est la valeur de $S$ à la fin~?
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{7cm}|L{7cm}|}\hline
+\ras{Fonction F1(n)} & \ras{Fonction F2(n)}\\\hline
+$S\leftarrow0$~; $k\leftarrow1$~;\newline Tant que ($k\leq n$) faire\newline\ind Pour $j\leftarrow1$ à $n^2$ faire $S\leftarrow S+1$~;\newline\ind $k\leftarrow k+5$~;\newline Fin tant que~; retourner $S$ &
+$S\leftarrow0$~; $k\leftarrow1$~;\newline Tant que ($k\leq n$) faire\newline\ind Pour $j\leftarrow1$ à $n$ faire $S\leftarrow S+1$~;\newline\ind $k\leftarrow k*2$~;\newline Fin tant que~; retourner $S$\\\hline
+\end{tabular}\end{center}
+\textbf{2.} Avec les définitions de $O$ et $\Theta$, dire si ces assertions sont vraies ou fausses~:
+\begin{itemize}
+\item[a)] $n\log(n^n)+n^2\log(n^{2\sqrt n})=\Theta(n^4)$ \qquad b) $2n\log(n!)+3\sqrt n\cdot 6n^2=O(n^2\sqrt n)$
+\end{itemize}
+\textbf{3.} Résoudre, en notation $O$~: $T(n,0)=n$, \ $T(0,m)=m$, \ $T(n,m)=T(n/4,\,m/2)+1$ si $n>0$ et $m>0$.
+\end{enonce}
+
+\rep{1}{F1 et F2~: compter les tours}
+\begin{simple}
+Deux questions, toujours les mêmes. \textbf{Combien de tours} fait la boucle extérieure~? \textbf{Combien coûte} un tour~? Ici chaque tour coûte la même chose~: on multiplie.
+\end{simple}
+\textbf{F1.} $k$ vaut $1,\,6,\,11,\,16,\dots$~: au tour numéro $i$, $k=1+5(i-1)$.
+\begin{calcul}
+1+5(i-1)&\leq n \why{condition pour entrer dans la boucle}\\
+i&\leq \tfrac{n-1}{5}+1 \why{on isole $i$}\\
+\text{nombre de tours}&=\ent{\tfrac{n-1}{5}}+1 \why{le plus grand $i$ entier}\\
+S&=n^2\Bigl(\ent{\tfrac{n-1}{5}}+1\Bigr) \why{$n^2$ additions par tour}
+\end{calcul}
+\textbf{F2.} $k$ vaut $1,\,2,\,4,\,8,\dots$~: au tour numéro $i$, $k=2^{i-1}$.
+\begin{calcul}
+2^{i-1}&\leq n \why{condition pour entrer}\\
+i&\leq\lo n+1 \why{on prend $\log_2$ des deux côtés}\\
+S&=n\,(\ent{\lo n}+1) \why{$n$ additions par tour}
+\end{calcul}
+\begin{deroule}[— voir les tours pour $n=10$]
+\pas{F1~: $k$ avance de 5.} Le «~pour $j$~» fait toujours $10^2=100$ additions.
+\trace{|C{1.4cm}|C{1.4cm}|C{3cm}|C{4cm}|C{2cm}|}{\ras{Tour} & \ras{$k$} & \ras{$k\leq10$~?} & \ras{Additions du tour} & \ras{$S$ après}}{1 & 1 & oui & 100 & 100\\\hline 2 & 6 & oui & 100 & 200\\\hline -- & 11 & \textbf{non}, on sort & 0 & \textbf{200}\\\hline}
+\pas{F2~: $k$ double.} Le «~pour $j$~» fait toujours 10 additions.
+\trace{|C{1.4cm}|C{1.4cm}|C{3cm}|C{4cm}|C{2cm}|}{\ras{Tour} & \ras{$k$} & \ras{$k\leq10$~?} & \ras{Additions du tour} & \ras{$S$ après}}{1 & 1 & oui & 10 & 10\\\hline 2 & 2 & oui & 10 & 20\\\hline 3 & 4 & oui & 10 & 30\\\hline 4 & 8 & oui & 10 & 40\\\hline -- & 16 & \textbf{non}, on sort & 0 & \textbf{40}\\\hline}
+\pas{Comparer aux formules.} F1~: $\ent{\frac{10-1}5}+1=\ent{1{,}8}+1=2$ tours. F2~: $\ent{\lo{10}}+1=\ent{3{,}32}+1=4$ tours. C'est bien ce qu'on a vu.
+\pas{Passer au grand $O$.} F1~: $\frac{n-1}5+1\leq n$, donc $S\leq n^2\cdot n=n^3$. F2~: $S=n\lo n+n\leq2n\lo n$ dès que $n\geq2$.
+\end{deroule}
+\textbf{Vérification avec $n=10$.} F1~: $k=1,6$, donc 2 tours et $S=100\times2=200$. F2~: $k=1,2,4,8$, donc 4 tours et $S=10\times4=40$.
+\final{F1 est en $O(n^3)$, car $n^2\cdot\frac n5$. \ F2 est en $O(n\log n)$.}
+
+\rep{2.a}{$n\log(n^n)+n^2\log(n^{2\sqrt n})=\Theta(n^4)$~?}
+On simplifie d'abord, avec $\log(a^b)=b\log a$~:
+\begin{calcul}
+n\log(n^n)&=n\cdot n\log n=n^2\log n \why{$b=n$}\\
+n^2\log(n^{2\sqrt n})&=n^2\cdot2\sqrt n\log n=2n^{2,5}\log n \why{$b=2\sqrt n$}\\
+f(n)&=n^2\log n+2n^{2,5}\log n \why{la somme}
+\end{calcul}
+Pour avoir $\Theta(n^4)$, il faudrait un $c_1>0$ avec $c_1n^4\leq f(n)$ pour tout $n$ assez grand. On divise par $n^4$~:
+$$c_1\leq\frac{f(n)}{n^4}=\frac{\log n}{n^2}+\frac{2\log n}{n^{1,5}}\longrightarrow0 .$$
+\textbf{Détail de la division~:} $\dfrac{n^2\log n}{n^4}=\dfrac{\log n}{n^2}$, et $\dfrac{2n^{2,5}\log n}{n^4}=\dfrac{2\log n}{n^{4-2,5}}=\dfrac{2\log n}{n^{1,5}}$. Une puissance de $n$ grandit plus vite que $\log n$~: les deux fractions tendent vers 0.
+Un nombre fixe $c_1>0$ ne peut pas rester plus petit que quelque chose qui tend vers 0.
+\final{\textbf{Fausse.} $f(n)=O(n^4)$ est vrai, mais pas $\Omega(n^4)$. L'ordre exact est $\Theta(n^2\sqrt n\,\log n)$.}
+
+\rep{2.b}{$2n\log(n!)+3\sqrt n\cdot6n^2=O(n^2\sqrt n)$~?}
+\begin{calcul}
+n!&=1\cdot2\cdots n\leq n^n \why{chaque facteur est $\leq n$}\\
+\log(n!)&\leq n\log n \why{on prend le log}\\
+2n\log(n!)&\leq2n^2\log n \why{on multiplie par $2n$}\\
+\log n&\leq 2\sqrt n \why{vrai pour tout $n\geq1$ (ici log népérien)}\\
+2n\log(n!)&\leq4n^2\sqrt n \why{on remplace}\\
+f(n)&\leq4n^2\sqrt n+18n^2\sqrt n=22\,n^2\sqrt n \why{$3\times6=18$}
+\end{calcul}
+\textbf{Pourquoi $\log n\leq2\sqrt n$~?} On sait que $\ln x\leq x$ pour tout $x>0$. On prend $x=\sqrt n$~:
+\begin{calcul}
+\ln\sqrt n&\leq\sqrt n \why{on remplace $x$ par $\sqrt n$}\\
+\tfrac12\ln n&\leq\sqrt n \why{car $\sqrt n=n^{1/2}$}\\
+\ln n&\leq2\sqrt n \why{on multiplie par 2}
+\end{calcul}
+\textbf{Et le second terme~:} $3\sqrt n\cdot6n^2=(3\times6)\,n^2\sqrt n=18\,n^2\sqrt n$.
+\final{\textbf{Vraie}, avec $c=22$ et $n_0=1$. (Avec $\log_2$, seule la constante $c$ change.)}
+
+\rep{3}{$T(n,m)=T(n/4,m/2)+1$}
+\begin{simple}
+À chaque appel, $n$ est divisé par 4 et $m$ par 2, et on ajoute 1. On s'arrête dès que \textbf{l'un des deux} arrive à 0. Il faut donc trouver qui arrive le premier.
+\end{simple}
+On déroule, avec la division entière~:
+\begin{calcul}
+T(n,m)&=T\bigl(\tfrac n4,\tfrac m2\bigr)+1 \why{1 étape}\\
+&=T\bigl(\tfrac n{4^2},\tfrac m{2^2}\bigr)+2 \why{2 étapes}\\
+&=T\bigl(\tfrac n{4^i},\tfrac m{2^i}\bigr)+i \why{$i$ étapes}
+\end{calcul}
+$n$ arrive à 0 après $\ent{\log_4n}+1$ étapes, $m$ après $\ent{\lo m}+1$ étapes. Or $\log_4n=\frac12\lo n=\lo{\sqrt n}$.
+
+\cartechemins{Qui finit en premier~?}{prune/{$\sqrt n\leq m$}/{$n$ arrive à 0~: il reste $T(0,m')=m'$ avec $m'\leq\frac m{\sqrt n}$}, menthe/{$\sqrt n> m$}/{$m$ arrive à 0~: il reste $T(n',0)=n'$ avec $n'\leq\frac n{m^2}$}}
+
+Pourquoi $\frac m{\sqrt n}$~? Après $i>\log_4n$ étapes, $2^i>\sqrt n$, donc $m'\leq\frac m{2^i}<\frac m{\sqrt n}$. De même, $4^i>m^2$ donne $n'<\frac n{m^2}$.
+\begin{deroule}[— deux exemples avec des nombres]
+\pas{$T(16,20)$~: ici $\sqrt{16}=4\leq20$, donc $n$ finit en premier.}
+\begin{calcul}
+T(16,20)&=T(4,10)+1 \why{$16/4=4$, $20/2=10$}\\
+&=T(1,5)+2 \why{$4/4=1$, $10/2=5$}\\
+&=T(0,2)+3 \why{$1/4=0$ et $5/2=2$ en division entière}\\
+&=2+3=5 \why{règle $T(0,m)=m$}
+\end{calcul}
+Étapes~: $\ent{\log_4{16}}+1=2+1=3$. Reste~: $2\leq\frac{20}4=5$. Tout est cohérent.
+\pas{$T(100,2)$~: ici $\sqrt{100}=10>2$, donc $m$ finit en premier.}
+\begin{calcul}
+T(100,2)&=T(25,1)+1 \why{$100/4=25$, $2/2=1$}\\
+&=T(6,0)+2 \why{$25/4=6$, $1/2=0$}\\
+&=6+2=8 \why{règle $T(n,0)=n$}
+\end{calcul}
+Étapes~: $\ent{\lo2}+1=2$. Reste~: $6\leq\frac{100}{2^2}=25$.
+\pas{Additionner.} Coût total = (nombre d'étapes) + (reste). C'est exactement la formule ci-dessous.
+\end{deroule}
+\final{$T(n,m)=O\Bigl(\log\min(\sqrt n,m)+\dfrac m{\sqrt n}+\dfrac n{m^2}\Bigr)$. Si $m$ est de l'ordre de $\sqrt n$, c'est $O(\log n)$. Dans tous les cas, $T(n,m)=O(n+m)$.}
+\begin{nasiha}[Sur la copie]
+Beaucoup de candidats écrivent seulement «~$O(\log n)$~». C'est faux en général~: avec $n=1$ et $m$ grand, $T(1,m)=T(0,m/2)+1=\frac m2+1$. Il faut parler du \textbf{reste}.
+\end{nasiha}
+
+\begin{enonce}[Exercice 3 (8 points) — vue d'un arbre par le bas]
+Soit $A$ la racine d'un arbre binaire d'entiers. La racine est à l'abscisse 0. Le fils gauche d'un nœud d'abscisse $x$ est à l'abscisse $x-1$, le fils droit à $x+1$.
+
+Pour chaque abscisse, un seul nœud est visible depuis le bas~: celui de \textbf{profondeur maximale}. En cas d'égalité, on retient le \textbf{dernier rencontré dans un parcours par niveau}.
+\begin{center}\begin{tikzpicture}[x=13mm,y=-9mm, every node/.style={circle,draw=prune,fill=lavande,minimum size=7mm,inner sep=0pt,font=\small}]
+\foreach \x/\l in {-2/-2,-1/-1,0/0,1/+1,2/+2} {\draw[gris!50,dashed] (\x,-.6)--(\x,3.5); \node[draw=none,fill=none,font=\scriptsize] at (\x,-.95) {$x=\l$};}
+\node (a) at (0,0) {15}; \node (b) at (-1,1) {2}; \node (c) at (1,1) {8};
+\node[fill=menthe!30] (d) at (-2,2) {16}; \node (e) at (-.3,2) {23}; \node[fill=menthe!30] (f) at (.3,2) {6}; \node[fill=menthe!30] (g) at (2,2) {9};
+\node[fill=menthe!30] (h) at (-1,3) {5}; \node (i) at (.7,3) {17}; \node[fill=menthe!30] (j) at (1.3,3) {42};
+\draw[prune] (a)--(b) (a)--(c) (b)--(d) (b)--(e) (c)--(f) (c)--(g) (e)--(h) (f)--(i) (g)--(j);
+\end{tikzpicture}\end{center}
+Résultat attendu~: $16,\ 5,\ 6,\ 42,\ 9$.
+\begin{enumerate}
+\item Avec un parcours \textbf{préfixé}, écrire \cc{CreerFile} qui donne une file $F$ contenant, pour chaque nœud, sa valeur, son abscisse et sa profondeur.
+\item À partir de $F$, décrire les étapes d'un algorithme qui affiche la vue. Préciser, en justifiant, les prétraitements nécessaires sur $F$.
+\item Écrire la procédure \cc{VueParLeBas}.
+\item Donner et justifier sa complexité en temps et en mémoire.
+\item Proposer une deuxième solution qui améliore la complexité.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{CreerFile}
+On passe l'abscisse et la profondeur en paramètres. À gauche~: $x-1$. À droite~: $x+1$. Dans les deux cas~: profondeur $+1$.
+\code{ex26_file}
+\begin{deroule}[— les premiers appels sur l'arbre de l'énoncé]
+\trace{|C{1.2cm}|L{5.4cm}|C{1.4cm}|C{1.6cm}|L{3.6cm}|}{\ras{Nœud} & \ras{D'où vient-on~?} & \ras{$x$} & \ras{prof.} & \ras{Ensuite}}{15 & c'est la racine & 0 & 0 & aller à gauche\\\hline 2 & à gauche de 15 & $0-1=-1$ & $0+1=1$ & aller à gauche\\\hline 16 & à gauche de 2 & $-1-1=-2$ & $1+1=2$ & feuille~: on revient à 2\\\hline 23 & à droite de 2 & $-1+1=0$ & $1+1=2$ & aller à gauche\\\hline 5 & à gauche de 23 & $0-1=-1$ & $2+1=3$ & feuille~: retour à 15\\\hline 8 & à droite de 15 & $0+1=1$ & $0+1=1$ & même travail à droite\\\hline}
+\end{deroule}
+Sur l'exemple, $F$ contient dans l'ordre (valeur, $x$, prof.)~: (15,0,0) (2,−1,1) (16,−2,2) (23,0,2) (5,−1,3) (8,1,1) (6,0,2) (17,1,3) (9,2,2) (42,1,3).
+
+\rep{2}{Les étapes, et pourquoi il faut trier}
+Dans $F$, les nœuds d'une même abscisse sont dispersés~: 15, 23 et 6 ne se suivent pas. On les regroupe avec un tri.
+
+\etapes{prune/{Trier}/{par abscisse, puis par profondeur}, rose/{Garder l'ordre}/{tri \textbf{stable}~: à égalité, l'ordre de $F$}, menthe/{Lire}/{afficher le \textbf{dernier} de chaque abscisse}}
+
+\textbf{Pourquoi un tri stable~?} En cas d'égalité ($x$ et profondeur), on veut le dernier du parcours par niveau, donc le plus à droite. Or le parcours préfixé visite \textbf{toujours} la gauche avant la droite. À profondeur égale, l'ordre de $F$ est donc le même que l'ordre par niveau. Un tri stable conserve cet ordre.
+
+Après le tri~: \ $x=-2$~: 16 \ |\ $x=-1$~: 2, \textbf{5} \ |\ $x=0$~: 15, 23, \textbf{6} \ |\ $x=1$~: 8, 17, \textbf{42} \ |\ $x=2$~: \textbf{9}.
+
+\rep{3}{VueParLeBas}
+\code{ex26_vue}
+\begin{deroule}[— la boucle d'affichage]
+\pas{Ce qu'elle teste.} «~L'abscisse suivante est-elle différente~?~» Si oui, ce nœud est le dernier de sa colonne~: on l'affiche.
+\trace{|C{1.8cm}|*{10}{C{.8cm}|}}{\ras{Trié} & \ras{16} & \ras{2} & \ras{5} & \ras{15} & \ras{23} & \ras{6} & \ras{8} & \ras{17} & \ras{42} & \ras{9}}{$x$ & $-2$ & $-1$ & $-1$ & 0 & 0 & 0 & 1 & 1 & 1 & 2\\\hline prof. & 2 & 1 & 3 & 0 & 2 & 2 & 1 & 3 & 3 & 2\\\hline affiché~? & \textbf{oui} & non & \textbf{oui} & non & non & \textbf{oui} & non & non & \textbf{oui} & \textbf{oui}\\\hline}
+\pas{Les deux égalités.} 23 et 6 ont la même abscisse et la même profondeur. 23 était avant 6 dans $F$~: le tri stable les laisse dans cet ordre, et 6 est affiché. Même chose pour 17 et 42.
+\end{deroule}
+
+\rep{4}{Complexité}
+\begin{calcul}
+\text{CreerFile}&=\Theta(n) \why{chaque nœud est visité une fois}\\
+\text{Tri fusion}&=\Theta(n\log n) \why{tri stable de $n$ éléments}\\
+\text{Lecture}&=\Theta(n) \why{un seul passage}
+\end{calcul}
+\final{Temps $\Theta(n\log n)$~: c'est le tri qui domine. Mémoire $\Theta(n)$~: la file, le tableau du tri et la pile des appels.}
+
+\rep{5}{Une deuxième solution en $\Theta(n)$}
+Pour éviter le tri, on range directement chaque nœud dans la case de son abscisse. Un nœud remplace le précédent s'il est \textbf{plus bas, ou au même niveau} (le \cc{>=} garde le plus à droite).
+\code{ex26_vue2}
+\begin{deroule}[— chaque nœud, l'un après l'autre]
+\trace{|C{1.3cm}|C{1.3cm}|C{1.3cm}|C{3.4cm}|L{5.6cm}|}{\ras{Nœud} & \ras{$x$} & \ras{prof.} & \ras{Déjà dans la colonne} & \ras{Décision}}{15 & 0 & 0 & rien & on écrit 15\\\hline 2 & $-1$ & 1 & rien & on écrit 2\\\hline 16 & $-2$ & 2 & rien & on écrit \textbf{16}\\\hline 23 & 0 & 2 & 15 (prof. 0) & $2\geq0$~: 23 remplace 15\\\hline 5 & $-1$ & 3 & 2 (prof. 1) & $3\geq1$~: \textbf{5} remplace 2\\\hline 8 & 1 & 1 & rien & on écrit 8\\\hline 6 & 0 & 2 & 23 (prof. 2) & $2\geq2$~: \textbf{6} remplace 23\\\hline 17 & 1 & 3 & 8 (prof. 1) & $3\geq1$~: 17 remplace 8\\\hline 9 & 2 & 2 & rien & on écrit \textbf{9}\\\hline 42 & 1 & 3 & 17 (prof. 3) & $3\geq3$~: \textbf{42} remplace 17\\\hline}
+De gauche à droite~: $16,\ 5,\ 6,\ 42,\ 9$. C'est le résultat attendu.
+\end{deroule}
+\final{Temps $\Theta(n)$~: un parcours, puis au plus $2N$ cases à lire. Mémoire $\Theta(n)$.}

@@ -1,0 +1,128 @@
+\sujet{Université Sétif 1}{session 2020-2021}{Algorithmique avancée et complexité}{Matrice d'adjacence, ensemble dominant, récurrences à connaître par cœur, comparaison avec Strassen.}
+
+\begin{enonce}[Exercice 1 (8 points) — degré et ensemble dominant]
+$G=(V,E)$ est un graphe simple non orienté, $V=\{1,\dots,n\}$, donné par sa matrice d'adjacence $A$~: $A[i,j]=1$ s'il y a une arête entre $i$ et $j$, 0 sinon.
+\begin{enumerate}
+\item Proposer deux fonctions \cc{degree(A, v, n)}, l'une itérative et l'autre récursive, pour calculer le degré d'un sommet $v$.
+\item $D\subseteq V$ est un tableau de taille $m\leq n$. $D$ est un \textbf{ensemble dominant} si tout sommet de $G$ est dans $D$ ou possède un voisin dans $D$.\par
+a) Donner un ensemble dominant trivial de $G$. \ b) Écrire \cc{IsDominantSet(A, D)} qui vérifie si $D$ est dominant, avec une complexité \textbf{linéaire} dans le meilleur des cas. \ c) Complexité dans le pire des cas~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Le degré~: additionner une ligne}
+Le degré est le nombre de voisins~: on additionne la ligne $v$ de la matrice.
+\code{degre}
+\begin{deroule}[— le sommet 2 du graphe 1-2-3-4-5 (en ligne)]
+\pas{Sa ligne dans la matrice~:} $1\ 0\ 1\ 0\ 0$ (il est relié à 1 et à 3).
+\pas{Itérative~:} $0+1=1$, $+0=1$, $+1=2$, $+0=2$, $+0=2$. Le degré est \textbf{2}.
+\pas{Récursive~:} on descend de $k=5$ à $k=0$, puis on additionne au retour~: $0,\ +1,\ +0,\ +1,\ +0,\ +0=2$.
+\end{deroule}
+\final{Itérative~: $n$ additions, $\Theta(n)$. Récursive~: $T(k)=T(k-1)+1$, donc $\Theta(n)$ aussi, mais avec $\Theta(n)$ de mémoire pour les appels.}
+
+\rep{2.a}{Le cas trivial}
+\final{$D=V$~: tous les sommets sont dans $D$, donc la condition est toujours vraie.}
+
+\rep{2.b}{La vérification}
+\begin{minipage}{.6\linewidth}\textbf{Exemple.} $D=\{2,5\}$ (en vert). 1 et 3 sont voisins de 2~; 4 est voisin de 5. $D$ est dominant.
+
+Avec $D=\{2\}$ seulement~: 4 et 5 n'ont aucun voisin dans $D$. Ce n'est pas dominant.\end{minipage}\hfill
+\begin{minipage}{.36\linewidth}\centering\begin{tikzpicture}[x=10mm,y=10mm,every node/.style={noeudarbre}]\node (1) at (0,1) {1};\node[hl] (2) at (1,1) {2};\node (3) at (2,1) {3};\node (4) at (2.6,0) {4};\node[hl] (5) at (3.4,1) {5};\draw[thick,prune] (1)--(2)--(3)--(4)--(5);\end{tikzpicture}\end{minipage}
+\code{dominant}
+\begin{deroule}[— $D=\{2,5\}$, sommet par sommet]
+\trace{|C{1.6cm}|L{4.6cm}|L{4.6cm}|C{2cm}|}{\ras{Sommet} & \ras{Avec 2} & \ras{Avec 5} & \ras{Dominé~?}}{1 & voisin de 2~: oui & inutile & oui\\\hline 2 & c'est lui-même & inutile & oui\\\hline 3 & voisin de 2~: oui & inutile & oui\\\hline 4 & ni égal, ni voisin & voisin de 5~: oui & oui\\\hline 5 & ni égal, ni voisin & c'est lui-même & oui\\\hline}
+Tous les sommets sont dominés~: on rend \cc{true}. (Dans le code C, les sommets sont numérotés à partir de 0.)
+\end{deroule}
+\textbf{Meilleur cas}~: le premier sommet n'est pas dominé. On regarde les $m$ éléments de $D$ et on s'arrête~: $\Theta(m)$, donc $O(n)$, linéaire.
+
+\rep{2.c}{Pire cas}
+Pour chacun des $n$ sommets, on parcourt au plus les $m$ éléments de $D$.
+\final{$O(n\,m)$. Comme $m\leq n$, c'est $O(n^2)$ au pire.}
+
+\begin{enonce}[Exercice 2 (6 points)]
+\begin{enumerate}
+\item Compléter le tableau (récurrence, complexité)~: tri fusion, recherche dichotomique, Strassen.
+\item Quelle est la différence, et la similitude, entre la programmation dynamique et «~diviser pour régner~»~? Donner un problème pour chacun.
+\item Soit $Y$ un nombre positif. Démontrer qu'on peut calculer $Y^{2^n}$ avec une complexité $O(n\log n)$ (multiplier deux nombres prend un temps constant).
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Le tableau, avec le théorème maître}
+On compare $f(n)$ avec $n^{\log_ba}$ (chapitre 2 du cours).
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{3.6cm}|C{4cm}|C{3.4cm}|C{3.2cm}|}\hline
+\ras{Algorithme} & \ras{Récurrence} & \ras{$n^{\log_ba}$} & \ras{Complexité}\\\hline
+Tri fusion & $2T(n/2)+\Theta(n)$ & $n^1$~: égalité & $\Theta(n\log n)$\\\hline
+Recherche dichotomique & $T(n/2)+\Theta(1)$ & $n^0=1$~: égalité & $\Theta(\log n)$ au pire\\\hline
+Strassen & $7T(n/2)+\Theta(n^2)$ & $n^{2,81}$~: plus grand & $\Theta(n^{\lo7})\approx\Theta(n^{2,81})$\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[— les trois lignes du tableau]
+\pas{Tri fusion.} $a=2$ (deux appels), $b=2$ (moitiés). $\log_22=1$, donc $n^{\log_ba}=n$. Et $f(n)=n$. \textbf{Égalité}~: on multiplie par $\log n$, soit $\Theta(n\log n)$.
+\pas{Dichotomie.} $a=1$ (un appel), $b=2$. $\log_21=0$, donc $n^0=1$. Et $f(n)=1$. \textbf{Égalité}~: $1\times\log n$, soit $\Theta(\log n)$.
+\pas{Strassen.} $a=7$, $b=2$. $\lo7=\frac{\ln7}{\ln2}=\frac{1{,}946}{0{,}693}\approx2{,}81$. $f(n)=n^2$ est \textbf{plus petit} que $n^{2,81}$~: la réponse est $\Theta(n^{\lo7})$.
+\end{deroule}
+\rep{2}{Programmation dynamique et diviser pour régner}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{3cm}|L{5.6cm}|L{5.6cm}|}\hline
+\ras{} & \ras{Diviser pour régner} & \ras{Programmation dynamique}\\\hline
+En commun & \multicolumn{2}{l|}{On résout des sous-problèmes, puis on combine leurs solutions.}\\\hline
+Sous-problèmes & \textbf{Indépendants}~: chacun apparaît une fois & Ils \textbf{se répètent}~: on garde leur résultat dans un tableau\\\hline
+Sens & Du grand vers le petit (récursif) & Souvent du petit vers le grand\\\hline
+Exemple & Tri fusion & Sac à dos, plus courts chemins (Floyd)\\\hline
+\end{tabular}\end{center}
+
+\rep{3}{Calculer $Y^{2^n}$}
+\begin{simple}
+Élever au carré \textbf{double} l'exposant~: $Y\to Y^2\to Y^4\to Y^8\to\dots$ Après $n$ carrés, l'exposant est $2^n$.
+\end{simple}
+\begin{calcul}
+Y^{2^n}&=Y^{2^{n-1}\cdot2}=\bigl(Y^{2^{n-1}}\bigr)^2 \why{car $2^n=2\cdot2^{n-1}$}\\
+T(n)&=T(n-1)+1 \why{\textbf{un seul} appel, puis une multiplication}\\
+&=n \why{avec $T(0)=0$}
+\end{calcul}
+\code{puissance2n}
+\begin{deroule}[— $Y=3$ et $n=3$~: on veut $3^{2^3}=3^8$]
+\trace{|C{1.4cm}|C{4cm}|C{3cm}|C{3cm}|}{\ras{Tour} & \ras{Calcul} & \ras{Valeur} & \ras{C'est}}{départ & -- & 3 & $3^1$\\\hline 1 & $3\times3$ & 9 & $3^2$\\\hline 2 & $9\times9$ & 81 & $3^4$\\\hline 3 & $81\times81$ & \textbf{6561} & $3^8$\\\hline}
+3 multiplications au lieu de 7.
+\end{deroule}
+\final{$n$ multiplications~: $\Theta(n)$. Or $n=O(n\log n)$, donc la propriété demandée est démontrée (et même mieux).}
+\begin{intabih}[Erreur du corrigé qui circule]
+Un corrigé de ce sujet écrit $T(n)=2T(n-1)+1$, donc $\Theta(2^n)$, et conclut que c'est impossible. Il calcule \textbf{deux fois} la même valeur $Y^{2^{n-1}}$. Il suffit de la calculer une fois, puis de la multiplier par elle-même.
+\end{intabih}
+
+\begin{enonce}[Exercice 3 (6 points)]
+\begin{enumerate}
+\item Deux algorithmes A et B ont une complexité $O(\log n)$ et $O(n^{0,1})$. Lequel est le plus efficace~? Justifier.
+\item Pour le produit de deux matrices $N\times N$, on partage en blocs $N/4\times N/4$ et on utilise 48 multiplications de blocs.\par
+a) Donner la récurrence $T(N)$. \ b) Rappeler la récurrence de Strassen, puis comparer.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{$\log n$ contre $n^{0,1}$}
+On pose $u=\ln n$. Alors $n^{0,1}=e^{0,1u}$, et
+$$\frac{\ln n}{n^{0,1}}=\frac u{e^{0,1u}}\longrightarrow0\qquad\text{(l'exponentielle bat toute puissance de $u$).}$$
+\final{A est meilleur pour $n$ \textbf{très} grand~: $\log n=o(n^{0,1})$.}
+\begin{nasiha}
+Attention à la pratique~: $n^{0,1}$ ne dépasse $\lo n$ que vers $n\approx2^{59}$. Avant, B est plus petit~! L'ordre de grandeur parle de l'infini, pas des petites valeurs.
+\end{nasiha}
+
+\rep{2.a}{La récurrence}
+48 produits de blocs de taille $N/4$, plus des additions de blocs, en $\Theta(N^2)$~:
+$$T(N)=48\,T\bigl(\tfrac N4\bigr)+\Theta(N^2).$$
+
+\rep{2.b}{Comparer avec Strassen}
+\begin{calcul}
+T(N)&:\ N^{\log_448}\approx N^{2,792} \why{plus grand que $N^2$~: c'est la réponse}\\
+S(N)&=7\,S\bigl(\tfrac N2\bigr)+\Theta(N^2)=\Theta(N^{\lo7}) \why{Strassen, $\approx N^{2,807}$}\\
+\lo7&=\log_4{49} \why{car $4=2^2$ et $49=7^2$}\\
+\log_448&<\log_449 \why{le log est croissant}
+\end{calcul}
+\begin{deroule}[— les logarithmes en détail]
+\pas{Notre algorithme.} $a=48$, $b=4$~: $\log_448=\frac{\ln48}{\ln4}=\frac{3{,}871}{1{,}386}\approx2{,}792$. On compare avec $f(N)=N^2$~: $2{,}792>2$, donc cas 1.
+\pas{Strassen, écrit en base 4.}
+\begin{calcul}
+\lo7&=\frac{\ln7}{\ln2} \why{changement de base}\\
+&=\frac{2\ln7}{2\ln2} \why{on multiplie en haut et en bas par 2}\\
+&=\frac{\ln7^2}{\ln2^2}=\frac{\ln49}{\ln4}=\log_449 \why{car $2\ln x=\ln x^2$}
+\end{calcul}
+\pas{Comparer.} $48<49$, donc $\log_448<\log_449$. Le plus petit exposant gagne.
+\end{deroule}
+\final{$T(N)=\Theta(N^{\log_448})$ est \textbf{légèrement meilleur} que Strassen. Appliquer Strassen deux fois demande $7\times7=49$ produits de blocs $N/4$~: ici, on n'en fait que 48.}

@@ -1,0 +1,203 @@
+\unwan{1}{⟦Présentation des bases de données¦Introduction to databases¦مدخل إلى قواعد البيانات⟧}{⟦Pourquoi les fichiers ne suffisent plus¦Why files are no longer enough¦لماذا لم تعد الملفّات كافية⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦dire ce qu'un fichier fait bien, et ce qu'il fait mal ;¦say what a file does well, and what it does badly;¦أن تقول ما يفعله الملفّ جيّدًا، وما يفعله بشكل سيّئ؛⟧
+\item ⟦définir une \textbf{base de données} et un \textbf{SGBD} ;¦define a \textbf{database} and a \textbf{DBMS};¦أن تعرّف \textbf{قاعدة البيانات} و\textbf{نظام إدارتها} (\ltr{DBMS})؛⟧
+\item ⟦reconnaître les cinq types de modèles de données.¦recognise the five types of data models.¦أن تتعرّف على الأنواع الخمسة لنماذج البيانات.⟧
+\end{itemize}
+\end{ahdaf}
+
+\begin{prerequis}
+\begin{mots}
+\mot{⟦Donnée¦Data¦بيانات⟧}{⟦une information enregistrée¦a piece of information that is stored¦معلومة محفوظة⟧}{⟦le prix 4500¦the price 4500¦السعر 4500⟧}
+\mot{⟦Fichier¦File¦ملفّ⟧}{⟦des données gardées sur le disque, avec un nom¦data kept on the disk, with a name¦بيانات محفوظة على القرص ولها اسم⟧}{\ltr{⟦clients.txt¦customers.txt⟧}}
+\mot{⟦Enregistrement¦Record¦تسجيلة⟧}{⟦toutes les données d'une chose (un \texttt{struct} en C)¦all the data about one thing (a \texttt{struct} in C)¦كلّ بيانات شيء واحد (مثل \ltr{struct} في لغة \ltr{C})⟧}{⟦le client 1, Amine, Alger¦customer 1, Amine, Algiers¦الزبون 1، أمين، الجزائر⟧}
+\mot{⟦Champ¦Field¦حقل⟧}{⟦une case de l'enregistrement¦one box of the record¦خانة واحدة من التسجيلة⟧}{⟦la ville¦the city¦المدينة⟧}
+\end{mots}
+\end{prerequis}
+
+\bd{ch1}
+
+\qism{⟦Les fichiers : ce que vous connaissez déjà¦Files: what you already know¦الملفّات: ما تعرفه من قبل⟧}
+
+\begin{pont}
+⟦En C, vous savez garder des données : \texttt{fopen}, \texttt{fprintf}, \texttt{fscanf}, \texttt{fclose}. Notre boutique en ligne commence donc avec un simple fichier.¦In C, you know how to keep data: \texttt{fopen}, \texttt{fprintf}, \texttt{fscanf}, \texttt{fclose}. So our online shop starts with a simple file.¦في لغة \ltr{C} تعرف كيف تحفظ البيانات: \ltr{\texttt{fopen}}، \ltr{\texttt{fprintf}}، \ltr{\texttt{fscanf}}، \ltr{\texttt{fclose}}. لذلك يبدأ متجرنا الإلكتروني بملفّ بسيط.⟧
+\end{pont}
+
+\begin{ccode}
+⟦FILE *f = fopen("clients.txt", "a");         // ouvre le fichier pour ajouter à la fin
+fprintf(f, "%d %s %s\n", 1, "Amine", "Alger"); // écrit une ligne : numéro, nom, ville
+fclose(f);                                     // ferme le fichier¦FILE *f = fopen("customers.txt", "a");          // opens the file to add at the end
+fprintf(f, "%d %s %s\n", 1, "Amine", "Algiers"); // writes one line: number, name, city
+fclose(f);                                       // closes the file⟧
+\end{ccode}
+
+\far{⟦Trois sortes de fichiers¦Three kinds of files¦ثلاثة أنواع من الملفّات⟧}
+\cartearbre{⟦Fichier¦File¦الملفّ⟧}{prune/{⟦Texte¦Text¦نصّي⟧}/{⟦on peut le lire avec un éditeur : \ltr{.txt}, \ltr{.csv}¦you can read it in an editor: \ltr{.txt}, \ltr{.csv}¦نقرؤه بمحرّر النصوص: \ltr{.txt}، \ltr{.csv}⟧}, rose/{⟦Binaire¦Binary¦ثنائي⟧}/{⟦des octets : image, vidéo, programme¦bytes: picture, video, program¦بايتات: صورة، فيديو، برنامج⟧}, menthe/{⟦Typé¦Typed¦مُنمَّط⟧}/{⟦des \texttt{struct} tous de la même taille¦\texttt{struct} records, all the same size¦تسجيلات \ltr{struct} لها نفس الحجم⟧}}
+
+\far{⟦Ce que le fichier fait bien¦What a file does well¦ما يفعله الملفّ جيّدًا⟧}
+\cartes{menthe/\faSave/{⟦Il garde¦It keeps¦يحفظ⟧}/{⟦les données restent après l'arrêt du programme¦the data stays after the program stops¦تبقى البيانات بعد توقّف البرنامج⟧}, prune/\faFeather/{⟦Il est simple¦It is simple¦بسيط⟧}/{⟦rien à installer¦nothing to install¦لا شيء نثبّته⟧}, soleil/\faShare/{⟦Il voyage¦It travels¦سهل النقل⟧}/{⟦on le copie, on l'envoie¦copy it, send it¦ننسخه ونرسله⟧}}
+
+\qism{⟦Les limites des fichiers¦The limits of files¦حدود الملفّات⟧}
+
+⟦La boutique grandit. Elle garde ses commandes dans un seul fichier. Regardons-le.¦The shop grows. It keeps its orders in one single file. Let us look at it.¦المتجر يكبر. يحفظ طلبياته في ملفّ واحد. لننظر إليه.⟧
+
+@@TABLES
+| SELECT num_commande, nom, ville, libelle, prix FROM commande NATURAL JOIN client NATURAL JOIN ligne NATURAL JOIN produit WHERE num_client IN (1,2) ORDER BY 1, 4 | c=2,3
+@@
+
+\begin{deroule}
+\pas{⟦Je compte.¦I count.¦أعُدّ.⟧} ⟦Amine habite Alger : c'est écrit \textbf{quatre fois}. C'est la \kalima{redondance}.¦Amine lives in Algiers: it is written \textbf{four times}. This is \kalima{redundancy}.¦أمين يسكن في الجزائر: هذا مكتوب \textbf{أربع مرّات}. هذا هو \kalima{التكرار}.⟧
+\pas{⟦Amine déménage à Oran.¦Amine moves to Oran.¦أمين ينتقل إلى وهران.⟧} ⟦Je dois corriger quatre lignes. J'en corrige trois, j'en oublie une.¦I must fix four lines. I fix three and forget one.¦يجب أن أصحّح أربعة أسطر. أصحّح ثلاثة وأنسى واحدًا.⟧
+\pas{⟦Le fichier ment.¦The file lies.¦الملفّ يكذب.⟧} ⟦Amine habite Alger et Oran en même temps. C'est l'\kalima{incohérence}.¦Amine lives in Algiers and in Oran at the same time. This is \kalima{inconsistency}.¦أمين يسكن في الجزائر وفي وهران في نفس الوقت. هذا هو \kalima{عدم الاتّساق}.⟧
+\end{deroule}
+
+\cartepoisson{⟦Trop de problèmes¦Too many problems¦مشاكل كثيرة⟧}{prune/{⟦Redondance¦Redundancy¦تكرار⟧}/{⟦la même donnée écrite plusieurs fois¦the same data written many times¦نفس المعلومة مكتوبة عدّة مرّات⟧}, corail/{⟦Incohérence¦Inconsistency¦عدم اتّساق⟧}/{⟦deux copies ne disent pas la même chose¦two copies do not say the same thing¦نسختان لا تقولان نفس الشيء⟧}, soleil/{⟦Dépendance¦Dependence¦تبعية⟧}/{⟦changer le fichier casse le programme¦changing the file breaks the program¦تغيير الملفّ يعطّل البرنامج⟧}, menthe/{⟦Accès lent¦Slow access¦وصول بطيء⟧}/{⟦il faut lire tout le fichier¦you must read the whole file¦يجب قراءة الملفّ كلّه⟧}, rose/{⟦Partage¦Sharing¦مشاركة⟧}/{⟦deux personnes écrivent en même temps¦two people write at the same time¦شخصان يكتبان في نفس الوقت⟧}, gris/{⟦Sécurité¦Security¦أمان⟧}/{⟦qui lit le fichier voit tout¦who reads the file sees everything¦من يقرأ الملفّ يرى كلّ شيء⟧}}
+
+\begin{mithal}[⟦La dépendance, en C¦Dependence, in C¦التبعية في لغة \ltr{C}⟧]
+⟦Le programme lit \texttt{fscanf(f, "\%d \%s \%s", ...)} : trois champs. On ajoute l'e-mail dans le fichier. Le programme lit maintenant l'e-mail à la place du numéro suivant : tout est décalé. Il faut corriger et recompiler \textbf{chaque} programme.¦The program reads \texttt{fscanf(f, "\%d \%s \%s", ...)}: three fields. We add the e-mail to the file. Now the program reads the e-mail instead of the next number: everything is shifted. We must fix and recompile \textbf{every} program.¦البرنامج يقرأ \ltr{\texttt{fscanf(f, "\%d \%s \%s", ...)}} أي ثلاثة حقول. نضيف البريد الإلكتروني إلى الملفّ. الآن يقرأ البرنامج البريد مكان الرقم التالي: كلّ شيء انزاح. يجب أن نصحّح \textbf{كلّ} برنامج ونترجمه من جديد.⟧
+\end{mithal}
+
+\toi{⟦Le dépôt et le site ont chacun leur fichier de stock. Le site vend une souris. Quel problème arrive ?¦The warehouse and the website each have their own stock file. The website sells a mouse. Which problem appears?¦للمستودع ملفّ مخزون، وللموقع ملفّ آخر. الموقع يبيع فأرة. ما المشكلة التي تظهر؟⟧}{⟦La redondance, puis l'incohérence : le dépôt croit encore avoir 40 souris, le site dit 39.¦Redundancy, then inconsistency: the warehouse still believes it has 40 mice, the website says 39.¦التكرار ثم عدم الاتّساق: المستودع يظنّ أنّ لديه 40 فأرة، والموقع يقول 39.⟧}
+
+\qism{⟦La base de données¦The database¦قاعدة البيانات⟧}
+
+\begin{simple}
+⟦Une seule armoire bien rangée, partagée par tout le monde. Chaque information y est rangée \textbf{une seule fois}, à sa place.¦One single tidy cupboard, shared by everybody. Each piece of information is stored \textbf{only once}, in its place.¦خزانة واحدة مرتّبة يستعملها الجميع. كلّ معلومة توضع فيها \textbf{مرّة واحدة فقط}، في مكانها.⟧
+\end{simple}
+
+\begin{taarif}
+⟦Une \kalima{base de données} (BD) est un ensemble \textbf{structuré} de données, \textbf{liées entre elles}, enregistrées \textbf{sans répétition inutile}, et \textbf{partagées} par plusieurs utilisateurs et programmes.¦A \kalima{database} (DB) is a \textbf{structured} set of data, \textbf{linked together}, stored \textbf{without useless repetition}, and \textbf{shared} by several users and programs.¦\kalima{قاعدة البيانات} هي مجموعة بيانات \textbf{منظّمة}، \textbf{مرتبطة فيما بينها}، محفوظة \textbf{دون تكرار لا فائدة منه}، و\textbf{يتشاركها} عدّة مستخدمين وبرامج.⟧
+\end{taarif}
+
+⟦La même boutique, rangée dans une base : la ville d'Amine est écrite \textbf{une fois}.¦The same shop, stored in a database: the city of Amine is written \textbf{once}.¦نفس المتجر، مرتّبًا في قاعدة بيانات: مدينة أمين مكتوبة \textbf{مرّة واحدة}.⟧
+
+@@TABLES
+client | SELECT * FROM client WHERE num_client < 3 | l=1 pk=num_client
+commande | SELECT * FROM commande WHERE num_client < 3 | c=3 pk=num_commande
+@@
+
+⟦Le lien : dans `commande`, le numéro 1 veut dire « voir le client 1 ». Amine déménage ? Je change \textbf{une seule} case.¦The link: in `commande`, number 1 means ``see customer 1''. Amine moves? I change \textbf{only one} box.¦الرابط: في الجدول `commande` الرقم 1 يعني «انظر الزبون 1». هل انتقل أمين؟ أغيّر خانة \textbf{واحدة فقط}.⟧
+
+\cartebulles{⟦Fichiers¦Files¦الملفّات⟧}{⟦Base¦Database¦القاعدة⟧}{{⟦données répétées¦repeated data¦بيانات مكرّرة⟧},{⟦liées à un programme¦tied to one program¦مرتبطة ببرنامج⟧},{⟦chacun les siennes¦each has their own¦لكلّ واحد ملفّاته⟧}}{{⟦gardent les données¦keep the data¦تحفظ البيانات⟧},{⟦sur le disque¦on the disk¦على القرص⟧}}{{⟦écrites une fois¦written once¦مكتوبة مرّة⟧},{⟦pour tous les programmes¦for all programs¦لكلّ البرامج⟧},{⟦partagées¦shared¦مشتركة⟧}}
+
+\qism{⟦Le SGBD¦The DBMS¦نظام إدارة قواعد البيانات⟧}
+
+\begin{taarif}
+⟦Un \kalima{système de gestion de base de données} (SGBD) est le \textbf{logiciel} qui crée la base, la range, la protège et répond aux questions. En anglais : DBMS.¦A \kalima{database management system} (DBMS) is the \textbf{software} that creates the database, stores it, protects it and answers questions.¦\kalima{نظام إدارة قواعد البيانات} (بالإنجليزية \ltr{DBMS}) هو \textbf{البرنامج} الذي ينشئ القاعدة ويرتّبها ويحميها ويجيب عن الأسئلة.⟧
+\end{taarif}
+
+\begin{intabih}
+⟦La base, ce sont \textbf{les données}. Le SGBD, c'est \textbf{le logiciel}. MySQL est un SGBD ; `boutique` est une base.¦The database is \textbf{the data}. The DBMS is \textbf{the software}. MySQL is a DBMS; `boutique` is a database.¦القاعدة هي \textbf{البيانات}. والنظام هو \textbf{البرنامج}. \ltr{MySQL} نظام؛ و`boutique` قاعدة بيانات.⟧
+\end{intabih}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (a) at (0,14) {\w{⟦Site web¦Website¦الموقع⟧}};\node[ent] (b) at (0,0) {\w{⟦Application¦Mobile app¦التطبيق⟧}};\node[ent] (c) at (0,-14) {\w{⟦Dépôt¦Warehouse¦المستودع⟧}};
+\node[draw=rose,fill=blush,rounded corners=2mm,minimum width=34mm,minimum height=30mm,font=\bfseries,align=center] (s) at (55,0) {\w{⟦SGBD¦DBMS¦\ltr{DBMS}⟧}\\[1mm]\small MySQL};
+\node[cylinder,shape border rotate=90,draw=menthe,fill=brume,minimum width=30mm,minimum height=26mm,aspect=.3,font=\bfseries,align=center] (d) at (110,0) {\w{⟦Base¦Database¦القاعدة⟧}\\\small ⟦boutique¦shop⟧};
+\foreach \q in {a,b,c} \draw[{Stealth}-{Stealth},gris,thick] (\q.east)--(s);
+\draw[{Stealth}-{Stealth},prune,very thick] (s)--(d);
+\end{tikzpicture}\end{dessin}
+⟦Personne ne touche les données directement : tout passe par le SGBD.¦Nobody touches the data directly: everything goes through the DBMS.¦لا أحد يلمس البيانات مباشرة: كلّ شيء يمرّ عبر النظام.⟧
+
+\far{⟦Ce que fait le SGBD¦What the DBMS does¦ماذا يفعل النظام⟧}
+\cartes{prune/\faTable/{⟦Décrire¦Describe¦وصف⟧}/{⟦créer les tables et leurs colonnes¦create the tables and their columns¦إنشاء الجداول وأعمدتها⟧}, rose/\faSearch/{⟦Interroger¦Query¦استعلام⟧}/{⟦répondre à une question¦answer a question¦الإجابة عن سؤال⟧}, menthe/\faCheckDouble/{⟦Vérifier¦Check¦تحقّق⟧}/{⟦refuser un prix négatif : c'est l'\textbf{intégrité}¦refuse a negative price: this is \textbf{integrity}¦رفض سعر سالب: هذه هي \textbf{السلامة}⟧}, soleil/\faUsers/{⟦Partager¦Share¦مشاركة⟧}/{⟦mille clients en même temps¦a thousand customers at the same time¦ألف زبون في نفس الوقت⟧}, corail/\faLock/{⟦Protéger¦Protect¦حماية⟧}/{⟦chacun ses droits¦each user has rights¦لكلّ مستخدم صلاحياته⟧}, gris/\faHistory/{⟦Réparer¦Recover¦استرجاع⟧}/{⟦retrouver les données après une panne¦get the data back after a crash¦استرجاع البيانات بعد عطل⟧}}
+
+\far{⟦Trois niveaux pour rester indépendant¦Three levels to stay independent¦ثلاثة مستويات من أجل الاستقلالية⟧}
+\escalier{gris/{⟦Interne¦Internal¦داخلي⟧}/{⟦\textbf{Comment} c'est rangé : fichiers, disque, index. Le SGBD s'en occupe.¦\textbf{How} it is stored: files, disk, index. The DBMS takes care of it.¦\textbf{كيف} تُخزَّن: ملفّات، قرص، فهرس. النظام يتكفّل بها.⟧}, prune/{⟦Conceptuel¦Conceptual¦مفاهيمي⟧}/{⟦\textbf{Quoi} : toutes les tables et leurs liens. C'est notre travail.¦\textbf{What}: all the tables and their links. This is our job.¦\textbf{ماذا}: كلّ الجداول وروابطها. هذا عملنا.⟧}, menthe/{⟦Externe¦External¦خارجي⟧}/{⟦\textbf{Pour qui} : le livreur voit l'adresse, pas le salaire.¦\textbf{For whom}: the courier sees the address, not the salary.¦\textbf{لمن}: عامل التوصيل يرى العنوان، لا الراتب.⟧}}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{38mm}|L{52mm}|L{60mm}|}\hline
+\ras{⟦Indépendance¦Independence¦الاستقلالية⟧} & \ras{⟦Je change...¦I change...¦أغيّر...⟧} & \ras{⟦Et les programmes ?¦And the programs?¦والبرامج؟⟧}\\\hline
+\textbf{⟦Physique¦Physical¦الفيزيائية⟧} & ⟦le disque, ou un index¦the disk, or an index¦القرص أو الفهرس⟧ & ⟦ils marchent sans changement¦they work without any change¦تعمل دون أيّ تغيير⟧\\\hline
+\textbf{⟦Logique¦Logical¦المنطقية⟧} & ⟦j'ajoute la colonne \textit{e-mail}¦I add the column \textit{e-mail}¦أضيف عمود البريد الإلكتروني⟧ & ⟦ceux qui ne lisent pas l'e-mail marchent encore¦those that do not read the e-mail still work¦التي لا تقرأ البريد تبقى تعمل⟧\\\hline
+\end{tabular}\end{center}
+
+\toi{⟦Rappelez-vous le \texttt{fscanf} à trois champs. Avec un SGBD, que se passe-t-il si on ajoute l'e-mail ?¦Remember the \texttt{fscanf} with three fields. With a DBMS, what happens if we add the e-mail?¦تذكّر \ltr{\texttt{fscanf}} ذات الحقول الثلاثة. مع نظام \ltr{DBMS}، ماذا يحدث إذا أضفنا البريد؟⟧}{⟦Rien ne casse : le programme demande les colonnes \textbf{par leur nom} (numéro, nom, ville), pas par leur place. C'est l'indépendance logique.¦Nothing breaks: the program asks for the columns \textbf{by name} (number, name, city), not by position. This is logical independence.¦لا شيء يتعطّل: البرنامج يطلب الأعمدة \textbf{بأسمائها} (الرقم، الاسم، المدينة) لا بأماكنها. هذه هي الاستقلالية المنطقية.⟧}
+
+\far{⟦Des SGBD que vous utilisez déjà¦DBMSs you already use¦أنظمة تستعملها من قبل⟧}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{34mm}|L{118mm}|}\hline
+\ras{⟦SGBD¦DBMS¦\ltr{DBMS}⟧} & \ras{⟦Où ?¦Where?¦أين؟⟧}\\\hline
+\ltr{MySQL} & ⟦beaucoup de sites web, dont ceux faits avec WordPress. C'est celui de ce cours.¦many websites, including those made with WordPress. This is the one in this course.¦مواقع كثيرة، منها المصنوعة بـ \ltr{WordPress}. وهو النظام المستعمل في هذا الدرس.⟧\\\hline
+\ltr{MariaDB} & ⟦le cousin libre de MySQL, dans XAMPP¦the free cousin of MySQL, inside XAMPP¦قريب \ltr{MySQL} الحرّ، موجود في \ltr{XAMPP}⟧\\\hline
+\ltr{SQLite} & ⟦dans votre téléphone : une base dans un seul fichier¦in your phone: a database in one single file¦في هاتفك: قاعدة بيانات في ملفّ واحد⟧\\\hline
+\ltr{PostgreSQL} & ⟦sites, cartes, données pour l'intelligence artificielle¦websites, maps, data for artificial intelligence¦مواقع، خرائط، بيانات الذكاء الاصطناعي⟧\\\hline
+\ltr{Oracle, SQL Server} & ⟦grandes entreprises, banques¦large companies, banks¦الشركات الكبيرة والبنوك⟧\\\hline
+\end{tabular}\end{center}
+
+\qism{⟦Les types de modèles de données¦The types of data models¦أنواع نماذج البيانات⟧}
+
+\begin{simple}
+⟦Un \kalima{modèle de données} est une façon de \textbf{dessiner} la réalité avant de la ranger. Comme un plan avant la maison.¦A \kalima{data model} is a way to \textbf{draw} reality before storing it. Like a plan before the house.¦\kalima{نموذج البيانات} هو طريقة \textbf{لرسم} الواقع قبل تخزينه. مثل المخطّط قبل بناء البيت.⟧
+\end{simple}
+
+\cartearbo{⟦Modèles¦Models¦النماذج⟧}{prune/{⟦Pour réfléchir¦To think¦للتفكير⟧}/{{⟦sémantique : les objets et leur sens¦semantic: things and their meaning¦الدلالي: الأشياء ومعناها⟧},{⟦entité-association : un dessin¦entity-relationship: a drawing¦الكيان والعلاقة: رسم⟧}},menthe/{⟦Pour ranger¦To store¦للتخزين⟧}/{{⟦hiérarchique : un arbre¦hierarchical: a tree¦الهرمي: شجرة⟧},{⟦réseau : un graphe¦network: a graph¦الشبكي: مخطّط روابط⟧},{⟦relationnel : des tables¦relational: tables¦العلائقي: جداول⟧}}}
+
+\far{⟦Le modèle sémantique¦The semantic model¦النموذج الدلالي⟧}
+⟦Il décrit le \textbf{sens} : « un client \textit{passe} une commande », « un casque \textit{est un} produit ». On écrit des phrases : objet, lien, objet.¦It describes the \textbf{meaning}: ``a customer \textit{places} an order'', ``a headset \textit{is a} product''. We write sentences: thing, link, thing.¦يصف \textbf{المعنى}: «الزبون \textbf{يقوم بـ} طلبية»، «السمّاعة \textbf{هي} منتج». نكتب جملًا: شيء، رابط، شيء.⟧
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{⟦Client¦Customer¦زبون⟧}};\node[ent] (o) at (50,0) {\w{⟦Commande¦Order¦طلبية⟧}};\node[ent] (p) at (100,0) {\w{⟦Produit¦Product¦منتج⟧}};\node[ent] (h) at (100,-17) {\w{⟦Casque¦Headset¦سمّاعة⟧}};
+\draw[-{Stealth},thick,rose] (c)--(o) node[midway,above,font=\small,lawn=encre]{\w{⟦passe¦places¦يقوم بـ⟧}};\draw[-{Stealth},thick,rose] (o)--(p) node[midway,above,font=\small,lawn=encre]{\w{⟦contient¦contains¦تحتوي على⟧}};\draw[-{Stealth},thick,menthe] (h)--(p) node[midway,right,font=\small,lawn=encre]{\w{⟦est un¦is a¦هي⟧}};
+\end{tikzpicture}\end{dessin}
+
+\far{⟦Le modèle entité-association¦The entity-relationship model¦نموذج الكيان والعلاقة⟧}
+\etapes{prune/{⟦Entité¦Entity¦كيان⟧}/{⟦une chose : client, commande¦a thing: customer, order¦شيء: زبون، طلبية⟧}, menthe/{⟦Attribut¦Attribute¦خاصّية⟧}/{⟦ce qu'on en sait : nom, prix¦what we know: name, price¦ما نعرفه عنه: الاسم، السعر⟧}, rose/{⟦Association¦Relationship¦علاقة⟧}/{⟦le lien : passer¦the link: place¦الرابط: يقوم بـ⟧}, soleil/{⟦Cardinalités¦Cardinalities¦العدد⟧}/{⟦combien : au moins, au plus¦how many: at least, at most¦كم: على الأقلّ، على الأكثر⟧}}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{⟦Client¦Customer¦زبون⟧}};\node[asso] (a) at (42,0) {\w{⟦Passer¦Place¦يقوم بـ⟧}};\node[ent] (o) at (84,0) {\w{⟦Commande¦Order¦طلبية⟧}};\node[asso] (b) at (84,-23) {\w{⟦Contenir¦Contain¦تحتوي⟧}};\node[ent] (p) at (30,-23) {\w{⟦Produit¦Product¦منتج⟧}};
+\draw[lien] (c)--(a) node[near start,above,text=corail,font=\small]{0,n};\draw[lien] (a)--(o) node[near end,above,text=corail,font=\small]{1,1};\draw[lien] (o)--(b) node[near start,right,text=corail,font=\small]{1,n};\draw[lien] (b)--(p) node[near end,above,text=corail,font=\small]{0,n};
+\node[att] (n) at (-14,14) {\underline{\w{⟦numéro¦number¦الرقم⟧}}};\node[att] (m) at (8,16) {\w{⟦nom¦name¦الاسم⟧}};\node[att] (d) at (96,15) {\w{⟦date¦date¦التاريخ⟧}};\node[att] (l) at (0,-23) {\w{⟦prix¦price¦السعر⟧}};\node[att] (q) at (122,-23) {\w{⟦quantité¦quantity¦الكمّية⟧}};
+\draw[lien] (n)--(c) (m)--(c) (d)--(o) (l)--(p) (q)--(b);
+\end{tikzpicture}\end{dessin}
+
+\begin{deroule}[: ⟦lire les cardinalités¦reading the cardinalities¦قراءة الأعداد⟧]
+\pas{\ltr{0,n} ⟦près de Client.¦next to Customer.¦بجانب الزبون.⟧} ⟦Un client passe au moins 0 commande (Omar n'a rien acheté), au plus n (plusieurs).¦A customer places at least 0 orders (Omar bought nothing), at most n (many).¦الزبون يقوم بـ 0 طلبية على الأقلّ (عمر لم يشترِ شيئًا)، و\ltr{n} على الأكثر (عدّة طلبيات).⟧
+\pas{\ltr{1,1} ⟦près de Commande.¦next to Order.¦بجانب الطلبية.⟧} ⟦Une commande est passée par au moins 1 client et au plus 1 client : exactement un.¦An order is placed by at least 1 customer and at most 1 customer: exactly one.¦الطلبية يقوم بها زبون واحد على الأقلّ وزبون واحد على الأكثر: واحد بالضبط.⟧
+\pas{\ltr{1,n} ⟦et¦and¦و⟧ \ltr{0,n}.} ⟦Une commande contient au moins un produit. Un produit peut n'être dans aucune commande (la batterie).¦An order contains at least one product. A product can be in no order at all (the powerbank).¦الطلبية تحتوي على منتج واحد على الأقلّ. والمنتج قد لا يكون في أيّ طلبية (البطّارية).⟧
+\end{deroule}
+
+\Needspace*{13\baselineskip}
+\far{⟦Hiérarchique, réseau, relationnel¦Hierarchical, network, relational¦الهرمي والشبكي والعلائقي⟧}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm,ent/.append style={minimum width=15mm,font=\footnotesize\bfseries,minimum height=7mm}]
+\node[font=\bfseries\small,text=prune] at (18,10) {\w{⟦Un arbre¦A tree¦شجرة⟧}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (d) at (7,-28) {\w{⟦Casque¦Headset¦سمّاعة⟧}};\node[ent] (e) at (29,-28) {\w{⟦Chargeur¦Charger¦شاحن⟧}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e);
+\begin{scope}[xshift=55mm]\node[font=\bfseries\small,text=rose] at (18,10) {\w{⟦Un graphe¦A graph¦روابط⟧}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (f) at (47,-14) {105};\node[ent] (d) at (16,-28) {\w{⟦Casque¦Headset¦سمّاعة⟧}};\node[ent] (e) at (38,-28) {\w{⟦Chargeur¦Charger¦شاحن⟧}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e) (f)--(d) (f)--(e);\end{scope}
+\begin{scope}[xshift=122mm]\node[font=\bfseries\small,text=menthe] at (15,10) {\w{⟦Des tables¦Tables¦جداول⟧}};
+\foreach \y in {0,-14,-28}{\fill[prune] (0,\y+3) rectangle ++(30,-3);\draw[prune] (0,\y+3) rectangle ++(30,-9) (10,\y+3)--++(0,-9) (20,\y+3)--++(0,-9) (0,\y-3)--++(30,0);}\end{scope}
+\end{tikzpicture}\end{dessin}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{26mm}|L{42mm}|L{42mm}|L{42mm}|}\hline
+\ras{} & \ras{⟦Hiérarchique¦Hierarchical¦هرمي⟧} & \ras{⟦Réseau¦Network¦شبكي⟧} & \ras{⟦Relationnel¦Relational¦علائقي⟧}\\\hline
+\textbf{⟦Forme¦Shape¦الشكل⟧} & ⟦arbre : un seul parent¦tree: one parent only¦شجرة: أب واحد فقط⟧ & ⟦graphe : plusieurs parents¦graph: several parents¦روابط: عدّة آباء⟧ & ⟦tables¦tables¦جداول⟧\\\hline
+\textbf{⟦Trouver¦To find¦البحث⟧} & ⟦descendre depuis la racine¦go down from the root¦النزول من الجذر⟧ & ⟦suivre les liens un par un¦follow the links one by one¦تتبّع الروابط واحدًا واحدًا⟧ & ⟦dire ce qu'on veut, en SQL¦say what you want, in SQL¦نقول ما نريد بلغة \ltr{SQL}⟧\\\hline
+\textbf{⟦Défaut¦Weakness¦العيب⟧} & ⟦un casque dans deux commandes est écrit deux fois¦a headset in two orders is written twice¦سمّاعة في طلبيتين تُكتب مرّتين⟧ & ⟦programmes compliqués¦complicated programs¦برامج معقّدة⟧ & ⟦il faut relier les tables¦the tables must be joined¦يجب ربط الجداول⟧\\\hline
+\textbf{⟦Époque¦Period¦الفترة⟧} & ⟦années 1960¦1960s¦ستّينيات القرن 20⟧ & ⟦années 1960-1970¦1960s-1970s¦الستّينيات والسبعينيات⟧ & ⟦depuis 1970, partout aujourd'hui¦since 1970, everywhere today¦منذ 1970، وفي كلّ مكان اليوم⟧\\\hline
+\end{tabular}\end{center}
+
+\begin{nasiha}[⟦Trois dates¦Three dates¦ثلاثة تواريخ⟧]
+⟦1970 : Edgar Codd (IBM) propose le modèle relationnel. 1974 : naissance du langage qui deviendra SQL. 1976 : Peter Chen propose le modèle entité-association.¦1970: Edgar Codd (IBM) proposes the relational model. 1974: birth of the language that will become SQL. 1976: Peter Chen proposes the entity-relationship model.¦1970: إدغار كود (\ltr{IBM}) يقترح النموذج العلائقي. 1974: ميلاد اللغة التي ستصبح \ltr{SQL}. 1976: بيتر تشن يقترح نموذج الكيان والعلاقة.⟧
+\end{nasiha}
+
+\toi{⟦Quel modèle ? a) Un dossier, ses sous-dossiers et leurs fichiers. b) Un tableau des clients et un tableau des commandes. c) Un losange « Livrer » entre deux rectangles.¦Which model? a) A folder, its subfolders and their files. b) A table of customers and a table of orders. c) A diamond ``Deliver'' between two rectangles.¦أيّ نموذج؟ أ) مجلّد ومجلّداته الفرعية وملفّاتها. ب) جدول للزبائن وجدول للطلبيات. ج) معيّن «يوصّل» بين مستطيلين.⟧}{⟦a) hiérarchique (un seul parent) ; b) relationnel ; c) entité-association.¦a) hierarchical (one parent only); b) relational; c) entity-relationship.¦أ) هرمي (أب واحد فقط)؛ ب) علائقي؛ ج) الكيان والعلاقة.⟧}
+
+\qism{⟦Testez-vous¦Check yourself¦اختبر فهمك⟧}
+\begin{quiz}
+\q{⟦Une donnée est écrite dans trois fichiers. Quel est ce défaut ?¦A piece of data is written in three files. What is this defect called?¦معلومة مكتوبة في ثلاثة ملفّات. ما اسم هذا العيب؟⟧}{⟦la redondance¦redundancy¦التكرار⟧}
+\q{⟦MySQL est-il une base de données ?¦Is MySQL a database?¦هل \ltr{MySQL} قاعدة بيانات؟⟧}{⟦non, c'est un SGBD (un logiciel)¦no, it is a DBMS (software)¦لا، هو نظام إدارة (برنامج)⟧}
+\q{⟦On change le disque du serveur, les programmes marchent encore. Quelle indépendance ?¦We change the server's disk and the programs still work. Which independence?¦نغيّر قرص الخادم والبرامج ما زالت تعمل. أيّ استقلالية؟⟧}{⟦physique¦physical¦الفيزيائية⟧}
+\q{⟦Que veut dire \ltr{1,1} près de Commande ?¦What does \ltr{1,1} next to Order mean?¦ماذا تعني \ltr{1,1} بجانب الطلبية؟⟧}{⟦une commande a exactement un client¦an order has exactly one customer¦للطلبية زبون واحد بالضبط⟧}
+\q{⟦Quel modèle utilise des tables ?¦Which model uses tables?¦أيّ نموذج يستعمل الجداول؟⟧}{⟦le modèle relationnel¦the relational model¦النموذج العلائقي⟧}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item ⟦Fichiers : simples, mais redondance, incohérence et dépendance.¦Files: simple, but redundancy, inconsistency and dependence.¦الملفّات: بسيطة، لكن فيها تكرار وعدم اتّساق وتبعية.⟧
+\item ⟦Base de données : des données structurées, liées, partagées, sans répétition inutile.¦Database: structured, linked, shared data, without useless repetition.¦قاعدة البيانات: بيانات منظّمة، مترابطة، مشتركة، دون تكرار لا فائدة منه.⟧
+\item ⟦SGBD : le logiciel qui crée, vérifie, partage et protège.¦DBMS: the software that creates, checks, shares and protects.¦النظام \ltr{DBMS}: البرنامج الذي ينشئ ويتحقّق ويشارك ويحمي.⟧
+\item ⟦Aujourd'hui, on réfléchit en entité-association et on range en relationnel.¦Today, we think in entity-relationship and we store in relational.¦اليوم نفكّر بنموذج الكيان والعلاقة، ونخزّن بالنموذج العلائقي.⟧
+\end{itemize}
+\end{khulasa}

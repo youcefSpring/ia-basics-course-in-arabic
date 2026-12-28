@@ -1,0 +1,245 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\serie{3}{\ltr{SQL}: الإنشاء والملء}{الفصل 2، الجزء الثاني. على \ltr{Windows} أو \ltr{macOS} أو \ltr{Linux}}
+
+\begin{nasiha}[قبل أن تبدأ]
+ثبّت \ltr{MySQL} (السلسلة 0)، افتح البرنامج، ثم حمّل المتجر بـ \py{source}. أخطأت؟ أعد تحميل الملفّ: كلّ شيء يعود إلى البداية.
+\end{nasiha}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{22mm}|L{70mm}|L{56mm}|}\hline
+\ras{النظام} & \ras{فتح البرنامج} & \ras{أين نكتب؟}\\\hline
+\ltr{Windows} & \ltr{\small\texttt{\& "C:\textbackslash Program Files\textbackslash MySQL\textbackslash MySQL Server 8.4\textbackslash bin\textbackslash mysql.exe" -u root -p}} & \ltr{PowerShell}\\\hline
+\ltr{macOS} & \ltr{\small\texttt{/usr/local/mysql/bin/mysql -u root -p}} & \ltr{Terminal}\\\hline
+\ltr{Linux} & \ltr{\small\texttt{sudo mysql}} & \ltr{Terminal} (\ltr{Ctrl + Alt + T})\\\hline
+\end{tabular}\end{center}
+
+\begin{tamrin}[البائعون]
+أنشئ الجدول \LR{$\mathit{seller}(\underline{\mathit{seller\_id}},\ \mathit{name},\ \mathit{email},\ \mathit{rating})$}. الاسم إجباري، البريد وحيد، التقييم بين 0 و5 ويساوي 0 في البداية.
+\end{tamrin}
+\begin{tamrin}[آراء الزبائن]
+\begin{enumerate}
+\item أنشئ \LR{$\mathit{review}(\underline{\#\mathit{customer\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{rating},\ \mathit{comment\_text})$}. التقييم من 1 إلى 5.
+\item أضف: الزبون 1 يعطي 5 للمنتج 10 («\ltr{Super}»)؛ والزبون 2 يعطي 2 للمنتج 11 دون تعليق.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[توقّع الجواب]
+بالجدول \py{review} من التمرين 2، قل \textbf{قبل الكتابة} هل يقبل \ltr{MySQL}. ثم تحقّق.
+\begin{enumerate}
+\item \py{INSERT~INTO~review~VALUES~(1,~10,~3,~NULL);}
+\item \py{INSERT~INTO~review~VALUES~(3,~12,~9,~NULL);}
+\item \py{INSERT~INTO~review~VALUES~(9,~12,~4,~NULL);}
+\item \py{INSERT~INTO~review~VALUES~(3,~12,~4,~NULL);}
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[تغيير الشكل]
+\begin{enumerate}
+\item أضف إلى \py{product} عمود \py{warranty} (بالأشهر) يساوي 12 إذا لم نقل شيئًا.
+\item كم يساوي ضمان المنتجات الستّة الموجودة؟ اعرض الأوّلين.
+\item يمكن الآن أن يكون اسم الزبون 60 حرفًا. غيّر النوع.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[يوم في المتجر]
+اكتب أمرًا لكلّ حدث.
+\begin{enumerate}
+\item عمر يسكن في وهران.
+\item المستودع يستقبل 20 بطّارية.
+\item كلّ المنتجات فوق 3000 دج تنخفض بـ 10 \%.
+\item عمر يطلب فأرتين يوم 15 جانفي 2027 (الطلبية 106).
+\item الزبون 3 يلغي الطلبية 104.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[من الرسم إلى \ltr{SQL}: المساعد الذكي]
+استعمل مخطّط السلسلة 1، التمرين 6 (دون المنتجات).
+\begin{enumerate}
+\item اكتب مخطّطي العلاقتين \py{conversation} و\py{message}.
+\item بأيّ ترتيب ننشئ الجداول؟ أنشئها.
+\item بأيّ ترتيب نحذفها؟
+\end{enumerate}
+\end{tamrin}
+\begin{devoir}
+اختر تطبيقًا تحبّه (موسيقى، لعبة، توصيل...). ارسم ثلاثة كيانات، اكتب الجداول في \ltr{3NF}، أنشئها بـ \ltr{SQL} وأضف ثلاثة أسطر في كلّ جدول.
+\end{devoir}
+
+\corriges
+\sol{1}{البائعون}
+\begin{hall}
+\begin{sqlc}
+CREATE TABLE seller (
+  seller_id INT PRIMARY KEY,               -- primary key
+  name VARCHAR(40) NOT NULL,               -- required
+  email VARCHAR(60) UNIQUE,                -- never twice the same
+  rating DECIMAL(2,1) NOT NULL DEFAULT 0   -- one digit after the point; 0 at first
+    CHECK (rating BETWEEN 0 AND 5)         -- the domain
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+\end{hall}
+\sol{2}{آراء الزبائن}
+\begin{hall}
+\begin{sqlc}
+CREATE TABLE review (
+  -- who gives the review
+  customer_id INT,
+  -- about which product
+  product_id INT,
+  -- from 1 to 5 stars
+  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  -- can stay empty (NULL)
+  comment_text VARCHAR(200),
+  -- only one review per customer and product
+  PRIMARY KEY (customer_id, product_id),
+  -- the customer exists
+  FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+  -- the product exists
+  FOREIGN KEY (product_id) REFERENCES product(product_id)
+);
+-- NULL: no comment
+INSERT INTO review VALUES (1, 10, 5, 'Super'), (2, 11, 2, NULL);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 2 rows affected
+Records: 2  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\end{hall}
+\sol{3}{توقّع الجواب}
+\begin{hall}
+\begin{sqlc}
+-- 1) refused: the pair (1, 10) already exists
+INSERT INTO review VALUES (1, 10, 3, NULL);
+\end{sqlc}
+\begin{sortie}
+ERROR 1062 (23000): Duplicate entry '1-10' for key 'review.PRIMARY'
+\end{sortie}
+
+\begin{sqlc}
+-- 2) refused: 9 is not between 1 and 5
+INSERT INTO review VALUES (3, 12, 9, NULL);
+\end{sqlc}
+\begin{sortie}
+ERROR 3819 (HY000): Check constraint 'review_chk_1' is violated.
+\end{sortie}
+
+\begin{sqlc}
+-- 3) refused: customer 9 does not exist
+INSERT INTO review VALUES (9, 12, 4, NULL);
+\end{sqlc}
+\begin{sortie}
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`shop`.`review`, CONSTRAINT `review_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`))
+\end{sortie}
+
+\begin{sqlc}
+INSERT INTO review VALUES (3, 12, 4, NULL);   -- 4) accepted: everything is fine
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+\end{sortie}
+
+\end{hall}
+\sol{4}{تغيير الشكل}
+\begin{hall}
+\begin{sqlc}
+-- 1) the 6 products receive 12
+ALTER TABLE product ADD COLUMN warranty INT NOT NULL DEFAULT 12;
+-- 2) we check
+SELECT label, warranty FROM product LIMIT 2;
+-- 3) repeat NOT NULL, otherwise it is lost
+ALTER TABLE customer MODIFY COLUMN name VARCHAR(60) NOT NULL;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries warranty}\\\hline Headset & 12\\\hline Earbuds & 12\\\hline \end{tabular}}}}\end{center}
+\begin{sortie}
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\end{hall}
+\sol{5}{يوم في المتجر}
+\begin{hall}
+\begin{sqlc}
+-- 1) Omar is customer 5
+UPDATE customer SET city = 'Oran' WHERE customer_id = 5;
+-- 2) 0 + 20 = 20
+UPDATE product SET stock = stock + 20 WHERE product_id = 15;
+-- 3) minus 10% = 90% of the price
+UPDATE product SET price = price * 0.9 WHERE price > 3000;
+-- 4) first the order...
+INSERT INTO orders VALUES (106, '2027-01-15', 5);
+-- ... then its line: 2 mice
+INSERT INTO order_line VALUES (106, 13, 2);
+-- 5) first the lines...
+DELETE FROM order_line WHERE order_id = 104;
+-- ... then the order
+DELETE FROM orders WHERE order_id = 104;
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+Query OK, 3 rows affected
+Rows matched: 3  Changed: 3  Warnings: 0
+Query OK, 1 row affected
+Query OK, 1 row affected
+Query OK, 2 rows affected
+Query OK, 1 row affected
+\end{sortie}
+
+مراقبة الأسعار: $4500\times 0.9=4050$, $3200\times 0.9=2880$, $3900\times 0.9=3510$.
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price} & \cellcolor{prune}\textcolor{white}{\bfseries stock}\\\hline 10 & Headset & 4050 & 12\\\hline 11 & Earbuds & 2880 & 30\\\hline 12 & Keyboard & 2800 & 15\\\hline 13 & Mouse & 1500 & 40\\\hline 14 & Charger & 1800 & 25\\\hline 15 & Powerbank & 3510 & 20\\\hline \end{tabular}}}}\end{center}
+
+\end{hall}
+\sol{6}{من الرسم إلى \ltr{SQL}}
+\begin{hall}
+\begin{enumerate}
+\item \LR{$\mathit{conversation}(\underline{\mathit{conversation\_id}},\ \mathit{start\_date},\ \#\mathit{customer\_id})$}،\par \LR{$\mathit{message}(\underline{\mathit{message\_id}},\ \mathit{text\_body},\ \#\mathit{conversation\_id})$}. المفتاح الخارجي في جهة \ltr{1,1}.
+\item \py{message} يشير إلى \py{conversation} الذي يشير إلى \py{customer} (موجود). إذن \py{conversation} ثم \py{message}.
+\end{enumerate}
+\begin{sqlc}
+CREATE TABLE conversation (
+  -- identifier
+  conversation_id INT PRIMARY KEY,
+  -- the day
+  start_date DATE NOT NULL,
+  -- 1,1: required
+  customer_id INT NOT NULL,
+  -- the customer exists
+  FOREIGN KEY (customer_id) REFERENCES customer(customer_id)
+);
+CREATE TABLE message (
+  -- identifier
+  message_id INT PRIMARY KEY,
+  -- what is written
+  text_body VARCHAR(500) NOT NULL,
+  -- 1,1: required
+  conversation_id INT NOT NULL,
+  -- the conversation exists
+  FOREIGN KEY (conversation_id) REFERENCES conversation(conversation_id)
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 0 rows affected
+\end{sortie}
+
+3) الترتيب المعاكس:
+\begin{sqlc}
+DROP TABLE message;        -- nobody points to it
+DROP TABLE conversation;   -- now nobody points to it any more
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 0 rows affected
+\end{sortie}
+
+\end{hall}
+
+\end{document}

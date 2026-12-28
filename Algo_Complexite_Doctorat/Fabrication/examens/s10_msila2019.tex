@@ -1,0 +1,113 @@
+\sujet{Université de M'sila}{2 novembre 2019}{Algorithmique avancée et complexité, 1 h 30}{Un tri inhabituel, une fonction mystère très récursive, et l'intérêt d'une bonne structure.}
+
+\begin{enonce}[Exercice 1 (7 points)]
+Soit $T$ un tableau de $n$ entiers distincts.
+\begin{enumerate}
+\item Proposer un algorithme naïf pour trouver le plus grand et le deuxième plus grand élément. Complexité~?
+\item On trie $T$ ainsi~: on part du début et on compare deux éléments consécutifs $(i,i+1)$. S'ils sont dans l'ordre, on avance d'un cran, ou on s'arrête si on est à la fin. Sinon, on les permute et on recule d'un cran~; si on est au début, on avance.\par
+a) Écrire la procédure. \ b) Complexité au meilleur et au pire cas~? Justifier.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Les deux plus grands}
+\code{deux_max}
+\begin{deroule}[— sur $4\ 9\ 2\ 7\ 12$]
+\trace{|C{1.6cm}|L{6.8cm}|C{1.6cm}|C{1.6cm}|}{\ras{On lit} & \ras{Décision} & \ras{\cc{m1}} & \ras{\cc{m2}}}{4 et 9 & $9>4$~: 9 est premier, 4 deuxième & 9 & 4\\\hline 2 & ni $>9$, ni $>4$~: rien & 9 & 4\\\hline 7 & pas $>9$, mais $>4$~: nouveau deuxième & 9 & 7\\\hline 12 & $>9$~: l'ancien premier devient deuxième & \textbf{12} & \textbf{9}\\\hline}
+\end{deroule}
+\final{Un passage, au plus 2 comparaisons par élément~: environ $2n$, donc $\Theta(n)$. (Deux recherches de maximum l'une après l'autre~: $\Theta(n)$ aussi.)}
+
+\rep{2.a}{Le tri}
+\code{tri_nain}
+\begin{mithal}[{$T=[3,1,2]$}]
+$3>1$~: échange $\to[1,3,2]$, on est au début, on avance. \ $3>2$~: échange $\to[1,2,3]$, on recule. \ $1\leq2$~: on avance. \ $2\leq3$~: on avance, fin.
+\end{mithal}
+
+\rep{2.b}{Meilleur et pire cas}
+\begin{itemize}
+\item \textbf{Meilleur}~: déjà trié. On avance $n-1$ fois sans jamais reculer.
+\item \textbf{Pire}~: trié à l'envers. Chaque échange supprime exactement \textbf{une} inversion, et il y en a $\frac{n(n-1)}2$. Chaque recul d'un cran est payé par un pas en avant plus tard.
+\end{itemize}
+\begin{deroule}[— pourquoi $\frac{n(n-1)}2$ inversions ?]
+\pas{Tableau à l'envers, $4\ 3\ 2\ 1$~:} chaque paire est mal rangée. \pas{Compter les paires~:} 4 avec 3, 2, 1 (3 paires)~; 3 avec 2, 1 (2 paires)~; 2 avec 1 (1 paire). Total $3+2+1=6=\frac{4\times3}2$.
+\pas{Un échange de voisins} corrige une seule paire, celle des deux voisins. Il faut donc 6 échanges.
+\end{deroule}
+\begin{calcul}
+\text{échanges}&=\frac{n(n-1)}2 \why{une inversion supprimée par échange}\\
+\text{pas en avant}&\leq\frac{n(n-1)}2+(n-1) \why{un par recul, plus la traversée}\\
+\text{total}&\leq n(n-1)+(n-1) \why{la somme}
+\end{calcul}
+\final{$\Theta(n)$ au mieux, $\Theta(n^2)$ au pire. C'est le «~tri du nain~» (\emph{gnome sort}), un cousin du tri par insertion.}
+
+\begin{enonce}[Exercice 2 (7 points) — la fonction mystère]
+\begin{center}\begin{minipage}{12.5cm}\setstretch{1.05}\ttfamily\small int f(int n) \{\\
+\ind if (n == 1) return 1;\\
+\ind if (n == 2) return 2;\\
+\ind for (int k = f(n - 1); k > 1; k = f(k - 1))\\
+\ind\ind if ((n \% k) == 0) return f(n - 1);\\
+\ind return n;\\ \}\end{minipage}\end{center}
+\begin{enumerate}
+\item Donner les résultats pour $n=3$, 4 et 5. \quad 2. Construire l'arbre des appels pour $n=5$.
+\item[3.] Que fait cet algorithme~? Quel inconvénient a-t-il~? Quelle solution proposez-vous~?
+\item[4.] Donner une équation récurrente du nombre $T(n)$ d'opérations modulo (\%).
+\item[5.] Donner une version itérative en $O(n\sqrt n)$.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{À la main}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1cm}|L{10cm}|C{2cm}|}\hline
+\ras{$n$} & \ras{Déroulement} & \ras{f(n)}\\\hline
+3 & $k=f(2)=2$~: $3\%2=1$. \ $k=f(1)=1$~: fin. & \textbf{3}\\\hline
+4 & $k=f(3)=3$~: $4\%3=1$. \ $k=f(2)=2$~: $4\%2=0$, on rend $f(3)$. & \textbf{3}\\\hline
+5 & $k=f(4)=3$~: $5\%3=2$. \ $k=f(2)=2$~: $5\%2=1$. \ $k=f(1)=1$~: fin. & \textbf{5}\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[— $n=4$, sans rien sauter]
+\pas{$n$ vaut-il 1 ou 2~?} Non. On entre dans le \cc{for}.
+\pas{Départ~:} $k=f(n-1)=f(3)=3$ (calculé juste avant). $3>1$~: on entre.
+\pas{Test~:} $4\%3=1$. Le reste n'est pas 0, donc 3 ne divise pas 4. On continue.
+\pas{$k$ suivant~:} $k=f(k-1)=f(2)=2$. $2>1$~: on reste.
+\pas{Test~:} $4\%2=0$. 2 divise 4~: on rend $f(n-1)=f(3)=\mathbf3$.
+\end{deroule}
+\rep{2}{Les appels pour $n=5$}
+\begin{center}\begin{tikzpicture}[every node/.style={draw=prune,fill=lavande,rounded corners=1.5mm,font=\small,inner sep=3pt},level distance=11mm,edge from parent/.style={draw=prune,thick},
+level 1/.style={sibling distance=50mm},level 2/.style={sibling distance=22mm},level 3/.style={sibling distance=11mm}]
+\node{f(5)} child{node{f(4)} child{node{f(3)} child{node{f(2)}} child{node{f(1)}}} child{node{f(2)}} child{node[fill=corail!20]{f(3)} child{node{f(2)}} child{node{f(1)}}}} child{node{f(2)}} child{node{f(1)}};
+\end{tikzpicture}\end{center}
+En rouge~: \cc{return f(n - 1)} recalcule $f(3)$, déjà connu.
+
+\rep{3}{Ce qu'elle fait}
+La boucle essaie $k=$ les nombres premiers plus petits que $n$, du plus grand au plus petit. Si aucun ne divise $n$, alors $n$ est premier~: on rend $n$. Sinon, on rend la réponse pour $n-1$.
+\final{$f(n)$ est le \textbf{plus grand nombre premier $\leq n$} (avec $f(1)=1$). Inconvénient~: les mêmes appels sont refaits sans arrêt, d'où un temps exponentiel~: déjà $306\,142$ modulos pour $n=20$. Solutions~: garder les résultats dans un tableau (mémoïsation), ou écrire une version itérative.}
+
+\rep{4}{La récurrence}
+Soit $p_1>p_2>\dots>p_s$ les nombres premiers essayés. On calcule $f(n-1)$, puis après chaque échec $f(p_i-1)$~:
+\begin{calcul}
+\text{$n$ premier~: }T(n)&=T(n-1)+\sum_{i=1}^{s}\bigl(1+T(p_i-1)\bigr) \why{tous les essais échouent}\\
+\text{$n$ composé~: }T(n)&=2\,T(n-1)+s+\sum_{i=1}^{s-1}T(p_i-1) \why{$p_s$ divise $n$, puis \cc{return f(n-1)}}
+\end{calcul}
+avec $T(1)=T(2)=0$. \textbf{Vérification} (faite aussi par programme)~: $T(3)=0+(1+T(1))=1$~; $T(4)=2\cdot1+2+T(2)=4$~; $T(5)=4+(1+T(2))+(1+T(1))=6$~; $T(6)=2\cdot6+2+T(4)=18$.
+
+Comme un nombre sur deux au moins est composé (tous les pairs), $T$ double au moins un coup sur deux~: la croissance est \textbf{exponentielle}, au moins $(\sqrt2)^n$.
+
+\rep{5}{Version itérative}
+Si $p=a\times b$, l'un des deux facteurs est $\leq\sqrt p$~: il suffit de tester les diviseurs jusqu'à $\sqrt p$.
+\code{grand_premier}
+\begin{deroule}[— $n=10$]
+\trace{|C{1.2cm}|L{7.6cm}|C{3cm}|}{\ras{\cc{p}} & \ras{Diviseurs essayés (tant que $d^2\leq p$)} & \ras{Premier~?}}{10 & $d=2$~: $10\%2=0$ & non\\\hline 9 & $d=2$~: $9\%2=1$~; \ $d=3$~: $9\%3=0$ & non\\\hline 8 & $d=2$~: $8\%2=0$ & non\\\hline 7 & $d=2$~: $7\%2=1$~; \ $d=3$~: $9>7$, on s'arrête & \textbf{oui}\\\hline}
+On rend 7.
+\end{deroule}
+\final{Au plus $n$ valeurs de $p$, au plus $\sqrt n$ divisions chacune~: $O(n\sqrt n)$. En pratique bien moins~: on trouve vite un nombre premier.}
+
+\begin{enonce}[Exercice 3 (6 points) — fréquence des lettres]
+Un tableau contient $n$ lettres majuscules. Écrire deux procédures qui donnent la fréquence des 26 lettres~: l'une parcourt le tableau 26 fois, l'autre une seule fois. On dispose de \cc{position(lettre)}, qui donne la place d'une lettre dans l'alphabet.
+\end{enonce}
+
+\begin{simple}
+Au lieu de demander «~combien de A~? combien de B~?~», on lit chaque lettre une fois, et on ajoute 1 \textbf{dans sa case}. La lettre elle-même dit où aller.
+\end{simple}
+\code{frequence}
+\begin{deroule}[— \cc{Frequence1} sur \m{BACAB}]
+\trace{|C{2.4cm}|C{2.6cm}|C{1.6cm}|C{1.6cm}|C{1.6cm}|}{\ras{Lettre lue} & \ras{Sa case} & \ras{F[0] (A)} & \ras{F[1] (B)} & \ras{F[2] (C)}}{départ & -- & 0 & 0 & 0\\\hline B & 1 & 0 & \textbf{1} & 0\\\hline A & 0 & \textbf{1} & 1 & 0\\\hline C & 2 & 1 & 1 & \textbf{1}\\\hline A & 0 & \textbf{2} & 1 & 1\\\hline B & 1 & 2 & \textbf{2} & 1\\\hline}
+5 lettres, 5 additions. La première version aurait fait $26\times5=130$ comparaisons.
+\end{deroule}
+\final{Première version~: $26\,n$ comparaisons. Deuxième~: $n$ incrémentations et \textbf{aucune} comparaison entre lettres. Les deux sont en $\Theta(n)$, car 26 est une constante, mais la seconde est bien plus rapide.}

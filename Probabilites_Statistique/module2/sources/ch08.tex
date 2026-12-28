@@ -1,0 +1,143 @@
+\unwan{8}{⟦Estimateurs¦Estimators¦المقدِّرات⟧}{⟦Deviner un paramètre inconnu à partir de données¦Guess an unknown parameter from data¦تخمين وسيط مجهول انطلاقًا من البيانات⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦dire si un estimateur est bon : biais, variance, erreur quadratique ;¦say whether an estimator is good: bias, variance, squared error;¦أن تحكم على جودة مقدّر: الانحياز والتباين والخطأ التربيعي؛⟧
+\item ⟦estimer une moyenne, une proportion, une variance ;¦estimate a mean, a proportion, a variance;¦أن تقدّر متوسّطًا ونسبة وتباينًا؛⟧
+\item ⟦construire un estimateur : moments, maximum de vraisemblance.¦build an estimator: moments, maximum likelihood.¦أن تبني مقدّرًا: العزوم، والمعقولية العظمى.⟧
+\end{itemize}
+\end{ahdaf}
+
+\qism{⟦On change de sens¦We change direction¦نغيّر الاتّجاه⟧}
+⟦Jusqu'ici, on connaissait la loi et on calculait des probabilités. Maintenant, on a des \textbf{données} et la loi contient un nombre inconnu.¦So far, we knew the distribution and computed probabilities. Now we have \textbf{data} and the distribution contains an unknown number.¦حتّى الآن كنّا نعرف القانون ونحسب الاحتمالات. الآن لدينا \textbf{بيانات} والقانون يحوي عددًا مجهولًا.⟧
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[racine,text width=42mm] (m) at (0,0) {\w{⟦Modèle : $p$, $\mu$, $\sigma$, $\lambda$¦Model: $p$, $\mu$, $\sigma$, $\lambda$¦النموذج: $p$، $\mu$، $\sigma$، $\lambda$⟧}};
+\node[racine,fill=menthe,text width=42mm] (d) at (95,0) {\w{⟦Données : $x_1,\dots,x_n$¦Data: $x_1,\dots,x_n$¦البيانات: $x_1,\dots,x_n$⟧}};
+\draw[sahm,prune,line width=1.6pt] (m) to[bend left=22] node[above,font=\small,text=prune] {\w{⟦probabilités (ch. 1 à 7)¦probability (ch. 1 to 7)¦الاحتمالات (الفصول 1 إلى 7)⟧}} (d);
+\draw[sahm,menthe,line width=1.6pt] (d) to[bend left=22] node[below,font=\small,text=menthe] {\w{⟦statistique (ch. 8 à 10)¦statistics (ch. 8 to 10)¦الإحصاء (الفصول 8 إلى 10)⟧}} (m);
+\end{tikzpicture}\end{dessin}
+\begin{taarif}[⟦Échantillon, estimateur, estimation¦Sample, estimator, estimate¦العيّنة، المقدِّر، التقدير⟧]
+\begin{itemize}
+\item ⟦\kalima{Échantillon} : $X_1,\dots,X_n$ indépendantes, de même loi, qui dépend d'un paramètre inconnu $\theta$.¦\kalima{Sample}: $X_1,\dots,X_n$ independent, with the same distribution, which depends on an unknown parameter $\theta$.¦\kalima{العيّنة}: $X_1,\dots,X_n$ مستقلّة ولها نفس القانون المتعلّق بوسيط مجهول $\theta$.⟧
+\item ⟦\kalima{Estimateur} $\hat\theta$ : une \textbf{formule} appliquée à l'échantillon. C'est une variable aléatoire.¦\kalima{Estimator} $\hat\theta$: a \textbf{formula} applied to the sample. It is a random variable.¦\kalima{المقدِّر} $\hat\theta$: \textbf{صيغة} تطبَّق على العيّنة. إنّه متغيّر عشوائي.⟧
+\item ⟦\kalima{Estimation} : le \textbf{nombre} obtenu avec les données observées.¦\kalima{Estimate}: the \textbf{number} obtained with the observed data.¦\kalima{التقدير}: \textbf{العدد} الناتج عن البيانات الملاحَظة.⟧
+\end{itemize}
+\end{taarif}
+\begin{pont}
+⟦En C, l'estimateur est la fonction `double moyenne(double x[], int n)`. L'estimation est la valeur qu'elle renvoie pour un tableau précis. Autre tableau, autre valeur.¦In C, the estimator is the function `double mean(double x[], int n)`. The estimate is the value it returns for one given array. Another array, another value.¦في \ltr{C} المقدِّر هو الدالّة `double mean(double x[], int n)`. والتقدير هو القيمة التي تعيدها لجدول معيّن. جدول آخر يعطي قيمة أخرى.⟧
+\end{pont}
+
+\qism{⟦Un bon estimateur, c'est quoi ?¦What is a good estimator?¦ما هو المقدِّر الجيّد؟⟧}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\foreach \cx/\ox/\oy/\s/\c/\ta/\tb in {0/0/0/1/menthe/{⟦sans biais¦unbiased¦دون انحياز⟧}/{⟦petite variance¦small variance¦تباين صغير⟧},42/0/0/3.4/soleil/{⟦sans biais¦unbiased¦دون انحياز⟧}/{⟦grande variance¦large variance¦تباين كبير⟧},84/7/5/1/rose/{⟦biaisé¦biased¦منحاز⟧}/{⟦petite variance¦small variance¦تباين صغير⟧},126/6/5/2.8/corail/{⟦biaisé¦biased¦منحاز⟧}/{⟦grande variance¦large variance¦تباين كبير⟧}}{
+\foreach \r in {15,10,5}{\draw[gris!60] (\cx,0) circle (\r);}\fill[prune] (\cx,0) circle (1);
+\foreach \x/\y in {-1.6/1.2,1.4/1.7,.3/-1.9,2.1/-.6,-2.2/-.9,-.4/2.4,1/-.2,-1/-2.3}{\fill[\c] ({\cx+\ox+\x*\s},{\oy+\y*\s}) circle (.9);}
+\node[font=\footnotesize\bfseries,text=\c] at (\cx,-19) {\w{\ta}};\node[font=\footnotesize] at (\cx,-23.5) {\w{\tb}};}
+\end{tikzpicture}\end{dessin}
+⟦Le centre de la cible est la vraie valeur $\theta$. Chaque point est l'estimation d'un échantillon.¦The centre of the target is the true value $\theta$. Each point is the estimate from one sample.¦مركز الهدف هو القيمة الحقيقية $\theta$. كلّ نقطة هي تقدير من عيّنة.⟧
+\begin{center}\small\begin{tabular}{|L{38mm}|C{48mm}|L{66mm}|}\hline
+\ras{⟦Qualité¦Quality¦الجودة⟧} & \ras{⟦Formule¦Formula¦الصيغة⟧} & \ras{⟦En mots¦In words¦بالكلمات⟧}\\\hline
+⟦Biais¦Bias¦الانحياز⟧ & $b=\E(\hat\theta)-\theta$ & ⟦en moyenne, vise-t-il juste ? Sans biais : $b=0$¦on average, does it aim right? Unbiased: $b=0$¦هل يصيب في المتوسّط؟ دون انحياز: $b=0$⟧\\\hline
+⟦Variance¦Variance¦التباين⟧ & $\V(\hat\theta)$ & ⟦les réponses sont-elles groupées ?¦are the answers close together?¦هل الأجوبة متقاربة؟⟧\\\hline
+⟦Erreur quadratique¦Mean squared error¦الخطأ التربيعي⟧ & $\E\big((\hat\theta-\theta)^2\big)=\V(\hat\theta)+b^2$ & ⟦le bilan des deux¦the balance of both¦حصيلة الاثنين⟧\\\hline
+⟦Convergent¦Consistent¦متقارب⟧ & $\hat\theta_n\to\theta$ & ⟦avec beaucoup de données, on trouve $\theta$¦with a lot of data, we find $\theta$¦مع بيانات كثيرة نجد $\theta$⟧\\\hline
+\end{tabular}\end{center}
+⟦Pourquoi $\V+b^2$ ? Pour toute variable $D$, $\E(D^2)=\V(D)+\E(D)^2$. On prend $D=\hat\theta-\theta$ : sa variance est $\V(\hat\theta)$ et sa moyenne est $b$.¦Why $\V+b^2$? For every variable $D$, $\E(D^2)=\V(D)+\E(D)^2$. Take $D=\hat\theta-\theta$: its variance is $\V(\hat\theta)$ and its mean is $b$.¦لماذا $\V+b^2$؟ من أجل كلّ متغيّر $D$: $\E(D^2)=\V(D)+\E(D)^2$. نأخذ $D=\hat\theta-\theta$: تباينه $\V(\hat\theta)$ ومتوسّطه $b$.⟧
+
+\qism{⟦Les trois estimateurs de base¦The three basic estimators¦المقدِّرات الأساسية الثلاثة⟧}
+\begin{formule}[⟦Moyenne, proportion, variance¦Mean, proportion, variance¦المتوسّط، النسبة، التباين⟧]
+$\bar{X}=\dfrac1n\sum X_i\qquad\hat{p}=\dfrac{\text{⟦nombre de oui¦number of yes¦عدد «نعم»⟧}}{n}\qquad S^2=\dfrac{1}{n-1}\sum(X_i-\bar{X})^2$
+\end{formule}
+⟦Le chapitre 5 a montré $\E(\bar X)=\mu$ et $\V(\bar X)=\sigma^2/n$ : la moyenne est sans biais et convergente. La proportion $\hat p$ est la moyenne de $0$ et de $1$ : $\E(\hat p)=p$ et $\V(\hat p)=p(1-p)/n$.¦Chapter 5 showed $\E(\bar X)=\mu$ and $\V(\bar X)=\sigma^2/n$: the mean is unbiased and consistent. The proportion $\hat p$ is the mean of $0$s and $1$s: $\E(\hat p)=p$ and $\V(\hat p)=p(1-p)/n$.¦أثبت الفصل 5 أنّ $\E(\bar X)=\mu$ و$\V(\bar X)=\sigma^2/n$: المتوسّط دون انحياز ومتقارب. النسبة $\hat p$ هي متوسّط أعداد $0$ و$1$: $\E(\hat p)=p$ و$\V(\hat p)=p(1-p)/n$.⟧
+\far{⟦Pourquoi $n-1$ et pas $n$ ?¦Why $n-1$ and not $n$?¦لماذا $n-1$ وليس $n$؟⟧}
+\begin{simple}
+⟦On mesure les écarts à $\bar x$, qui est calculée avec les mêmes données : elle est toujours « trop bien placée ». Les écarts sont un peu trop petits. Diviser par $n-1$ corrige exactement ce défaut.¦We measure the gaps to $\bar x$, which is computed from the same data: it is always ``too well placed''. The gaps are a little too small. Dividing by $n-1$ corrects exactly this defect.¦نقيس الفروق بالنسبة إلى $\bar x$ المحسوب من نفس البيانات: موضعه دائمًا «جيّد أكثر من اللازم»، فتكون الفروق أصغر قليلًا. القسمة على $n-1$ تصحّح هذا العيب بالضبط.⟧
+\end{simple}
+\begin{calcul}
+\E\Big(\sum(X_i-\bar X)^2\Big)&=\E\Big(\sum X_i^2-n\bar X^2\Big)\why{⟦je développe le carré¦I expand the square¦أنشر المربّع⟧}\\
+&=n\,\E(X_1^2)-n\,\E(\bar X^2)\why{⟦même loi pour tous¦same distribution for all¦نفس القانون للجميع⟧}\\
+&=n(\sigma^2+\mu^2)-n\Big(\frac{\sigma^2}{n}+\mu^2\Big)\why{$\E(D^2)=\V(D)+\E(D)^2$}\\
+&=n\sigma^2-\sigma^2=(n-1)\,\sigma^2\why{⟦les $\mu^2$ s'annulent¦the $\mu^2$ cancel¦تُحذف حدود $\mu^2$⟧}
+\end{calcul}
+⟦Donc $\E(S^2)=\sigma^2$ : sans biais.¦So $\E(S^2)=\sigma^2$: unbiased.¦إذن $\E(S^2)=\sigma^2$: دون انحياز.⟧
+%= (46+50+44+52+48)/5 ~ 48 ; 4+4+16+16+0 ~ 40 ; 40/4 ~ 10 ; sqrt(10) ~ 3.16
+⟦\textbf{Exemple.} Cinq durées de livraison (en heures) : $46,\ 50,\ 44,\ 52,\ 48$.¦\textbf{Example.} Five delivery times (in hours): $46,\ 50,\ 44,\ 52,\ 48$.¦\textbf{مثال.} خمس مدد توصيل (بالساعات): $46,\ 50,\ 44,\ 52,\ 48$.⟧
+\begin{deroule}
+\pas{⟦Moyenne.¦Mean.¦المتوسّط.⟧} $\bar x=\dfrac{46+50+44+52+48}{5}=\dfrac{240}{5}=48$.
+\pas{⟦Écarts.¦Gaps.¦الفروق.⟧} $-2,\ 2,\ -4,\ 4,\ 0$ ⟦; carrés :¦; squares:¦؛ المربّعات:⟧ $4,\ 4,\ 16,\ 16,\ 0$ ⟦; somme¦; sum¦؛ المجموع⟧ $40$.
+\pas{⟦Variance estimée.¦Estimated variance.¦التباين المقدَّر.⟧} $s^2=\dfrac{40}{5-1}=10$ ⟦et¦and¦و⟧ $s=\sqrt{10}\approx3.16$ ⟦h.¦h.¦ساعة.⟧
+\end{deroule}
+⟦Vérifions par simulation : on tire 200\,000 échantillons de taille 5 dans $\N(48,6^2)$. La vraie variance est $36$.¦Let us check by simulation: we draw 200\,000 samples of size 5 from $\N(48,6^2)$. The true variance is $36$.¦نتحقّق بالمحاكاة: نسحب 200\,000 عيّنة حجمها 5 من $\N(48,6^2)$. التباين الحقيقي $36$.⟧
+@@C ch8/⟦biais¦bias⟧
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 5                                 // ⟦taille d'un échantillon¦size of a sample⟧
+#define M 200000                            // ⟦nombre d'échantillons¦number of samples⟧
+
+double uniforme(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+double normale(double mu, double s)
+{
+    return mu + s * sqrt(-2 * log(uniforme())) * cos(2 * acos(-1) * uniforme());
+}
+
+int main(void)
+{
+    double a = 0, b = 0;                    // ⟦sommes des deux estimations¦sums of the two estimates⟧
+    srand(1);
+    for (int k = 0; k < M; k++) {
+        double x[N], m = 0, som = 0;
+        for (int i = 0; i < N; i++) { x[i] = normale(48, 6); m += x[i] / N; }
+        for (int i = 0; i < N; i++) som += (x[i] - m) * (x[i] - m);
+        a += som / N;                       // ⟦on divise par n¦divide by n⟧
+        b += som / (N - 1);                 // ⟦on divise par n - 1¦divide by n - 1⟧
+    }
+    printf("n     : %.2f\n", a / M);
+    printf("n - 1 : %.2f\n", b / M);
+    return 0;
+}
+@@
+%= 36*4/5 ~ 28.8
+⟦Avec $n$, on trouve environ $\frac45\times36=28.8$ : trop petit. Avec $n-1$, on trouve bien environ $36$.¦With $n$, we find about $\frac45\times36=28.8$: too small. With $n-1$, we do find about $36$.¦مع $n$ نجد حوالي $\frac45\times36=28.8$: صغير جدًّا. ومع $n-1$ نجد فعلًا حوالي $36$.⟧
+
+\qism{⟦Méthode des moments¦Method of moments¦طريقة العزوم⟧}
+⟦Idée : on écrit que la moyenne théorique est égale à la moyenne observée, puis on isole le paramètre.¦Idea: we write that the theoretical mean is equal to the observed mean, then we isolate the parameter.¦الفكرة: نكتب أنّ المتوسّط النظري يساوي المتوسّط الملاحَظ ثم نعزل الوسيط.⟧
+%= 1/4 ~ 0.25
+\toi{⟦Les attentes entre commandes suivent $\mathcal{E}(\lambda)$. La moyenne observée est $\bar x=4$ minutes. Estime $\lambda$.¦The waits between orders follow $\mathcal{E}(\lambda)$. The observed mean is $\bar x=4$ minutes. Estimate $\lambda$.¦أزمنة الانتظار بين الطلبيات تتبع $\mathcal{E}(\lambda)$. المتوسّط الملاحَظ $\bar x=4$ دقائق. قدّر $\lambda$.⟧}{$\E(X)=\dfrac1\lambda$, ⟦donc on pose¦so we write¦إذن نكتب⟧ $\dfrac{1}{\hat\lambda}=4$ ⟦et¦and¦و⟧ $\hat\lambda=\dfrac14=0.25$ ⟦par minute.¦per minute.¦في الدقيقة.⟧}
+
+\qism{⟦Maximum de vraisemblance¦Maximum likelihood¦المعقولية العظمى⟧}
+\begin{simple}
+⟦Parmi toutes les valeurs possibles de $\theta$, on choisit celle qui rend les données observées \textbf{les plus probables}. C'est ainsi qu'on entraîne beaucoup de modèles d'IA.¦Among all the possible values of $\theta$, we choose the one that makes the observed data \textbf{the most probable}. This is how many AI models are trained.¦من بين كلّ القيم الممكنة لـ $\theta$ نختار القيمة التي تجعل البيانات الملاحَظة \textbf{الأكثر احتمالًا}. هكذا تُدرَّب نماذج ذكاء اصطناعي كثيرة.⟧
+\end{simple}
+\begin{taarif}[⟦Vraisemblance¦Likelihood¦المعقولية⟧]
+$L(\theta)=\prod_{i=1}^n P_\theta(X=x_i)$ ⟦(discret) ou¦(discrete) or¦(متقطّع) أو⟧ $L(\theta)=\prod_{i=1}^n f_\theta(x_i)$ ⟦(continu). L'estimateur $\hat\theta$ est la valeur où $L$ est maximale.¦(continuous). The estimator $\hat\theta$ is the value where $L$ is maximal.¦(مستمرّ). المقدِّر $\hat\theta$ هو القيمة التي تكون عندها $L$ عظمى.⟧
+\end{taarif}
+\etapes{prune/{$L(\theta)$}/{⟦j'écris le produit¦I write the product¦أكتب الجداء⟧}, rose/{$\ln L(\theta)$}/{⟦le produit devient une somme¦the product becomes a sum¦يصبح الجداء مجموعًا⟧}, soleil/{$(\ln L)'=0$}/{⟦je dérive et je résous¦I differentiate and solve¦أشتقّ وأحلّ⟧}, menthe/{⟦Maximum ?¦Maximum?¦قيمة عظمى؟⟧}/{$(\ln L)''<0$}}
+⟦\textbf{Exemple.} Sur $n=60$ visiteurs, $k=12$ ont acheté. Estimer $p$.¦\textbf{Example.} Among $n=60$ visitors, $k=12$ bought. Estimate $p$.¦\textbf{مثال.} من بين $n=60$ زائرًا اشترى $k=12$. قدّر $p$.⟧
+%= 12/60 ~ 0.2
+\begin{calcul}
+L(p)&=p^{12}(1-p)^{48}\why{⟦12 oui et 48 non¦12 yes and 48 no¦12 نعم و48 لا⟧}\\
+\ln L(p)&=12\ln p+48\ln(1-p)\why{$\ln(ab)=\ln a+\ln b$}\\
+(\ln L)'(p)&=\frac{12}{p}-\frac{48}{1-p}\why{$(\ln(1-p))'=-\frac{1}{1-p}$}\\
+\frac{12}{p}&=\frac{48}{1-p}\ \Rightarrow\ 12(1-p)=48p\ \Rightarrow\ 12=60p\why{⟦dérivée nulle, produit en croix¦zero derivative, cross product¦مشتقّ معدوم ثم جداء الطرفين⟧}\\
+\hat p&=\frac{12}{60}=0.2\why{⟦la fréquence observée !¦the observed frequency!¦التكرار الملاحَظ!⟧}
+\end{calcul}
+⟦La dérivée seconde $-\dfrac{12}{p^2}-\dfrac{48}{(1-p)^2}$ est négative : c'est bien un maximum.¦The second derivative $-\dfrac{12}{p^2}-\dfrac{48}{(1-p)^2}$ is negative: it is a maximum.¦المشتقّ الثاني $-\dfrac{12}{p^2}-\dfrac{48}{(1-p)^2}$ سالب: إنّها فعلًا قيمة عظمى.⟧
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cours,width=11cm,height=4.6cm,xmin=0,xmax=0.5,ymin=0,ymax=1.15,xlabel={$p$},ylabel={$L(p)/L(\hat p)$},xtick={0,0.1,0.2,0.3,0.4},xticklabels={\nb{0},\nb{0.1},\nb{0.2},\nb{0.3},\nb{0.4}},ytick={0,1}]
+\addplot[prune,line width=1.5pt] coordinates {⟪pts(lambda p: exp(12*log(p/.2)+48*log((1-p)/.8)),.005,.5,90)⟫};
+\draw[rose,dashed,thick] (axis cs:.2,0)--(axis cs:.2,1);\fill[rose] (axis cs:.2,1) circle (2pt);
+\end{axis}\end{tikzpicture}\end{dessin}
+⟦\textbf{Exponentielle.} Pour $x_1,\dots,x_n$ de densité $\lambda\e^{-\lambda x}$ :¦\textbf{Exponential.} For $x_1,\dots,x_n$ with density $\lambda\e^{-\lambda x}$:¦\textbf{الأسّي.} من أجل $x_1,\dots,x_n$ ذات الكثافة $\lambda\e^{-\lambda x}$:⟧
+\begin{calcul}
+L(\lambda)&=\lambda^n\,\e^{-\lambda\sum x_i}\why{⟦produit des densités¦product of the densities¦جداء الكثافات⟧}\\
+\ln L(\lambda)&=n\ln\lambda-\lambda\sum x_i\why{⟦logarithme¦logarithm¦اللوغاريتم⟧}\\
+(\ln L)'(\lambda)&=\frac{n}{\lambda}-\sum x_i=0\ \Rightarrow\ \hat\lambda=\frac{n}{\sum x_i}=\frac{1}{\bar x}\why{⟦comme avec les moments¦same as with the moments¦مثل طريقة العزوم⟧}
+\end{calcul}
+\begin{khulasa}
+\begin{itemize}
+\item ⟦Estimateur = formule (aléatoire) ; estimation = nombre.¦Estimator = formula (random); estimate = number.¦المقدِّر = صيغة (عشوائية)، والتقدير = عدد.⟧
+\item ⟦Erreur quadratique = variance + biais$^2$.¦Mean squared error = variance + bias$^2$.¦الخطأ التربيعي = التباين + مربّع الانحياز.⟧
+\item ⟦$\bar X$, $\hat p$ et $S^2$ (avec $n-1$) sont sans biais.¦$\bar X$, $\hat p$ and $S^2$ (with $n-1$) are unbiased.¦$\bar X$ و$\hat p$ و$S^2$ (مع $n-1$) دون انحياز.⟧
+\item ⟦Vraisemblance : produit, logarithme, dérivée nulle.¦Likelihood: product, logarithm, zero derivative.¦المعقولية: جداء، لوغاريتم، مشتقّ معدوم.⟧
+\end{itemize}
+\end{khulasa}

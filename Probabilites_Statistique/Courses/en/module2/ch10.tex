@@ -1,0 +1,141 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{10}{Hypothesis tests}{Decide with data, while controlling the risk}
+
+\begin{ahdaf}
+\begin{itemize}
+\item state $H_0$ and $H_1$, and understand the two errors;
+\item do a test on a mean, a proportion, two proportions;
+\item use the chi-square test.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The test, like a court}
+\begin{simple}
+The accused is innocent until proven guilty. In the same way, we keep the starting hypothesis $H_0$ (“nothing has changed”) unless the data make it really hard to believe.
+\end{simple}
+\begin{center}\small\begin{tabular}{|C{40mm}|C{54mm}|C{54mm}|}\hline
+\ras{My decision} & \ras{$H_0$ is true} & \ras{$H_0$ is false}\\\hline
+I keep $H_0$ & \bon{right decision} & \moyen{type II error, risk $\beta$}\\\hline
+I reject $H_0$ & \lentt{type I error, risk $\alpha$} & \bon{right decision: power $1-\beta$}\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{$H_0$, $H_1$}/{and the risk $\alpha=0.05$}, rose/{Statistic}/{a gap measured in standard errors}, soleil/{Table}/{the limit not to pass}, menthe/{Decision}/{and a clear sentence}}
+\begin{taarif}[{The p-value}]
+The \kalima{p-value} is the probability, \textbf{if $H_0$ is true}, of getting a gap at least as large as the one observed. If $p<\alpha$, we reject $H_0$.
+\end{taarif}
+
+\qism{Testing a mean}
+\begin{formule}[{Statistic for a mean}]
+$\sigma\ \text{known}\Rightarrow z=\dfrac{\bar x-\mu_0}{\sigma/\sqrt n}\ \ (\N(0,1))\qquad\quad\sigma\ \text{unknown}\Rightarrow t=\dfrac{\bar x-\mu_0}{s/\sqrt n}\ \ (t_{n-1})$
+\end{formule}
+\textbf{Example.} The carrier claims 48 h on average. On 36 parcels, we observe $\bar x=50$ h. We know that $\sigma=6$ h. Is it true?
+\begin{deroule}
+\pas{Hypotheses.} $H_0:\mu=48$ against $H_1:\mu\ne48$, $\alpha=0.05$.
+\pas{Statistic.} $\dfrac{\sigma}{\sqrt n}=\dfrac{6}{6}=1$ ; so $z=\dfrac{50-48}{1}=2$.
+\pas{Table.} $H_1$ says “different”: we look on both sides. The limit is $1.96$.
+\pas{Decision.} $|2|>1.96$: we reject $H_0$. P-value: $2(1-\Phi(2))=0.0455<0.05$ \vrai\ The claimed delay is not credible.
+\end{deroule}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cloche,height=5cm,width=12.5cm,xmin=-3.8,xmax=3.8,ymax=.47,xtick={-1.96,0,1.96},xticklabels={\ensuremath{-1.96},\ensuremath{0},\ensuremath{1.96}}]
+\addplot[fill=menthe!18,draw=none,domain=-1.96:1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=-3.8:-1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=1.96:3.8] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[prune,line width=1.3pt,domain=-3.8:3.8] {exp(-x*x/2)/2.5066};
+\node[font=\small,text=menthe!70!black] at (axis cs:0,.15) {\w{I keep $H_0$}};
+\node[font=\footnotesize,text=corail] at (axis cs:-2.85,.12) {\w{I reject} \ensuremath{2.5\,\%}};\node[font=\footnotesize,text=corail] at (axis cs:2.95,.2) {\w{I reject} \ensuremath{2.5\,\%}};
+\draw[rose,-{Stealth},very thick] (axis cs:2,.36)--(axis cs:2,.06);\node[text=rose,font=\small\bfseries,anchor=south] at (axis cs:2,.36) {$z=2$};
+\end{axis}\end{tikzpicture}\end{dessin}
+\begin{nasiha}[{One side or two?}]
+$H_1:\mu\ne\mu_0$: two sides, limit $1.96$. $H_1:\mu>\mu_0$ (“slower than promised”): one side, limit $1.645$. We choose \textbf{before} seeing the data.
+\end{nasiha}
+\toi{The five deliveries of chapter 8 ($\bar x=48$, $s/\sqrt n=1.414$): can the mean be 45 h?}{$t=\dfrac{48-45}{1.414}=2.12$ ; limit $t_4=2.776$. $2.12<2.776$: we do not reject. Careful: this does not \textbf{prove} that $\mu=45$; 5 values are not enough to decide.}
+\begin{nasiha}[{Test and interval: the same thing}]
+We keep $H_0:\mu=\mu_0$ at risk $5\,\%$ exactly when $\mu_0$ is in the $95\,\%$ interval. Here, $45\in[44.07,\ 51.93]$: same decision.
+\end{nasiha}
+
+\qism{The A/B test: comparing two proportions}
+The old page A and the new page B. Which page sells better?
+\begin{center}\small\begin{tabular}{|C{26mm}|C{28mm}|C{28mm}|C{34mm}|}\hline
+\ras{Page} & \ras{Visitors} & \ras{Purchases} & \ras{Proportion}\\\hline
+A & $n_1=400$ & $80$ & $\hat p_1=0.20$\\\hline
+B & $n_2=500$ & $120$ & $\hat p_2=0.24$\\\hline
+\end{tabular}\end{center}
+\begin{formule}[{Two proportions, $H_0:p_1=p_2$}]
+$\hat p=\dfrac{k_1+k_2}{n_1+n_2}\qquad\qquad z=\dfrac{\hat p_2-\hat p_1}{\sqrt{\hat p(1-\hat p)\big(\frac1{n_1}+\frac1{n_2}\big)}}$
+\end{formule}
+\begin{deroule}
+\pas{Common proportion.} If $H_0$ is true, we can mix everything: $\hat p=\dfrac{80+120}{900}=0.2222$.
+\pas{Standard error.} $\sqrt{0.2222\times0.7778\times\big(\tfrac1{400}+\tfrac1{500}\big)}=\sqrt{0.1728\times0.0045}\approx0.0279$.
+\pas{Statistic.} $z=\dfrac{0.24-0.20}{0.0279}\approx1.43$.
+\pas{Decision.} $1.43<1.96$: we do not reject $H_0$. The 4 points of difference can come from chance. We continue the experiment.
+\end{deroule}
+The program does the calculation again, then with ten times more visitors. Since $2(1-\Phi(z))=$ \py{erfc(z/sqrt(2))}, the p-value takes one line.
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+void test(int k1, int n1, int k2, int n2)   // purchases and visitors of pages A and B
+{
+    double p1 = (double)k1 / n1, p2 = (double)k2 / n2;
+    double p = (double)(k1 + k2) / (n1 + n2);   // common proportion
+    double e = sqrt(p * (1 - p) * (1.0 / n1 + 1.0 / n2)); // standard error
+    double z = (p2 - p1) / e;
+    double vp = erfc(fabs(z) / sqrt(2));   // p-value, two sides
+    printf("z = %.2f   p = %.6f   ", z, vp);
+    printf(vp < 0.05 ? "reject H0\n" : "keep H0\n");
+}
+
+int main(void)
+{
+    test(80, 400, 120, 500);
+    test(800, 4000, 1200, 5000);   // same proportions, 10 times more data
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+z = 1.43   p = 0.151494   keep H0
+z = 4.54   p = 0.000006   reject H0
+\end{sortie}
+
+Same difference, other decision: the amount of data gives the \textbf{power}.
+
+\qism{The chi-square test}
+\begin{formule}[{Distance between observed and expected}]
+$\chi^2=\sum\dfrac{(O-E)^2}{E}$\qquad $O$ : observed count\qquad $E$ : count expected if $H_0$ is true ($E\ge5$)
+\end{formule}
+\far{Fit: is it the right distribution?}
+120 orders in 6 days. $H_0$: all days are equal. So we expect $E=120/6=20$ per day.
+\begin{center}\small\begin{tabular}{|L{32mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{18mm}|}\hline
+\ras{Day} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{Total}\\\hline
+Observed $O$ & 15 & 18 & 25 & 22 & 17 & 23 & 120\\\hline
+$(O-E)^2$ & 25 & 4 & 25 & 4 & 9 & 9 & 76\\\hline
+\end{tabular}\end{center}
+$\chi^2=\dfrac{76}{20}=3.8$. Degrees of freedom: $6-1=5$; the table gives $11.07$. $3.8<11.07$: we keep $H_0$.
+\far{Independence: payment and return}
+$H_0$: the payment method and the return of the parcel are independent. In brackets: the expected counts.
+\begin{center}\small\begin{tabular}{|L{44mm}|C{30mm}|C{30mm}|C{22mm}|}\hline
+\ras{} & \ras{Returned} & \ras{Kept} & \ras{Total}\\\hline
+On delivery & $38\ (25)$ & $162\ (175)$ & 200\\\hline
+By card & $12\ (25)$ & $188\ (175)$ & 200\\\hline
+Total & 50 & 350 & 400\\\hline
+\end{tabular}\end{center}
+\begin{deroule}
+\pas{Expected.} $E=\dfrac{\text{row total}\times\text{column total}}{\text{total}}$ ; for example $\dfrac{200\times50}{400}=25$.
+\pas{Distance.} Each gap is $\pm13$, and $13^2=169$: $\chi^2=\dfrac{169}{25}+\dfrac{169}{25}+\dfrac{169}{175}+\dfrac{169}{175}\approx15.45$.
+\pas{Table.} Degrees of freedom: (rows $-1$)(columns $-1$) $=1$; limit $3.84$.
+\pas{Decision.} $15.45>3.84$: we reject $H_0$. Payment and return are linked.
+\end{deroule}
+
+\qism{Choosing the right test}
+\cartearbo{My question}{prune/{A mean}/{{$\sigma$ known or $n\ge30$: normal},{$\sigma$ unknown, $n$ small: Student}},rose/{Proportions}/{{only one, against $p_0$: normal},{two: A/B test}},menthe/{Counts}/{{the right distribution? $\chi^2$, $k-1$},{two linked criteria? $\chi^2$, $(r-1)(c-1)$}}}
+\begin{intabih}[{Three traps}]
+\begin{itemize}
+\item The p-value is \textbf{not} the probability that $H_0$ is true.
+\item “Not rejecting” does not mean “proving”.
+\item Doing 20 tests at $5\,\%$ gives one false alert on average, even if nothing has changed.
+\end{itemize}
+\end{intabih}
+\begin{khulasa}
+\begin{itemize}
+\item A test compares an observed gap with what chance alone can produce.
+\item Four steps: hypotheses, statistic, table, decision in one sentence.
+\end{itemize}
+\end{khulasa}

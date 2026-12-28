@@ -1,0 +1,902 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{4}{Méthodes duales}{Chaque problème a un jumeau, qui donne les prix}
+
+\bd{ch4}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+  \item écrire le problème dual, et dire ce que ses variables veulent dire~;
+  \item prouver qu'une solution est optimale grâce au dual~;
+  \item dérouler l'algorithme \textbf{dual} du simplexe, et le démarrer.
+\end{itemize}
+\end{ahdaf}
+
+\qism{L'idée~: quelqu'un veut acheter mes ressources}
+
+Reprenons la boutique~: 18 h d'impression, 42 h d'emballage, 24 cartouches. Son meilleur gain est 33.
+
+Un voisin veut \textbf{tout acheter}. Il propose un prix : $y_1$ par heure d'impression, $y_2$ par heure d'emballage, $y_3$ par cartouche.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{2.6cm}|L{5.8cm}|L{6.2cm}|}\hline
+\ras{Qui~?} & \ras{Ce qu'il veut} & \ras{En formule} \\ \hline
+Le voisin & payer le moins possible & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+La boutique & un lot de t-shirts utilise 2 h, 2 h et 3 cartouches, et rapporte 3. Les vendre doit rapporter \textbf{au moins autant} & $2y_1+2y_2+3y_3\geq 3$ \\ \hline
+La boutique & pareil pour un lot de mugs, qui rapporte 2 & $y_1+3y_2+y_3\geq 2$ \\ \hline
+\end{tabular}\end{center}
+
+C'est un \textbf{nouveau programme linéaire}, avec les mêmes nombres. On l'appelle le \kalima{dual}. Le problème de départ est le \kalima{primal}.
+
+\begin{center}\setstretch{1.1}\begin{tabular}{|C{7cm}|C{7cm}|}\hline
+\ras{Primal~: combien produire~?} & \ras{Dual~: quel prix~?} \\ \hline
+$\max Z=3x_1+2x_2$ & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+$\begin{array}{rcrcl}2x_1&+&x_2&\leq&18\\2x_1&+&3x_2&\leq&42\\3x_1&+&x_2&\leq&24\end{array}$ & $\begin{array}{rcrcrcl}2y_1&+&2y_2&+&3y_3&\geq&3\\y_1&+&3y_2&+&y_3&\geq&2\end{array}$ \\ \hline
+$x_1,x_2\geq 0$ & $y_1,y_2,y_3\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{nasiha}
+Regardez les nombres~: les \textbf{lignes} du primal deviennent les \textbf{colonnes} du dual. 18, 42, 24 et 3, 2 échangent leur place.
+\end{nasiha}
+
+\qism{Définitions}
+
+\begin{formule}[Le couple primal – dual, forme avec inégalités]
+$\begin{array}{l}\max\ c'x\\ Ax\leq b,\ x\geq 0\end{array}\qquad\longleftrightarrow\qquad\begin{array}{l}\min\ b'y\\ A'y\geq c,\ y\geq 0\end{array}$
+\end{formule}
+
+$A'$ est la matrice \textbf{transposée}~: on échange les lignes et les colonnes.
+
+\far{Les règles, dans tous les cas}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.6cm}|L{6.6cm}|}\hline
+\ras{Primal (max)} & \ras{Dual (min)} \\ \hline
+une \textbf{contrainte} & une \textbf{variable} \\ \hline
+\quad contrainte $\leq$ & \quad $y_i\geq 0$ \\ \hline
+\quad contrainte $\geq$ & \quad $y_i\leq 0$ \\ \hline
+\quad contrainte $=$ & \quad $y_i$ de signe libre \\ \hline
+une \textbf{variable} & une \textbf{contrainte} \\ \hline
+\quad $x_j\geq 0$ & \quad contrainte $\geq$ \\ \hline
+\quad $x_j$ de signe libre & \quad contrainte $=$ \\ \hline
+\end{tabular}\end{center}
+
+\carteetoile{Écrire un dual}{prune/{Je compte}/{une contrainte~: une variable $y_i$}, rose/{Objectif}/{les nombres de droite~; $\max$ devient $\min$}, soleil/{Contraintes}/{une colonne $x_j$~: une contrainte, avec $c_j$ à droite}, menthe/{Signes}/{je lis le tableau des règles}}
+
+\begin{mithal}[Le dual, pas à pas]
+Une boutique vend des claviers ($x_1$) et des souris ($x_2$). Elle a au plus 10 cartons, et un contrat fixe exactement 9 heures de travail.
+
+Primal : $\max Z=5x_1+4x_2$ avec $x_1+2x_2\leq 10$, $3x_1+x_2=9$, $x_1,x_2\geq 0$.
+\begin{pasapas}
+  \item Deux contraintes, donc \textbf{deux variables} : $y_1$ et $y_2$.
+  \item L'objectif prend les nombres de droite, 10 et 9. Le primal est un $\max$, donc le dual est un $\min$ : $\min W=10y_1+9y_2$.
+  \item Je lis ce qui est devant $x_1$~: 1 dans la première contrainte, 3 dans la deuxième. Sa colonne est $(1,3)$, son gain est 5. J'écris $1\cdot y_1+3\cdot y_2\geq 5$. Le signe est $\geq$, car $x_1\geq 0$.
+  \item Pareil devant $x_2$~: 2, puis 1. Sa colonne est $(2,1)$, son gain est 4. J'écris $2y_1+y_2\geq 4$.
+  \item Les signes~: la première contrainte est $\leq$, donc $y_1\geq 0$. La deuxième est $=$, donc $y_2$ est libre.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[Propriété]
+\textbf{Le dual du dual est le primal.} Les deux problèmes sont vraiment jumeaux.
+\end{taarif}
+
+Pour la forme standard du chapitre 3 (des égalités), le dual s'écrit donc~:
+
+\begin{formule}[Dual de la forme standard]
+$\max\ c'x,\ Ax=b,\ x\geq 0\qquad\longleftrightarrow\qquad\min\ b'y,\ A'y\geq c,\ y\ \text{libre}$
+\end{formule}
+
+\toi{Écrivez le dual des serveurs : $\min 2x_1+3x_2$, $x_1+x_2\geq 4$, $x_1+3x_2\geq 6$, $x\geq 0$. (C'est la colonne de droite du tableau~: on lit de droite à gauche.)}{$\max 4y_1+6y_2$ avec $y_1+y_2\leq 2$, $y_1+3y_2\leq 3$, $y_1,y_2\geq 0$.}
+
+\qism{Le lien entre les deux~: la dualité faible}
+
+\begin{simple}
+Le voisin paie toujours \textbf{au moins} ce que la boutique peut gagner. Sinon, elle refuse de vendre.
+\end{simple}
+
+\begin{taarif}[Dualité faible]
+Si $x$ est réalisable pour le primal (max) et $y$ pour le dual (min), alors $c'x\leq b'y$.
+\end{taarif}
+
+\begin{mithal}[Preuve, puis un exemple]
+\begin{calcul}
+c'x&\leq (A'y)'x \why{$c\leq A'y$ et $x\geq 0$}\\
+&=y'(Ax) \why{on change l'ordre du produit}\\
+&\leq y'b \why{$Ax\leq b$ et $y\geq 0$}
+\end{calcul}
+Avec la boutique : $x=(5,5)$ donne $Z=25$. $y=(1,1,0)$ est réalisable, car $2+2=4\geq 3$ et $1+3=4\geq 2$. Il donne $W=18+42=60$. On a bien $25\leq 60$.
+\end{mithal}
+
+\begin{taarif}[Ce qu'on en tire]
+\begin{itemize}
+  \item Si $c'x=b'y$, alors $x$ \textbf{et} $y$ sont optimaux~: les deux valeurs se touchent.
+  \item Si le primal est non borné, le dual n'a \textbf{aucune} solution réalisable. Et inversement.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Une preuve d'optimalité très courte]
+Pour la boutique, prenons $y=\left(\frac54,\frac14,0\right)$.
+\begin{calcul}
+2\cdot\tfrac54+2\cdot\tfrac14+3\cdot 0&=\tfrac{10}{4}+\tfrac24=3\geq 3 \why{première contrainte~: oui}\\
+\tfrac54+3\cdot\tfrac14+0&=\tfrac54+\tfrac34=2\geq 2 \why{deuxième contrainte~: oui}\\
+W&=18\cdot\tfrac54+42\cdot\tfrac14=22{,}5+10{,}5=33 \why{le même que $Z=33$~!}
+\end{calcul}
+Donc $x=(3,12)$ et $y=\left(\frac54,\frac14,0\right)$ sont tous les deux optimaux.
+\end{mithal}
+
+\qism{La formule d'accroissement de la fonction duale}
+
+On travaille avec la forme standard. On prend une base $A_B$, comme au chapitre 3. On l'utilise pour les \textbf{deux} problèmes.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5.2cm}|C{4.6cm}|L{4.8cm}|}\hline
+\ras{Avec la même base} & \ras{Formule} & \ras{Réalisable si\dots} \\ \hline
+pour le primal & $\beta=A_B^{-1}b$ & $\beta\geq 0$ \\ \hline
+pour le dual & $y'=c_B'A_B^{-1}$ & tous les $E_j=a_j'y-c_j\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{taarif}[Base duale réalisable]
+Une base est \kalima{duale réalisable} si tous ses $E_j$ sont $\geq 0$. La colonne $\beta$ peut contenir des nombres \textbf{négatifs}.
+\end{taarif}
+
+\begin{mithal}[Démonstration de la formule]
+Soit $\bar y$ un autre point réalisable du dual. On pose $\bar E_j=a_j'\bar y-c_j\geq 0$. On utilise $b=A_B\beta$.
+\begin{calcul}
+b'\bar y&=\beta'A_B'\bar y \why{car $b=A_B\beta$}\\
+&=\beta'(c_B+\bar E_B) \why{car $a_j'\bar y=c_j+\bar E_j$}\\
+b'y&=\beta'c_B \why{pour $y$, on a $E_B=0$}\\
+b'\bar y-b'y&=\beta'\bar E_B \why{je fais la différence}
+\end{calcul}
+\end{mithal}
+
+\begin{formule}[Accroissement de la fonction duale]
+$\Delta W=b'\bar y-b'y=\displaystyle\sum_{i\ \text{dans la base}}\beta_i\,\bar E_i$
+\end{formule}
+
+\begin{taarif}[Critère d'optimalité]
+Soit une base duale réalisable. \textbf{Si $\beta=A_B^{-1}b\geq 0$, alors $y$ est optimal pour le dual}, et $\beta$ donne la solution optimale du primal.
+\end{taarif}
+
+\begin{mithal}[Preuve]
+$\beta\geq 0$ et $\bar E_B\geq 0$, donc $\Delta W\geq 0$~: aucun $\bar y$ ne descend plus bas.
+
+De plus, $\beta\geq 0$ veut dire que la base est aussi réalisable pour le primal. Tous les $E_j\geq 0$~: c'est le critère du chapitre 3.
+\end{mithal}
+
+\begin{mithal}[Vérifions avec les serveurs]
+Forme max : $-x_1-x_2+x_3=-4$ et $-x_1-3x_2+x_4=-6$, avec $c'=(-2,-3,0,0)$.
+
+La base $(x_3,x_4)$ donne $\beta=(-4,-6)$ et $y=(0,0)$. Prenons $\bar y=\left(\frac32,\frac12\right)$. Les colonnes de $x_3$ et $x_4$ sont $(1,0)$ et $(0,1)$, et leurs $c_j$ valent 0. Donc $\bar E_3=1\cdot\frac32+0\cdot\frac12-0=\frac32$ et $\bar E_4=\frac12$.
+\begin{calcul}
+\Delta W&=-4\cdot\tfrac32-6\cdot\tfrac12=-6-3=-9 \why{la formule}\\
+b'\bar y-b'y&=\left(-4\cdot\tfrac32-6\cdot\tfrac12\right)-0=-9 \why{le calcul direct~: pareil}
+\end{calcul}
+\end{mithal}
+
+\qism{La dualité forte et les prix}
+
+\begin{taarif}[Théorème de la dualité forte]
+Si le primal a une solution optimale, le dual aussi, et les deux valeurs sont \textbf{égales} : $Z^*=W^*$.
+\end{taarif}
+
+\textbf{Pourquoi~?} Le simplexe s'arrête sur une base avec $\beta\geq 0$ et tous les $E_j\geq 0$. La même base donne $x$ et $y$, et $c'x=c_B'A_B^{-1}b=y'b$.
+
+\far{Lire le dual dans le dernier tableau}
+
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $12$ & $0$ & $1$ & $-\tfrac{1}{2}$ & $\tfrac{1}{2}$ & $0$\\ \hline
+$0$ & $x_5$ & $3$ & $0$ & $0$ & $-\tfrac{7}{4}$ & $\tfrac{1}{4}$ & $1$\\ \hline
+$3$ & $x_1$ & $3$ & $1$ & $0$ & $\tfrac{3}{4}$ & $-\tfrac{1}{4}$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$33$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{5}{4}$ & \cellcolor{lavande}$\tfrac{1}{4}$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}\end{center}
+
+
+\begin{nasiha}
+Regardez la dernière ligne, sous les variables d'écart $x_3$, $x_4$, $x_5$~: on lit $\frac54$, $\frac14$, $0$. \textbf{C'est la solution du dual, gratuite~!}
+\end{nasiha}
+
+\far{Ce que ces nombres racontent}
+
+\cartes{prune/\faPrint/{$y_1=\frac54$}/{1 h d'impression de plus rapporte 1\,250 DA}, menthe/\faBox/{$y_2=\frac14$}/{1 h d'emballage de plus rapporte 250 DA}, corail/\faTint/{$y_3=0$}/{une cartouche de plus ne rapporte rien~: il en reste déjà 3}}
+
+\begin{mithal}[Vérifions~: 19 h d'impression au lieu de 18]
+\begin{calcul}
+2x_1+x_2=19,\quad &2x_1+3x_2=42 \why{la même base, donc les mêmes droites}\\
+2x_2&=42-19=23\ \Rightarrow\ x_2=11{,}5 \why{ligne 2 moins ligne 1}\\
+x_1&=\tfrac{19-11{,}5}{2}=3{,}75 \why{je remplace}\\
+3x_1+x_2&=11{,}25+11{,}5=22{,}75\leq 24 \why{l'encre suffit}\\
+Z&=3\cdot 3{,}75+2\cdot 11{,}5=34{,}25 \why{$34{,}25-33=1{,}25$~: c'est bien $\frac54$}
+\end{calcul}
+On propose une heure à 1\,000 DA~? Elle rapporte 1\,250 DA. \textbf{On accepte~!}
+\end{mithal}
+
+\begin{intabih}
+Ce prix est vrai \textbf{pour de petits changements}. Ici, il marche tant que l'encre suffit. La section 8 montre quoi faire au-delà.
+
+\textbf{Jusqu'où~?} Soit $h$ les heures d'impression. $2x_2=42-h$, donc $x_2=\frac{42-h}{2}$ et $x_1=\frac{h-x_2}{2}=\frac{3h-42}{4}$. L'encre utilisée est $3x_1+x_2=\frac{7h-42}{4}$. Elle doit être $\leq 24$ : $7h\leq 138$, donc $h\leq\frac{138}{7}\approx 19{,}7$ heures.
+\end{intabih}
+
+\far{Les écarts complémentaires}
+
+\begin{taarif}[Théorème des écarts complémentaires]
+$x$ et $y$ réalisables sont optimaux si et seulement si, pour chaque ligne $i$ et chaque colonne $j$~:
+\[y_i\times(\text{ce qui reste de la ressource } i)=0\qquad\text{et}\qquad x_j\times(a_j'y-c_j)=0\]
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3cm}|C{2.8cm}|C{2.8cm}|C{2.6cm}|L{3cm}|}\hline
+\ras{Ressource} & \ras{Il reste} & \ras{Prix $y_i$} & \ras{Produit} & \ras{En mots} \\ \hline
+Impression & 0 & $\frac54$ & 0 & rare, donc chère \\ \hline
+Emballage & 0 & $\frac14$ & 0 & rare, donc chère \\ \hline
+Encre & 3 & 0 & 0 & en trop~: prix nul \\ \hline
+\end{tabular}\end{center}
+
+\toi{Une ressource a un prix dual $y_i=2$. Reste-t-il quelque chose de cette ressource à l'optimum~?}{Non. $y_i\times\text{reste}=0$ et $y_i=2$, donc le reste vaut 0.}
+
+\qism{Le primal a-t-il une solution réalisable~?}
+
+On a une base duale réalisable (tous les $E_j\geq 0$). On regarde la colonne $\beta$, puis une \textbf{ligne} du tableau.
+
+\begin{taarif}[Conditions suffisantes]
+\begin{itemize}
+  \item Si $\beta\geq 0$~: la solution de base est \textbf{réalisable} pour le primal, et même optimale.
+  \item Si une ligne $r$ a $\beta_r<0$ et \textbf{aucune case négative}~: le primal n'a \textbf{aucune} solution réalisable.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Preuve du deuxième point]
+La ligne $r$ du tableau est une équation que toute solution $x$ doit vérifier~:
+\begin{calcul}
+\alpha_{r1}x_1+\alpha_{r2}x_2+\dots+\alpha_{rn}x_n&=\beta_r \why{la ligne $r$}\\
+\text{(à gauche)}&\geq 0 \why{des cases $\geq 0$ fois des $x_j\geq 0$}\\
+\text{(à droite)}&<0 \why{$\beta_r<0$~: contradiction}
+\end{calcul}
+Un nombre positif ou nul ne peut pas être égal à un nombre négatif.
+\end{mithal}
+
+\qism{L'algorithme dual du simplexe}
+
+\begin{pont}
+Le simplexe \textbf{primal} garde $b\geq 0$, et répare la dernière ligne. Le simplexe \textbf{dual} fait le contraire~: il garde $E\geq 0$, et répare la colonne $b$.
+\end{pont}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}\hline
+\ras{} & \ras{Simplexe primal} & \ras{Simplexe dual} \\ \hline
+Il garde toujours & $b\geq 0$ & $E_j\geq 0$ \\ \hline
+Il choisit d'abord & qui \textbf{entre} : $E_k$ le plus négatif & qui \textbf{sort} : $\beta_r$ le plus négatif \\ \hline
+Puis & qui \textbf{sort}~: plus petit $\theta=\beta_i\div\alpha_{ik}$ & qui \textbf{entre}~: plus petit $\sigma=E_j\div(-\alpha_{rj})$ \\ \hline
+Il divise par & les cases $>0$ de la colonne & les cases $<0$ de la ligne \\ \hline
+Il s'arrête quand & tous les $E_j\geq 0$ & tous les $\beta_i\geq 0$ \\ \hline
+Mauvaise nouvelle & colonne sans case $>0$~: non borné & ligne sans case $<0$~: impossible \\ \hline
+\end{tabular}\end{center}
+
+\etapes{corail/{Qui sort~?}/{le plus petit $b$ négatif}, menthe/{Qui entre~?}/{la plus petite division $E_j\div$ (moins la case)}, soleil/{Pivoter}/{1 au pivot, 0 ailleurs}, prune/{Vérifier}/{la colonne $b$~: encore un négatif~?}}
+
+\begin{algo}[Simplexe dual]
+\kw{0.} Partir d'une base avec tous les $E_j\geq 0$.\\
+\kw{1.} Si tous les $\beta_i\geq 0$ : \kw{fin}, c'est optimal.\\
+\kw{2.} Choisir la ligne $r$ où $\beta_r$ est le plus négatif~: sa variable \textbf{sort}.\\
+\kw{3.} Si aucune case de la ligne $r$ n'est $<0$ : \kw{fin}, aucune solution réalisable.\\
+\kw{4.} Calculer $\sigma_j=E_j\div(-\alpha_{rj})$ pour les cases $<0$. Le plus petit donne $x_k$, qui \textbf{entre}.\\
+\kw{5.} Pivoter, comme au chapitre 3, puis retourner à l'étape 1.
+\end{algo}
+
+\far{Les serveurs, sans variable artificielle}
+
+\begin{mithal}[Préparer]
+\begin{calcul}
+x_1+x_2\geq 4&\ \Rightarrow\ -x_1-x_2\leq -4\ \Rightarrow\ -x_1-x_2+x_3=-4 \why{je multiplie par $-1$}\\
+x_1+3x_2\geq 6&\ \Rightarrow\ -x_1-3x_2\leq -6\ \Rightarrow\ -x_1-3x_2+x_4=-6 \why{pareil}\\
+\max Z&=-2x_1-3x_2 \why{$Z=-W$}
+\end{calcul}
+La base $(x_3,x_4)$ vaut $(-4,-6)$~: négatif. Mais $E_1=2$ et $E_2=3$ sont $\geq 0$. \textbf{Le simplexe dual peut partir.}
+\end{mithal}
+
+La base est $(x_3,x_4)$. Je recopie leurs nombres $c_j$ : $c_B=(0,\ 0)$. Pour chaque colonne : je multiplie case par case avec $c_B$, j'ajoute, puis j'enlève $c_j$. Pour $Z$, je fais pareil avec la colonne $b$. Sous les variables de la base, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-1) + 0\cdot (-1) - (-2) = 2\\
+E_{2} &= 0\cdot (-1) + 0\cdot (-3) - (-3) = 3\\
+Z &= 0\cdot (-4) + 0\cdot (-6) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$0$ & $x_3$ & $-4$ & $-1$ & \cellcolor{soleil!13}$-1$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-6$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!45}$-3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{lavande}$2$ & \cellcolor{soleil!25}$3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $2$ & $1$ & -- & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=-4$ et $x_4=-6$. Les négatifs sont $-4$ et $-6$. Le plus petit est $-6$. C'est la ligne de $x_4$ : $x_4$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_1$ : la case est $-1$, donc $2\div 1=2$\newline colonne de $x_2$ : la case est $-3$, donc $3\div 3=1$.
+\item \textbf{Qui entre ?} Je compare : $1<2$. Le plus petit est $1$, dans la colonne de $x_2$. Donc $x_2$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_2$ et la ligne de $x_4$, c'est-à-dire $L_2$. La case vaut $-3$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-3$. Pour la case $b$ : $(-6)\div (-3)=2$. \par $L_1$ a $-1$ dans cette colonne. Pour avoir 0, j'ajoute la nouvelle ligne $L_2'$. Pour la case $b$ : $-4+2=-2$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_2' = L_2 \div (-3)$} & \ras{$L_1' = L_1 + \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-6\div (-3)=\mathbf{2}$ & $-4+2=\mathbf{-2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-1\div (-3)=\mathbf{\tfrac{1}{3}}$ & $-1+\tfrac{1}{3}=\mathbf{-\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-3\div (-3)=\mathbf{1}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0\div (-3)=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-3)=\mathbf{-\tfrac{1}{3}}$ & $0+(-\tfrac{1}{3})=\mathbf{-\tfrac{1}{3}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_2$ prend la place de $x_4$. La base est $(x_3,x_2)$, donc $c_B=(0,\ -3)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-\tfrac{2}{3}) + (-3)\cdot \tfrac{1}{3} - (-2) = 1\\
+E_{4} &= 0\cdot (-\tfrac{1}{3}) + (-3)\cdot (-\tfrac{1}{3}) - 0 = 1\\
+Z &= 0\cdot (-2) + (-3)\cdot 2 = -6
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 1 \\ en bref}{corail/{Qui sort ?}/{$x_4$, car $-6$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_2$, car $1$ est la plus petite division}, soleil/{Le pivot}/{$-3$ : ligne $L_2$, colonne de $x_2$}, prune/{Après}/{base $(x_3,x_2)$, et $Z$ passe de $0$ à $-6$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-2$ & \cellcolor{soleil!45}$-\tfrac{2}{3}$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$-\tfrac{1}{3}$\\ \hline
+$-3$ & $x_2$ & $2$ & \cellcolor{soleil!13}$\tfrac{1}{3}$ & $1$ & $0$ & $-\tfrac{1}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$-6$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $\tfrac{3}{2}$ & -- & -- & $3$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=-2$ et $x_2=2$. Un seul est négatif : $-2$. C'est la ligne de $x_3$ : $x_3$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_1$ : la case est $-\tfrac{2}{3}$, donc $1\div \tfrac{2}{3}=\tfrac{3}{2}$\newline colonne de $x_4$ : la case est $-\tfrac{1}{3}$, donc $1\div \tfrac{1}{3}=3$.
+\item \textbf{Qui entre ?} Je compare : $\tfrac{3}{2}<3$. Le plus petit est $\tfrac{3}{2}$, dans la colonne de $x_1$. Donc $x_1$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_1$ et la ligne de $x_3$, c'est-à-dire $L_1$. La case vaut $-\tfrac{2}{3}$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-\tfrac{2}{3}$. Pour la case $b$ : $(-2)\div (-\tfrac{2}{3})=3$. \par $L_2$ a $\tfrac{1}{3}$ dans cette colonne. Pour avoir 0, j'enlève $\tfrac{1}{3}$ fois la nouvelle ligne $L_1'$. Pour la case $b$ : $2-\tfrac{1}{3}\cdot 3=1$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_1' = L_1 \div (-\tfrac{2}{3})$} & \ras{$L_2' = L_2 - \tfrac{1}{3}\,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-2\div (-\tfrac{2}{3})=\mathbf{3}$ & $2-\tfrac{1}{3}\cdot 3=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-\tfrac{2}{3}\div (-\tfrac{2}{3})=\mathbf{1}$ & $\tfrac{1}{3}-\tfrac{1}{3}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-\tfrac{2}{3})=\mathbf{0}$ & $1-\tfrac{1}{3}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-\tfrac{2}{3})=\mathbf{-\tfrac{3}{2}}$ & $0-\tfrac{1}{3}\cdot (-\tfrac{3}{2})=\mathbf{\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $-\tfrac{1}{3}\div (-\tfrac{2}{3})=\mathbf{\tfrac{1}{2}}$ & $-\tfrac{1}{3}-\tfrac{1}{3}\cdot \tfrac{1}{2}=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_1$ prend la place de $x_3$. La base est $(x_1,x_2)$, donc $c_B=(-2,\ -3)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{3} &= (-2)\cdot (-\tfrac{3}{2}) + (-3)\cdot \tfrac{1}{2} - 0 = \tfrac{3}{2}\\
+E_{4} &= (-2)\cdot \tfrac{1}{2} + (-3)\cdot (-\tfrac{1}{2}) - 0 = \tfrac{1}{2}\\
+Z &= (-2)\cdot 3 + (-3)\cdot 1 = -9
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 2 \\ en bref}{corail/{Qui sort ?}/{$x_3$, car $-2$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_1$, car $\tfrac{3}{2}$ est la plus petite division}, soleil/{Le pivot}/{$-\tfrac{2}{3}$ : ligne $L_1$, colonne de $x_1$}, prune/{Après}/{base $(x_1,x_2)$, et $Z$ passe de $-6$ à $-9$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-2$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-2$ & $x_1$ & $3$ & $1$ & $0$ & $-\tfrac{3}{2}$ & $\tfrac{1}{2}$\\ \hline
+$-3$ & $x_2$ & $1$ & $0$ & $1$ & $\tfrac{1}{2}$ & $-\tfrac{1}{2}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$-9$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{3}{2}$ & \cellcolor{lavande}$\tfrac{1}{2}$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Je m'arrête ?} Je lis la colonne $b$ : $x_1=3$ et $x_2=1$. Aucun n'est négatif, et les $E_j$ non plus : \textbf{c'est fini}, ce point est optimal.
+\item \textbf{Je lis la réponse.} À gauche, la colonne « Base » dit \textbf{qui} ; la colonne $b$ dit \textbf{combien} : $x_1=3$ et $x_2=1$. $x_3$ et $x_4$ ne sont pas dans la base : ils valent 0. En bas de la colonne $b$ : $Z=-9$.
+\end{pasapas}
+\carteetoile{La réponse}{menthe/{Pourquoi stop ?}/{tous les $b\geq 0$, et tous les $E_j\geq 0$}, prune/{Dans la base}/{$x_1=3$, $x_2=1$}, rose/{Hors base}/{$x_3$, $x_4$ valent 0}, soleil/{La valeur}/{$Z=-9$}}
+
+
+\begin{mithal}[La réponse]
+$x_1=3$, $x_2=1$, $W=9$. C'est le même résultat qu'avec la M-méthode, mais avec \textbf{4 colonnes} au lieu de 6.
+
+En prime, le dual est sous $x_3$ et $x_4$ : $y=\left(\frac32,\frac12\right)$. Un cœur de plus coûte 1\,500 DA.
+\end{mithal}
+
+\far{Un problème impossible}
+
+C'est encore le camion~: au plus 2 tonnes, mais au moins 3 tonnes à livrer. $\max Z=-x_1-x_2$ avec $x_1+x_2\leq 2$ et $x_1+x_2\geq 3$. La première devient $x_1+x_2+x_3=2$. La deuxième, multipliée par $-1$, devient $-x_1-x_2+x_4=-3$.
+
+La base est $(x_3,x_4)$. Je recopie leurs nombres $c_j$ : $c_B=(0,\ 0)$. Pour chaque colonne : je multiplie case par case avec $c_B$, j'ajoute, puis j'enlève $c_j$. Pour $Z$, je fais pareil avec la colonne $b$. Sous les variables de la base, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 1 + 0\cdot (-1) - (-1) = 1\\
+E_{2} &= 0\cdot 1 + 0\cdot (-1) - (-1) = 1\\
+Z &= 0\cdot 2 + 0\cdot (-3) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-1$ & $-1$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$0$ & $x_3$ & $2$ & \cellcolor{soleil!13}$1$ & $1$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-3$ & \cellcolor{soleil!45}$-1$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $1$ & $1$ & -- & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=2$ et $x_4=-3$. Un seul est négatif : $-3$. C'est la ligne de $x_4$ : $x_4$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_1$ : la case est $-1$, donc $1\div 1=1$\newline colonne de $x_2$ : la case est $-1$, donc $1\div 1=1$.
+\item \textbf{Qui entre ?} Je compare : $1=1$. Le plus petit est $1$ (il y a égalité : je prends le premier), dans la colonne de $x_1$. Donc $x_1$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_1$ et la ligne de $x_4$, c'est-à-dire $L_2$. La case vaut $-1$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-1$. Pour la case $b$ : $(-3)\div (-1)=3$. \par $L_1$ a $1$ dans cette colonne. Pour avoir 0, j'enlève la nouvelle ligne $L_2'$. Pour la case $b$ : $2-3=-1$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_2' = L_2 \div (-1)$} & \ras{$L_1' = L_1 - \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-3\div (-1)=\mathbf{3}$ & $2-3=\mathbf{-1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-1)=\mathbf{-1}$ & $0-(-1)=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_1$ prend la place de $x_4$. La base est $(x_3,x_1)$, donc $c_B=(0,\ -1)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + (-1)\cdot 1 - (-1) = 0\\
+E_{4} &= 0\cdot 1 + (-1)\cdot (-1) - 0 = 1\\
+Z &= 0\cdot (-1) + (-1)\cdot 3 = -3
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 1 \\ en bref}{corail/{Qui sort ?}/{$x_4$, car $-3$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_1$, car $1$ est la plus petite division}, soleil/{Le pivot}/{$-1$ : ligne $L_2$, colonne de $x_1$}, prune/{Après}/{base $(x_3,x_1)$, et $Z$ passe de $0$ à $-3$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-1$ & $-1$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$1$\\ \hline
+$-1$ & $x_1$ & $3$ & $1$ & $1$ & $0$ & $-1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$-3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & -- & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=-1$ et $x_1=3$. Un seul est négatif : $-1$. C'est la ligne de $x_3$ : $x_3$ \textbf{sort} de la base.
+\item \textbf{Qui entre ?} Je lis cette ligne : $0$, $0$, $1$ et $1$. Aucune case n'est négative, donc je ne peux faire aucune division. \textbf{Aucune solution réalisable} : le problème est impossible.
+\end{pasapas}
+\cartechemins{La ligne de $x_3$}{menthe/{une case $<0$}/{je divise, je continue}, corail/{aucune : c'est ici}/{stop : aucune solution réalisable}}
+
+
+\qism{Démarrer l'algorithme dual}
+
+Il faut une base avec tous les $E_j\geq 0$. Trois situations~:
+
+\cartearbre{Comment démarrer~?}{menthe/{Cas 1~: facile}/{$\max$ avec tous les $c_j\leq 0$~: la base des écarts marche}, prune/{Cas 2~: on reprend}/{on a déjà un tableau optimal, et $b$ change}, soleil/{Cas 3~: le reste}/{on ajoute une contrainte artificielle}}
+
+\far{Cas 1~: les coûts sont tous du bon côté}
+
+Avec la base des écarts, $E_j=0-c_j=-c_j$. Donc $E_j\geq 0$ quand $c_j\leq 0$. C'est le cas de tout $\min$ avec des prix positifs, comme les serveurs.
+
+\far{Cas 2~: reprendre après un changement}
+
+La boutique loue une deuxième imprimante : \textbf{22 heures} d'impression au lieu de 18. Faut-il tout recommencer~? Non~!
+
+\begin{mithal}[Recalculer seulement la colonne $b$]
+Je reprends le tableau 4 de la boutique (chapitre 3). Les colonnes $x_3,x_4,x_5$ y contiennent $A_B^{-1}$. Je multiplie chaque ligne par les nouveaux nombres $(22,42,24)$. Pour la ligne de $x_2$, les cases sont $-\frac12$, $\frac12$ et $0$~:
+\begin{calcul}
+x_2&=-\tfrac12\cdot 22+\tfrac12\cdot 42=-11+21=10 \why{ligne de $x_2$}\\
+x_5&=-\tfrac74\cdot 22+\tfrac14\cdot 42+24=-38{,}5+10{,}5+24=-4 \why{négatif~: l'encre manque}\\
+x_1&=\tfrac34\cdot 22-\tfrac14\cdot 42=16{,}5-10{,}5=6 \why{ligne de $x_1$}
+\end{calcul}
+Les $E_j$ ne changent pas~: ils sont toujours $\geq 0$. On continue avec le simplexe \textbf{dual}.
+\end{mithal}
+
+La base est $(x_2,x_5,x_1)$. Je recopie leurs nombres $c_j$ : $c_B=(2,\ 0,\ 3)$. Pour chaque colonne : je multiplie case par case avec $c_B$, j'ajoute, puis j'enlève $c_j$. Pour $Z$, je fais pareil avec la colonne $b$. Sous les variables de la base, $E_j=0$.
+\[\begin{aligned}
+E_{3} &= 2\cdot (-\tfrac{1}{2}) + 0\cdot (-\tfrac{7}{4}) + 3\cdot \tfrac{3}{4} - 0 = \tfrac{5}{4}\\
+E_{4} &= 2\cdot \tfrac{1}{2} + 0\cdot \tfrac{1}{4} + 3\cdot (-\tfrac{1}{4}) - 0 = \tfrac{1}{4}\\
+Z &= 2\cdot 10 + 0\cdot (-4) + 3\cdot 6 = 38
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $10$ & $0$ & $1$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & $\tfrac{1}{2}$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_5$ & \cellcolor{soleil!13}$-4$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-\tfrac{7}{4}$ & \cellcolor{soleil!13}$\tfrac{1}{4}$ & \cellcolor{soleil!13}$1$\\ \hline
+$3$ & $x_1$ & $6$ & $1$ & $0$ & \cellcolor{soleil!13}$\tfrac{3}{4}$ & $-\tfrac{1}{4}$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$38$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$\tfrac{5}{4}$ & \cellcolor{lavande}$\tfrac{1}{4}$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & $\tfrac{5}{7}$ & -- & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_2=10$, $x_5=-4$ et $x_1=6$. Un seul est négatif : $-4$. C'est la ligne de $x_5$ : $x_5$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_3$ : la case est $-\tfrac{7}{4}$, donc $\tfrac{5}{4}\div \tfrac{7}{4}=\tfrac{5}{7}$.
+\item \textbf{Qui entre ?} Il y a un seul résultat : $\tfrac{5}{7}$, dans la colonne de $x_3$. Donc $x_3$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_3$ et la ligne de $x_5$, c'est-à-dire $L_2$. La case vaut $-\tfrac{7}{4}$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-\tfrac{7}{4}$. Pour la case $b$ : $(-4)\div (-\tfrac{7}{4})=\tfrac{16}{7}$. \par $L_1$ a $-\tfrac{1}{2}$ dans cette colonne. Pour avoir 0, j'ajoute $\tfrac{1}{2}$ fois la nouvelle ligne $L_2'$. Pour la case $b$ : $10+\tfrac{1}{2}\cdot \tfrac{16}{7}=\tfrac{78}{7}$. \par $L_3$ a $\tfrac{3}{4}$ dans cette colonne. Pour avoir 0, j'enlève $\tfrac{3}{4}$ fois la nouvelle ligne $L_2'$. Pour la case $b$ : $6-\tfrac{3}{4}\cdot \tfrac{16}{7}=\tfrac{30}{7}$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_2' = L_2 \div (-\tfrac{7}{4})$} & \ras{$L_1' = L_1 + \tfrac{1}{2}\,L_2'$} & \ras{$L_3' = L_3 - \tfrac{3}{4}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-4\div (-\tfrac{7}{4})=\mathbf{\tfrac{16}{7}}$ & $10+\tfrac{1}{2}\cdot \tfrac{16}{7}=\mathbf{\tfrac{78}{7}}$ & $6-\tfrac{3}{4}\cdot \tfrac{16}{7}=\mathbf{\tfrac{30}{7}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-\tfrac{7}{4})=\mathbf{0}$ & $0+\tfrac{1}{2}\cdot 0=\mathbf{0}$ & $1-\tfrac{3}{4}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-\tfrac{7}{4})=\mathbf{0}$ & $1+\tfrac{1}{2}\cdot 0=\mathbf{1}$ & $0-\tfrac{3}{4}\cdot 0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-\tfrac{7}{4}\div (-\tfrac{7}{4})=\mathbf{1}$ & $-\tfrac{1}{2}+\tfrac{1}{2}\cdot 1=\mathbf{0}$ & $\tfrac{3}{4}-\tfrac{3}{4}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $\tfrac{1}{4}\div (-\tfrac{7}{4})=\mathbf{-\tfrac{1}{7}}$ & $\tfrac{1}{2}+\tfrac{1}{2}\cdot (-\tfrac{1}{7})=\mathbf{\tfrac{3}{7}}$ & $-\tfrac{1}{4}-\tfrac{3}{4}\cdot (-\tfrac{1}{7})=\mathbf{-\tfrac{1}{7}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $1\div (-\tfrac{7}{4})=\mathbf{-\tfrac{4}{7}}$ & $0+\tfrac{1}{2}\cdot (-\tfrac{4}{7})=\mathbf{-\tfrac{2}{7}}$ & $0-\tfrac{3}{4}\cdot (-\tfrac{4}{7})=\mathbf{\tfrac{3}{7}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_3$ prend la place de $x_5$. La base est $(x_2,x_3,x_1)$, donc $c_B=(2,\ 0,\ 3)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{4} &= 2\cdot \tfrac{3}{7} + 0\cdot (-\tfrac{1}{7}) + 3\cdot (-\tfrac{1}{7}) - 0 = \tfrac{3}{7}\\
+E_{5} &= 2\cdot (-\tfrac{2}{7}) + 0\cdot (-\tfrac{4}{7}) + 3\cdot \tfrac{3}{7} - 0 = \tfrac{5}{7}\\
+Z &= 2\cdot \tfrac{78}{7} + 0\cdot \tfrac{16}{7} + 3\cdot \tfrac{30}{7} = \tfrac{246}{7}
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 1 \\ en bref}{corail/{Qui sort ?}/{$x_5$, car $-4$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_3$, car $\tfrac{5}{7}$ est la plus petite division}, soleil/{Le pivot}/{$-\tfrac{7}{4}$ : ligne $L_2$, colonne de $x_3$}, prune/{Après}/{base $(x_2,x_3,x_1)$, et $Z$ passe de $38$ à $\tfrac{246}{7}$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$2$ & $x_2$ & $\tfrac{78}{7}$ & $0$ & $1$ & $0$ & $\tfrac{3}{7}$ & $-\tfrac{2}{7}$\\ \hline
+$0$ & $x_3$ & $\tfrac{16}{7}$ & $0$ & $0$ & $1$ & $-\tfrac{1}{7}$ & $-\tfrac{4}{7}$\\ \hline
+$3$ & $x_1$ & $\tfrac{30}{7}$ & $1$ & $0$ & $0$ & $-\tfrac{1}{7}$ & $\tfrac{3}{7}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$\tfrac{246}{7}$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{3}{7}$ & \cellcolor{lavande}$\tfrac{5}{7}$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Je m'arrête ?} Je lis la colonne $b$ : $x_2=\tfrac{78}{7}$, $x_3=\tfrac{16}{7}$ et $x_1=\tfrac{30}{7}$. Aucun n'est négatif, et les $E_j$ non plus : \textbf{c'est fini}, ce point est optimal.
+\item \textbf{Je lis la réponse.} À gauche, la colonne « Base » dit \textbf{qui} ; la colonne $b$ dit \textbf{combien} : $x_2=\tfrac{78}{7}$, $x_3=\tfrac{16}{7}$ et $x_1=\tfrac{30}{7}$. $x_4$ et $x_5$ ne sont pas dans la base : ils valent 0. En bas de la colonne $b$ : $Z=\tfrac{246}{7}$.
+\end{pasapas}
+\carteetoile{La réponse}{menthe/{Pourquoi stop ?}/{tous les $b\geq 0$, et tous les $E_j\geq 0$}, prune/{Dans la base}/{$x_2=\tfrac{78}{7}$, $x_3=\tfrac{16}{7}$, $x_1=\tfrac{30}{7}$}, rose/{Hors base}/{$x_4$, $x_5$ valent 0}, soleil/{La valeur}/{$Z=\tfrac{246}{7}$}}
+
+
+Un seul pivot~! Le nouveau gain est $\frac{246}{7}\approx 35{,}14$ milliers de DA. Ce n'est pas $33+4\cdot 1{,}25=38$, car l'encre bloque.
+
+\Needspace*{16\baselineskip}
+\far{Cas 3~: la contrainte artificielle}
+
+\begin{simple}
+On ajoute une limite \textbf{immense}, qui ne gêne personne : «~la somme des variables hors base ne dépasse pas $M$~».
+\end{simple}
+
+\begin{mithal}[$\max Z=2x_1+x_2$, $x_1+x_2\leq 5$, $x_1\geq 2$]
+Une boutique a 5 cartons et a promis au moins 2 packs A. Avec les écarts : $x_1+x_2+x_3=5$ et $-x_1+x_4=-2$. Dans la base des écarts, $E_j=-c_j$~: on a $E_1=-2$, $E_2=-1$. Et $b$ contient $-2$. Ni le primal ni le dual ne peuvent partir.
+\begin{pasapas}
+  \item J'ajoute $x_1+x_2+x_0=M$, avec $M$ très grand et $x_0\geq 0$.
+  \item Je pivote une fois, \textbf{exprès}, sur cette ligne, dans la colonne du $E_j$ le plus négatif. Après ce pivot, tous les $E_j$ sont $\geq 0$.
+  \item Je continue avec le simplexe dual normal.
+\end{pasapas}
+\end{mithal}
+
+La base est $(x_3,x_4,x_0)$. Je recopie leurs nombres $c_j$ : $c_B=(0,\ 0,\ 0)$. Pour chaque colonne : je multiplie case par case avec $c_B$, j'ajoute, puis j'enlève $c_j$. Pour $Z$, je fais pareil avec la colonne $b$. Sous les variables de la base, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 1 + 0\cdot (-1) + 0\cdot 1 - 2 = -2\\
+E_{2} &= 0\cdot 1 + 0\cdot 0 + 0\cdot 1 - 1 = -1\\
+Z &= 0\cdot 5 + 0\cdot (-2) + 0\cdot M = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+$0$ & $x_3$ & $5$ & \cellcolor{soleil!13}$1$ & $1$ & $1$ & $0$ & $0$\\ \hline
+$0$ & $x_4$ & $-2$ & \cellcolor{soleil!13}$-1$ & $0$ & $0$ & $1$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_0$ & \cellcolor{soleil!13}$M$ & \cellcolor{soleil!45}$1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-2$ & \cellcolor{lavande}$-1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui entre ?} Je lis la dernière ligne, sous les variables hors base : $E_{1}=-2$ et $E_{2}=-1$. Les négatifs sont $-2$ et $-1$. Le plus petit est $-2$. C'est la colonne de $x_1$ : $x_1$ \textbf{entre} dans la base. En mots : si $x_1$ augmente de 1, $Z$ gagne $2$.
+\item \textbf{Qui sort ?} Au premier tour, je ne divise pas. Je choisis \textbf{exprès} la ligne ajoutée, celle de $x_0$ : $x_0$ \textbf{sort}. Après ce tour, tous les $E_j$ seront $\geq 0$.
+\item \textbf{Le pivot.} Je croise la colonne de $x_1$ et la ligne de $x_0$, c'est-à-dire $L_3$. La case vaut $1$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Le pivot vaut déjà 1 : $L_3'=L_3$, je recopie. \par $L_1$ a $1$ dans cette colonne. Pour avoir 0, j'enlève la nouvelle ligne $L_3'$. Pour la case $b$ : $5-M=5-M$. \par $L_2$ a $-1$ dans cette colonne. Pour avoir 0, j'ajoute la nouvelle ligne $L_3'$. Pour la case $b$ : $-2+M=M-2$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_3' = L_3 \div 1$} & \ras{$L_1' = L_1 - \,L_3'$} & \ras{$L_2' = L_2 + \,L_3'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $M$ & $5-M=\mathbf{5-M}$ & $-2+M=\mathbf{M-2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $1$ & $1-1=\mathbf{0}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $1$ & $1-1=\mathbf{0}$ & $0+1=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0$ & $1-0=\mathbf{1}$ & $0+0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0$ & $0-0=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_0}$ & $1$ & $0-1=\mathbf{-1}$ & $0+1=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=5]
+\item \textbf{La nouvelle dernière ligne.} $x_1$ prend la place de $x_0$. La base est $(x_3,x_4,x_1)$, donc $c_B=(0,\ 0,\ 2)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + 0\cdot 1 + 2\cdot 1 - 1 = 1\\
+E_{0} &= 0\cdot (-1) + 0\cdot 1 + 2\cdot 1 - 0 = 2\\
+Z &= 0\cdot (5-M) + 0\cdot (M-2) + 2\cdot M = 2M
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 1 \\ en bref}{menthe/{Qui entre ?}/{$x_1$, car $-2$ est le plus petit $E_j$}, corail/{Qui sort ?}/{$x_0$, la ligne ajoutée exprès}, soleil/{Le pivot}/{$1$ : ligne $L_3$, colonne de $x_1$}, prune/{Après}/{base $(x_3,x_4,x_1)$, et $Z$ passe de $0$ à $2M$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$5-M$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-1$\\ \hline
+$0$ & $x_4$ & $M-2$ & $0$ & $1$ & $0$ & $1$ & \cellcolor{soleil!13}$1$\\ \hline
+$2$ & $x_1$ & $M$ & $1$ & $1$ & $0$ & $0$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$2M$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$2$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & -- & -- & -- & $2$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=5-M$, $x_4=M-2$ et $x_1=M$. Un seul est négatif : $5-M$. C'est la ligne de $x_3$ : $x_3$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_0$ : la case est $-1$, donc $2\div 1=2$.
+\item \textbf{Qui entre ?} Il y a un seul résultat : $2$, dans la colonne de $x_0$. Donc $x_0$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_0$ et la ligne de $x_3$, c'est-à-dire $L_1$. La case vaut $-1$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-1$. Pour la case $b$ : $(5-M)\div (-1)=M-5$. \par $L_2$ a $1$ dans cette colonne. Pour avoir 0, j'enlève la nouvelle ligne $L_1'$. Pour la case $b$ : $M-2-(M-5)=3$. \par $L_3$ a $1$ dans cette colonne. Pour avoir 0, j'enlève la nouvelle ligne $L_1'$. Pour la case $b$ : $M-(M-5)=5$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_1' = L_1 \div (-1)$} & \ras{$L_2' = L_2 - \,L_1'$} & \ras{$L_3' = L_3 - \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $(5-M)\div (-1)=\mathbf{M-5}$ & $M-2-(M-5)=\mathbf{3}$ & $M-(M-5)=\mathbf{5}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-1)=\mathbf{0}$ & $0-0=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-1)=\mathbf{-1}$ & $0-(-1)=\mathbf{1}$ & $0-(-1)=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div (-1)=\mathbf{0}$ & $1-0=\mathbf{1}$ & $0-0=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_0}$ & $-1\div (-1)=\mathbf{1}$ & $1-1=\mathbf{0}$ & $1-1=\mathbf{0}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_0$ prend la place de $x_3$. La base est $(x_0,x_4,x_1)$, donc $c_B=(0,\ 0,\ 2)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{2} &= 0\cdot 0 + 0\cdot 1 + 2\cdot 1 - 1 = 1\\
+E_{3} &= 0\cdot (-1) + 0\cdot 1 + 2\cdot 1 - 0 = 2\\
+Z &= 0\cdot (M-5) + 0\cdot 3 + 2\cdot 5 = 10
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 2 \\ en bref}{corail/{Qui sort ?}/{$x_3$, car $5-M$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_0$, car $2$ est la plus petite division}, soleil/{Le pivot}/{$-1$ : ligne $L_1$, colonne de $x_0$}, prune/{Après}/{base $(x_0,x_4,x_1)$, et $Z$ passe de $2M$ à $10$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $2$ & $1$ & $0$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_0$}\\ \hline
+$0$ & $x_0$ & $M-5$ & $0$ & $0$ & $-1$ & $0$ & $1$\\ \hline
+$0$ & $x_4$ & $3$ & $0$ & $1$ & $1$ & $1$ & $0$\\ \hline
+$2$ & $x_1$ & $5$ & $1$ & $1$ & $1$ & $0$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$10$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$2$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Je m'arrête ?} Je lis la colonne $b$ : $x_0=M-5$, $x_4=3$ et $x_1=5$. Aucun n'est négatif, et les $E_j$ non plus : \textbf{c'est fini}, ce point est optimal.
+\item \textbf{Je lis la réponse.} À gauche, la colonne « Base » dit \textbf{qui} ; la colonne $b$ dit \textbf{combien} : $x_0=M-5$, $x_4=3$ et $x_1=5$. $x_2$ et $x_3$ ne sont pas dans la base : ils valent 0. En bas de la colonne $b$ : $Z=10$.
+\end{pasapas}
+\carteetoile{La réponse}{menthe/{Pourquoi stop ?}/{tous les $b\geq 0$, et tous les $E_j\geq 0$}, prune/{Dans la base}/{$x_0=M-5$, $x_4=3$, $x_1=5$}, rose/{Hors base}/{$x_2$, $x_3$ valent 0}, soleil/{La valeur}/{$Z=10$}}
+
+
+\begin{mithal}[La réponse]
+$x_1=5$, $x_2=0$, $Z=10$. $x_0=M-5$ est dans la base, donc la limite $M$ ne sert à rien à la fin : \textbf{la solution est la bonne}.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item Si la limite $M$ est atteinte à la fin ($x_0=0$) et si $Z$ dépend de $M$~: le problème de départ est \textbf{non borné}.
+  \item Si l'algorithme répond «~impossible~»~: le problème de départ est aussi impossible.
+\end{itemize}
+\end{intabih}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.4cm}|L{8.2cm}|}\hline
+\ras{Pause~: quelle méthode~?} & \ras{Situation} \\ \hline
+Simplexe primal & des $\leq$ avec $b\geq 0$ \\ \hline
+M-méthode ou deux phases & pas de base réalisable, coûts quelconques \\ \hline
+Simplexe dual & un $\min$ avec des prix $\geq 0$ et des contraintes $\geq$ \\ \hline
+Simplexe dual, en reprise & $b$ change, ou on ajoute une contrainte \\ \hline
+\end{tabular}\end{center}
+
+\qism{Vérifier avec un ordinateur}
+
+On apprend à la main pour \textbf{comprendre}. Dans un vrai travail, l'ordinateur calcule.
+
+\far{Installer, une seule fois}
+
+\begin{pasapas}
+  \item Installer Python~: sous Windows, depuis \m{python.org}, en cochant «~Add python.exe to PATH~». Sous Linux, il est déjà là.
+  \item Installer la bibliothèque de calcul \m{scipy}. Ouvrir un terminal, puis taper une ligne~:
+\end{pasapas}
+\begin{commande}
+pip install scipy            # Windows : télécharge et installe scipy
+sudo apt install python3-scipy   # Linux (Ubuntu, Mint) : la même chose
+\end{commande}
+\begin{pasapas}[start=3]
+  \item Écrire le programme dans un fichier \m{boutique.py}.
+  \item Le lancer avec \m{python boutique.py}, ou \m{python3 boutique.py} sous Linux.
+\end{pasapas}
+
+\far{La boutique en Python}
+
+\begin{pcode}
+from scipy.optimize import linprog        # linprog : la fonction qui résout un PL
+
+c = [-3, -2]                              # linprog fait un min : on change les signes
+A = [[2, 1],                              # impression : 2 x1 +   x2
+     [2, 3],                              # emballage  : 2 x1 + 3 x2
+     [3, 1]]                              # encre      : 3 x1 +   x2
+b = [18, 42, 24]                          # les limites : on a A x <= b
+
+r = linprog(c, A_ub=A, b_ub=b)            # x1 >= 0 et x2 >= 0 : c'est le choix par défaut
+
+print("x1 =", round(r.x[0], 4))           # nombre de lots de t-shirts
+print("x2 =", round(r.x[1], 4))           # nombre de lots de mugs
+print("Z  =", round(-r.fun, 4))           # on remet le bon signe
+print("prix =", [round(float(-y), 4) + 0.0 for y in r.ineqlin.marginals])   # la solution du dual
+\end{pcode}
+
+\far{Le résultat}
+
+\begin{sortie}
+x1 = 3.0
+x2 = 12.0
+Z  = 33.0
+prix = [1.25, 0.25, 0.0]
+\end{sortie}
+
+On retrouve $x=(3,12)$, $Z=33$, et les prix $\frac54$, $\frac14$, $0$. \textbf{Vos calculs à la main étaient justes.}
+
+\qism{Exercices}
+
+\begin{tamrin}[écrire un dual]
+Une boutique vend trois produits. Elle a 7 places d'étagère, et un accord avec un fournisseur donne la deuxième contrainte.
+
+Écrivez le dual de : $\max Z=4x_1+x_2+3x_3$ avec $x_1+x_2+x_3\leq 7$, $2x_1-x_3\geq 1$, tous les $x_j\geq 0$.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Deux contraintes, donc deux variables : $y_1$ et $y_2$. Les nombres de droite sont 7 et 1 : $\min W=7y_1+y_2$.
+  \item Devant $x_1$, je lis 1 puis 2. Colonne $(1,2)$, gain 4 : $y_1+2y_2\geq 4$.
+  \item Devant $x_2$, je lis 1, et $x_2$ n'est pas dans la deuxième contrainte~: c'est 0. Colonne $(1,0)$, gain 1 : $y_1\geq 1$.
+  \item Devant $x_3$, je lis 1 puis $-1$. Colonne $(1,-1)$, gain 3 : $y_1-y_2\geq 3$.
+  \item Signes~: la contrainte 1 est $\leq$, donc $y_1\geq 0$. La contrainte 2 est $\geq$, donc $y_2\leq 0$.
+\end{pasapas}
+\carteetoile{Le dual}{prune/{Variables}/{$y_1$ et $y_2$}, rose/{Objectif}/{$\min 7y_1+y_2$}, soleil/{Contraintes}/{3 colonnes~: 3 contraintes $\geq$}, menthe/{Signes}/{$y_1\geq 0$, $y_2\leq 0$}}
+
+\end{hall}
+
+\begin{tamrin}[deux fournisseurs]
+Une boutique doit recevoir au moins 6 casques et 6 chargeurs. Une commande chez A donne 2 casques et 1 chargeur, pour 4 milliers de DA. Une commande chez B donne 1 casque et 2 chargeurs, pour 3 milliers de DA.
+
+Résolvez avec le simplexe dual : $\min W=4x_1+3x_2$, $2x_1+x_2\geq 6$, $x_1+2x_2\geq 6$, $x_1,x_2\geq 0$.
+\end{tamrin}
+\begin{hall}
+Je change $\min W$ en $\max Z=-W=-4x_1-3x_2$. Je multiplie chaque $\geq$ par $-1$, il devient $\leq$, puis j'ajoute un écart~:
+\begin{calcul}
+2x_1+x_2\geq 6&\ \Rightarrow\ -2x_1-x_2+x_3=-6 \why{les casques}\\
+x_1+2x_2\geq 6&\ \Rightarrow\ -x_1-2x_2+x_4=-6 \why{les chargeurs}
+\end{calcul}
+Dans la base $(x_3,x_4)$, $E_1=4$ et $E_2=3$ sont $\geq 0$~: le simplexe dual peut partir.
+
+La base est $(x_3,x_4)$. Je recopie leurs nombres $c_j$ : $c_B=(0,\ 0)$. Pour chaque colonne : je multiplie case par case avec $c_B$, j'ajoute, puis j'enlève $c_j$. Pour $Z$, je fais pareil avec la colonne $b$. Sous les variables de la base, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot (-2) + 0\cdot (-1) - (-4) = 4\\
+E_{2} &= 0\cdot (-1) + 0\cdot (-2) - (-3) = 3\\
+Z &= 0\cdot (-6) + 0\cdot (-6) = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$-6$ & \cellcolor{soleil!45}$-2$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$\\ \hline
+$0$ & $x_4$ & $-6$ & \cellcolor{soleil!13}$-1$ & $-2$ & $0$ & $1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$4$ & \cellcolor{lavande}$3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & $2$ & $3$ & -- & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_3=-6$ et $x_4=-6$. Les négatifs sont $-6$ et $-6$. Le plus petit est $-6$ (il y a égalité : je prends la première ligne). C'est la ligne de $x_3$ : $x_3$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_1$ : la case est $-2$, donc $4\div 2=2$\newline colonne de $x_2$ : la case est $-1$, donc $3\div 1=3$.
+\item \textbf{Qui entre ?} Je compare : $2<3$. Le plus petit est $2$, dans la colonne de $x_1$. Donc $x_1$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_1$ et la ligne de $x_3$, c'est-à-dire $L_1$. La case vaut $-2$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-2$. Pour la case $b$ : $(-6)\div (-2)=3$. \par $L_2$ a $-1$ dans cette colonne. Pour avoir 0, j'ajoute la nouvelle ligne $L_1'$. Pour la case $b$ : $-6+3=-3$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_1' = L_1 \div (-2)$} & \ras{$L_2' = L_2 + \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-6\div (-2)=\mathbf{3}$ & $-6+3=\mathbf{-3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $-2\div (-2)=\mathbf{1}$ & $-1+1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-1\div (-2)=\mathbf{\tfrac{1}{2}}$ & $-2+\tfrac{1}{2}=\mathbf{-\tfrac{3}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div (-2)=\mathbf{-\tfrac{1}{2}}$ & $0+(-\tfrac{1}{2})=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div (-2)=\mathbf{0}$ & $1+0=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_1$ prend la place de $x_3$. La base est $(x_1,x_4)$, donc $c_B=(-4,\ 0)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{2} &= (-4)\cdot \tfrac{1}{2} + 0\cdot (-\tfrac{3}{2}) - (-3) = 1\\
+E_{3} &= (-4)\cdot (-\tfrac{1}{2}) + 0\cdot (-\tfrac{1}{2}) - 0 = 2\\
+Z &= (-4)\cdot 3 + 0\cdot (-3) = -12
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 1 \\ en bref}{corail/{Qui sort ?}/{$x_3$, car $-6$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_1$, car $2$ est la plus petite division}, soleil/{Le pivot}/{$-2$ : ligne $L_1$, colonne de $x_1$}, prune/{Après}/{base $(x_1,x_4)$, et $Z$ passe de $0$ à $-12$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-4$ & $x_1$ & $3$ & $1$ & \cellcolor{soleil!13}$\tfrac{1}{2}$ & $-\tfrac{1}{2}$ & $0$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$-3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$-\tfrac{3}{2}$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & \cellcolor{soleil!13}$1$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$-12$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$1$ & \cellcolor{lavande}$2$ & \cellcolor{lavande}$0$\\ \hline
+\multicolumn{3}{|c|}{$\sigma_j$} & -- & $\tfrac{2}{3}$ & $4$ & --\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Qui sort ?} Je lis la colonne $b$ : $x_1=3$ et $x_4=-3$. Un seul est négatif : $-3$. C'est la ligne de $x_4$ : $x_4$ \textbf{sort} de la base.
+\item \textbf{Les divisions.} Sur cette ligne, je garde seulement les cases \textbf{négatives}. Je divise $E_j$ (en bas de la colonne) par la case, \textbf{sans son signe moins}.\newline colonne de $x_2$ : la case est $-\tfrac{3}{2}$, donc $1\div \tfrac{3}{2}=\tfrac{2}{3}$\newline colonne de $x_3$ : la case est $-\tfrac{1}{2}$, donc $2\div \tfrac{1}{2}=4$.
+\item \textbf{Qui entre ?} Je compare : $\tfrac{2}{3}<4$. Le plus petit est $\tfrac{2}{3}$, dans la colonne de $x_2$. Donc $x_2$ \textbf{entre}.
+\item \textbf{Le pivot.} Je croise la colonne de $x_2$ et la ligne de $x_4$, c'est-à-dire $L_2$. La case vaut $-\tfrac{3}{2}$. Je veux un 1 à cette place, et des 0 dans le reste de la colonne.
+\item \textbf{Les nouvelles lignes.} Je commence par la ligne du pivot. Je divise tout par $-\tfrac{3}{2}$. Pour la case $b$ : $(-3)\div (-\tfrac{3}{2})=2$. \par $L_1$ a $\tfrac{1}{2}$ dans cette colonne. Pour avoir 0, j'enlève $\tfrac{1}{2}$ fois la nouvelle ligne $L_2'$. Pour la case $b$ : $3-\tfrac{1}{2}\cdot 2=2$. \par Je fais la même chose pour chaque colonne :
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Colonne} & \ras{$L_2' = L_2 \div (-\tfrac{3}{2})$} & \ras{$L_1' = L_1 - \tfrac{1}{2}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $-3\div (-\tfrac{3}{2})=\mathbf{2}$ & $3-\tfrac{1}{2}\cdot 2=\mathbf{2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div (-\tfrac{3}{2})=\mathbf{0}$ & $1-\tfrac{1}{2}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $-\tfrac{3}{2}\div (-\tfrac{3}{2})=\mathbf{1}$ & $\tfrac{1}{2}-\tfrac{1}{2}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-\tfrac{1}{2}\div (-\tfrac{3}{2})=\mathbf{\tfrac{1}{3}}$ & $-\tfrac{1}{2}-\tfrac{1}{2}\cdot \tfrac{1}{3}=\mathbf{-\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div (-\tfrac{3}{2})=\mathbf{-\tfrac{2}{3}}$ & $0-\tfrac{1}{2}\cdot (-\tfrac{2}{3})=\mathbf{\tfrac{1}{3}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{La nouvelle dernière ligne.} $x_2$ prend la place de $x_4$. La base est $(x_1,x_2)$, donc $c_B=(-4,\ -3)$. Même règle : $c_B$ fois la colonne, moins $c_j$ ; et 0 sous la base.
+\[\begin{aligned}
+E_{3} &= (-4)\cdot (-\tfrac{2}{3}) + (-3)\cdot \tfrac{1}{3} - 0 = \tfrac{5}{3}\\
+E_{4} &= (-4)\cdot \tfrac{1}{3} + (-3)\cdot (-\tfrac{2}{3}) - 0 = \tfrac{2}{3}\\
+Z &= (-4)\cdot 2 + (-3)\cdot 2 = -14
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Tableau 2 \\ en bref}{corail/{Qui sort ?}/{$x_4$, car $-3$ est le plus petit $b$}, menthe/{Qui entre ?}/{$x_2$, car $\tfrac{2}{3}$ est la plus petite division}, soleil/{Le pivot}/{$-\tfrac{3}{2}$ : ligne $L_2$, colonne de $x_2$}, prune/{Après}/{base $(x_1,x_2)$, et $Z$ passe de $-12$ à $-14$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-4$ & $-3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Base} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-4$ & $x_1$ & $2$ & $1$ & $0$ & $-\tfrac{2}{3}$ & $\tfrac{1}{3}$\\ \hline
+$-3$ & $x_2$ & $2$ & $0$ & $1$ & $\tfrac{1}{3}$ & $-\tfrac{2}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ et $E_j$}} & \cellcolor{lavande}$-14$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{5}{3}$ & \cellcolor{lavande}$\tfrac{2}{3}$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Je m'arrête ?} Je lis la colonne $b$ : $x_1=2$ et $x_2=2$. Aucun n'est négatif, et les $E_j$ non plus : \textbf{c'est fini}, ce point est optimal.
+\item \textbf{Je lis la réponse.} À gauche, la colonne « Base » dit \textbf{qui} ; la colonne $b$ dit \textbf{combien} : $x_1=2$ et $x_2=2$. $x_3$ et $x_4$ ne sont pas dans la base : ils valent 0. En bas de la colonne $b$ : $Z=-14$.
+\end{pasapas}
+\carteetoile{La réponse}{menthe/{Pourquoi stop ?}/{tous les $b\geq 0$, et tous les $E_j\geq 0$}, prune/{Dans la base}/{$x_1=2$, $x_2=2$}, rose/{Hors base}/{$x_3$, $x_4$ valent 0}, soleil/{La valeur}/{$Z=-14$}}
+
+
+Réponse~: 2 commandes chez A et 2 chez B, $W=4\cdot 2+3\cdot 2=14$. Je lis le dual en bas du dernier tableau, sous $x_3$ et $x_4$ : $y=\left(\frac53,\frac23\right)$. Je contrôle sa valeur~:
+\begin{calcul}
+6\cdot\tfrac53+6\cdot\tfrac23&=10+4=14 \why{les deux valeurs sont égales~: c'est bon}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[prouver sans simplexe]
+Revoici les écouteurs et les montres : $\max Z=2x_1+4x_2$, $x_1+x_2\leq 6$, $x_1+3x_2\leq 12$, $x\geq 0$. On vous donne le plan $x=(3,3)$ et les prix $y=(1,1)$. Prouvez que $x$ est optimal.
+\end{tamrin}
+\begin{hall}
+\etapes{prune/{$x$ réalisable~?}/{ses limites}, rose/{$y$ réalisable~?}/{les limites du dual}, soleil/{$Z$ et $W$}/{je les calcule}, menthe/{$Z=W$~?}/{alors les deux sont optimaux}}
+Le dual est : $\min 6y_1+12y_2$ avec $y_1+y_2\geq 2$ (colonne de $x_1$) et $y_1+3y_2\geq 4$ (colonne de $x_2$).
+\begin{calcul}
+3+3&=6\leq 6,\quad 3+9=12\leq 12 \why{$x$ est réalisable}\\
+1+1&=2\geq 2,\quad 1+3\cdot 1=4\geq 4 \why{$y$ est réalisable pour le dual}\\
+Z&=2\cdot 3+4\cdot 3=18 \why{valeur du primal}\\
+W&=6\cdot 1+12\cdot 1=18 \why{valeur du dual}
+\end{calcul}
+Les deux valeurs sont égales : $x$ et $y$ sont optimaux.
+\end{hall}
+
+\begin{tamrin}[décider avec les prix]
+On propose à la boutique (18 h d'impression) une heure d'\textbf{emballage} de plus, à 400 DA. Faut-il accepter~?
+\end{tamrin}
+\begin{hall}
+Le prix dual de l'emballage est $y_2=\frac14$ millier de DA, donc 250 DA. L'heure rapporte 250 DA et coûte 400 DA~: on perd 150 DA. \textbf{Il faut refuser.}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & 3 contraintes dans le primal~: combien de variables dans le dual~? & 3. \\ \hline
+2 & Que dit la dualité faible (primal en max)~? & $c'x\leq b'y$ pour des points réalisables. \\ \hline
+3 & Dans le simplexe dual, que choisit-on en premier~? & La variable qui sort : $\beta_r$ le plus négatif. \\ \hline
+4 & Une ligne avec $\beta_r<0$ et sans case négative~? & Aucune solution réalisable. \\ \hline
+5 & Une ressource n'est pas toute utilisée~: son prix~? & 0. \\ \hline
+\end{quiz}
+
+\cartearbre{Quel simplexe choisir~?}{menthe/{$b\geq 0$, des $E_j<0$}/{simplexe primal}, prune/{des $b<0$, $E_j\geq 0$}/{simplexe dual}, soleil/{des $b<0$ et des $E_j<0$}/{contrainte artificielle, puis dual}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Chaque PL a un \textbf{dual}~: contraintes $\leftrightarrow$ variables, $\max\leftrightarrow\min$.
+  \item À l'optimum, les deux valeurs sont \textbf{égales}, et le dual donne le \textbf{prix} de chaque ressource.
+  \item Le simplexe dual garde $E\geq 0$ et répare la colonne $b$ : \textbf{qui sort~? qui entre~? pivoter}.
+  \item Il est parfait pour reprendre un calcul quand $b$ change.
+\end{itemize}
+\end{khulasa}

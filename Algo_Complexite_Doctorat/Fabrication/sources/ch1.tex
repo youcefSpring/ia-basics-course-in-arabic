@@ -1,0 +1,195 @@
+\unwan{1}{Compter et comparer}{Combien d'opérations~? Et si les données deviennent dix fois plus grandes~?}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item compter les tours de n'importe quelle boucle d'examen~;
+\item utiliser $O$, $\Omega$ et $\Theta$ \textbf{avec une preuve}~;
+\item comparer deux fonctions et répondre à un tableau «~vrai ou faux~».
+\end{itemize}
+\end{ahdaf}
+
+\cartearbo{Complexité}{prune/{Compter}/{{boucle simple~: combien de tours~?},{boucles indépendantes~: on multiplie},{boucles dépendantes~: on additionne}}, rose/{Simplifier}/{{garder le terme le plus fort},{oublier la constante}}, menthe/{Comparer}/{{$O$~: plafond},{$\Omega$~: plancher},{$\Theta$~: même ordre},{calculer la limite du rapport}}}
+\qism{Pourquoi compter~?}
+\begin{pont}
+En C, on peut mesurer le temps d'un programme avec un chronomètre. Mais le résultat change avec la machine, le langage et les données du jour.
+\end{pont}
+On préfère compter les \textbf{opérations élémentaires}~: une comparaison, une addition, une affectation. Leur nombre dépend seulement de l'algorithme et de la taille $n$ des données.
+
+\begin{mithal}[Un site de vente qui grandit]
+Une boutique cherche les produits en double. Pour chaque paire, 1 comparaison. Si la machine fait $10^8$ comparaisons par seconde~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{3cm}|C{4.4cm}|C{4.4cm}|}\hline
+\ras{Produits $n$} & \ras{Toutes les paires~: $\approx n^2/2$} & \ras{Trier d'abord~: $\approx n\lo n$}\\\hline
+$1\,000$ & 0,005 s & 0,0001 s\\\hline
+$100\,000$ & 50 s & 0,017 s\\\hline
+$10\,000\,000$ & \textbf{$\approx$ 5,8 jours} & \textbf{2,3 s}\\\hline
+\end{tabular}\end{center}
+\end{mithal}
+
+\begin{taarif}[Trois cas]
+Pour une même taille $n$, le nombre d'opérations peut changer. On distingue le \kalima{meilleur cas}, le \kalima{pire cas} et le \kalima{cas moyen}. Sans précision, on parle du \textbf{pire cas}.
+\end{taarif}
+Exemple~: chercher $x$ dans un tableau, case par case. Meilleur cas~: 1 comparaison (il est au début). Pire cas~: $n$ (il est à la fin, ou absent). En moyenne, s'il est présent~: $\frac{n+1}2$.
+
+\qism{Compter les tours d'une boucle}
+\begin{simple}
+Deux questions suffisent. \textbf{Combien de tours~?} \textbf{Combien coûte un tour~?} Si tous les tours coûtent pareil, on multiplie. Sinon, on fait une somme.
+\end{simple}
+
+\far{Quatre boucles à reconnaître tout de suite}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{5.4cm}|L{4.8cm}|C{3.8cm}|}\hline
+\ras{La variable\dots} & \ras{Ses valeurs} & \ras{Nombre de tours}\\\hline
+avance de 1~: \cc{i++} & $1,2,3,\dots,n$ & $n$\\\hline
+avance de $c$~: \cc{i += c} & $1,\,1+c,\,1+2c,\dots$ & $\ent{\frac{n-1}c}+1$\\\hline
+est multipliée par $c$~: \cc{i *= c} & $1,\,c,\,c^2,\dots$ & $\ent{\log_cn}+1$\\\hline
+s'arrête à la racine~: \cc{i*i <= n} & $1,2,\dots,\ent{\sqrt n}$ & $\ent{\sqrt n}$\\\hline
+\end{tabular}\end{center}
+\textbf{Pourquoi le logarithme~?} Après $k$ tours, $i=2^k$. On s'arrête quand $2^k>n$, c'est-à-dire $k>\lo n$. $\lo n$ répond à la question~: «~combien de fois puis-je doubler avant de dépasser $n$~?~»
+
+\toi{Combien de tours~: \cc{for (i = 1; i <= 100; i *= 2)}~?}{$i=1,2,4,8,16,32,64$~: 7 tours. Formule~: $\ent{\lo{100}}+1=6+1=7$.}
+
+\far{Boucles emboîtées}
+\begin{mithal}[Indépendantes~: on multiplie]
+\cc{for (i = 1; i <= n; i++) for (j = 1; j <= n; j *= 2) s++;}
+
+La boucle sur $j$ fait $\ent{\lo n}+1$ tours, \textbf{quel que soit $i$}. Total~: $n(\ent{\lo n}+1)=\Theta(n\log n)$.
+\end{mithal}
+\begin{mithal}[Dépendantes~: on additionne]
+\cc{for (i = 1; i <= n; i++) for (j = 1; j <= i; j++) s++;}
+\begin{center}\begin{tikzpicture}[x=4.5mm,y=4.5mm]\foreach \i in {1,...,6}{\foreach \j in {1,...,\i} \fill[prune!60] (\j,-\i) rectangle ++(.85,.85);\node[font=\scriptsize,text=gris,anchor=east] at (.8,-\i+.4) {$i=\i$};\node[font=\scriptsize,text=encre,anchor=west] at (8,-\i+.4) {\i\ tour(s)};}\end{tikzpicture}\end{center}
+\begin{calcul}
+\text{tours}&=1+2+3+\dots+n \why{la boucle $j$ fait $i$ tours}\\
+&=\frac{n(n+1)}2=\Theta(n^2) \why{la moitié d'un carré, comme sur le dessin}
+\end{calcul}
+\end{mithal}
+
+\begin{formule}[Les sommes à connaître par cœur]
+$$\sum_{i=1}^{n}i=\frac{n(n+1)}2\qquad\sum_{i=1}^{n}i^2=\frac{n(n+1)(2n+1)}6\qquad\sum_{i=0}^{k}2^i=2^{k+1}-1\qquad\sum_{i=1}^{n}\frac1i=\Theta(\log n)$$
+\end{formule}
+
+\begin{mithal}[Un piège classique~: la boucle qui rétrécit]
+\cc{for (i = n; i > 0; i /= 2) for (j = 0; j < i; j++) s++;}
+
+On croit voir $n\log n$. Mais la boucle $j$ rétrécit~: elle fait $n$, puis $\frac n2$, puis $\frac n4$\dots\ tours.
+\begin{calcul}
+\text{tours}&=n+\frac n2+\frac n4+\dots+1 \why{un terme par valeur de $i$}\\
+&\leq n\Bigl(1+\frac12+\frac14+\dots\Bigr)=2n \why{somme géométrique}
+\end{calcul}
+C'est donc $\Theta(n)$. \textbf{Règle~: si l'intérieur dépend de l'extérieur, écrivez la somme.}
+\end{mithal}
+\vu{USTHB 2026 (sujet 1), Tizi Ouzou 2021 (sujet 14), Biskra 2019 (sujet 13), Tébessa 2019, Sétif 2017}
+
+\far{Compter autrement~: le compteur qui ne recule jamais}
+Deux \cc{while} emboîtés ne donnent pas toujours $n^2$. Demandez-vous~: \textbf{combien de fois en tout} la ligne intérieure s'exécute-t-elle~? Si une variable avance de 1 à chaque fois et ne recule jamais, c'est au plus $n$ fois \textbf{au total}. C'est le cas du correctif Apache (sujet 2) et de la conversion postfixée (sujet 13).
+
+\qism{Les notations de Landau}
+\begin{simple}
+Quand $n$ est grand, seul le terme le plus fort compte. Dans $3n^2+50n+200$, pour $n=1000$~: $3n^2=3\,000\,000$ et le reste vaut $50\,200$, soit moins de 2 \%. On dit~: «~de l'ordre de $n^2$~».
+\end{simple}
+\begin{taarif}[$O$, $\Omega$, $\Theta$]
+\begin{itemize}
+\item $f\in\kalima{O}(g)$~: il existe $c>0$ et $n_0$ tels que $f(n)\leq c\,g(n)$ pour tout $n\geq n_0$. \textbf{Plafond.}
+\item $f\in\kalima{$\Omega$}(g)$~: il existe $c>0$ et $n_0$ tels que $f(n)\geq c\,g(n)$ pour tout $n\geq n_0$. \textbf{Plancher.}
+\item $f\in\kalima{$\Theta$}(g)$~: les deux à la fois. \textbf{Même ordre de grandeur.}
+\end{itemize}
+\end{taarif}
+\begin{center}\begin{tikzpicture}\begin{axis}[width=9.5cm,height=5.4cm,xmin=0,xmax=10,ymin=0,ymax=60,axis lines=left,xtick={4},xticklabels={$n_0$},ytick=\empty,xlabel={$n$},font=\footnotesize,legend pos=outer north east,legend style={draw=none}]
+\addplot[corail,very thick,domain=0:10,samples=40]{0.62*x^2};\addlegendentry{$c_2\,g(n)$~: plafond}
+\addplot[encre,very thick,domain=0:10,samples=60]{0.4*x^2+3*exp(-(x-1)^2)+2.4*sin(deg(x))*(x<6)*0+1.5*exp(-(x-2.6)^2*2)*3};\addlegendentry{$f(n)$}
+\addplot[menthe,very thick,domain=0:10,samples=40]{0.25*x^2};\addlegendentry{$c_1\,g(n)$~: plancher}
+\draw[dashed,gris] (axis cs:4,0)--(axis cs:4,60);\end{axis}\end{tikzpicture}\end{center}
+Avant $n_0$, tout est permis. Après, $f$ reste entre les deux courbes.
+
+\begin{mithal}[Prouver $3n^2+50n+200=\Theta(n^2)$]
+\begin{calcul}
+3n^2+50n+200&\leq3n^2+50n^2+200n^2 \why{$n\leq n^2$ et $1\leq n^2$ dès $n\geq1$}\\
+&=253\,n^2 \why{plafond~: $c_2=253$}\\
+3n^2+50n+200&\geq3n^2 \why{on enlève des termes positifs~: $c_1=3$}
+\end{calcul}
+Avec $c_1=3$, $c_2=253$ et $n_0=1$, la définition est vérifiée. On ne demande pas la plus petite constante~: \textbf{n'importe laquelle} convient.
+\end{mithal}
+
+\begin{mithal}[Prouver que $n^2\neq O(n)$~: par l'absurde]
+Supposons $n^2\leq c\,n$ pour tout $n\geq n_0$. On divise par $n$~: $n\leq c$ pour tout $n\geq n_0$. C'est impossible~: $n$ dépasse tout nombre fixe $c$.
+\end{mithal}
+\vu{Biskra 2019 (sujet 13), USTHB 2019 (sujet 2), Skikda 2021, M'sila 2017}
+
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+\fill[menthe!18] (0,0) rectangle (75,14);\fill[corail!18] (75,0) rectangle (150,14);
+\draw[line width=1.4pt,prune,-{Stealth}] (-3,0)--(156,0);\draw[prune,line width=2.4pt] (75,-3)--(75,17) node[above,font=\small\bfseries] {$n^2$};
+\foreach \x/\l in {12/{$\log n$},30/{$n$},52/{$n\log n$},98/{$n^2\log n$},118/{$n^3$},140/{$2^n$}}{\fill[prune] (\x,0) circle (1);\node[below,font=\small] at (\x,-1) {\l};}
+\node[font=\small,align=center] at (37,8) {avec $n^2$~: ce sont les $O(n^2)$};\node[font=\small,align=center] at (112,8) {avec $n^2$~: ce sont les $\Omega(n^2)$};
+\end{tikzpicture}\end{center}
+$n^2$ lui-même est dans les \textbf{deux} zones, donc dans $\Theta(n^2)$, comme $3n^2+50n+200$.
+\far{La méthode du rapport}
+\begin{formule}[Comparer $f$ et $g$ avec une limite]
+\begin{center}\setstretch{1.2}\begin{tabular}{l@{\quad}l}
+$\dfrac{f(n)}{g(n)}\to0$ & $f$ est négligeable~: $f=O(g)$, mais $f\neq\Theta(g)$\\[2.5mm]
+$\dfrac{f(n)}{g(n)}\to\ell$, avec $0<\ell<\infty$ & même ordre~: $f=\Theta(g)$\\[2.5mm]
+$\dfrac{f(n)}{g(n)}\to\infty$ & $f$ est plus grande~: $f=\Omega(g)$, mais $f\neq O(g)$
+\end{tabular}\end{center}
+\end{formule}
+
+\far{L'échelle des croissances}
+\escalier{menthe/{$1$}/{lire une case}, menthe/{$\log n$}/{dichotomie}, prune/{$n$}/{parcourir}, prune/{$n\log n$}/{bien trier}, soleil/{$n^2$}/{toutes les paires}, soleil/{$n^3$}/{produit de matrices}, corail/{$2^n$}/{sous-ensembles}, corail/{$n!$}/{tous les ordres}}
+Plus une marche est haute, plus le temps grandit vite. Voici les mêmes fonctions en vraies valeurs. Attention, chaque graduation verticale \textbf{multiplie par 100}~:
+\begin{center}\begin{tikzpicture}\begin{semilogyaxis}[cours,width=12.5cm,height=6.6cm,xmin=1,xmax=33,ymin=1,ymax=1e8,ytick={1,1e2,1e4,1e6,1e8},xlabel={$n$},clip=false]
+\addplot[menthe,very thick,domain=2:28,samples=60]{ln(x)/ln(2)} node[right,black] {$\log_2 n$};
+\addplot[prune,very thick,domain=1:28,samples=30]{x} node[right,black] {$n$};
+\addplot[rose,very thick,domain=2:28,samples=60]{x*ln(x)/ln(2)} node[right,black] {$n\log_2n$};
+\addplot[soleil,very thick,domain=1:28,samples=60]{x^2} node[right,black] {$n^2$};
+\addplot[encre,very thick,domain=1:28,samples=60]{x^3} node[right,black] {$n^3$};
+\addplot[corail,very thick,domain=1:26.5,samples=60]{2^x} node[right,black] {$2^n$};
+\end{semilogyaxis}\end{tikzpicture}\end{center}
+$$1\ \ll\ \log n\ \ll\ \sqrt n\ \ll\ n\ \ll\ n\log n\ \ll\ n^2\ \ll\ n^3\ \ll\ 2^n\ \ll\ 3^n\ \ll\ n!\ \ll\ n^n$$
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.4cm}|C{1.5cm}|C{1.5cm}|C{1.8cm}|C{1.8cm}|C{2.4cm}|C{2.8cm}|}\hline
+\ras{$n$} & \ras{$\lo n$} & \ras{$\sqrt n$} & \ras{$n\lo n$} & \ras{$n^2$} & \ras{$2^n$} & \ras{$n!$}\\\hline
+16 & 4 & 4 & 64 & 256 & $65\,536$ & $2{,}1\cdot10^{13}$\\\hline
+64 & 6 & 8 & 384 & $4\,096$ & $1{,}8\cdot10^{19}$ & $1{,}3\cdot10^{89}$\\\hline
+1024 & 10 & 32 & $10\,240$ & $1\,048\,576$ & $1{,}8\cdot10^{308}$ & énorme\\\hline
+\end{tabular}\end{center}
+
+\far{Les règles de calcul}
+\cartes{prune/\faPlus/{Somme}/{$O(f)+O(g)=O(\max(f,g))$\\ deux blocs l'un après l'autre}, rose/\faTimes/{Produit}/{$O(f)\times O(g)=O(fg)$\\ une boucle dans une autre}, soleil/\faArrowRight/{Transitivité}/{$f=O(g)$ et $g=O(h)$ donc $f=O(h)$}, menthe/\faEraser/{Constantes}/{$O(5n)=O(n)$~; $\log_2n$ et $\ln n$~: même ordre}, corail/\faExclamationTriangle/{Exposants}/{$2^{2n}\neq\Theta(2^n)$~: ici la constante \textbf{compte}}, encre/\faSuperscript/{Logarithmes}/{$\log(a^b)=b\log a$~; $\log(n!)=\Theta(n\log n)$}}
+
+\begin{mithal}[Pourquoi $\log(n!)=\Theta(n\log n)$ ?]
+\begin{calcul}
+\lo{(n!)}&\leq n\lo n \why{$n!\leq n^n$}\\
+\lo{(n!)}&\geq\frac n2\,\lo{\frac n2} \why{les $\frac n2$ plus grands facteurs sont $\geq\frac n2$}\\
+&=\frac n2(\lo n-1) \why{encore de l'ordre de $n\lo n$}
+\end{calcul}
+\end{mithal}
+
+\begin{intabih}[«~Au moins $O(n^3)$~» n'a pas de sens]
+$O(n^3)$ est un \textbf{plafond}. Dire «~au moins un plafond~», c'est ne rien dire~: un algorithme en $n$ est aussi en $O(n^3)$. Pour «~au moins~», on utilise $\Omega(n^3)$. (Question posée à M'sila en 2017.)
+\end{intabih}
+
+\toi{Vrai ou faux~? \ a) $n^2+10n=O(n^3)$ \ b) $n^2+10n=\Theta(n^3)$ \ c) $2^{n+1}=\Theta(2^n)$ \ d) $(n+5)^2=\Theta(n^2)$}{a) Vrai~: le plafond peut être large. b) Faux~: le rapport $\to0$. c) Vrai~: $2^{n+1}=2\cdot2^n$. d) Vrai~: le rapport $\to1$.}
+
+\entraine
+\begin{tamrin}[d'après Sétif 2017]
+Combien de fois l'instruction \cc{s++} est-elle exécutée~?\par
+\cc{for (i = 1; i <= n; i *= 2) for (j = 1; j <= i; j++) s++;}\par
+ On prendra $n=2^k$.
+\end{tamrin}
+\begin{hall}
+La boucle $j$ fait $i$ tours, et $i$ vaut $1,2,4,\dots,2^k$. Total~: $1+2+4+\dots+2^k=2^{k+1}-1=2n-1$. C'est $\Theta(n)$, et non $\Theta(n\log n)$.
+\end{hall}
+\begin{tamrin}[M'sila 2017]
+Montrer que pour toutes constantes réelles $a$ et $b$, avec $b>0$~: $(n+a)^b=\Theta(n^b)$.
+\end{tamrin}
+\begin{hall}
+On prend $n\geq2|a|$, donc $|a|\leq\frac n2$.
+\begin{calcul}
+n-\tfrac n2&\leq n+a\leq n+\tfrac n2 \why{car $-\frac n2\leq a\leq\frac n2$}\\
+\tfrac n2&\leq n+a\leq\tfrac{3n}2 \why{on réduit}\\
+\bigl(\tfrac12\bigr)^bn^b&\leq(n+a)^b\leq\bigl(\tfrac32\bigr)^bn^b \why{$b>0$~: la puissance garde l'ordre}
+\end{calcul}
+Donc $c_1=(\frac12)^b$, $c_2=(\frac32)^b$ et $n_0=\max(1,\lceil2|a|\rceil)$.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item Boucles~: nombre de tours $\times$ coût, ou \textbf{somme} si l'intérieur dépend de l'extérieur.
+\item $O$ = plafond, $\Omega$ = plancher, $\Theta$ = les deux. Une preuve = un $c$ et un $n_0$.
+\item Pour comparer~: simplifier, puis regarder la limite du rapport.
+\end{itemize}
+\end{khulasa}

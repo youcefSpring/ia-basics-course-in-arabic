@@ -1,0 +1,146 @@
+\unwan{8}{Graphes et stratégies de résolution}{Parcourir, colorier, puis choisir entre glouton, programmation dynamique et retour arrière}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item représenter un graphe et le parcourir en largeur ou en profondeur~;
+\item transformer un petit problème de planning en coloration de graphe~;
+\item choisir entre glouton, programmation dynamique et retour arrière.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Représenter un graphe}
+\begin{simple}
+Un graphe, c'est des \textbf{points} (sommets) et des \textbf{liens} (arêtes). Des clients et leurs amis, des villes et leurs routes, des pages web et leurs liens.
+\end{simple}
+\begin{minipage}{.36\linewidth}\centering\begin{tikzpicture}[x=13mm,y=11mm,every node/.style={noeudarbre}]\node (0) at (0,1) {0};\node (1) at (1,2) {1};\node (2) at (1,0) {2};\node (3) at (2,1) {3};\node (4) at (3,1) {4};\draw[thick,prune] (0)--(1) (0)--(2) (1)--(3) (2)--(3) (3)--(4);\end{tikzpicture}\end{minipage}\hfill
+\begin{minipage}{.6\linewidth}\small\textbf{Matrice d'adjacence} \qquad\qquad \textbf{Listes d'adjacence}\par\smallskip
+$\begin{pmatrix}0&1&1&0&0\\1&0&0&1&0\\1&0&0&1&0\\0&1&1&0&1\\0&0&0&1&0\end{pmatrix}$\qquad\begin{tabular}{l}0~: 1, 2\\1~: 0, 3\\2~: 0, 3\\3~: 1, 2, 4\\4~: 3\end{tabular}\end{minipage}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{5cm}|C{3.8cm}|C{4.4cm}|}\hline
+\ras{$n$ sommets, $m$ arêtes} & \ras{Matrice} & \ras{Listes}\\\hline
+Mémoire & $\Theta(n^2)$ & $\Theta(n+m)$\\\hline
+$i$ et $j$ sont-ils voisins~? & $\Theta(1)$ & $O(\text{degré de }i)$\\\hline
+Tous les voisins de $i$ & $\Theta(n)$ & $\Theta(\text{degré de }i)$\\\hline
+Parcours complet & $\Theta(n^2)$ & $\Theta(n+m)$\\\hline
+\end{tabular}\end{center}
+\begin{formule}[Le compte des degrés]
+$\displaystyle\sum_{v}\deg(v)=2m$ \quad~: chaque arête est comptée par ses deux bouts. Ici~: $2+2+2+3+1=10=2\times5$.
+\end{formule}
+
+\qism{Les deux parcours}
+\cartechemins{On garde les sommets en attente dans\dots}{prune/{une file}/{\textbf{largeur}~: on visite par distance, 0, puis 1, puis 2\dots}, menthe/{une pile}/{\textbf{profondeur}~: on va au bout d'un chemin, puis on revient}}
+\code{c_bfs}
+\begin{mithal}[Largeur depuis le sommet 0, étape par étape]
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.6cm}|L{6cm}|C{2.6cm}|C{3cm}|}\hline
+\ras{On défile} & \ras{Nouveaux voisins} & \ras{File après} & \ras{dist (0 à 4)}\\\hline
+départ & 0 est à distance 0 & 0 & 0~?~?~?~?\\\hline
+0 & 1 et 2~: distance 1 & 1 2 & 0 1 1~?~?\\\hline
+1 & 3~: distance 2 (0 est déjà vu) & 2 3 & 0 1 1 2~?\\\hline
+2 & aucun (0 et 3 déjà vus) & 3 & 0 1 1 2~?\\\hline
+3 & 4~: distance 3 & 4 & 0 1 1 2 3\\\hline
+4 & aucun & vide & 0 1 1 2 3\\\hline
+\end{tabular}\end{center}
+\end{mithal}
+Le parcours en largeur donne le plus court chemin en \textbf{nombre d'arêtes}. Avec des poids sur les arêtes, il faut l'algorithme de Dijkstra (poids positifs).
+
+\qism{Colorier un graphe}
+\begin{taarif}[Coloration]
+Donner une couleur à chaque sommet, de sorte que deux voisins aient des couleurs \textbf{différentes}. Le nombre minimum de couleurs est le \kalima{nombre chromatique}.
+\end{taarif}
+Méthode pour un planning~: \textbf{sommets} = épreuves~; \textbf{arête} = ne peuvent pas être en même temps~; \textbf{couleur} = jour. Deux arguments, toujours ensemble~:
+\etapes{prune/{Au moins $k$}/{montrer $k$ sommets tous reliés entre eux}, menthe/{Au plus $k$}/{donner une coloration avec $k$ couleurs}}
+L'exemple complet (six matières, trois jours) est au sujet 8.
+\begin{taarif}[Cycle eulérien, cycle hamiltonien]
+\kalima{Eulérien}~: passe une fois par chaque \textbf{arête}. Il existe si et seulement si le graphe est connexe et tous les degrés sont pairs~: vérification facile. \par
+\kalima{Hamiltonien}~: passe une fois par chaque \textbf{sommet}. On ne connaît aucune méthode rapide~: le problème est NP-complet.
+\end{taarif}
+\toi{Un camion-poubelle veut passer une seule fois dans chaque rue et revenir au dépôt (USTHB 2014). Est-ce possible sur le graphe à 5 sommets ci-dessus~?}{Non~: les sommets 3 (degré 3) et 4 (degré 1) ont un degré impair. Il faut refaire la rue 3-4~: c'est le \emph{postier chinois}.}
+\vu{USTHB 2014, 2016 (IA), M'sila 2022 et 2023 (sujet 8), Sétif 2021 (sujet 11), Biskra 2017, Skikda 2021}
+
+\qism{Trois stratégies pour optimiser}
+\cartes{prune/\faBolt/{Glouton}/{on prend le meilleur choix \textbf{maintenant}, sans revenir. Rapide, mais pas toujours optimal}, rose/\faTable/{Programmation dynamique}/{on résout les petits cas une fois, et on les garde dans un tableau}, menthe/\faUndo/{Retour arrière}/{on essaie, et on annule si c'est impossible. Exact, mais exponentiel}}
+
+\far{La programmation dynamique~: ne jamais recalculer}
+\code{c_fibo}
+\begin{center}\begin{tikzpicture}[every node/.style={draw=prune,fill=lavande,rounded corners=1.2mm,font=\scriptsize,inner sep=2.5pt},level distance=8mm,edge from parent/.style={draw=prune},level 1/.style={sibling distance=52mm},level 2/.style={sibling distance=26mm},level 3/.style={sibling distance=13mm}]
+\node{F(5)} child{node{F(4)} child{node{F(3)} child{node{F(2)}} child{node{F(1)}}} child{node[fill=corail!25]{F(2)}}} child{node[fill=corail!25]{F(3)} child{node[fill=corail!25]{F(2)}} child{node{F(1)}}};\end{tikzpicture}\end{center}
+En rouge~: ce qui est calculé \textbf{à nouveau}. La version naïve coûte $\Theta(\varphi^n)$, avec $\varphi\approx1{,}618$. En gardant les valeurs~: $\Theta(n)$. Pour $n=50$~: environ 40 milliards d'appels contre 50 tours.
+
+\begin{center}\begin{tikzpicture}\begin{semilogyaxis}[cours,width=11cm,height=5.2cm,xlabel={$n$},ylabel={appels ou tours},xtick={5,10,15,20,25},ymin=1,ymax=1e6,legend pos=north west]
+\addplot[corail,very thick,mark=*] coordinates {(5,15)(10,177)(15,1973)(20,21891)(25,242785)};\addlegendentry{récursif naïf}
+\addplot[menthe,very thick,mark=*] coordinates {(5,5)(10,10)(15,15)(20,20)(25,25)};\addlegendentry{en gardant les valeurs}\end{semilogyaxis}\end{tikzpicture}\end{center}
+Pour $n=25$~: 242\,785 appels d'un côté, 25 tours de l'autre, pour le même résultat.
+
+\cartecycle{Programmation\\dynamique}{prune/{Définir}/{que contient une case du tableau~?}, rose/{Relier}/{une case dépend de quelles cases plus petites~?}, soleil/{Remplir}/{des petits cas vers les grands}, menthe/{Relire}/{la réponse, puis les choix en remontant}}
+\far{Le sac à dos}
+\begin{simple}
+Une boutique a un budget de publicité $B=8$. Chaque campagne a un coût et un gain. Quelles campagnes choisir pour gagner le plus~?
+\end{simple}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.4cm}|*{4}{C{1.6cm}|}}\hline
+\ras{Campagne} & \ras{1} & \ras{2} & \ras{3} & \ras{4}\\\hline
+Coût & 2 & 3 & 4 & 5\\\hline
+Gain & 3 & 4 & 5 & 8\\\hline
+\end{tabular}\end{center}
+\textbf{L'idée.} $V[i][b]$ = meilleur gain avec les $i$ premières campagnes et un budget $b$. Pour la campagne $i$, deux choix~:
+$$V[i][b]=\max\bigl(\underbrace{V[i-1][b]}_{\text{sans elle}},\ \underbrace{\text{gain}_i+V[i-1][b-\text{coût}_i]}_{\text{avec elle, si coût}_i\leq b}\bigr)$$
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.6cm}|*{9}{C{.85cm}|}}\hline
+\ras{$i\ \backslash\ b$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{7} & \ras{8}\\\hline
+0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\\hline
+1 (coût 2) & 0 & 0 & 3 & 3 & 3 & 3 & 3 & 3 & 3\\\hline
+2 (coût 3) & 0 & 0 & 3 & 4 & 4 & 7 & 7 & 7 & 7\\\hline
+3 (coût 4) & 0 & 0 & 3 & 4 & 5 & 7 & 8 & 9 & 9\\\hline
+4 (coût 5) & 0 & 0 & 3 & 4 & 5 & 8 & 8 & 11 & \textbf{12}\\\hline
+\end{tabular}\end{center}
+\begin{deroule}[— trois cases calculées à la main]
+\pas{$V[2][3]$~:} sans la campagne 2~: $V[1][3]=3$. Avec elle (coût 3, gain 4)~: $4+V[1][3-3]=4+0=4$. On garde \textbf{4}.
+\pas{$V[2][5]$~:} sans~: $V[1][5]=3$. Avec~: $4+V[1][5-3]=4+V[1][2]=4+3=7$. On garde \textbf{7}.
+\pas{$V[3][6]$~:} sans la campagne 3~: $V[2][6]=7$. Avec (coût 4, gain 5)~: $5+V[2][6-4]=5+V[2][2]=5+3=8$. On garde \textbf{8}.
+\end{deroule}
+\textbf{Une case en détail}, la dernière~: sans la campagne 4, $V[3][8]=9$. Avec elle, $8+V[3][8-5]=8+V[3][3]=8+4=12$. Le maximum est \textbf{12}.
+
+\textbf{Retrouver les choix.} $V[4][8]=12\neq V[3][8]=9$~: la 4 est prise, il reste $b=3$. $V[3][3]=V[2][3]$~: la 3 non. $V[2][3]=4\neq V[1][3]=3$~: la 2 est prise. Coût $3+5=8$, gain $4+8=12$.
+\code{c_sac}
+Coût $\Theta(n\,B)$~: \textbf{pseudo-polynomial}, car $B$ peut être un nombre énorme (sujet 6).
+\begin{intabih}[Le glouton peut se tromper]
+Glouton par rapport gain/coût~: campagne 4 ($1{,}6$), puis 1 ($1{,}5$), puis 2 ($1{,}33$). On prend 4, puis 1 (coût 7), et la 2 ne rentre plus~: gain \textbf{11}, au lieu de 12. Si l'on pouvait prendre une \textbf{fraction} de campagne, ce glouton serait optimal, et il donne une \textbf{borne supérieure}~: $11+\frac13\cdot4\approx12{,}33$.
+\end{intabih}
+
+\far{Le retour arrière}
+\begin{simple}
+Placer $n$ dames sur un échiquier $n\times n$ sans qu'elles s'attaquent. On place une dame par ligne. Si aucune colonne ne convient, on \textbf{revient} à la ligne d'avant.
+\end{simple}
+\code{c_reines}
+\begin{center}\begin{tikzpicture}[x=5mm,y=5mm]\foreach \s/\list/\t in {0/{1/4,2/2}/{colonne 1, puis 3~: bloqué},7/{2/4,4/3,1/2,3/1}/{colonnes 2 4 1 3~: solution}}{\begin{scope}[xshift=\s*8mm]\foreach \x in {1,...,4}\foreach \y in {1,...,4}{\pgfmathtruncatemacro\c{mod(\x+\y,2)}\ifnum\c=0\fill[lavande] (\x,\y) rectangle ++(1,1);\fi\draw[prune!40] (\x,\y) rectangle ++(1,1);}\node[font=\scriptsize] at (3,.4) {\t};\end{scope}}
+\begin{scope}\foreach \x/\y in {1/4,3/3}\fill[corail] (\x+.5,\y+.5) circle (.3);\end{scope}
+\begin{scope}[xshift=56mm]\foreach \x/\y in {2/4,4/3,1/2,3/1}\fill[menthe] (\x+.5,\y+.5) circle (.3);\end{scope}\end{tikzpicture}\end{center}
+Pour $n=4$, il y a 2 solutions~; pour $n=8$, il y en a 92. Couper tôt les branches impossibles fait gagner beaucoup, mais le pire cas reste exponentiel.
+\vu{M'sila 2017 (définition), Oum El Bouaghi 2021 (chaîne de dominos), USTHB 2013 (sujet 6), Sétif 2021 (sujet 11)}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{3.4cm}|L{3.4cm}|L{3.6cm}|L{3.4cm}|}\hline
+\ras{} & \ras{Glouton} & \ras{Prog. dynamique} & \ras{Retour arrière}\\\hline
+Solution exacte~? & pas toujours & oui & oui\\\hline
+Temps & souvent $n\log n$ & souvent $n^2$, $nB$ & exponentiel\\\hline
+Quand~? & on peut prouver que le choix local est bon & sous-problèmes répétés & peu de données, contraintes fortes\\\hline
+\end{tabular}\end{center}
+
+\questions{{On peut \textbf{prouver} que le meilleur choix immédiat est bon~?}/{\textbf{Glouton}}, {Les mêmes sous-problèmes reviennent~?}/{\textbf{Programmation dynamique}}, {Les sous-problèmes sont séparés~?}/{\textbf{Diviser pour régner} (chapitre 5)}}{\textbf{Retour arrière} si $n$ est petit~; sinon, une heuristique (chapitre 9)}
+\entraine
+\begin{tamrin}[d'après Skikda 2021]
+Dans un réseau social, $A[i][j]=1$ si $i$ suit $j$. Un «~leader~» est suivi par tous les autres et ne suit personne. Montrer qu'il y en a au plus un, et le trouver en $\Theta(n)$.
+\end{tamrin}
+\begin{hall}
+\textbf{Au plus un}~: si $a$ et $b$ sont leaders, $a$ doit suivre $b$, mais $a$ ne suit personne~: contradiction.
+
+\textbf{Trouver}~: on compare deux personnes $i$ et $j$. Si $i$ suit $j$, alors $i$ n'est pas leader. Sinon, $j$ n'est pas leader. \textbf{Une question élimine une personne.}
+\begin{enumerate}
+\item $c\leftarrow1$. Pour $j$ de 2 à $n$~: si $A[c][j]=1$, alors $c\leftarrow j$. \ ($n-1$ questions)
+\item Vérifier $c$~: sa ligne ne contient que des 0, sa colonne que des 1 (sauf $A[c][c]$). \ ($2(n-1)$ questions)
+\end{enumerate}
+Total $3(n-1)=\Theta(n)$, sans lire toute la matrice de $n^2$ cases.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item Largeur = file = plus court en nombre d'arêtes. Profondeur = pile ou récursivité.
+\item Planning = coloration~: montrer «~au moins $k$~» \textbf{et} «~au plus $k$~».
+\item Des sous-problèmes répétés~? Un tableau, et c'est la programmation dynamique.
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,131 @@
+\unwan{3}{Chercher dans un tableau}{Dichotomie, deux doigts, sommes cumulées~: trois idées qui résolvent la moitié des sujets}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item écrire une dichotomie sans faute, et l'adapter à un problème nouveau~;
+\item remplacer deux boucles emboîtées par \textbf{deux doigts}~;
+\item utiliser les \textbf{sommes cumulées} et une \textbf{table de hachage}.
+\end{itemize}
+\end{ahdaf}
+\cartechemins{Le tableau est\dots}{prune/{non trié}/{lire tout~: $\Theta(n)$, ou trier d'abord}, rose/{trié}/{dichotomie~: $\Theta(\log n)$}, soleil/{trié, une paire}/{deux doigts~: $\Theta(n)$}, menthe/{des morceaux}/{sommes cumulées~: $\Theta(n)$}}
+
+\qism{La recherche dichotomique}
+\begin{simple}
+Un catalogue de produits est trié par prix. Vous cherchez 4\,500 DA. Vous regardez au milieu~: 7\,000 DA, trop cher. Toute la moitié droite est éliminée \textbf{d'un seul coup}. Et on recommence.
+\end{simple}
+\code{c_dicho}
+\begin{mithal}[Chercher 31 dans $3\ 8\ 12\ 19\ 24\ 31\ 40\ 55$ (cases 0 à 7)]
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1cm}|C{1cm}|C{1cm}|C{2.2cm}|L{6.4cm}|}\hline
+\ras{g} & \ras{d} & \ras{m} & \ras{T[m]} & \ras{Décision}\\\hline
+0 & 7 & 3 & 19 & $19<31$~: à droite, $g=4$\\\hline
+4 & 7 & 5 & 31 & \textbf{trouvé}, on rend 5\\\hline
+\end{tabular}\end{center}
+\end{mithal}
+\textbf{Pourquoi c'est juste~?} À chaque tour, on garde cette vérité~: «~si $x$ existe, il est entre $g$ et $d$~». C'est un \kalima{invariant}. Si la zone devient vide ($g>d$), $x$ n'existe pas.
+
+\textbf{Pourquoi ça s'arrête~?} $d-g$ diminue à chaque tour, car on écrit $m+1$ ou $m-1$, \textbf{jamais} $m$ seul.
+\begin{calcul}
+\text{après $k$ tours}&:\ \text{il reste au plus }\frac n{2^k}\text{ cases} \why{la moitié à chaque fois}\\
+\text{au plus}&:\ \ent{\lo n}+1\text{ tours} \why{pour $n=1\,000\,000$~: 20 tours}
+\end{calcul}
+\begin{intabih}[Les trois fautes]
+(1) Le tableau n'est \textbf{pas trié}. \ (2) Écrire \cc{g = m}~: boucle infinie quand $g=m$. \ (3) \cc{(g + d) / 2} peut dépasser la taille d'un \cc{int} si le tableau est immense~; \cc{g + (d - g) / 2} est sûr.
+\end{intabih}
+\vu{Biskra 2021 (sujet 12), Sétif 2017, Khenchela, Oum El Bouaghi 2021, M'sila 2017}
+
+\far{Voir le gain}
+\begin{center}\begin{tikzpicture}\begin{axis}[cours,width=7.6cm,height=5.4cm,ybar,bar width=4.5mm,xlabel={après combien de comparaisons},ylabel={cases restantes},xtick=data,ymin=0,ymax=1100,enlarge x limits=.08,nodes near coords,every node near coord/.style={font=\tiny},title={\footnotesize Dichotomie, $n=1000$}]
+\addplot[fill=prune!60,draw=prune] coordinates {(0,1000)(1,500)(2,250)(3,125)(4,62)(5,31)(6,15)};\end{axis}\end{tikzpicture}\hfill
+\begin{tikzpicture}\begin{semilogxaxis}[cours,width=7.6cm,height=5.4cm,xlabel={$n$},ylabel={comparaisons au pire},ymin=0,ymax=100,xmin=8,xmax=1.3e6,legend pos=north west,title={\footnotesize Séquentielle ou dichotomique~?}]
+\addplot[corail,very thick,domain=8:100,samples=40]{x};\addlegendentry{séquentielle}
+\addplot[menthe,very thick,domain=8:1e6,samples=60]{ln(x)/ln(2)+1};\addlegendentry{dichotomique}\end{semilogxaxis}\end{tikzpicture}\end{center}
+À gauche, la zone fond de moitié à chaque coup. À droite, la recherche séquentielle sort vite du graphique~; la dichotomie reste à 20 pour un million.
+\qism{Adapter la dichotomie}
+La dichotomie marche dès qu'une question «~oui/non~» change \textbf{une seule fois} de réponse~: non, non, non, oui, oui, oui.
+\begin{mithal}[{Le point fixe~: $T[i]=i$~? (USTHB 2017 IA, Béjaïa 2019)}]
+$T[1..n]$ est trié, avec des entiers relatifs \textbf{distincts}. On cherche $i$ tel que $T[i]=i$.
+
+\textbf{L'idée.} On regarde $T[i]-i$. Quand $i$ avance de 1, $T[i]$ avance \textbf{d'au moins 1}. Donc $T[i]-i$ ne diminue jamais.
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.8cm}|*{8}{C{1.1cm}|}}\hline
+\ras{$i$} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{7} & \ras{8}\\\hline
+$T_2[i]$ & $-5$ & $-1$ & 2 & \textbf{4} & \textbf{5} & 9 & 12 & 13\\\hline
+$T_2[i]-i$ & $-6$ & $-3$ & $-1$ & \textbf{0} & \textbf{0} & 3 & 5 & 5\\\hline
+\end{tabular}\end{center}
+Négatif, puis nul, puis positif~: on cherche 0 par dichotomie.
+\end{mithal}
+\code{c_pointfixe}
+Coût~: $\Theta(\log n)$ au pire. \textbf{Et si les entiers sont positifs} ($\geq1$)~? Alors $T[1]\geq1$, donc $T[i]\geq i$ partout. Il y a un point fixe si et seulement si $T[1]=1$~: une comparaison, $\Theta(1)$. (Si 0 est permis~: $T[1]=0$ est possible, et on garde la dichotomie.)
+
+\toi{Dans $T_1=\{-5,0,1,3,4,6,9,10,12,13\}$, y a-t-il un point fixe~?}{$T_1[i]-i=-6,-2,-2,-1,-1,\mathbf0,2,2,3,3$~: oui, $T_1[6]=6$.}
+
+\qism{Deux doigts}
+\begin{pont}
+Pour chercher une paire, on écrit d'habitude deux boucles emboîtées~: $\frac{n(n-1)}2$ essais. Si le tableau est trié, on peut faire beaucoup mieux.
+\end{pont}
+\begin{mithal}[Un bon d'achat de 50, deux articles pile à ce prix]
+Prix triés~: $8\ 15\ 21\ 27\ 35\ 42$, cible 50. Un doigt à chaque bout.
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{3cm}|C{2.4cm}|L{7cm}|}\hline
+\ras{Doigts} & \ras{Somme} & \ras{Décision}\\\hline
+8 et 42 & 50 & \textbf{trouvé} tout de suite\\\hline
+\end{tabular}\end{center}
+Avec la cible 48~: $8+42=50$, trop grand, droite recule~; $8+35=43$, trop petit, gauche avance~; $15+35=50$, droite recule~; $15+27=42$, gauche avance~; $21+27=\mathbf{48}$, trouvé.
+\end{mithal}
+\code{somme_paire}
+À chaque tour, un doigt bouge et ne revient jamais~: au plus $n-1$ tours, $\Theta(n)$. Si le tableau n'est pas trié, on trie d'abord~: $\Theta(n\log n)$.
+
+\cartes{prune/\faEquals/{Paire de somme $x$}/{un doigt à chaque bout}, rose/\faCodeBranch/{Fusion de deux tableaux}/{un doigt par tableau}, soleil/\faClone/{Éléments communs}/{deux tableaux triés~: avancer le plus petit (Mila 2023)}, menthe/\faWater/{Eau de pluie}/{avancer du côté bas (sujet 17)}, corail/\faEraser/{Supprimer sur place}/{un doigt lit, un doigt écrit (Apache, sujet 2)}, encre/\faHourglassHalf/{Milieu d'une liste}/{un lent, un rapide (sujet 1)}}
+\vu{USTHB 2015 et 2016 (sujets 4 et 5), Biskra 2017 et 2022, Sétif 2018, BBA 2023, Mila 2023}
+
+\qism{Sommes cumulées}
+\begin{simple}
+Une boutique veut souvent «~le chiffre d'affaires du jour $i$ au jour $j$~». Au lieu d'additionner à chaque fois, on garde le \textbf{total depuis le début}. Une période = une soustraction.
+\end{simple}
+\begin{formule}
+$S[0]=0,\qquad S[k]=S[k-1]+T[k],\qquad T[i]+\dots+T[j]=S[j]-S[i-1]$
+\end{formule}
+\begin{mithal}[Ventes par jour~: $T=4\ 7\ 1\ 9\ 3$]
+$S=0\ \ 4\ \ 11\ \ 12\ \ 21\ \ 24$. Du jour 2 au jour 4~: $S[4]-S[1]=21-4=17$. En effet $7+1+9=17$.
+\end{mithal}
+Préparer coûte $\Theta(n)$ une seule fois~; ensuite chaque question coûte $\Theta(1)$. Au sujet 5, cette idée fait passer de $\Theta(n^2)$ à $\Theta(n)$.
+
+\qism{Chercher sans comparer~: tables et hachage}
+\begin{itemize}
+\item \textbf{Valeurs entre 1 et $k$}~: un tableau de booléens. Recherche en $\Theta(1)$, mémoire $\Theta(k)$ (sujet 6).
+\item \textbf{Valeurs quelconques}~: une \kalima{table de hachage}. Une fonction $h(x)$ calcule la case où ranger $x$. En moyenne $\Theta(1)$~; au pire $\Theta(n)$, si toutes les valeurs tombent dans la même case.
+\end{itemize}
+\begin{mithal}[Hachage avec $h(x)=x\bmod7$]
+On range 15, 22, 9, 30~: $h=1,1,2,2$. 15 et 22 vont dans la même case~: c'est une \kalima{collision}. On garde alors une petite liste dans la case~: case 1~: $15\to22$~; case 2~: $9\to30$.
+\end{mithal}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{3.4cm}|C{2.6cm}|C{2.6cm}|C{3cm}|C{2.2cm}|}\hline
+\ras{Structure} & \ras{Chercher} & \ras{Insérer} & \ras{Suivant de $x$} & \ras{Mémoire}\\\hline
+Tableau non trié & $\Theta(n)$ & $\Theta(1)$ & $\Theta(n)$ & $n$\\\hline
+Tableau trié & $\Theta(\log n)$ & $\Theta(n)$ & $\Theta(\log n)$ & $n$\\\hline
+Booléens ($1..k$) & $\Theta(1)$ & $\Theta(1)$ & $O(k)$ & $k$\\\hline
+Hachage (moyenne) & $\Theta(1)$ & $\Theta(1)$ & $\Theta(n)$ & $\Theta(n)$\\\hline
+ABR équilibré & $\Theta(\log n)$ & $\Theta(\log n)$ & $\Theta(\log n)$ & $\Theta(n)$\\\hline
+\end{tabular}\end{center}
+
+\entraine
+\begin{tamrin}[M'sila 2017]
+$A$ et $B$ sont deux tableaux d'entiers distincts, de tailles $n\leq p$. Vérifier si $A$ est inclus dans $B$. Puis faire mieux si $B$ est trié.
+\end{tamrin}
+\begin{hall}
+\textbf{Naïf}~: chercher chaque élément de $A$ dans $B$, et s'arrêter au premier absent. Au mieux, on s'arrête très vite~: $A[1]$ est absent, $p$ comparaisons (exemple $A=\{9,1\}$, $B=\{1,2,3\}$), ou bien $A$ est au début de $B$, $1+2+\dots+n$ comparaisons. Pire cas~: $O(np)$.
+
+\textbf{$B$ trié}~: $n$ recherches dichotomiques, $O(n\log p)$.
+\end{hall}
+\begin{tamrin}[d'après Laghouat 2018]
+Un tableau trié contient $n$ entiers distincts pris dans $1..n+1$~: il en manque un. Le trouver en temps linéaire, puis en $\Theta(\log n)$.
+\end{tamrin}
+\begin{hall}
+\textbf{Linéaire}~: la somme complète $\frac{(n+1)(n+2)}2$ moins la somme du tableau donne l'absent.
+
+\textbf{Dichotomie}~: avant le trou, $T[i]=i$~; après, $T[i]=i+1$. On cherche le premier $i$ tel que $T[i]\neq i$. Exemple~: $1\,2\,3\,5\,6$~: milieu $T[3]=3$, donc le trou est à droite~; $T[4]=5\neq4$~: il manque \textbf{4}. S'il n'y a aucun tel $i$, il manque $n+1$.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item «~Tableau \textbf{trié}~» dans l'énoncé = pensez tout de suite à la dichotomie ou aux deux doigts.
+\item «~Sous-tableau~», «~consécutifs~» = pensez aux sommes cumulées.
+\item «~Valeurs entre 1 et $k$~» = pensez à un tableau indexé par la valeur.
+\end{itemize}
+\end{khulasa}

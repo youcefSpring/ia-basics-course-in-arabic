@@ -1,0 +1,113 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\serie{0}{Installing MySQL}{Windows, macOS or Linux: choose your system}
+
+\far{First of all: install MySQL}
+
+Choose \textbf{your} system. After the installation, the SQL commands are \textbf{the same} everywhere. We take version \textbf{8.4 LTS} (long-term support).
+
+\etapes{prune/{Install}/{the MySQL server}, rose/{Open}/{the \texttt{mysql} client in a terminal}, menthe/{Load}/{the file \texttt{shop.sql}}, soleil/{Test}/{a first question}}
+
+\systeme{\faWindows}{Windows 10 / 11}
+\begin{pasapas}
+\item Open \url{https://dev.mysql.com/downloads/mysql/}. Choose version \textbf{8.4 LTS}, then Windows. Download the \texttt{.msi} file.
+\item Double-click the file and accept. If you are asked for “Visual C++ 2019 Redistributable”, install it from the Microsoft site, then start again.
+\item At the end, \textbf{MySQL Configurator} opens. Keep the proposed choices (port 3306). On the page “Accounts and Roles”, choose the password of \texttt{root} and \textbf{write it down}.
+\item On the last page (“Apply Configuration”), click \textbf{Execute}, then \textbf{Finish}.
+\item Start menu: type \texttt{PowerShell}, open it, then paste this line and type your password (nothing shows, this is normal):
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+\end{shell}
+
+\systeme{\faApple}{macOS}
+\begin{pasapas}
+\item Same page: version \textbf{8.4 LTS}, then macOS. Take the \texttt{.dmg} file: \textbf{ARM} for a Mac M1 or newer, \textbf{x86} for an Intel Mac (Apple menu, “About This Mac”).
+\item Open the \texttt{.dmg}, double-click the \texttt{.pkg}, then “Continue” and “Install”.
+\item Choose the password of \texttt{root}, write it down, and keep ticked the box that \textbf{starts MySQL}.
+\item Open the \textbf{Terminal} app (Cmd + Space, type Terminal) and paste:
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+/usr/local/mysql/bin/mysql -u root -p
+\end{shell}
+Do you use Homebrew? Then these three lines are enough (no password at first):
+\begin{shell}
+brew install mysql@8.4                              # installs
+brew services start mysql@8.4                       # starts the server
+$(brew --prefix)/opt/mysql@8.4/bin/mysql -u root    # opens the client
+\end{shell}
+
+\systeme{\faLinux}{Linux (Ubuntu, Linux Mint)}
+\begin{pasapas}
+\item Open the terminal: \texttt{Ctrl + Alt + T}.
+\item Paste these lines one by one (paste: \texttt{Ctrl + Shift + V}):
+\end{pasapas}
+\begin{shell}
+sudo apt update                  # refreshes the list of software
+sudo apt install mysql-server    # installs the server and the client
+sudo systemctl status mysql      # must say "active (running)"; q to quit
+sudo mysql                       # opens the client, no other password
+\end{shell}
+Ubuntu 22.04 and 24.04 install MySQL 8.0: the whole course also works with this version.
+
+\Needspace*{13\baselineskip}
+\far{Everywhere: load the shop and test}
+Do you see \py{mysql>}? Well done, you are talking to the server. Give it the file \py{shop.sql} (folder \texttt{SQL} of the course). Write the path of \textbf{your} file:
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{24mm}|L{124mm}|}\hline
+\ras{System} & \ras{Command}\\\hline
+\textbf{\ltr{Windows}} & \ltr{\texttt{source C:/Users/Amine/Downloads/shop.sql}}\quad (use /, not \textbackslash)\\\hline
+\textbf{\ltr{macOS}} & \ltr{\texttt{source /Users/amine/Downloads/shop.sql}}\\\hline
+\textbf{\ltr{Linux}} & \ltr{\texttt{source /home/amine/Downloads/shop.sql}}\\\hline
+\end{tabular}\end{center}
+
+Then ask a first question. An SQL command always ends with a \textbf{semicolon}.
+\begin{sqlc}
+SELECT name, city FROM customer;   -- shows the name and the city of all customers
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline Yacine & Setif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}\end{center}
+
+Five rows? Everything is ready. To leave: \texttt{exit}.
+
+\Needspace*{12\baselineskip}
+\far{If it does not work}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{62mm}|L{90mm}|}\hline
+\ras{I see...} & \ras{I do...}\\\hline
+\py{->} and nothing happens & the \texttt{;} is missing: I type it, then Enter\\\hline
+\ltr{\texttt{Access denied for user}} & wrong password; on Linux, I use \texttt{sudo mysql}\\\hline
+\ltr{\texttt{Can't connect to MySQL server}} & the server is stopped. Windows: “Services”, MySQL, Start. macOS: Settings, MySQL, Start. Linux: \texttt{sudo systemctl start mysql}\\\hline
+\ltr{\texttt{No database selected}} & I type \ltr{\texttt{USE shop;}}\\\hline
+\ltr{\texttt{Failed to open file}} & the path is wrong: I check the folder and the name\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[A trap between systems]
+On Linux, \py{customer} and \py{Customer} are \textbf{two different tables}. On Windows and macOS, they are the same. For a script that works everywhere: always write table names \textbf{in lowercase}.
+\end{intabih}
+
+\begin{tamrin}[My first three commands]
+\begin{enumerate}
+\item Show the list of the tables of the shop.
+\item Show the columns of the table \py{product}.
+\item How many rows are there in \py{order\_line}?
+\end{enumerate}
+\end{tamrin}
+\sol{1}{My first three commands}
+\begin{hall}
+\begin{sqlc}
+SHOW TABLES;                                -- 1) all the tables of the database
+DESCRIBE product;                           -- 2) the columns and their types
+SELECT COUNT(*) AS total FROM order_line;   -- 3) the number of rows
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Tables\_in\_shop}\\\hline customer\\\hline order\_line\\\hline orders\\\hline price\_band\\\hline product\\\hline subscriber\\\hline \end{tabular}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Field} & \cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Null} & \cellcolor{prune}\textcolor{white}{\bfseries Key} & \cellcolor{prune}\textcolor{white}{\bfseries Default} & \cellcolor{prune}\textcolor{white}{\bfseries Extra}\\\hline product\_id & int & NO & PRI & \textcolor{gris}{\itshape NULL} & \\\hline label & varchar(40) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline category & varchar(20) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline price & int & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline stock & int & NO &  & 0 & \\\hline \end{tabular}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline 10\\\hline \end{tabular}}}\end{center}
+
+\end{hall}
+
+\end{document}

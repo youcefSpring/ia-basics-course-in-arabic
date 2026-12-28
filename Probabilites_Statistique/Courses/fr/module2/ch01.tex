@@ -1,0 +1,125 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{1}{Espaces probabilisés}{Décrire le hasard avec trois objets}
+
+\begin{ahdaf}
+\begin{itemize}
+\item choisir l'univers d'une expérience~: fini, dénombrable ou continu~;
+\item vérifier qu'une liste d'événements est une tribu~;
+\item utiliser les axiomes, même quand l'univers est infini~;
+\item appliquer les probabilités totales et la formule de Bayes.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Le plan du cours}
+Le module 1 décrivait des données, puis calculait des probabilités sur un univers \textbf{fini}. Le module 2 relie les deux~: un \textbf{modèle} de hasard, puis des \textbf{décisions} à partir de données.
+
+\cartearbre{Probabilités et statistique 2}{prune/{Le modèle}/{espaces, variables, fonctions caractéristiques, vecteurs (ch. 1, 2, 3, 4, 6)}, soleil/{Beaucoup d'essais}/{théorèmes limites et simulation (ch. 5, 7)}, menthe/{Les données}/{estimer, encadrer, tester (ch. 8, 9, 10)}}
+
+Tous les exemples se passent dans une boutique en ligne.
+
+\qism{L'univers $\Omega$}
+\begin{pont}
+En C, un type dit quelles valeurs sont possibles~: \py{bool}, \py{int}, \py{double}. L'univers fait la même chose pour une expérience~: il donne la liste des résultats possibles.
+\end{pont}
+\cartes{prune/\faListOl/{Fini}/{Le visiteur achète-t-il~? $\Omega=\{0,1\}$}, rose/\faInfinity/{Dénombrable}/{Numéro de la visite du premier achat~: $\Omega=\{1,2,3,\dots\}$}, menthe/\faRulerHorizontal/{Continu}/{Durée d'une livraison~: $\Omega=[0,+\infty[$}}
+
+Un \kalima{événement} est une partie de $\Omega$. «~Livré en moins de 24 h~» est l'événement $[0,24[$.
+
+\qism{La tribu~: la liste des questions permises}
+\begin{simple}
+Une tribu est la liste des événements dont on sait calculer la probabilité. Si une question est permise, son contraire l'est aussi, et le «~ou~» de plusieurs questions aussi.
+\end{simple}
+\begin{taarif}[{Tribu}]
+Une famille $\mathcal{A}$ de parties de $\Omega$ est une \kalima{tribu} si~:
+\begin{enumerate}
+\item $\Omega\in\mathcal{A}$~;
+\item si $A\in\mathcal{A}$, alors son contraire $\bar{A}\in\mathcal{A}$~;
+\item si $A_1,A_2,\dots$ sont dans $\mathcal{A}$, alors $A_1\cup A_2\cup\dots\in\mathcal{A}$.
+\end{enumerate}
+\end{taarif}
+\textbf{Exemple.} Un colis est à l'heure ($h$), en retard ($r$) ou perdu ($p$). Donc $\Omega=\{h,r,p\}$. On ne sait répondre qu'à une question~: «~à l'heure~?~». Prenons $\mathcal{A}=\{\emptyset,\ \{h\},\ \{r,p\},\ \Omega\}$.
+\begin{deroule}[: est-ce une tribu~?]
+\pas{Règle 1.} $\Omega$ est dans la liste \vrai
+\pas{Règle 2.} $\overline{\{h\}}=\{r,p\}$ \vrai\quad $\overline{\{r,p\}}=\{h\}$ \vrai\quad $\overline{\Omega}=\emptyset$ \vrai\quad $\overline{\emptyset}=\Omega$ \vrai
+\pas{Règle 3.} $\{h\}\cup\{r,p\}=\Omega$ \vrai\~; avec $\emptyset$ ou $\Omega$, l'union ne donne rien de nouveau.
+\pas{Conclusion.} Les trois règles sont vraies~: c'est une tribu.
+\end{deroule}
+\begin{nasiha}[{En pratique}]
+Si $\Omega$ est fini ou dénombrable, on prend \textbf{toutes} les parties~: $\mathcal{P}(\Omega)$. Avec $n$ résultats, il y a $2^n$ événements~: un bit par résultat. Si $\Omega=\mathbb{R}$, on prend la tribu engendrée par les intervalles (tribu de Borel).
+\end{nasiha}
+\toi{$\mathcal{B}=\{\emptyset,\{h\},\Omega\}$ est-elle une tribu~?}{Non. Le contraire de $\{h\}$ est $\{r,p\}$, et il n'est pas dans la liste~: la règle 2 est fausse.}
+
+\qism{La probabilité}
+\begin{taarif}[{Espace probabilisé $(\Omega,\mathcal{A},P)$}]
+Une \kalima{probabilité} $P$ donne à chaque événement de $\mathcal{A}$ un nombre de $[0,1]$, avec~:
+\begin{enumerate}
+\item $P(\Omega)=1$~;
+\item si $A_1,A_2,\dots$ sont incompatibles deux à deux (même une infinité)~: $P(A_1\cup A_2\cup\dots)=P(A_1)+P(A_2)+\dots$
+\end{enumerate}
+\end{taarif}
+\begin{center}\small\begin{tabular}{|L{52mm}|L{104mm}|}\hline
+\ras{Conséquence} & \ras{Pourquoi~?}\\\hline
+$P(\bar{A})=1-P(A)$ & $A$ et $\bar{A}$ sont incompatibles et leur union est $\Omega$~: $P(A)+P(\bar{A})=1$\\\hline
+$A\subset B\ \Rightarrow\ P(A)\le P(B)$ & $B$ contient $A$, plus peut-être autre chose de probabilité $\ge 0$\\\hline
+$P(A\cup B)=P(A)+P(B)-P(A\cap B)$ & dans $P(A)+P(B)$, la partie commune est comptée deux fois\\\hline
+\end{tabular}\end{center}
+
+\far{Un univers infini~: le premier achat}
+À chaque visite, un client achète avec la probabilité $0{,}2$, sans mémoire des visites passées. Soit $p_k$ la probabilité que le \textbf{premier} achat arrive à la visite $k$.
+\begin{deroule}[: la somme fait-elle 1~?]
+\pas{$k=1$.} Il achète tout de suite~: $p_1=0{,}2$.
+\pas{$k=2$.} Un refus ($0{,}8$), puis un achat ($0{,}2$)~: $p_2=0{,}8\times0{,}2=0{,}16$.
+\pas{En général.} $k-1$ refus, puis un achat~: $p_k=0{,}8^{k-1}\times 0{,}2$.
+\pas{Somme.} Pour $|q|<1$, on sait que $1+q+q^2+\dots=\dfrac{1}{1-q}$. Avec $q=0{,}8$~: $0{,}2\times\dfrac{1}{1-0{,}8}=\dfrac{0{,}2}{0{,}2}=1$ \vrai
+\end{deroule}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[batons,width=13cm,height=5cm,ymax=0.24,xlabel={\w{visite} $k$},ylabel={$p_k$},xtick={1,...,12},ytick={0,0.1,0.2},yticklabels={\ensuremath{0},\ensuremath{0{,}1},\ensuremath{0{,}2}}]
+\addplot[fill=prune!55,draw=prune] coordinates {(1,0.2000) (2,0.1600) (3,0.1280) (4,0.1024) (5,0.0819) (6,0.0655) (7,0.0524) (8,0.0419) (9,0.0336) (10,0.0268) (11,0.0215) (12,0.0172)};
+\end{axis}\end{tikzpicture}\end{dessin}
+\toi{Quelle est la probabilité d'un achat en 3 visites au plus~?}{$p_1+p_2+p_3=0{,}2+0{,}16+0{,}128=0{,}488$. Par le contraire~: $1-0{,}8^3=1-0{,}512=0{,}488$.}
+
+\qism{Conditionner~: l'agent IA qui cherche les fraudes}
+\begin{pont}
+Module 1~: $P(A\mid B)=\dfrac{P(A\cap B)}{P(B)}$. C'est un \py{if}~: on garde seulement les cas où $B$ est vrai, puis on compte $A$ parmi eux.
+\end{pont}
+\begin{formule}[{Probabilités totales et Bayes}]
+$P(B)=\sum_i P(A_i)\,P(B\mid A_i)\qquad\qquad P(A_i\mid B)=\dfrac{P(A_i)\,P(B\mid A_i)}{P(B)}$
+\end{formule}
+Les $A_i$ découpent $\Omega$~: ils sont incompatibles et leur union est $\Omega$.
+
+\textbf{Exemple.} $2\,\%$ des commandes sont des fraudes ($F$). L'agent IA donne une alerte ($A$) pour $90\,\%$ des fraudes, mais aussi pour $5\,\%$ des commandes honnêtes. Il y a une alerte~: est-ce une fraude~?
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm,n/.style={feuille=#1,minimum width=16mm},e/.style={midway,fill=white,font=\footnotesize,inner sep=1.5pt}]
+\node[racine] (o) at (0,0) {$\Omega$};
+\node[n=corail] (f) at (42,12) {$F$};\node[n=menthe] (h) at (42,-12) {$\bar{F}$};
+\node[n=corail] (fa) at (86,18) {$A$};\node[n=gris] (fb) at (86,6) {$\bar{A}$};\node[n=corail] (ha) at (86,-6) {$A$};\node[n=gris] (hb) at (86,-18) {$\bar{A}$};
+\draw[lien] (o)--(f) node[e]{\ensuremath{0{,}02}} (o)--(h) node[e]{\ensuremath{0{,}98}} (f)--(fa) node[e]{\ensuremath{0{,}90}} (f)--(fb) node[e]{\ensuremath{0{,}10}} (h)--(ha) node[e]{\ensuremath{0{,}05}} (h)--(hb) node[e]{\ensuremath{0{,}95}};
+\node[anchor=west,font=\footnotesize] at (98,18) {$0.02\times0.90=\mathbf{0.018}$};\node[anchor=west,font=\footnotesize] at (98,-6) {$0.98\times0.05=\mathbf{0.049}$};
+\end{tikzpicture}\end{dessin}
+\begin{deroule}
+\pas{Alerte.} J'additionne les deux chemins qui finissent par $A$~: $P(A)=0{,}018+0{,}049=0{,}067$.
+\pas{Bayes.} $P(F\mid A)=\dfrac{0{,}018}{0{,}067}\approx0{,}269$.
+\pas{Sens.} Seulement $27\,\%$ des alertes sont de vraies fraudes. On ne bloque donc pas la commande~: on la fait vérifier.
+\end{deroule}
+Avec 10\,000 commandes, on retrouve le résultat en comptant~:
+\begin{center}\small\begin{tabular}{|C{34mm}|C{26mm}|C{26mm}|C{26mm}|}\hline
+\ras{} & \ras{Alerte} & \ras{Rien} & \ras{Total}\\\hline
+Fraude & \lentt{180} & 20 & 200\\\hline
+Honnête & 490 & 9\,310 & 9\,800\\\hline
+Total & \textbf{670} & 9\,330 & 10\,000\\\hline
+\end{tabular}\end{center}
+$180/670\approx0{,}269$ \vrai
+
+\qism{Indépendance}
+\begin{taarif}
+$A$ et $B$ sont \kalima{indépendants} si $P(A\cap B)=P(A)\,P(B)$~: savoir $B$ ne change pas la probabilité de $A$.
+\end{taarif}
+\begin{intabih}[{Incompatible n'est pas indépendant}]
+«~À l'heure~» et «~en retard~» sont incompatibles~: si l'un arrive, l'autre est impossible. Ils sont donc très dépendants~!
+\end{intabih}
+\toi{Le site a 3 serveurs indépendants. Chacun tombe en panne avec la probabilité $0{,}1$. Probabilité qu'au moins un marche~?}{Contraire~: les trois en panne, $0{,}1^3=0{,}001$. Réponse~: $1-0{,}001=0{,}999$.}
+\begin{khulasa}
+\begin{itemize}
+\item Un modèle de hasard = $\Omega$ (résultats), $\mathcal{A}$ (questions), $P$ (réponses).
+\item «~Au moins un~»~: je passe par le contraire.
+\item Un arbre~: je multiplie le long d'un chemin, j'additionne les chemins.
+\end{itemize}
+\end{khulasa}

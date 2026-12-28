@@ -1,0 +1,133 @@
+\sujet{Université de M'sila}{11 février 2023}{Algorithmique avancée et complexité, 1 h 30}{Graphes (isomorphisme, coloration), comparaison de complexités, et réparer un arbre binaire de recherche.}
+
+\begin{enonce}[Exercice 1 (7 points) — graphes]
+\textbf{1.} Parmi les dessins suivants, lesquels représentent le même graphe~? Justifier.
+\begin{center}\begin{tikzpicture}[x=10mm,y=10mm,every node/.style={circle,fill=prune,text=white,inner sep=1.2pt,font=\scriptsize\bfseries,minimum size=4mm}]
+\begin{scope}\node (l) at (0,1.6) {3};\node (h) at (2.2,2.2) {1};\node (r) at (3,.8) {5};\node (b) at (.2,0) {2};\node (m) at (1.6,0) {4};
+\draw (l)--(h) (l)--(r) (l)--(b) (l)--(m) (h)--(b) (r)--(m) (b)--(m);\node[fill=none,text=encre,font=\small] at (1.4,-.7) {A};\end{scope}
+\begin{scope}[xshift=42mm]\node (a) at (.8,2.2) {1};\node (b) at (0,1.2) {2};\node (c) at (1.6,1.2) {3};\node (d) at (0,0) {4};\node (e) at (1.6,0) {5};
+\draw (a)--(b) (a)--(c) (b)--(c) (b)--(d) (c)--(d) (c)--(e) (d)--(e);\node[fill=none,text=encre,font=\small] at (.8,-.7) {B};\end{scope}
+\begin{scope}[xshift=70mm,every node/.append style={text=prune}]\node (a) at (0,2) {.};\node (b) at (2,2) {.};\node (c) at (0,0) {.};\node (d) at (2,0) {.};\node (e) at (1,1.45) {.};\node (f) at (1,.6) {.};
+\draw (a)--(b) (a)--(c) (b)--(d) (c)--(d) (e)--(a) (e)--(b) (e)--(f) (f)--(c) (f)--(d);\node[fill=none,text=encre,font=\small] at (1,-.7) {C};\end{scope}
+\begin{scope}[xshift=112mm,yshift=10mm,every node/.append style={text=prune}]\foreach \i in {0,...,5} \node (\i) at (90+60*\i:1.1) {.};
+\draw (0)--(1)--(2)--(3)--(4)--(5)--(0) (0)--(3) (1)--(4) (2)--(5);\node[fill=none,text=encre,font=\small] at (0,-1.7) {D};\end{scope}
+\end{tikzpicture}\end{center}
+(Les numéros sur A et B ne sont pas dans le sujet~: ils servent à la réponse.)
+
+\textbf{2.} Des candidats choisissent 2 ou 3 matières parmi M1 à M6. Certains ont choisi M1, M3, M4~; d'autres M2, M5~; d'autres enfin M3, M6. Les élèves passent au plus une épreuve par jour.
+\begin{itemize}
+\item[1—] Combien peut-on programmer d'épreuves au maximum dans une journée~?
+\item[2—] Quelle est la durée minimale de l'ensemble des épreuves~?
+\end{itemize}
+\end{enonce}
+
+\rep{1}{Le même graphe~?}
+\begin{simple}
+Deux dessins sont le même graphe si on peut \textbf{renommer} les sommets de l'un pour obtenir exactement les arêtes de l'autre. On compare d'abord les nombres~: sommets, arêtes, degrés.
+\end{simple}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.6cm}|C{2cm}|C{2cm}|C{3.4cm}|C{3.4cm}|}\hline
+\ras{Dessin} & \ras{Sommets} & \ras{Arêtes} & \ras{Degrés triés} & \ras{Triangles~?}\\\hline
+A & 5 & 7 & 4, 3, 3, 2, 2 & oui\\\hline
+B & 5 & 7 & 4, 3, 3, 2, 2 & oui\\\hline
+C & 6 & 9 & 3, 3, 3, 3, 3, 3 & \textbf{oui}\\\hline
+D & 6 & 9 & 3, 3, 3, 3, 3, 3 & \textbf{non}\\\hline
+\end{tabular}\end{center}
+\textbf{A et B.} Les nombres sont égaux, mais cela ne suffit pas~: il faut donner la correspondance. Avec les numéros du dessin, les deux graphes ont les mêmes arêtes~: 1-2, 1-3, 2-3, 2-4, 3-4, 3-5, 4-5.
+
+\begin{deroule}[— trouver la correspondance entre A et B]
+\pas{Commencer par le sommet unique.} Un seul sommet a le degré 4 dans chaque dessin~: ils se correspondent. On l'appelle 3.
+\pas{Les sommets de degré 3.} Il y en a deux, et ils sont reliés entre eux~: 2 et 4.
+\pas{Les sommets de degré 2.} L'un est voisin de 3 et de 2~: c'est 1. L'autre est voisin de 3 et de 4~: c'est 5.
+\pas{Vérifier les 7 arêtes sur chaque dessin.} 1-2, 1-3, 2-3, 2-4, 3-4, 3-5, 4-5~: toutes présentes. Et il n'y en a pas d'autre, puisque chaque dessin en a 7.
+\end{deroule}
+\textbf{C et D.} Mêmes degrés, mais C contient un triangle (les deux sommets du haut et celui du dessous). Dans D, on peut colorier les sommets du tour en alternance, noir et blanc~: chaque arête va d'un noir à un blanc. Un triangle est alors impossible.
+\final{A et B sont le même graphe. C et D sont différents, et différents de A et B (6 sommets au lieu de 5).}
+
+\rep{2}{Le planning des épreuves}
+\begin{minipage}{.62\linewidth}\textbf{Le modèle~:} un sommet = une matière. Une arête = un élève a les deux matières, donc elles ne peuvent pas être \textbf{le même jour}.
+
+Arêtes~: M1-M3, M1-M4, M3-M4, M2-M5, M3-M6.\end{minipage}\hfill
+\begin{minipage}{.34\linewidth}\centering\begin{tikzpicture}[x=9mm,y=9mm,every node/.style={circle,draw=prune,thick,inner sep=1pt,minimum size=7mm,font=\footnotesize}]
+\node[fill=menthe!30] (1) at (0,1.5) {M1};\node[fill=rose!30] (3) at (1.5,1.5) {M3};\node[fill=soleil!30] (4) at (.75,.3) {M4};\node[fill=menthe!30] (6) at (3,1.5) {M6};\node[fill=menthe!30] (2) at (2,.3) {M2};\node[fill=rose!30] (5) at (3.2,.3) {M5};
+\draw[thick] (1)--(3) (1)--(4) (3)--(4) (3)--(6) (2)--(5);\end{tikzpicture}\end{minipage}
+
+\begin{deroule}[— des choix des élèves aux arêtes]
+\pas{Groupe M1, M3, M4.} Trois matières, donc trois paires~: M1-M3, M1-M4, M3-M4. \pas{Groupe M2, M5.} Une paire~: M2-M5. \pas{Groupe M3, M6.} Une paire~: M3-M6.
+\pas{Colorier.} M1~: jour 1. M3 est voisin de M1~: jour 2. M4 est voisin des deux~: jour 3. M6 est voisin de M3 seulement~: jour 1. M2~: jour 1. M5 est voisin de M2~: jour 2.
+\end{deroule}
+\textbf{Au maximum dans un jour.} On cherche le plus grand groupe de sommets \textbf{sans arête entre eux}. Dans le triangle M1-M3-M4, on en prend au plus un. Dans M2-M5, au plus un. Et M6. Donc au plus 3. Et 3 est possible~: M1, M2, M6.
+
+\textbf{Le nombre de jours.} C'est une \textbf{coloration}~: une couleur = un jour. Le triangle M1-M3-M4 demande 3 couleurs. Et 3 suffisent~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{4cm}|C{4cm}|C{4cm}|}\hline
+\ras{Jour 1} & \ras{Jour 2} & \ras{Jour 3}\\\hline M1, M2, M6 & M3, M5 & M4\\\hline
+\end{tabular}\end{center}
+\final{Au plus \textbf{3 épreuves} par jour~; au moins \textbf{3 jours}.}
+
+\begin{enonce}[Exercice 2 (7 points)]
+\begin{enumerate}
+\item Soit la matrice $M(n,m)$. Écrire l'algorithme qui permute les deux colonnes de sommes maximale et minimale. Évaluer sa complexité.
+\item Pour chaque paire, dire quel algorithme est le plus efficace, en justifiant~:\par
+a) A en $O(n^2)$ et B en $\Theta(n^2)$~; \quad b) A en $O(n^2)$ et B en $\Theta(n\log n)$~; \quad c) A en $\Omega(n)$ et B en $\Theta(n\log n)$.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Permuter deux colonnes}
+\code{colonnes}
+\begin{deroule}[— un exemple]
+\pas{La matrice~:} $M=\begin{pmatrix}1&5&2\\3&4&0\end{pmatrix}$. \pas{Les sommes des colonnes~:} $1+3=4$, \ $5+4=9$, \ $2+0=2$.
+\pas{Le maximum} est 9 (colonne 2), \textbf{le minimum} est 2 (colonne 3).
+\pas{Échanger ces deux colonnes, ligne par ligne~:} $\begin{pmatrix}1&2&5\\3&0&4\end{pmatrix}$.
+\pas{Compter~:} $n\times m=2\times3=6$ cases additionnées, puis $n=2$ échanges.
+\end{deroule}
+\final{Somme des $m$ colonnes~: $n\times m$ additions. Échange~: $n$ tours. Total $\Theta(nm)$, le minimum possible car il faut lire toute la matrice.}
+
+\rep{2}{Que veut dire $O$, $\Theta$, $\Omega$~?}
+\begin{simple}
+$O$ est un \textbf{plafond}~: A fait au plus cela, peut-être beaucoup moins. $\Omega$ est un \textbf{plancher}~: au moins cela, peut-être beaucoup plus. $\Theta$ est la valeur \textbf{exacte} (à une constante près).
+\end{simple}
+\begin{deroule}[— la méthode pour chaque ligne]
+\pas{Écrire ce que A peut valoir}, au plus petit et au plus grand. \pas{Comparer ces deux extrêmes avec B.} \pas{Même réponse dans les deux cas~?} On conclut. \textbf{Deux réponses différentes~?} On ne peut pas conclure.
+\end{deroule}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{7mm}|L{6.4cm}|L{7cm}|}\hline
+\ras{} & \ras{A peut être\dots} & \ras{Conclusion}\\\hline
+a & $n$, $n\log n$ ou $n^2$~; jamais plus de $n^2$ & A est \textbf{au moins aussi bon} que B, en ordre de grandeur\\\hline
+b & $n$ (meilleur que B) ou $n^2$ (pire que B) & \textbf{On ne peut pas conclure}\\\hline
+c & $n$ (meilleur que B) ou $n^3$ (pire que B) & \textbf{On ne peut pas conclure}\\\hline
+\end{tabular}\end{center}
+
+\begin{enonce}[Exercice 3 (6 points) — réparer un ABR]
+\begin{center}A1 (faux)~: \dessinarbre[petitarbre]{\node{10} child{node{7} child{node{5}} child{node[rg]{15}}} child{node[rg]{9}}}\qquad A2 (correct)~: \dessinarbre[petitarbre]{\node{10} child{node{7} child{node{5}} child{node[hl]{9}}} child{node[hl]{15}}}\end{center}
+\begin{enumerate}
+\item Avec le parcours infixe (gauche, racine, droite), proposer un algorithme (\cc{InsertPreOrder}) qui insère les clés de l'arbre A1 dans un tableau $T$.
+\item Dans cet arbre, exactement deux valeurs ont été permutées par erreur (9 et 15).\par
+a) Proposer un algorithme \cc{FixBST} qui trouve ces deux valeurs et restaure l'arbre A2. \ b) Complexité~?
+\item Proposer un algorithme \cc{FixBetterBST} de complexité $O(n)$ qui fait le même travail.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Les clés dans un tableau}
+\code{abr_infixe}
+Sur A1~: $T=5,\ 7,\ 15,\ 10,\ 9$. Dans un ABR correct, $T$ serait trié. (Le nom \cc{InsertPreOrder} de l'énoncé est trompeur~: le parcours demandé est infixe.)
+
+\rep{2}{FixBST~: trier puis remettre}
+On trie $T$, puis on refait le parcours infixe en \textbf{écrivant} les clés triées. On a $T=5,7,9,10,15$~: chaque nœud reçoit sa bonne valeur.
+\code{fixbst1}
+\begin{deroule}[— sur A1]
+\pas{Lire en infixe~:} $T=5\ 7\ 15\ 10\ 9$. \pas{Trier~:} $5\ 7\ 9\ 10\ 15$.
+\pas{Réécrire dans le même ordre de visite~:}
+\trace{|L{5cm}|*{5}{C{1.4cm}|}}{\ras{Nœud visité (ancienne clé)} & \ras{5} & \ras{7} & \ras{15} & \ras{10} & \ras{9}}{Nouvelle clé & 5 & 7 & \textbf{9} & 10 & \textbf{15}\\\hline}
+Les nœuds ne bougent pas~: seules les clés changent. On obtient A2.
+\end{deroule}
+\final{Parcours $\Theta(n)$ + tri $\Theta(n\log n)$ + parcours $\Theta(n)$ = $\Theta(n\log n)$, avec un tableau de $n$ cases.}
+
+\rep{3}{FixBetterBST~: repérer les «~descentes~»}
+\begin{simple}
+Dans $5,7,15,10,9$, la suite descend deux fois~: $15\to10$ et $10\to9$. La grande valeur mal placée est \textbf{au début de la première descente} (15). La petite est \textbf{à la fin de la dernière} (9).
+\end{simple}
+Si les deux valeurs permutées étaient voisines, il n'y aurait qu'une descente~: la même règle marche encore.
+\code{fixbst2}
+\begin{deroule}[— sur A1, nœud après nœud]
+\trace{|C{1.4cm}|C{2.2cm}|C{2.6cm}|C{1.6cm}|C{1.6cm}|}{\ras{Visité} & \ras{Précédent} & \ras{Descente~?} & \ras{\cc{x}} & \ras{\cc{y}}}{5 & -- & non & -- & --\\\hline 7 & 5 & non & -- & --\\\hline 15 & 7 & non & -- & --\\\hline 10 & 15 & \textbf{oui}, $15>10$ & 15 & 10\\\hline 9 & 10 & \textbf{oui}, $10>9$ & 15 (reste) & \textbf{9}\\\hline}
+À la fin, on échange les clés de \cc{x} et \cc{y}~: 15 et 9. L'arbre est réparé.
+\end{deroule}
+\final{Un seul parcours~: $\Theta(n)$ en temps, et pas de tableau (seulement la pile des appels, $O(h)$).}

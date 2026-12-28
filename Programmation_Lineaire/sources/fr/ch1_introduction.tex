@@ -1,0 +1,341 @@
+\unwan{1}{Introduction générale}{Transformer un problème de tous les jours en mathématiques}
+
+\bd{ch1}
+
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez :
+\begin{itemize}
+  \item dire ce qu'est un programme linéaire ;
+  \item raconter son histoire en six dates ;
+  \item \textbf{modéliser} : passer d'un texte à des formules, en quatre étapes.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Un premier problème : la boutique en ligne}
+
+Une boutique vend sur Internet des \textbf{t-shirts imprimés} et des \textbf{mugs}. Elle les prépare par lots.
+
+Chaque lot utilise du temps d'impression, du temps d'emballage et de l'encre. Voici les chiffres d'une semaine :
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{4.6cm}|C{2.8cm}|C{2.8cm}|C{3.6cm}|}\hline
+\ras{} & \ras{1 lot de t-shirts} & \ras{1 lot de mugs} & \ras{Disponible} \\ \hline
+Impression (heures) & 2 & 1 & 18 \\ \hline
+Emballage (heures) & 2 & 3 & 42 \\ \hline
+Encre (cartouches) & 3 & 1 & 24 \\ \hline
+\rowcolor{lavande}\textbf{Gain} (milliers de DA) & \textbf{3} & \textbf{2} & le plus grand possible \\ \hline
+\end{tabular}\end{center}
+
+\textbf{La question :} combien de lots de chaque sorte, pour gagner le plus ?
+
+\far{Essayons au hasard}
+
+\begin{mithal}[Essai 1 : 5 lots de t-shirts et 5 lots de mugs]
+Je vérifie chaque ressource, l'une après l'autre.
+\begin{calcul}
+\text{impression} &: 2\cdot 5+1\cdot 5=15 \why{$15\leq 18$ : c'est possible}\\
+\text{emballage} &: 2\cdot 5+3\cdot 5=25 \why{$25\leq 42$ : c'est possible}\\
+\text{encre} &: 3\cdot 5+1\cdot 5=20 \why{$20\leq 24$ : c'est possible}\\
+\text{gain} &: 3\cdot 5+2\cdot 5=25 \why{25 milliers de DA}
+\end{calcul}
+\end{mithal}
+
+\begin{mithal}[Essai 2 : 8 lots de t-shirts et 4 lots de mugs]
+\begin{calcul}
+\text{impression} &: 2\cdot 8+1\cdot 4=20 \why{$20>18$ : \textbf{impossible}, je m'arrête}
+\end{calcul}
+\end{mithal}
+
+\toi{Essayez 3 lots de t-shirts et 12 lots de mugs. Est-ce possible ? Quel est le gain ?}{Impression $6+12=18$, emballage $6+36=42$, encre $9+12=21$ : possible. Gain $9+24=33$ milliers de DA. C'est mieux que 25 !}
+
+Peut-on faire mieux que 33 ? Avec des essais, on ne le saura jamais. \textbf{Il faut une méthode : c'est ce cours.}
+
+\qism{Du texte aux formules, en quatre étapes}
+
+\etapes{prune/{Les variables}/{qu'est-ce que je choisis ?}, rose/{L'objectif}/{qu'est-ce que je veux le plus grand, ou le plus petit ?}, soleil/{Les contraintes}/{quelles sont les limites ?}, menthe/{Les signes}/{peut-on avoir une quantité négative ?}}
+
+\far{Où regarder dans le texte ?}
+
+On ne devine pas : chaque étape a ses \textbf{mots-indices} dans l'énoncé.
+
+\carteetoile{Je lis l'énoncé}{prune/{Variables}/{je cherche « combien de… ? »}, rose/{Objectif}/{« gagner » : $\max$ ; « payer » : $\min$}, soleil/{Contraintes}/{« on dispose de », « au plus », « au moins »}, menthe/{Signes}/{une quantité : jamais négative}}
+
+\begin{pont}
+En C, vous savez déjà écrire tout cela. Seuls les noms changent :
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{6cm}|L{3.8cm}|L{4.6cm}|}\hline
+\ras{En C} & \ras{En mathématiques} & \ras{Le nom} \\ \hline
+\cc{float x1, x2;} & $x_1,\ x_2$ & variables de décision \\ \hline
+\cc{Z = 3*x1 + 2*x2;} & $Z=3x_1+2x_2$ & fonction objectif \\ \hline
+\cc{if (2*x1 + x2 <= 18)} & $2x_1+x_2\leq 18$ & contrainte \\ \hline
+\cc{if (x1 >= 0 \&\& x2 >= 0)} & $x_1\geq 0,\ x_2\geq 0$ & contraintes de signe \\ \hline
+\end{tabular}\end{center}
+\end{pont}
+
+\begin{mithal}[La boutique, étape par étape]
+\begin{pasapas}
+  \item \textbf{Les variables.} Je choisis deux nombres. Je leur donne un nom et une \textbf{unité} :\\
+  $x_1$ = nombre de lots de t-shirts, \quad $x_2$ = nombre de lots de mugs.
+  \item \textbf{L'objectif.} Un lot de t-shirts rapporte 3, donc $x_1$ lots rapportent $3x_1$. De même, $x_2$ lots de mugs rapportent $2x_2$. Je veux le total le plus grand : $\max Z=3x_1+2x_2$.
+  \item \textbf{Les contraintes.} Je lis le tableau ligne par ligne. Impression : un lot de t-shirts prend 2 h, un lot de mugs prend 1 h, et j'ai 18 h. J'écris $2x_1+x_2\leq 18$.\\
+  Emballage : 2 h par lot de t-shirts, 3 h par lot de mugs, et j'ai 42 h. J'écris $2x_1+3x_2\leq 42$.\\
+  Encre : 3 cartouches par lot de t-shirts, 1 par lot de mugs, et j'en ai 24. J'écris $3x_1+x_2\leq 24$.\\
+  Pourquoi $\leq$ ? Je peux utiliser \textbf{moins} que ce que j'ai, mais jamais plus.
+  \item \textbf{Les signes.} On ne fabrique pas $-3$ lots : $x_1\geq 0$ et $x_2\geq 0$.
+\end{pasapas}
+\begin{formule}[Le programme linéaire de la boutique]
+$\max\ Z=3x_1+2x_2 \qquad\text{avec}\qquad \left\{\begin{array}{rcrcl} 2x_1&+&x_2&\leq& 18\\ 2x_1&+&3x_2&\leq& 42\\ 3x_1&+&x_2&\leq& 24\\ \multicolumn{5}{c}{x_1\geq 0,\ x_2\geq 0}\end{array}\right.$
+\end{formule}
+\end{mithal}
+
+\carteetoile{La boutique}{prune/{Variables}/{$x_1$ : lots de t-shirts, $x_2$ : lots de mugs}, rose/{Objectif}/{gagner : $\max 3x_1+2x_2$}, soleil/{Contraintes}/{impression 18, emballage 42, encre 24}, menthe/{Signes}/{$x_1\geq 0$, $x_2\geq 0$}}
+
+
+\begin{nasiha}
+Ce problème va nous suivre \textbf{tout le cours}. On va le dessiner (chapitre 2), le résoudre avec le simplexe (chapitre 3), puis calculer le prix d'une heure de plus (chapitre 4).
+\end{nasiha}
+
+\qism{La définition}
+
+\begin{simple}
+Un programme linéaire, c'est \textbf{un but} et \textbf{des limites}, écrits seulement avec des additions et des nombres devant les variables.
+\end{simple}
+
+\begin{taarif}[Programme linéaire (PL)]
+C'est un problème de cette forme :
+\[\max\ (\text{ou}\ \min)\ Z=c_1x_1+c_2x_2+\dots+c_nx_n\]
+\[a_{i1}x_1+a_{i2}x_2+\dots+a_{in}x_n\ \ (\leq,\ =\ \text{ou}\ \geq)\ \ b_i\qquad i=1,\dots,m\]
+\[x_1\geq 0,\ \dots,\ x_n\geq 0\]
+Les nombres $c_j$, $a_{ij}$ et $b_i$ sont \textbf{connus}. Les $x_j$ sont à \textbf{chercher}.
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{4.4cm}|L{6cm}|L{4.6cm}|}\hline
+\ras{Le mot} & \ras{Ce que ça veut dire} & \ras{Dans la boutique} \\ \hline
+\textbf{solution réalisable} & des $x_j$ qui respectent \textbf{toutes} les limites & $(5,5)$ : oui ; $(8,4)$ : non \\ \hline
+\textbf{domaine réalisable} & l'ensemble de toutes ces solutions & tous les plans possibles \\ \hline
+\textbf{solution optimale} & la meilleure des solutions réalisables & on la cherche encore \\ \hline
+\end{tabular}\end{center}
+
+\far{« Linéaire » : ce qui est permis}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5cm}|C{2.4cm}|L{7.6cm}|}\hline
+\ras{Formule} & \ras{Linéaire ?} & \ras{Pourquoi} \\ \hline
+$3x_1+2x_2\leq 18$ & \vrai & des nombres fois des variables, puis des additions \\ \hline
+$x_1\,x_2\leq 10$ & \faux & deux variables sont \textbf{multipliées} entre elles \\ \hline
+$x_1^2+x_2\leq 5$ & \faux & il y a un \textbf{carré} \\ \hline
+$\dfrac{x_1}{x_1+x_2}\leq \dfrac12$ & \faux\ $\to$ \vrai & une division ; mais on peut la transformer (exemple 5) \\ \hline
+\end{tabular}\end{center}
+
+\begin{intabih}
+« Programmation » ne veut pas dire « écrire du code ». Ici, un \textbf{programme} est un \textbf{plan} : le programme de travail de la semaine.
+\end{intabih}
+
+\toi{$5x_1-7x_2=0$ est-elle une contrainte linéaire ? Et $2x_1+\sqrt{x_2}\leq 4$ ?}{La première : oui. La deuxième : non, à cause de la racine.}
+
+\qism{Un peu d'histoire}
+
+\fig{frise}
+
+En 1947, l'armée américaine veut mieux planifier ses achats. Dantzig invente alors le \kalima{simplexe}. Aujourd'hui, une boutique en ligne l'utilise pour ses livraisons, ses publicités et son stock.
+
+\qism{Exemples de modélisation}
+
+On refait toujours les \textbf{quatre mêmes étapes}. Le corrigé de chaque exemple donne aussi la meilleure solution, calculée par ordinateur. Vous saurez la trouver à la main plus tard.
+
+\far{Exemple 2 : louer des serveurs au plus bas prix}
+
+\begin{mithal}[Un problème de minimum]
+Une boutique en ligne a un agent IA qui répond aux clients. Il lui faut \textbf{au moins 4 cœurs} de calcul et \textbf{au moins 6 Go} de mémoire.
+
+On loue deux sortes de machines. La petite : 1 cœur, 1 Go, 2 milliers de DA. La grande : 1 cœur, 3 Go, 3 milliers de DA.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = nombre de petites machines, $x_2$ = nombre de grandes machines.
+  \item \textbf{Objectif.} Une petite coûte 2, donc $x_1$ petites coûtent $2x_1$. Une grande coûte 3, donc $x_2$ grandes coûtent $3x_2$. Je veux payer le \textbf{moins} possible : $\min W=2x_1+3x_2$.
+  \item \textbf{Contraintes.} Je prends les besoins l'un après l'autre. « Au moins » s'écrit $\geq$.\\
+  Cœurs : 1 par petite, 1 par grande, il en faut 4. J'écris $x_1+x_2\geq 4$.\\
+  Mémoire : 1 Go par petite, 3 Go par grande, il en faut 6. J'écris $x_1+3x_2\geq 6$.
+  \item \textbf{Signes.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\textbf{Résultat :} 3 petites et 1 grande, pour $2\cdot 3+3\cdot 1=9$ milliers de DA. Je vérifie : $3+1=4$ cœurs, et $3+3\cdot 1=6$ Go.
+\end{mithal}
+
+\carteetoile{Les serveurs}{prune/{Variables}/{$x_1$ : petites machines, $x_2$ : grandes}, rose/{Objectif}/{payer : $\min 2x_1+3x_2$}, soleil/{Contraintes}/{au moins 4 cœurs, au moins 6 Go}, menthe/{Signes}/{tous les $x_j\geq 0$}}
+
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5cm}|C{2cm}|L{7.4cm}|}\hline
+\ras{Dans le texte} & \ras{Signe} & \ras{Exemple} \\ \hline
+« au plus », « pas plus de », « on dispose de » & $\leq$ & on dispose de 18 heures \\ \hline
+« au moins », « il faut », « minimum » & $\geq$ & il faut au moins 4 cœurs \\ \hline
+« exactement », « tout le », « au total » & $=$ & livrer exactement 15 colis \\ \hline
+\end{tabular}\end{center}
+
+\far{Exemple 3 : partager un budget de publicité}
+
+\begin{mithal}[Budget entre deux réseaux]
+Une boutique en ligne a au plus 100 milliers de DA pour sa publicité. 1 millier de DA attire 5 visiteurs sur Instagram et 3 sur Facebook. On met au plus 60 sur Instagram, et au moins 20 sur Facebook.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = budget Instagram, $x_2$ = budget Facebook, en milliers de DA.
+  \item \textbf{Objectif.} 1 millier sur Instagram attire 5 visiteurs, donc $x_1$ milliers en attirent $5x_1$. Facebook : $3x_2$. Je veux le plus de visiteurs : $\max Z=5x_1+3x_2$.
+  \item \textbf{Contraintes.} « Au plus 100 » en tout : $x_1+x_2\leq 100$.\\
+  « Au plus 60 sur Instagram » : $x_1\leq 60$.\\
+  « Au moins 20 sur Facebook » : $x_2\geq 20$.
+  \item \textbf{Signes.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\textbf{Résultat :} $x_1=60$, $x_2=40$, et $Z=5\cdot 60+3\cdot 40=420$ visiteurs. Pourquoi ? Instagram attire plus : je le remplis d'abord, jusqu'à 60. Le reste, $100-60=40$, va sur Facebook.
+\end{mithal}
+
+\carteetoile{La publicité}{prune/{Variables}/{les deux budgets, $x_1$ et $x_2$}, rose/{Objectif}/{attirer : $\max 5x_1+3x_2$}, soleil/{Contraintes}/{total 100, Instagram 60, Facebook 20}, menthe/{Signes}/{tous les $x_j\geq 0$}}
+
+
+\far{Exemple 4 : livrer des colis (problème de transport)}
+
+Une boutique en ligne a deux dépôts. Elle livre ses clients dans trois villes. Le tableau donne le prix d'un colis, en centaines de DA.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|C{2.2cm}|C{2.6cm}|C{2.2cm}|C{3.2cm}|}\hline
+\ras{} & \ras{Oran} & \ras{Constantine} & \ras{Béjaïa} & \ras{Colis au dépôt} \\ \hline
+Dépôt d'Alger & 4 & 5 & 3 & 30 \\ \hline
+Dépôt de Sétif & 7 & 2 & 2 & 20 \\ \hline
+\rowcolor{lavande}Colis demandés & 15 & 20 & 15 & total : 50 \\ \hline
+\end{tabular}\end{center}
+
+\begin{mithal}[Une variable par chemin]
+\begin{pasapas}
+  \item \textbf{Variables.} Il y a 2 dépôts et 3 villes, donc $2\times 3=6$ chemins. $x_{ij}$ = nombre de colis du dépôt $i$ vers la ville $j$. Exemple : $x_{12}$ va d'Alger à Constantine.
+  \item \textbf{Objectif.} Sur chaque chemin : prix d'un colis fois nombre de colis. Alger vers Oran coûte 4, donc $4x_{11}$. J'ajoute les 6 chemins, et je veux payer le moins possible :\\ $\min W=4x_{11}+5x_{12}+3x_{13}+7x_{21}+2x_{22}+2x_{23}$.
+  \item \textbf{Contraintes des dépôts} (une ligne du tableau). Tout ce qui part d'Alger fait 30 colis. Il y a $30+20=50$ colis, et $15+20+15=50$ demandes : tout part, donc j'écris $=$.\\ $x_{11}+x_{12}+x_{13}=30$ \quad et \quad $x_{21}+x_{22}+x_{23}=20$.\\
+  \textbf{Contraintes des villes} (une colonne du tableau). Tout ce qui arrive à Oran fait 15 colis, et pareil pour les autres :\\ $x_{11}+x_{21}=15$, \quad $x_{12}+x_{22}=20$, \quad $x_{13}+x_{23}=15$.
+  \item \textbf{Signes.} Tous les $x_{ij}\geq 0$.
+\end{pasapas}
+\textbf{Résultat :} Alger envoie 15 colis à Oran et 15 à Béjaïa ; Sétif envoie 20 colis à Constantine.
+\begin{calcul}
+W&=4\cdot 15+3\cdot 15+2\cdot 20 \why{les autres chemins valent 0}\\
+&=60+45+40=145 \why{145 centaines de DA}
+\end{calcul}
+\end{mithal}
+
+\far{Exemple 5 : classer les photos de produits (science des données)}
+
+\begin{mithal}[Une division qui devient linéaire]
+Une boutique doit classer 10 milliers de photos de produits. Un humain se trompe 2 fois sur 100, et coûte 6 par millier. Une IA se trompe 10 fois sur 100, et coûte 1 par millier.
+
+On accepte au plus 5 erreurs sur 100, en moyenne.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = milliers de photos pour les humains, $x_2$ = milliers de photos pour l'IA.
+  \item \textbf{Objectif.} Un millier coûte 6 avec un humain et 1 avec l'IA. Je veux payer le moins : $\min W=6x_1+x_2$.
+  \item \textbf{Contraintes.} Toutes les photos sont classées : $x_1+x_2=10$.\\
+  Les erreurs : 2 sur 100 pour $x_1$, 10 sur 100 pour $x_2$. La moyenne est le total des erreurs divisé par le total des photos. Le calcul est juste après.
+  \item \textbf{Signes.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\begin{calcul}
+\frac{2x_1+10x_2}{x_1+x_2}&\leq 5 \why{la moyenne des erreurs : pas linéaire}\\
+2x_1+10x_2&\leq 5(x_1+x_2) \why{je multiplie par $x_1+x_2$, qui est positif}\\
+2x_1+10x_2&\leq 5x_1+5x_2 \why{je développe}\\
+-3x_1+5x_2&\leq 0 \why{je passe tout à gauche : c'est linéaire}
+\end{calcul}
+L'humain coûte cher : j'en prends le moins possible, donc la limite des erreurs est juste atteinte, $-3x_1+5x_2=0$.
+\begin{calcul}
+x_2&=10-x_1 \why{de $x_1+x_2=10$}\\
+-3x_1+5(10-x_1)&=0 \why{je remplace $x_2$}\\
+50-8x_1&=0\ \Rightarrow\ x_1=6{,}25 \why{$50\div 8$}\\
+x_2&=10-6{,}25=3{,}75 \why{le reste des photos}\\
+W&=6\cdot 6{,}25+3{,}75=41{,}25 \why{le coût}
+\end{calcul}
+\end{mithal}
+
+\qism{Trois conditions à vérifier}
+
+\cartearbre{Un modèle linéaire suppose…}{prune/{Proportion}/{2 fois plus de lots : 2 fois plus d'heures et de gain}, menthe/{Addition}/{les effets s'ajoutent, sans se gêner}, soleil/{Division}/{on accepte les valeurs à virgule : 2,5 lots}}
+
+\begin{intabih}
+Pour compter des camions ou des employés, il faut des nombres \textbf{entiers}. C'est un autre cours : la programmation linéaire \textbf{en nombres entiers}. Arrondir ne donne pas toujours la meilleure réponse.
+\end{intabih}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5.4cm}|L{9.6cm}|}\hline
+\ras{L'erreur fréquente} & \ras{Le bon réflexe} \\ \hline
+« $x_1$ = les t-shirts » & donner l'unité : « $x_1$ = \textbf{nombre de lots} de t-shirts » \\ \hline
+mélanger heures et minutes & une seule unité par contrainte \\ \hline
+oublier $x_j\geq 0$ & toujours finir par l'étape 4 \\ \hline
+se tromper de sens & relire : « au moins » $\geq$, « au plus » $\leq$ \\ \hline
+\end{tabular}\end{center}
+
+\qism{Exercices}
+
+\begin{tamrin}[coffrets cadeaux]
+Une boutique en ligne vend des coffrets cadeaux. Un coffret Luxe demande 3 rubans et 200 cm de papier. Un coffret Simple demande 1 ruban et 300 cm de papier. On a 30 rubans et 4\,500 cm de papier.
+
+Un coffret Luxe rapporte 500 DA et un coffret Simple 400 DA. Écrivez le programme linéaire.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Variables : $x_1$ = nombre de coffrets Luxe, $x_2$ = nombre de coffrets Simple.
+  \item Objectif : « rapporte », donc $\max$. Un Luxe donne 500, un Simple donne 400 : $\max Z=500x_1+400x_2$, en DA.
+  \item Contraintes : « on a », donc $\leq$.\\
+  Rubans : 3 par Luxe, 1 par Simple, 30 en tout. $3x_1+x_2\leq 30$.\\
+  Papier, en centimètres : 200 par Luxe, 300 par Simple, 4\,500 en tout. $200x_1+300x_2\leq 4500$.
+  \item Signes : $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+On peut diviser la ligne du papier par 100 : $2x_1+3x_2\leq 45$. C'est la même contrainte, en plus simple.
+\carteetoile{Les coffrets}{prune/{Variables}/{$x_1$ : Luxe, $x_2$ : Simple}, rose/{Objectif}/{gagner : $\max 500x_1+400x_2$}, soleil/{Contraintes}/{30 rubans, 4\,500 cm de papier}, menthe/{Signes}/{tous les $x_j\geq 0$}}
+\end{hall}
+
+\begin{tamrin}[annonces]
+Une boutique en ligne cherche des clients. Une annonce avec image amène 9 clients et coûte 30 milliers de DA. Une annonce vidéo amène 27 clients et coûte 60 milliers de DA.
+
+On veut au moins 54 clients, et au moins une annonce avec image. Écrivez le programme au moindre coût.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Variables : $x_1$ = nombre d'annonces avec image, $x_2$ = nombre d'annonces vidéo.
+  \item Objectif : « coûte », donc $\min$. Une image coûte 30, une vidéo coûte 60 : $\min W=30x_1+60x_2$, en milliers de DA.
+  \item Contraintes : « au moins », donc $\geq$.\\
+  Clients : 9 par image, 27 par vidéo, il en faut 54. $9x_1+27x_2\geq 54$.\\
+  Au moins une annonce avec image : $x_1\geq 1$.
+  \item Signes : $x_2\geq 0$. ($x_1\geq 1$ donne déjà $x_1\geq 0$.)
+\end{pasapas}
+\carteetoile{Les annonces}{prune/{Variables}/{$x_1$ : images, $x_2$ : vidéos}, rose/{Objectif}/{payer : $\min 30x_1+60x_2$}, soleil/{Contraintes}/{54 clients, au moins 1 image}, menthe/{Signes}/{$x_2\geq 0$}}
+
+\end{hall}
+
+\begin{tamrin}[une proportion]
+Une boutique vend $x_1$ produits neufs et $x_2$ produits d'occasion. Les produits neufs doivent faire \textbf{au moins 40\,\%} de la vente. Écrivez cette contrainte sous forme linéaire.
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+x_1&\geq \tfrac{40}{100}(x_1+x_2) \why{40\,\% du total}\\
+100x_1&\geq 40x_1+40x_2 \why{je multiplie par 100}\\
+60x_1-40x_2&\geq 0 \why{je passe tout à gauche}\\
+3x_1-2x_2&\geq 0 \why{je divise par 20}
+\end{calcul}
+Vérification avec $x_1=40$, $x_2=60$ : $3\cdot 40-2\cdot 60=0$. C'est juste la limite.
+\end{hall}
+
+\begin{tamrin}[lire un modèle]
+Une boutique vend $x_1$ lots de coques et $x_2$ lots de chargeurs. L'étagère a 8 places : un lot de coques en prend 1, un lot de chargeurs en prend 2. Le modèle est $\max Z=4x_1+5x_2$ avec $x_1+2x_2\leq 8$, $x_1\geq 0$, $x_2\geq 0$.
+
+Les plans $(4,2)$, $(2,4)$ et $(8,0)$ sont-ils réalisables ? Lequel est le meilleur ?
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+(4,2)&: 4+2\cdot 2=8\leq 8 \why{réalisable, $Z=16+10=26$}\\
+(2,4)&: 2+2\cdot 4=10>8 \why{non réalisable}\\
+(8,0)&: 8+2\cdot 0=8\leq 8 \why{réalisable, $Z=32+0=32$}
+\end{calcul}
+Le meilleur des trois est $(8,0)$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Que choisit-on dans un programme linéaire ? & Les variables de décision. \\ \hline
+2 & « Il faut au moins 6 Go » : quel signe ? & $\geq$ \\ \hline
+3 & $x_1x_2\leq 4$ est-elle linéaire ? & Non : deux variables multipliées. \\ \hline
+4 & Qui a inventé le simplexe, et quand ? & George Dantzig, en 1947. \\ \hline
+5 & Une solution réalisable est-elle toujours optimale ? & Non : elle respecte les limites, c'est tout. \\ \hline
+\end{quiz}
+
+\carteetoile{Modéliser}{prune/{Je nomme}/{chaque quantité, avec son unité}, rose/{Je vise}/{$\max$ pour gagner, $\min$ pour payer}, soleil/{Je limite}/{une ressource : une ligne}, menthe/{Je contrôle}/{signes, unités, sens de $\leq$ et $\geq$}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Un programme linéaire = \textbf{un but} + \textbf{des limites}, sans carré ni produit de variables.
+  \item Quatre étapes : \textbf{variables, objectif, contraintes, signes}.
+  \item Réalisable : toutes les limites sont respectées. Optimale : la meilleure des réalisables.
+\end{itemize}
+\end{khulasa}

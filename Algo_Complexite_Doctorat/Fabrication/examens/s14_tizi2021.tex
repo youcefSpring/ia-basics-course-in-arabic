@@ -1,0 +1,108 @@
+\sujet{Université de Tizi Ouzou}{session 2020-2021}{Algorithmique et complexité, 1 h 30}{Boucles imbriquées (avec un piège dans l'énoncé), arbre d'expression, concaténation d'ABR, insertion dans un tas.}
+
+\begin{enonce}[Exercice 1 (7 points)]
+\begin{enumerate}
+\item Calculer le nombre d'itérations du fragment suivant~:\par
+$I\leftarrow1$~; Tant que $I\leq N$ Faire Début $J\leftarrow N$~; Tant que $J>1$ Faire $J\leftarrow J/2$ Fait Fin
+\item Calculer le nombre de fois que $S\leftarrow S+1$ est exécutée~:\par
+Pour $I$ de 1 à $N$ faire \ Pour $J$ de 1 à $I$ faire \ Pour $K$ de 1 à $J$ faire $S\leftarrow S+1$
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Un piège~: $I$ ne change jamais}
+\begin{intabih}[Lire l'énoncé à la lettre]
+Dans le texte imprimé, rien n'augmente $I$. Dès que $N\geq1$, la condition $I\leq N$ reste vraie pour toujours~: la boucle est \textbf{infinie}. Il manque sûrement $I\leftarrow I+1$. Sur la copie, dites les deux.
+\end{intabih}
+Avec $I\leftarrow I+1$ en fin de boucle~:
+\begin{calcul}
+\text{boucle sur $J$}&=\ent{\lo N}\text{ tours} \why{$N\to\frac N2\to\dots\to1$ (division entière)}\\
+\text{boucle sur $I$}&=N\text{ tours}\\
+\text{total}&=N\ent{\lo N} \why{la boucle intérieure ne dépend pas de $I$~: on multiplie}
+\end{calcul}
+\begin{deroule}[— $N=8$, tour par tour]
+\pas{Un tour de la boucle sur $I$~:} $J=8\to4\to2\to1$. À 1, la condition $J>1$ est fausse. Cela fait \textbf{3} divisions, et $\lo8=3$.
+\pas{Combien de tours pour $I$~?} $I=1,2,\dots,8$~: \textbf{8} tours. $J$ repart de $N$ à chaque fois.
+\pas{Total~:} $8\times3=24$.
+\end{deroule}
+\final{Tel qu'imprimé~: ne se termine pas. Avec la correction~: $\Theta(N\log N)$. Exemple $N=8$~: $8\times3=24$.}
+
+\rep{2}{Trois boucles emboîtées}
+On calcule de l'\textbf{intérieur} vers l'extérieur.
+\begin{calcul}
+\text{boucle $K$}&:\ J \why{de 1 à $J$}\\
+\text{boucle $J$}&:\ \sum_{J=1}^{I}J=\frac{I(I+1)}2 \why{somme des premiers entiers}\\
+\text{boucle $I$}&:\ \sum_{I=1}^{N}\frac{I(I+1)}2=\frac12\Bigl(\sum I^2+\sum I\Bigr) \why{on sépare}\\
+&=\frac12\Bigl(\frac{N(N+1)(2N+1)}6+\frac{N(N+1)}2\Bigr) \why{les deux formules connues}\\
+&=\frac{N(N+1)}{12}\,(2N+1+3) \why{on met $\frac{N(N+1)}{6}$ en facteur}\\
+&=\frac{N(N+1)(N+2)}6 \why{$2N+4=2(N+2)$}
+\end{calcul}
+\begin{deroule}[— la mise en facteur, lentement]
+\pas{Même dénominateur dans la parenthèse~:} $\frac{N(N+1)}2=\frac{3N(N+1)}6$.
+\pas{Additionner~:} $\frac{N(N+1)(2N+1)}6+\frac{3N(N+1)}6=\frac{N(N+1)\,[(2N+1)+3]}6=\frac{N(N+1)(2N+4)}6$.
+\pas{Multiplier par le $\frac12$ de devant~:} $\frac{N(N+1)(2N+4)}{12}$.
+\pas{Simplifier~:} $2N+4=2(N+2)$, et $\frac2{12}=\frac16$. On obtient $\frac{N(N+1)(N+2)}6$.
+\end{deroule}
+\textbf{Vérification} avec $N=3$~: $\frac{3\cdot4\cdot5}6=10$, et à la main $1+3+6=10$.
+\final{Exactement $\frac{N(N+1)(N+2)}6$ fois~: $\Theta(N^3)$.}
+
+\begin{enonce}[Exercice 2 (2 points)]
+Construire l'arbre binaire de l'expression $x-5*z+a+x/3$, en tenant compte des priorités et de l'associativité.
+\end{enonce}
+\begin{minipage}{.56\linewidth}On met les parenthèses~: $*$ et $/$ d'abord, puis $+$ et $-$ de \textbf{gauche à droite}~:
+$$((x-(5*z))+a)+(x/3)$$
+La \textbf{racine} est la dernière opération calculée~: le dernier $+$.
+
+Vérification~: le parcours infixe (gauche, racine, droite) redonne l'expression.\end{minipage}\hfill
+\begin{minipage}{.4\linewidth}\centering\begin{tikzpicture}[arbre,level 1/.style={sibling distance=32mm},level 2/.style={sibling distance=17mm},level 3/.style={sibling distance=14mm},level 4/.style={sibling distance=9mm}]
+\node[hl]{$+$} child{node{$+$} child{node{$-$} child{node{$x$}} child{node{$*$} child{node{5}} child{node{$z$}}}} child{node{$a$}}} child{node{$/$} child{node{$x$}} child{node{3}}};\end{tikzpicture}\end{minipage}
+
+\begin{deroule}[— construire l'arbre]
+\pas{Priorités~:} $5*z$ et $x/3$ se calculent d'abord. Ce sont deux petits arbres, de racines $*$ et $/$.
+\pas{De gauche à droite~:} $x-(5*z)$~: racine $-$, avec $x$ à gauche et l'arbre $*$ à droite.
+\pas{Ensuite $+a$~:} racine $+$, avec tout ce qui précède à gauche et $a$ à droite.
+\pas{Enfin $+(x/3)$~:} racine $+$, avec tout ce qui précède à gauche et l'arbre $/$ à droite.
+\end{deroule}
+\begin{enonce}[Exercice 3 (7 points) — concaténer deux ABR]
+$A$ et $B$ sont deux ABR~; toutes les clés de $A$ sont strictement inférieures à celles de $B$.
+\begin{enumerate}
+\item Écrire une fonction qui les réunit~: $A$ devient un sous-arbre descendant gauche de $B$.
+\item Même chose, mais $B$ devient un sous-arbre descendant droit de $A$.
+\item Écrire une procédure récursive qui affiche les clés d'un ABR dans l'ordre croissant. \ 4. Puis décroissant.
+\end{enumerate}
+\end{enonce}
+
+\rep{1 et 2}{Où accrocher~?}
+\begin{simple}
+Toutes les clés de $A$ sont plus petites que \textbf{tout} $B$. Leur place est donc à gauche du \textbf{minimum} de $B$. On trouve ce minimum en descendant toujours à gauche.
+\end{simple}
+\begin{center}\begin{tikzpicture}[arbre,level 1/.style={sibling distance=18mm},level 2/.style={sibling distance=14mm}]
+\begin{scope}\node{3} child{node{1}} child{node{5}};\node[draw=none,fill=none] at (0,.8) {$A$};\end{scope}
+\begin{scope}[xshift=32mm]\node{20} child{node{12}} child{node{30}};\node[draw=none,fill=none] at (0,.8) {$B$};\end{scope}
+\begin{scope}[xshift=75mm]\node{20} child{node{12} child{node[hl]{3} child{node[hl]{1}} child{node[hl]{5}}} \vide} child{node{30}};\node[draw=none,fill=none] at (0,.8) {Q1};\end{scope}
+\begin{scope}[xshift=108mm]\node{3} child{node{1}} child{node{5} \vide child{node[hl]{20} child{node[hl]{12}} child{node[hl]{30}}}};\node[draw=none,fill=none] at (0,.8) {Q2};\end{scope}
+\end{tikzpicture}\end{center}
+\code{concat_abr}
+\begin{deroule}[— question 1 sur le dessin]
+\pas{Partir de la racine de $B$~:} \cc{p} est sur 20. \pas{Descendre à gauche~:} 12. \pas{Encore à gauche~?} Rien~: 12 est le minimum.
+\pas{Accrocher~:} le fils gauche de 12 devient la racine de $A$, c'est-à-dire 3.
+\pas{Contrôler~:} parcours infixe $1\ 3\ 5\ 12\ 20\ 30$, croissant. C'est bien un ABR.
+\end{deroule}
+\final{Coût~: la hauteur de l'arbre où l'on descend, $O(h_B)$ pour la question 1, $O(h_A)$ pour la question 2. Aucun nœud n'est copié.}
+
+\rep{3 et 4}{Afficher dans l'ordre}
+\code{affiche_abr}
+\begin{deroule}[— \cc{Croissant} sur l'arbre $A$ (3, avec 1 et 5)]
+\pas{Appel sur 3~:} aller d'abord à gauche. \pas{Appel sur 1~:} rien à gauche, \textbf{afficher 1}, rien à droite. \pas{Retour sur 3~:} \textbf{afficher 3}. \pas{Appel sur 5~:} \textbf{afficher 5}.
+Avec \cc{Decroissant}, on commence par la droite~: 5, 3, 1.
+\end{deroule}
+\final{Chaque nœud est visité une fois~: $\Theta(n)$.}
+
+\begin{enonce}[Exercice 4 (4 points)]
+$T[0..N-1]$ est un tas Max. Écrire \cc{INSERT(T, x)}. Le père de $i$ est en $\ent{\frac{i-1}2}$, ses fils en $2i+1$ et $2i+2$.
+\end{enonce}
+On ajoute une place à la fin, puis $x$ monte tant que son père est plus petit. Ici le tableau commence à 0~: la racine est $i=0$.
+\code{tas_insert0}
+\begin{mithal}[Insérer 90 dans $93,52,89,11,45$]
+$i=5$, père en $\ent{\frac42}=2$~: $89<90$, le 89 descend. $i=2$, père en $0$~: $93\geq90$, stop. Résultat~: $93,52,\mathbf{90},11,45,\mathbf{89}$.
+\end{mithal}
+\final{$O(\log N)$ au pire (la hauteur du tas), $\Theta(1)$ au mieux.}

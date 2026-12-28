@@ -1,0 +1,113 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\serie{0}{Installer MySQL}{Windows, macOS ou Linux~: choisissez votre système}
+
+\far{Avant tout~: installer MySQL}
+
+Choisissez \textbf{votre} système. Après l'installation, les commandes SQL sont \textbf{les mêmes} partout. Nous prenons la version \textbf{8.4 LTS} («~longue durée~»).
+
+\etapes{prune/{Installer}/{le serveur MySQL}, rose/{Ouvrir}/{le client \texttt{mysql} dans un terminal}, menthe/{Charger}/{le fichier \texttt{boutique.sql}}, soleil/{Tester}/{une première question}}
+
+\systeme{\faWindows}{Windows 10 / 11}
+\begin{pasapas}
+\item Ouvrez \url{https://dev.mysql.com/downloads/mysql/}. Choisissez la version \textbf{8.4 LTS}, puis Windows. Téléchargez le fichier \texttt{.msi}.
+\item Double-cliquez sur le fichier et acceptez. Si on vous demande «~Visual C++ 2019 Redistributable~», installez-le depuis le site de Microsoft, puis recommencez.
+\item À la fin, \textbf{MySQL Configurator} s'ouvre. Gardez les choix proposés (port 3306). À la page «~Accounts and Roles~», choisissez le mot de passe de \texttt{root} et \textbf{notez-le}.
+\item À la dernière page («~Apply Configuration~»), cliquez sur \textbf{Execute}, puis \textbf{Finish}.
+\item Menu Démarrer~: tapez \texttt{PowerShell}, ouvrez-le, puis collez cette ligne et tapez votre mot de passe (rien ne s'affiche, c'est normal)~:
+\end{pasapas}
+\begin{shell}
+# le client mysql ; -u : utilisateur ; -p : mot de passe
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+\end{shell}
+
+\systeme{\faApple}{macOS}
+\begin{pasapas}
+\item Même page~: version \textbf{8.4 LTS}, puis macOS. Prenez le fichier \texttt{.dmg}~: \textbf{ARM} pour un Mac M1 ou plus récent, \textbf{x86} pour un Mac Intel (menu Pomme, «~À propos de ce Mac~»).
+\item Ouvrez le \texttt{.dmg}, double-cliquez sur le \texttt{.pkg}, puis «~Continuer~» et «~Installer~».
+\item Choisissez le mot de passe de \texttt{root}, notez-le, et laissez cochée la case qui \textbf{démarre MySQL}.
+\item Ouvrez l'application \textbf{Terminal} (Cmd + Espace, tapez Terminal) et collez~:
+\end{pasapas}
+\begin{shell}
+# le client mysql ; -u : utilisateur ; -p : mot de passe
+/usr/local/mysql/bin/mysql -u root -p
+\end{shell}
+Vous utilisez Homebrew~? Alors ces trois lignes suffisent (pas de mot de passe au début)~:
+\begin{shell}
+brew install mysql@8.4                              # installe
+brew services start mysql@8.4                       # démarre le serveur
+$(brew --prefix)/opt/mysql@8.4/bin/mysql -u root    # ouvre le client
+\end{shell}
+
+\systeme{\faLinux}{Linux (Ubuntu, Linux Mint)}
+\begin{pasapas}
+\item Ouvrez le terminal~: \texttt{Ctrl + Alt + T}.
+\item Collez ces lignes une par une (coller~: \texttt{Ctrl + Maj + V})~:
+\end{pasapas}
+\begin{shell}
+sudo apt update                  # met à jour la liste des logiciels
+sudo apt install mysql-server    # installe le serveur et le client
+sudo systemctl status mysql      # doit dire « active (running) » ; q pour quitter
+sudo mysql                       # ouvre le client, sans autre mot de passe
+\end{shell}
+Ubuntu 22.04 et 24.04 installent MySQL 8.0~: tout ce cours marche aussi avec cette version.
+
+\Needspace*{13\baselineskip}
+\far{Partout~: charger la boutique et tester}
+Vous voyez \py{mysql>}~? Bravo, vous parlez au serveur. Donnez-lui le fichier \py{boutique.sql} (dossier \texttt{SQL} du cours). Écrivez le chemin de \textbf{votre} fichier~:
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{24mm}|L{124mm}|}\hline
+\ras{Système} & \ras{Commande}\\\hline
+\textbf{\ltr{Windows}} & \ltr{\texttt{source C:/Users/Amine/Downloads/boutique.sql}}\quad (des / et pas des \textbackslash)\\\hline
+\textbf{\ltr{macOS}} & \ltr{\texttt{source /Users/amine/Downloads/boutique.sql}}\\\hline
+\textbf{\ltr{Linux}} & \ltr{\texttt{source /home/amine/Téléchargements/boutique.sql}}\\\hline
+\end{tabular}\end{center}
+
+Puis posez une première question. Une commande SQL finit toujours par un \textbf{point-virgule}.
+\begin{sqlc}
+SELECT nom, ville FROM client;   -- montre le nom et la ville de tous les clients
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline Yacine & Sétif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}\end{center}
+
+Cinq lignes~? Tout est prêt. Pour quitter~: \texttt{exit}.
+
+\Needspace*{12\baselineskip}
+\far{Si ça ne marche pas}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{62mm}|L{90mm}|}\hline
+\ras{Je vois...} & \ras{Je fais...}\\\hline
+\py{->} et rien ne se passe & le \texttt{;} manque~: je le tape, puis Entrée\\\hline
+\ltr{\texttt{Access denied for user}} & mauvais mot de passe~; sous Linux, j'utilise \texttt{sudo mysql}\\\hline
+\ltr{\texttt{Can't connect to MySQL server}} & le serveur dort. Windows~: «~Services~», MySQL, Démarrer. macOS~: Réglages, MySQL, Start. Linux~: \texttt{sudo systemctl start mysql}\\\hline
+\ltr{\texttt{No database selected}} & je tape \ltr{\texttt{USE boutique;}}\\\hline
+\ltr{\texttt{Failed to open file}} & le chemin est faux~: je vérifie le dossier et le nom\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[Un piège entre systèmes]
+Sous Linux, \py{client} et \py{Client} sont \textbf{deux tables différentes}. Sous Windows et macOS, c'est la même. Pour un script qui marche partout~: écrivez toujours les noms de tables \textbf{en minuscules}.
+\end{intabih}
+
+\begin{tamrin}[Mes trois premières commandes]
+\begin{enumerate}
+\item Affichez la liste des tables de la boutique.
+\item Affichez les colonnes de la table \py{produit}.
+\item Combien y a-t-il de lignes dans \py{ligne}~?
+\end{enumerate}
+\end{tamrin}
+\sol{1}{Mes trois premières commandes}
+\begin{hall}
+\begin{sqlc}
+SHOW TABLES;                           -- 1) toutes les tables de la base
+DESCRIBE produit;                      -- 2) les colonnes et leurs types
+SELECT COUNT(*) AS total FROM ligne;   -- 3) le nombre de lignes
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Tables\_in\_boutique}\\\hline abonne\\\hline client\\\hline commande\\\hline ligne\\\hline produit\\\hline tranche\\\hline \end{tabular}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Field} & \cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Null} & \cellcolor{prune}\textcolor{white}{\bfseries Key} & \cellcolor{prune}\textcolor{white}{\bfseries Default} & \cellcolor{prune}\textcolor{white}{\bfseries Extra}\\\hline num\_produit & int & NO & PRI & \textcolor{gris}{\itshape NULL} & \\\hline libelle & varchar(40) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline categorie & varchar(20) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline prix & int & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline stock & int & NO &  & 0 & \\\hline \end{tabular}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline 10\\\hline \end{tabular}}}\end{center}
+
+\end{hall}
+
+\end{document}

@@ -1,0 +1,156 @@
+\unwan{7}{Arbres, ABR et tas}{Le thème préféré des jurys après les tableaux}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item écrire une fonction sur un arbre en trois lignes, sans vous perdre~;
+\item faire les quatre parcours à la main~;
+\item utiliser et réparer un ABR~; construire un tas.
+\end{itemize}
+\end{ahdaf}
+
+\cartearbo{Arbres}{prune/{Arbre binaire}/{{au plus deux fils},{quatre parcours}}, rose/{ABR}/{{gauche $<$ père $<$ droite},{infixe = ordre croissant},{chercher~: $O(h)$}}, soleil/{AVL}/{{un ABR équilibré},{rotations~: $h\approx\log n$}}, menthe/{Tas}/{{père $\geq$ fils},{rangé dans un tableau},{maximum en $\Theta(1)$}}}
+\qism{Vocabulaire}
+\begin{minipage}{.42\linewidth}\centering\dessinarbre{\node[rg]{50} child{node{30} child{node[hl]{20}} child{node[hl]{40}}} child{node{70} child{node[hl]{60}} child{node[hl]{80}}}}\end{minipage}\hfill
+\begin{minipage}{.55\linewidth}
+\textbf{Racine} (rouge)~: 50. \textbf{Feuilles} (vert)~: sans fils. \textbf{Hauteur} $h$~: nombre de niveaux, ici 3. \textbf{Profondeur} de 50~: 0~; de 30~: 1.\par\smallskip
+Certains livres comptent la hauteur en \textbf{arêtes} (ici 2). Donnez votre définition sur la copie.
+\end{minipage}
+\begin{formule}[Entre $n$ et $h$ (niveaux)]
+$h\ \leq\ n\ \leq\ 2^h-1\qquad\text{donc}\qquad \ent{\lo n}+1\ \leq\ h\ \leq\ n$
+\end{formule}
+Le niveau numéro $i$ a au plus $2^i$ nœuds~: $1+2+4+\dots+2^{h-1}=2^h-1$. Un arbre \textbf{équilibré} a $h\approx\lo n$~; un arbre «~en chaîne~» a $h=n$.
+
+\begin{center}\begin{tikzpicture}\begin{semilogyaxis}[cours,width=11cm,height=5.4cm,ybar,bar width=7mm,symbolic x coords={15,1023,1048575},xticklabels={{$n=15$},{$n=1023$},{$n=1\,048\,575$}},xtick=data,ymin=1,ymax=2e7,ylabel={hauteur},enlarge x limits=.25,legend style={at={(.02,.98)},anchor=north west}]
+\addplot[fill=menthe!60,draw=menthe] coordinates {(15,4)(1023,10)(1048575,20)};\addlegendentry{équilibré~: 4, 10, 20}
+\addplot[fill=corail!50,draw=corail] coordinates {(15,15)(1023,1023)(1048575,1048575)};\addlegendentry{en chaîne~: $h=n$}\end{semilogyaxis}\end{tikzpicture}\end{center}
+C'est pour cela qu'un arbre équilibré est si précieux~: 20 comparaisons au lieu d'un million.
+\qism{Penser récursivement}
+\begin{simple}
+Un arbre est~: rien, ou une racine avec un arbre à gauche et un arbre à droite. Une fonction sur un arbre a donc toujours la même forme~: \textbf{que répondre si c'est vide~? et sinon, comment combiner gauche et droite~?}
+\end{simple}
+\code{c_arbre}
+\begin{mithal}[Hauteur de l'arbre ci-dessus]
+Feuilles~: $1+\max(0,0)=1$. \ Nœuds 30 et 70~: $1+\max(1,1)=2$. \ Racine~: $1+\max(2,2)=3$.
+\end{mithal}
+Coût~: chaque nœud est visité une fois, $\Theta(n)$. Mémoire~: la pile des appels, $\Theta(h)$.
+\toi{Écrivez la somme des valeurs d'un arbre.}{\cc{return a == NULL~? 0~: a->val + Somme(a->g) + Somme(a->d);}}
+
+\qism{Les quatre parcours}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{2.4cm}|L{4cm}|L{4cm}|L{4cm}|}\hline
+\ras{Parcours} & \ras{Ordre} & \ras{Sur l'exemple} & \ras{Sert à\dots}\\\hline
+Préfixe & \textbf{racine}, gauche, droite & 50 30 20 40 70 60 80 & copier un arbre\\\hline
+Infixe & gauche, \textbf{racine}, droite & 20 30 40 50 60 70 80 & lire un ABR trié\\\hline
+Postfixe & gauche, droite, \textbf{racine} & 20 40 30 60 80 70 50 & libérer la mémoire\\\hline
+Par niveau & de haut en bas & 50 30 70 20 40 60 80 & plus court chemin\\\hline
+\end{tabular}\end{center}
+Les trois premiers utilisent la récursivité (une pile). Le parcours par niveau utilise une \textbf{file}.
+\begin{mithal}[Retrouver l'arbre~: préfixe $50\ 30\ 20\ 40\ 70$ et infixe $20\ 30\ 40\ 50\ 70$]
+Le préfixe donne la racine~: 50. Dans l'infixe, à gauche de 50~: $20\ 30\ 40$~; à droite~: $70$. On recommence à gauche~: le préfixe y donne $30\ 20\ 40$, donc racine 30, avec 20 à gauche et 40 à droite.
+\end{mithal}
+\begin{intabih}
+Un \textbf{seul} parcours ne suffit pas pour retrouver un arbre. Même préfixe \textbf{et} parcours par niveau ne suffisent pas~: la racine 1 avec le seul fils 2, à gauche ou à droite, donne deux fois $1\ 2$ (question de Batna 2018).
+\end{intabih}
+\vu{Batna 2018, Khenchela 2019, Mascara 2020 et 2021, M'sila 2022, USTHB 2026 (sujet 1), ESI 2020 (sujet 15)}
+
+\qism{L'arbre binaire de recherche (ABR)}
+\begin{taarif}[ABR]
+Pour \textbf{chaque} nœud~: toutes les clés de son sous-arbre gauche sont plus petites, toutes celles de son sous-arbre droit sont plus grandes.
+\end{taarif}
+Rechercher, insérer, supprimer~: on descend un seul chemin, donc $O(h)$. Les trois codes sont expliqués au sujet 3.
+\cartes{prune/\faAngleDoubleLeft/{Minimum}/{descendre toujours à gauche}, rose/\faAngleDoubleRight/{Maximum}/{descendre toujours à droite}, menthe/\faArrowRight/{Successeur}/{minimum du sous-arbre droit~; sinon, premier ancêtre plus grand}}
+
+\far{Est-ce un ABR~?}
+\begin{minipage}{.3\linewidth}\centering\dessinarbre[petitarbre]{\node{50} child{node{30} child{node{20}} child{node[rg]{55}}} child{node{70}}}\end{minipage}\hfill
+\begin{minipage}{.66\linewidth}
+\textbf{La faute classique}~: comparer chaque nœud seulement avec ses fils. Ici $20<30<55$ et $30<50<70$~: tout semble bon. Mais 55 est à \textbf{gauche} de 50~: ce n'est pas un ABR.\par\smallskip
+\textbf{La solution}~: chaque nœud reçoit un intervalle permis. À gauche, le maximum devient la valeur du père~; à droite, le minimum.
+\end{minipage}
+\code{c_estabr}
+\begin{mithal}[Sur l'arbre ci-dessus]
+50~: $]-\infty,+\infty[$ oui. \ 30~: $]-\infty,50[$ oui. \ 20~: $]-\infty,30[$ oui. \ 55~: $]30,50[$ \textbf{non}. Réponse~: faux.
+\end{mithal}
+Autre méthode~: le parcours infixe doit être \textbf{strictement croissant}. Les deux coûtent $\Theta(n)$.
+
+\far{Garder l'arbre équilibré~: AVL}
+\begin{taarif}[AVL]
+Un ABR où, pour chaque nœud, les hauteurs des deux côtés diffèrent d'au plus \textbf{1}. On garantit alors $h=\Theta(\log n)$. Après une insertion, on répare avec des \kalima{rotations}, en $\Theta(1)$ chacune.
+\end{taarif}
+\begin{center}\begin{tikzpicture}[arbre,level 1/.style={sibling distance=16mm},level 2/.style={sibling distance=14mm}]
+\begin{scope}\node[rg]{30} child{node{20} child{node{10}} \vide} \vide;\end{scope}
+\node[draw=none,fill=none,font=\small] at (3,-.8) {$\overset{\text{rotation à droite}}{\Longrightarrow}$};
+\begin{scope}[xshift=62mm,yshift=-4mm]\node[hl]{20} child{node{10}} child{node{30}};\end{scope}
+\end{tikzpicture}\end{center}
+On insère 30, 20, puis 10. Après 10, le nœud 30 a une hauteur 2 à gauche et 0 à droite. La rotation fait monter 20.
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4.6cm}|L{4.4cm}|L{4.4cm}|}\hline
+\ras{Le nouveau nœud est\dots} & \ras{Réparation} & \ras{Exemple}\\\hline
+à gauche du fils gauche & 1 rotation à droite & 30, 20, 10\\\hline
+à droite du fils droit & 1 rotation à gauche & 10, 20, 30\\\hline
+à droite du fils gauche & gauche, puis droite & 30, 10, 20\\\hline
+à gauche du fils droit & droite, puis gauche & 10, 30, 20\\\hline
+\end{tabular}\end{center}
+\vu{USTHB 2012, 2016 et 2017, M'sila 2022 et 2023 (sujet 8), Tizi Ouzou 2021 et 2023, Tlemcen 2019, Guelma, Laghouat, Ouargla 2021}
+
+\qism{Le tas}
+\begin{taarif}[Tas max]
+Un arbre binaire rempli niveau par niveau, de gauche à droite, où chaque père est \textbf{plus grand} que ses fils. On le range dans un tableau, sans pointeurs.
+\end{taarif}
+\begin{minipage}{.44\linewidth}\centering\dessinarbre[level 1/.style={sibling distance=30mm},level 2/.style={sibling distance=15mm}]{\node{90} child{node{70} child{node{40}} child{node{60}}} child{node{80} child{node{10}} \vide}}\end{minipage}\hfill
+\begin{minipage}{.52\linewidth}\centering\casier{90,70,80,40,60,10}\par\smallskip\small
+\setstretch{1}\begin{tabular}{|L{2.2cm}|C{1.8cm}|C{1.8cm}|}\hline\ras{} & \ras{De 1 à $n$} & \ras{De 0 à $n-1$}\\\hline Fils de $i$ & $2i$, $2i+1$ & $2i+1$, $2i+2$\\\hline Père de $i$ & $\ent{\frac i2}$ & $\ent{\frac{i-1}2}$\\\hline\end{tabular}\end{minipage}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4.6cm}|C{2.6cm}|L{6.4cm}|}\hline
+\ras{Opération} & \ras{Coût au pire} & \ras{Comment}\\\hline
+Lire le maximum & $\Theta(1)$ & c'est la racine\\\hline
+Insérer & $\Theta(\log n)$ & à la fin, puis \textbf{monter}\\\hline
+Retirer le maximum & $\Theta(\log n)$ & le dernier va à la racine, puis \textbf{descend}\\\hline
+Construire à partir d'un tableau & $\Theta(n)$ & faire descendre, du dernier père à la racine\\\hline
+Rechercher une valeur & $\Theta(n)$ & il n'y a pas d'ordre gauche-droite\\\hline
+\end{tabular}\end{center}
+Un tas sert à faire une \kalima{file de priorité}~: la commande la plus urgente sort toujours la première.
+\begin{mithal}[Retirer le maximum du tas ci-dessus]
+Le dernier, 10, va à la racine~: $10\ 70\ 80\ 40\ 60$. Ses fils~: 70 et 80. On échange avec le \textbf{plus grand}, 80~: $80\ 70\ 10\ 40\ 60$. 10 est en position 3, et $2\times3=6>5$~: c'est une feuille, fini.
+\end{mithal}
+\vu{USTHB 2012 (sujet 7), Blida 2018 et 2019, Tizi Ouzou 2021 (sujet 14), Guelma}
+
+\entraine
+\begin{tamrin}[Tizi Ouzou 2023]
+Couper un ABR en deux ABR selon une clé $X$~: $G$ avec les clés $<X$, et $D$ avec les clés $>X$ ($X$ n'est pas dans l'arbre). Coût~?
+\end{tamrin}
+\begin{hall}
+On compare $X$ avec la racine $r$.
+\begin{itemize}
+\item $r<X$~: la racine et toute sa gauche vont dans $G$. On coupe le \textbf{fils droit}~; sa partie petite devient le nouveau fils droit de $r$, sa partie grande est $D$.
+\item $r>X$~: le contraire.
+\item Arbre vide~: $G$ et $D$ sont vides.
+\end{itemize}
+On descend un seul chemin~: $O(h)$.
+\begin{deroule}[— arbre 50 (30 (20, 40), 70), et $X=35$]
+\pas{Racine 50~:} $50>35$. 50 et sa droite (70) vont dans $D$. On coupe sa gauche.
+\pas{Nœud 30~:} $30<35$. 30 et sa gauche (20) vont dans $G$. On coupe sa droite.
+\pas{Nœud 40~:} $40>35$~: il va dans $D$. Il devient le nouveau fils gauche de 50.
+\pas{Résultat~:} $G$ = 30 (20, --) \ et \ $D$ = 50 (40, 70).
+\end{deroule}
+\end{hall}
+\begin{tamrin}[Blida 2018]
+Insérer successivement 14, 12, 15, 17, 6, 18, 10, 11, 4 dans un tas max vide.
+\end{tamrin}
+\begin{hall}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1.4cm}|L{8.4cm}|}\hline
+\ras{Insérer} & \ras{Tas après}\\\hline
+14, 12 & 14 12\\\hline
+15 & 15 12 14\\\hline
+17 & 17 15 14 12\\\hline
+6 & 17 15 14 12 6\\\hline
+18 & 18 15 17 12 6 14\\\hline
+10, 11 & 18 15 17 12 6 14 10 11\\\hline
+4 & \textbf{18 15 17 12 6 14 10 11 4}\\\hline
+\end{tabular}\end{center}
+\end{hall}
+\far{ABR ou tas~?}
+\cartebulles{ABR}{Tas max}{{gauche $<$ père $<$ droite},{chercher~: $O(h)$},{tout lire trié~: $\Theta(n)$}}{{arbre binaire},{insérer~: un seul chemin},{sert à trier}}{{père $\geq$ ses deux fils},{chercher~: $\Theta(n)$},{maximum~: $\Theta(1)$}}
+\begin{khulasa}
+\begin{itemize}
+\item Fonction sur un arbre~: le cas vide, puis combiner gauche et droite. Coût $\Theta(n)$.
+\item ABR~: $O(h)$, donc dites toujours «~$\log n$ si équilibré, $n$ au pire~».
+\item Tas~: maximum en $\Theta(1)$, mais rechercher coûte $\Theta(n)$.
+\end{itemize}
+\end{khulasa}

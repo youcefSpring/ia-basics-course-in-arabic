@@ -1,0 +1,545 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{2}{Le modèle relationnel}{Des tables, des clés, puis SQL}
+
+\begin{ahdaf}
+\begin{itemize}
+\item lire et écrire le schéma d'une relation~;
+\item trouver les clés et découper une table jusqu'à la 3FN et la FNBC~;
+\item installer MySQL et créer vos tables en SQL, sur Windows, macOS ou Linux.
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch2}
+
+\qism{L'idée~: tout est une table}
+
+\begin{pont}
+En C, un client est un \texttt{struct}, et tous les clients sont un tableau de \texttt{struct}. Une table, c'est exactement ce tableau.
+\end{pont}
+\begin{ccode}
+struct client {
+    int  num_client;           // le numéro : un entier
+    char nom[31];              // le nom : 30 lettres au plus
+    char ville[31];            // la ville
+};
+struct client clients[1000];   // le tableau : une case par client
+\end{ccode}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily client}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_client}} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline 1 & Amine & \cellcolor{soleil!25}Alger\\\hline \cellcolor{menthe!25}2 & \cellcolor{menthe!25}Bilal & \cellcolor{menthe!25}Oran\\\hline 3 & Karim & \cellcolor{soleil!25}Alger\\\hline 4 & Yacine & \cellcolor{soleil!25}Sétif\\\hline 5 & Omar & \cellcolor{soleil!25}\textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{30mm}|L{34mm}|L{84mm}|}\hline
+\ras{En C} & \ras{Modèle relationnel} & \ras{Dans la table ci-dessus}\\\hline
+tableau de \texttt{struct} & \kalima{relation} & toute la table \py{client}\\\hline
+une case du tableau & \kalima{tuple} & une ligne, en vert : (2, Bilal, Oran)\\\hline
+un champ & \kalima{attribut} & une colonne, en jaune~: \py{ville}\\\hline
+le type (\texttt{int}, \texttt{char[]}) & \kalima{domaine} & les valeurs permises~: les villes\\\hline
+\end{tabular}\end{center}
+
+\qism{Les concepts de base}
+
+\begin{taarif}[Relation]
+Soient des domaines $D_1, D_2, \dots, D_n$ (des ensembles de valeurs). Une \kalima{relation} est un \textbf{sous-ensemble} du produit cartésien $D_1\times D_2\times\dots\times D_n$.
+\end{taarif}
+
+\begin{deroule}[: du produit cartésien à la relation]
+\pas{Deux petits domaines.} $D_1=\{\text{Amine},\text{Bilal}\}$ et $D_2=\{\text{Oran},\text{Alger}\}$.
+\pas{Tous les couples.} $2\times 2=4$ couples possibles : (Amine, Oran), (Amine, Alger), (Bilal, Oran), (Bilal, Alger).
+\pas{Garder les vrais.} Amine habite Alger, Bilal habite Oran~: il reste 2 couples. \textbf{Voilà la relation} «~habite~».
+\end{deroule}
+
+\cartes{prune/\faArrowsAltH/{Degré}/{nombre de colonnes~: 3 pour \texttt{client}}, rose/\faArrowsAltV/{Cardinalité}/{nombre de lignes~: 5 pour \texttt{client}}, soleil/\faQuestion/{NULL}/{valeur inconnue~: la ville d'Omar}, menthe/\faClone/{Pas de double}/{un ensemble n'a jamais deux tuples égaux}, corail/\faRandom/{Pas d'ordre}/{changer l'ordre des lignes ne change rien}, gris/\faSquare/{Une case, une valeur}/{jamais une liste dans une case}}
+
+\toi{Table \py{produit}~: 6 produits, colonnes \py{num\_produit}, \py{libelle}, \py{categorie}, \py{prix}, \py{stock}. Donnez le degré, la cardinalité, et le domaine de \py{prix}.}{Degré 5, cardinalité 6, domaine~: les entiers plus grands que 0.}
+
+\qism{Le schéma de relation}
+
+\begin{simple}
+Le \kalima{schéma}, c'est l'étiquette de la table~: son nom et ses colonnes. Les lignes changent chaque jour, le schéma presque jamais. En C~: le \texttt{struct} est le schéma, le contenu du tableau change.
+\end{simple}
+
+\begin{formule}$\mathit{client}(\underline{\mathit{num\_client}},\ \mathit{nom},\ \mathit{ville})$\end{formule}
+On lit~: la relation \py{client} a trois attributs. L'attribut \underline{souligné} est la \textbf{clé primaire}~: il identifie la ligne.
+
+\begin{formule}$\mathit{commande}(\underline{\mathit{num\_commande}},\ \mathit{date\_commande},\ \#\mathit{num\_client})$\end{formule}
+Le signe \# marque une \textbf{clé étrangère}~: \py{num\_client} montre une ligne de la table \py{client}.
+
+\qism{Les clés}
+
+\far{La dépendance fonctionnelle}
+\begin{simple}
+Donnez-moi le numéro du client, je vous donne \textbf{son} nom~: il n'y en a qu'un. En C, c'est une fonction~: une entrée, un seul résultat.
+\end{simple}
+\begin{taarif}[Dépendance fonctionnelle (DF)]
+$X\rightarrow Y$ («~$X$ détermine $Y$~»)~: deux lignes qui ont le même $X$ ont \textbf{toujours} le même $Y$.
+\end{taarif}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Alger\\\hline 2 & Bilal & Oran\\\hline \cellcolor{menthe!25}3 & \cellcolor{menthe!25}Karim & \cellcolor{menthe!25}Alger\\\hline 4 & Yacine & Sétif\\\hline \end{tabular}}\end{tabular}}\end{center}
+
+\begin{deroule}[: tester deux DF]
+\pas{$\mathit{num\_client} \rightarrow  \mathit{nom}$~?} Chaque numéro est écrit une seule fois, donc un numéro donne un seul nom. \vrai\ Vrai.
+\pas{$\mathit{ville} \rightarrow  \mathit{nom}$~?} Regardez les lignes vertes~: même ville (Alger), mais Amine d'un côté, Karim de l'autre. \faux\ Faux.
+\pas{Attention.} Les données peuvent prouver qu'une DF est \textbf{fausse}. Pour dire qu'elle est vraie, il faut connaître \textbf{la règle} de la boutique.
+\end{deroule}
+
+\far{Trois règles pour calculer (Armstrong)}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{28mm}|L{52mm}|L{70mm}|}\hline
+\ras{Règle} & \ras{Formule} & \ras{Exemple}\\\hline
+\textbf{Réflexivité} & si $Y\subseteq X$ alors $X\rightarrow Y$ & $\mathit{nom},\ \mathit{ville} \rightarrow  \mathit{ville}$\\\hline
+\textbf{Augmentation} & si $X\rightarrow Y$ alors $XZ\rightarrow YZ$ & $\mathit{num\_client},\ \mathit{prix} \rightarrow  \mathit{nom},\ \mathit{prix}$\\\hline
+\textbf{Transitivité} & si $X\rightarrow Y$ et $Y\rightarrow Z$ alors $X\rightarrow Z$ & $\mathit{num\_commande} \rightarrow  \mathit{num\_client} \rightarrow  \mathit{ville}$\\\hline
+\end{tabular}\end{center}
+
+\far{Sortes de clés}
+\begin{taarif}[Clé]
+Une \kalima{clé} est un ensemble d'attributs qui détermine \textbf{toutes} les colonnes, et où \textbf{rien n'est en trop}~: si on enlève un attribut, ce n'est plus vrai.
+\end{taarif}
+\cartearbo{Clés}{prune/{Primaire}/{{la clé choisie, soulignée},{unique, jamais NULL}},rose/{Candidate}/{{une autre clé possible~: l'e-mail}},menthe/{Composée}/{{plusieurs colonnes ensemble :},{\ltr{(num\_commande, num\_produit)}}},soleil/{Étrangère}/{{la clé primaire d'une autre table}}}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily ligne}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_commande}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_produit}} & \cellcolor{prune}\textcolor{white}{\bfseries quantite}\\\hline \cellcolor{soleil!25}101 & \cellcolor{soleil!25}10 & 1\\\hline \cellcolor{soleil!25}101 & \cellcolor{soleil!25}13 & 2\\\hline \cellcolor{soleil!25}103 & \cellcolor{soleil!25}11 & 2\\\hline \cellcolor{soleil!25}103 & \cellcolor{soleil!25}14 & 1\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+Ici, \py{num\_commande} seul ne suffit pas (101 est écrit deux fois). \py{num\_produit} seul non plus, dans toute la table. \textbf{Les deux ensemble} sont la clé.
+
+\far{Trouver une clé par le calcul~: la fermeture}
+La \kalima{fermeture} $X^+$ est tout ce que l'on peut connaître en partant de $X$. Si $X^+$ contient toutes les colonnes, $X$ contient une clé.
+
+Voici le grand tableau des ventes et ses règles~:
+\begin{formule}$\mathit{vente}(\mathit{num\_commande},\ \mathit{date\_commande},\ \mathit{num\_client},\ \mathit{nom},\ \mathit{ville},\ \mathit{num\_produit},\ \mathit{libelle},\ \mathit{prix},\ \mathit{quantite})$\end{formule}
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|C{12mm}|L{78mm}|L{60mm}|}\hline
+\ras{DF} & \ras{Formule} & \ras{En mots}\\\hline
+\ltr{F1} & $\mathit{num\_commande} \rightarrow  \mathit{date\_commande},\ \mathit{num\_client}$ & une commande a une date et un client\\\hline
+\ltr{F2} & $\mathit{num\_client} \rightarrow  \mathit{nom},\ \mathit{ville}$ & un client a un nom et une ville\\\hline
+\ltr{F3} & $\mathit{num\_produit} \rightarrow  \mathit{libelle},\ \mathit{prix}$ & un produit a un libellé et un prix\\\hline
+\ltr{F4} & $\mathit{num\_commande},\ \mathit{num\_produit} \rightarrow  \mathit{quantite}$ & combien de ce produit dans cette commande\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[: $\{ \mathit{num\_commande},\ \mathit{num\_produit}\} ^{+} $]
+\pas{Départ.} Je connais $\mathit{num\_commande},\ \mathit{num\_produit}$.
+\pas{\ltr{F1}.} J'ai \py{num\_commande}, donc j'ajoute $\mathit{date\_commande},\ \mathit{num\_client}$.
+\pas{\ltr{F2}.} J'ai maintenant \py{num\_client}, donc j'ajoute $\mathit{nom},\ \mathit{ville}$.
+\pas{\ltr{F3}.} J'ai \py{num\_produit}, donc j'ajoute $\mathit{libelle},\ \mathit{prix}$.
+\pas{\ltr{F4}.} J'ai les deux numéros, donc j'ajoute $\mathit{quantite}$.
+\pas{Fin.} J'ai les 9 colonnes. Et un seul numéro ne suffit pas~: sans \py{num\_produit}, je ne trouve jamais \py{libelle}~; sans \py{num\_commande}, jamais la date. La clé est donc le couple.
+\end{deroule}
+
+\toi{Calculez $\{ \mathit{num\_commande}\} ^{+} $ avec F1 à F4.}{$\{ \mathit{num\_commande},\ \mathit{date\_commande},\ \mathit{num\_client},\ \mathit{nom},\ \mathit{ville}\} $. F1 puis F2. Il manque le produit, ce n'est pas une clé.}
+
+\qism{Les contraintes d'intégrité}
+Une \kalima{contrainte d'intégrité} est une règle que les données doivent \textbf{toujours} respecter. Le SGBD refuse ce qui la casse.
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{30mm}|L{62mm}|L{58mm}|}\hline
+\ras{Contrainte} & \ras{La règle} & \ras{Refusé}\\\hline
+\textbf{De domaine} & la valeur est dans le domaine & un prix de $-50$\\\hline
+\textbf{D'entité} & la clé primaire est unique et jamais NULL & deux clients numéro 1\\\hline
+\textbf{Référentielle} & la clé étrangère montre une ligne qui existe & une commande du client 99\\\hline
+\end{tabular}\end{center}
+
+\toi{On efface le client 1, mais ses commandes 101 et 103 restent. Quelle contrainte est cassée~?}{La contrainte référentielle~: 101 et 103 montrent un client qui n'existe plus. MySQL refusera.}
+
+\qism{La normalisation}
+
+\far{Pourquoi découper~?}
+Regardons la table \py{vente} avec tout dedans.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|l|l|r|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries date\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville} & \cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix} & \cellcolor{prune}\textcolor{white}{\bfseries quantite}\\\hline 101 & 2027-01-05 & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & 10 & Casque & 4500 & 1\\\hline 101 & 2027-01-05 & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & 13 & Souris & 1500 & 2\\\hline 102 & 2027-01-06 & 2 & \cellcolor{soleil!25}Bilal & \cellcolor{soleil!25}Oran & 11 & Écouteurs & 3200 & 1\\\hline 103 & 2027-01-08 & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & 11 & Écouteurs & 3200 & 2\\\hline 103 & 2027-01-08 & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & 14 & Chargeur & 1800 & 1\\\hline \end{tabular}}\end{tabular}}\end{center}
+
+\etapes{corail/{Insérer}/{un nouveau produit sans commande~? impossible, la clé serait incomplète}, soleil/{Modifier}/{Amine déménage~: 4 lignes à changer}, prune/{Supprimer}/{j'efface la commande 102~: Bilal disparaît~!}}
+Ces trois problèmes s'appellent des \kalima{anomalies}. Le remède~: une table = \textbf{une seule idée}.
+
+\escalier{corail/{1FN}/{une case, une valeur}, soleil/{2FN}/{tout dépend de \textbf{toute} la clé}, menthe/{3FN}/{et de \textbf{rien d'autre} que la clé}, prune/{FNBC}/{toute flèche part d'une clé}}
+
+\far{Première forme normale (1FN)}
+\begin{taarif}[1FN]
+Chaque case contient \textbf{une seule valeur} (atomique)~: pas de liste.
+\end{taarif}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily pas 1FN}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries libelle}\\\hline 101 & Amine & \cellcolor{soleil!25}Casque, Souris\\\hline 102 & Bilal & \cellcolor{soleil!25}Écouteurs\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 1FN}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries libelle}\\\hline \cellcolor{menthe!25}101 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Casque\\\hline \cellcolor{menthe!25}101 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Souris\\\hline 102 & Bilal & Écouteurs\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+Une ligne par valeur~: la commande 101 prend deux lignes.
+
+\far{Deuxième forme normale (2FN)}
+\begin{taarif}[2FN]
+La table est en 1FN, et aucun attribut hors clé ne dépend d'\textbf{une partie} seulement de la clé.
+\end{taarif}
+\begin{deroule}[: de \py{vente} à la 2FN]
+\pas{La clé.} $\mathit{num\_commande},\ \mathit{num\_produit}$~: deux parties.
+\pas{Partie 1 seule.} F1 (puis F2)~: la date, le client, le nom, la ville dépendent seulement de \py{num\_commande}. Je les sors avec leur chef~:\par $\mathit{commande}(\underline{\mathit{num\_commande}},\ \mathit{date\_commande},\ \mathit{num\_client},\ \mathit{nom},\ \mathit{ville})$.
+\pas{Partie 2 seule.} F3~: le libellé et le prix dépendent seulement de \py{num\_produit}~: $\mathit{produit}(\underline{\mathit{num\_produit}},\ \mathit{libelle},\ \mathit{prix})$.
+\pas{Ce qui reste.} F4~: la quantité dépend des deux~: $\mathit{ligne}(\underline{\#\mathit{num\_commande}},\  \underline{\#\mathit{num\_produit}},\ \mathit{quantite})$.
+\end{deroule}
+
+\far{Troisième forme normale (3FN)}
+\begin{taarif}[3FN]
+La table est en 2FN, et aucun attribut hors clé ne dépend d'un \textbf{autre attribut hors clé}.
+\end{taarif}
+\begin{deroule}[: de la 2FN à la 3FN]
+\pas{Je regarde \py{commande}.} $\mathit{commande}(\underline{\mathit{num\_commande}},\ \mathit{date\_commande},\ \mathit{num\_client},\ \mathit{nom},\ \mathit{ville})$.
+\pas{Je cherche une flèche hors clé.} F2~: $\mathit{num\_client} \rightarrow  \mathit{nom},\ \mathit{ville}$. \py{num\_client} n'est pas la clé ici~: c'est une dépendance \textbf{transitive}, $\mathit{num\_commande} \rightarrow  \mathit{num\_client} \rightarrow  \mathit{ville}$.
+\pas{Je sors le client.} $\mathit{client}(\underline{\mathit{num\_client}},\ \mathit{nom},\ \mathit{ville})$.
+\pas{Je laisse le lien.} $\mathit{commande}(\underline{\mathit{num\_commande}},\ \mathit{date\_commande},\ \#\mathit{num\_client})$~: \py{num\_client} reste, comme clé étrangère.
+\end{deroule}
+
+\begin{nasiha}[Une phrase pour s'en souvenir]
+«~Chaque attribut dépend de la clé (1FN), de \textbf{toute} la clé (2FN), et de \textbf{rien d'autre} que la clé (3FN).~»
+\end{nasiha}
+
+\far{Forme normale de Boyce-Codd (FNBC)}
+\begin{taarif}[FNBC]
+Pour \textbf{toute} DF $X\rightarrow Y$ (où $Y$ n'est pas dans $X$), $X$ contient une clé. Plus simple~: seules les clés commandent.
+\end{taarif}
+La boutique a des \textbf{agents IA} pour répondre aux clients. Deux règles~: un agent connaît \textbf{une seule} catégorie~; pour une catégorie, un client parle toujours au même agent.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily conversation}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries client} & \cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries agent}\\\hline Amine & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Zed\\\hline Amine & \cellcolor{soleil!25}Informatique & \cellcolor{soleil!25}Kilo\\\hline Bilal & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Zed\\\hline Karim & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Nova\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily agent}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{agent}} & \cellcolor{prune}\textcolor{white}{\bfseries categorie}\\\hline Zed & Audio\\\hline Kilo & Informatique\\\hline Nova & Audio\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\  $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily conversation}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{client}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{agent}}\\\hline Amine & Zed\\\hline Amine & Kilo\\\hline Bilal & Zed\\\hline Karim & Nova\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+\begin{deroule}
+\pas{Les DF.} $\mathit{client},\ \mathit{categorie} \rightarrow  \mathit{agent}$ et $\mathit{agent} \rightarrow  \mathit{categorie}$.
+\pas{Les clés.} $\{ \mathit{client},\ \mathit{categorie}\} $ et aussi $\{ \mathit{client},\ \mathit{agent}\} $ (l'agent donne la catégorie).
+\pas{3FN~?} \vrai\ Oui~: toutes les colonnes sont dans une clé, il n'y a pas d'attribut hors clé.
+\pas{FNBC~?} \faux\ Non~: $\mathit{agent} \rightarrow  \mathit{categorie}$, et \py{agent} tout seul n'est pas une clé. «~Zed, Audio~» est écrit deux fois.
+\pas{Je découpe.} $\mathit{agent}(\underline{\mathit{agent}},\ \mathit{categorie})$ et $\mathit{conversation}(\underline{\mathit{client}},\  \underline{\#\mathit{agent}})$.
+\end{deroule}
+\begin{intabih}
+On gagne~: plus de redondance. On perd~: la règle «~un client, une catégorie, un seul agent~» n'est plus gardée par une clé. Voilà pourquoi, en pratique, la \textbf{3FN} suffit souvent.
+\end{intabih}
+
+\Needspace*{16\baselineskip}
+\far{Quelle forme normale~? Suivez les questions}
+\questions{{Une case contient une liste~?}/{pas 1FN~: une ligne par valeur}, {Un attribut hors clé dépend d'une \textbf{partie} de la clé~?}/{1FN seulement~: sortir cette partie}, {Un attribut hors clé dépend d'un autre attribut hors clé~?}/{2FN seulement~: sortir ce chef}, {Une flèche part d'autre chose qu'une clé~?}/{3FN, mais pas FNBC}}{FNBC~: bravo~!}
+
+\toi{$\mathit{livreur}(\underline{\mathit{num\_livreur}},\ \mathit{nom},\ \mathit{wilaya},\ \mathit{region})$\ avec $\mathit{wilaya} \rightarrow  \mathit{region}$. Quelle forme normale~? Découpez.}{2FN seulement (clé simple, mais \py{wilaya} commande \py{region}). $\mathit{livreur}(\underline{\mathit{num\_livreur}},\ \mathit{nom},\ \#\mathit{wilaya})$ et $\mathit{wilaya}(\underline{\mathit{wilaya}},\ \mathit{region})$.}
+
+\qism{Le schéma de la base}
+Le \kalima{schéma de base de données} est l'ensemble de tous les schémas de relation, avec leurs clés. Voici notre boutique, en 3FN~:
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\tb{c}{0,0}{client}{\underline{num\_client}\\nom\\ville}
+\tb{o}{44,0}{commande}{\underline{num\_commande}\\date\_commande\\\#num\_client}
+\tb{l}{88,0}{ligne}{\underline{\#num\_commande}\\\underline{\#num\_produit}\\quantite}
+\tb{p}{132,0}{produit}{\underline{num\_produit}\\libelle\\categorie\\prix\\stock}
+\draw[-{Stealth[length=3mm]},rose,very thick] (o.west)--(c.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.west)--(o.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.east)--(p.west);
+\end{tikzpicture}\end{dessin}
+Chaque flèche part d'une clé étrangère et montre la clé primaire.
+
+\far{Du dessin entité-association aux tables}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{46mm}|L{52mm}|L{52mm}|}\hline
+\ras{Dans le dessin} & \ras{Dans les tables} & \ras{Exemple}\\\hline
+une entité & une table, son identifiant = clé primaire & \py{client}, \py{produit}\\\hline
+un lien avec un côté \ltr{1,1} & une clé étrangère du côté \ltr{1,1} & \py{num\_client} dans \py{commande}\\\hline
+un lien avec n des deux côtés & une nouvelle table, clé = les deux clés & \py{ligne}\\\hline
+\end{tabular}\end{center}
+
+\qism{Du papier à l'ordinateur~: SQL}
+
+\begin{taarif}[SQL]
+\textit{Structured Query Language}~: le langage pour parler à une base relationnelle. On dit \textbf{ce que l'on veut}, pas comment le calculer.
+\end{taarif}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{46mm}|L{46mm}|L{46mm}|}\hline
+\ras{Sur le papier} & \ras{En SQL} & \ras{Mot anglais}\\\hline
+relation & \textbf{table} & \ltr{table}\\\hline attribut & \textbf{colonne} & \ltr{column}\\\hline tuple & \textbf{ligne} & \ltr{row}\\\hline domaine & \textbf{type (et CHECK)} & \ltr{data type}\\\hline
+\end{tabular}\end{center}
+\cartearbo{SQL}{prune/{Décrire (LDD)}/{{\ltr{CREATE}~: créer},{\ltr{ALTER}~: modifier},{\ltr{DROP}~: détruire}},rose/{Manipuler (LMD)}/{{\ltr{INSERT}~: ajouter},{\ltr{UPDATE}~: corriger},{\ltr{DELETE}~: effacer}},menthe/{Interroger}/{{\ltr{SELECT}~: poser une question (chap. 3)}}}
+
+\far{Avant tout~: installer MySQL}
+
+Choisissez \textbf{votre} système. Après l'installation, les commandes SQL sont \textbf{les mêmes} partout. Nous prenons la version \textbf{8.4 LTS} («~longue durée~»).
+
+\etapes{prune/{Installer}/{le serveur MySQL}, rose/{Ouvrir}/{le client \texttt{mysql} dans un terminal}, menthe/{Charger}/{le fichier \texttt{boutique.sql}}, soleil/{Tester}/{une première question}}
+
+\systeme{\faWindows}{Windows 10 / 11}
+\begin{pasapas}
+\item Ouvrez \url{https://dev.mysql.com/downloads/mysql/}. Choisissez la version \textbf{8.4 LTS}, puis Windows. Téléchargez le fichier \texttt{.msi}.
+\item Double-cliquez sur le fichier et acceptez. Si on vous demande «~Visual C++ 2019 Redistributable~», installez-le depuis le site de Microsoft, puis recommencez.
+\item À la fin, \textbf{MySQL Configurator} s'ouvre. Gardez les choix proposés (port 3306). À la page «~Accounts and Roles~», choisissez le mot de passe de \texttt{root} et \textbf{notez-le}.
+\item À la dernière page («~Apply Configuration~»), cliquez sur \textbf{Execute}, puis \textbf{Finish}.
+\item Menu Démarrer~: tapez \texttt{PowerShell}, ouvrez-le, puis collez cette ligne et tapez votre mot de passe (rien ne s'affiche, c'est normal)~:
+\end{pasapas}
+\begin{shell}
+# le client mysql ; -u : utilisateur ; -p : mot de passe
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+\end{shell}
+
+\systeme{\faApple}{macOS}
+\begin{pasapas}
+\item Même page~: version \textbf{8.4 LTS}, puis macOS. Prenez le fichier \texttt{.dmg}~: \textbf{ARM} pour un Mac M1 ou plus récent, \textbf{x86} pour un Mac Intel (menu Pomme, «~À propos de ce Mac~»).
+\item Ouvrez le \texttt{.dmg}, double-cliquez sur le \texttt{.pkg}, puis «~Continuer~» et «~Installer~».
+\item Choisissez le mot de passe de \texttt{root}, notez-le, et laissez cochée la case qui \textbf{démarre MySQL}.
+\item Ouvrez l'application \textbf{Terminal} (Cmd + Espace, tapez Terminal) et collez~:
+\end{pasapas}
+\begin{shell}
+# le client mysql ; -u : utilisateur ; -p : mot de passe
+/usr/local/mysql/bin/mysql -u root -p
+\end{shell}
+Vous utilisez Homebrew~? Alors ces trois lignes suffisent (pas de mot de passe au début)~:
+\begin{shell}
+brew install mysql@8.4                              # installe
+brew services start mysql@8.4                       # démarre le serveur
+$(brew --prefix)/opt/mysql@8.4/bin/mysql -u root    # ouvre le client
+\end{shell}
+
+\systeme{\faLinux}{Linux (Ubuntu, Linux Mint)}
+\begin{pasapas}
+\item Ouvrez le terminal~: \texttt{Ctrl + Alt + T}.
+\item Collez ces lignes une par une (coller~: \texttt{Ctrl + Maj + V})~:
+\end{pasapas}
+\begin{shell}
+sudo apt update                  # met à jour la liste des logiciels
+sudo apt install mysql-server    # installe le serveur et le client
+sudo systemctl status mysql      # doit dire « active (running) » ; q pour quitter
+sudo mysql                       # ouvre le client, sans autre mot de passe
+\end{shell}
+Ubuntu 22.04 et 24.04 installent MySQL 8.0~: tout ce cours marche aussi avec cette version.
+
+\Needspace*{13\baselineskip}
+\far{Partout~: charger la boutique et tester}
+Vous voyez \py{mysql>}~? Bravo, vous parlez au serveur. Donnez-lui le fichier \py{boutique.sql} (dossier \texttt{SQL} du cours). Écrivez le chemin de \textbf{votre} fichier~:
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{24mm}|L{124mm}|}\hline
+\ras{Système} & \ras{Commande}\\\hline
+\textbf{\ltr{Windows}} & \ltr{\texttt{source C:/Users/Amine/Downloads/boutique.sql}}\quad (des / et pas des \textbackslash)\\\hline
+\textbf{\ltr{macOS}} & \ltr{\texttt{source /Users/amine/Downloads/boutique.sql}}\\\hline
+\textbf{\ltr{Linux}} & \ltr{\texttt{source /home/amine/Téléchargements/boutique.sql}}\\\hline
+\end{tabular}\end{center}
+
+Puis posez une première question. Une commande SQL finit toujours par un \textbf{point-virgule}.
+\begin{sqlc}
+SELECT nom, ville FROM client;   -- montre le nom et la ville de tous les clients
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline Amine & Alger\\\hline Bilal & Oran\\\hline Karim & Alger\\\hline Yacine & Sétif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}\end{center}
+
+Cinq lignes~? Tout est prêt. Pour quitter~: \texttt{exit}.
+
+\Needspace*{12\baselineskip}
+\far{Si ça ne marche pas}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{62mm}|L{90mm}|}\hline
+\ras{Je vois...} & \ras{Je fais...}\\\hline
+\py{->} et rien ne se passe & le \texttt{;} manque~: je le tape, puis Entrée\\\hline
+\ltr{\texttt{Access denied for user}} & mauvais mot de passe~; sous Linux, j'utilise \texttt{sudo mysql}\\\hline
+\ltr{\texttt{Can't connect to MySQL server}} & le serveur dort. Windows~: «~Services~», MySQL, Démarrer. macOS~: Réglages, MySQL, Start. Linux~: \texttt{sudo systemctl start mysql}\\\hline
+\ltr{\texttt{No database selected}} & je tape \ltr{\texttt{USE boutique;}}\\\hline
+\ltr{\texttt{Failed to open file}} & le chemin est faux~: je vérifie le dossier et le nom\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[Un piège entre systèmes]
+Sous Linux, \py{client} et \py{Client} sont \textbf{deux tables différentes}. Sous Windows et macOS, c'est la même. Pour un script qui marche partout~: écrivez toujours les noms de tables \textbf{en minuscules}.
+\end{intabih}
+
+\qism{Créer une table~: CREATE}
+
+\begin{pont}
+Un \texttt{struct} en C~: nom, puis champs avec leur type. \py{CREATE~TABLE}~: pareil, mais on écrit le nom d'abord, puis le type, puis les \textbf{règles}.
+\end{pont}
+\begin{sqlc}
+CREATE TABLE fournisseur (
+  -- entier ; clé primaire : unique et jamais NULL
+  num_fournisseur INT PRIMARY KEY,
+  -- texte de 40 lettres au plus ; obligatoire
+  nom VARCHAR(40) NOT NULL,
+  -- deux fournisseurs n'ont pas le même e-mail
+  email VARCHAR(60) UNIQUE,
+  -- délai en jours : 3 si on ne dit rien, toujours positif
+  delai INT DEFAULT 3 CHECK (delai > 0)
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+Voir la forme de la table~:
+\begin{sqlc}
+DESCRIBE fournisseur;   -- montre les colonnes, leurs types et leurs règles
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Field} & \cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Null} & \cellcolor{prune}\textcolor{white}{\bfseries Key} & \cellcolor{prune}\textcolor{white}{\bfseries Default} & \cellcolor{prune}\textcolor{white}{\bfseries Extra}\\\hline num\_fournisseur & int & NO & PRI & \textcolor{gris}{\itshape NULL} & \\\hline nom & varchar(40) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline email & varchar(60) & YES & UNI & \textcolor{gris}{\itshape NULL} & \\\hline delai & int & YES &  & 3 & \\\hline \end{tabular}}}\end{center}
+
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{32mm}|L{58mm}|L{58mm}|}\hline
+\ras{Type} & \ras{Pour...} & \ras{En C}\\\hline
+\py{INT} & un entier~: 4500 & \ltr{\texttt{int}}\\\hline
+\py{DECIMAL(8,2)} & un nombre exact, 2 chiffres après la virgule & pas d'équivalent (\texttt{float} arrondit)\\\hline
+\py{VARCHAR(30)} & un texte de 30 lettres au plus & \ltr{\texttt{char[31]}}\\\hline
+\py{DATE} & une date~: \ltr{'2027-01-05'} & un \texttt{struct} à faire soi-même\\\hline
+\end{tabular}\end{center}
+
+\far{La clé étrangère et la clé composée}
+Quel fournisseur livre quel produit~? Un lien «~n des deux côtés~», donc une table avec deux clés étrangères.
+\begin{sqlc}
+CREATE TABLE livre (
+  -- qui livre
+  num_fournisseur INT,
+  -- quel produit
+  num_produit INT,
+  -- clé composée
+  PRIMARY KEY (num_fournisseur, num_produit),
+  -- ce fournisseur existe
+  FOREIGN KEY (num_fournisseur) REFERENCES fournisseur(num_fournisseur),
+  -- ce produit existe
+  FOREIGN KEY (num_produit) REFERENCES produit(num_produit)
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+\begin{nasiha}[L'ordre compte]
+On crée d'abord les tables \textbf{montrées} (\py{client}, \py{produit}), ensuite celles qui montrent (\py{commande}, \py{ligne}). Pour détruire, c'est l'ordre inverse.
+\end{nasiha}
+
+\qism{Modifier ou détruire~: ALTER, DROP}
+\begin{sqlc}
+-- ajoute une colonne (NULL partout)
+ALTER TABLE client ADD COLUMN email VARCHAR(60);
+-- change le type de nom
+ALTER TABLE client MODIFY COLUMN nom VARCHAR(50) NOT NULL;
+-- change le nom de la colonne
+ALTER TABLE client RENAME COLUMN email TO adresse;
+-- enlève la colonne et ses données
+ALTER TABLE client DROP COLUMN adresse;
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\begin{sqlc}
+DROP TABLE client;   -- détruit la table... si personne ne la montre
+\end{sqlc}
+\begin{sortie}
+ERROR 3730 (HY000): Cannot drop table 'client' referenced by a foreign key constraint 'commande_ibfk_1' on table 'commande'.
+\end{sortie}
+
+Refusé~: \py{commande} montre \py{client}. C'est la contrainte référentielle qui protège.
+\begin{sqlc}
+-- personne ne montre cette table : elle disparaît, avec ses lignes
+DROP TABLE abonne;
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+
+\qism{Remplir~: INSERT}
+\begin{sqlc}
+-- la table et les colonnes que je donne
+INSERT INTO client (num_client, nom, ville)
+-- les valeurs, dans le même ordre ; texte entre ' '
+VALUES (6, 'Sami', 'Béjaïa');
+-- sans la ville
+INSERT INTO client (num_client, nom)
+-- deux lignes d'un coup
+VALUES (7, 'Nabil'), (8, 'Walid');
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Query OK, 2 rows affected
+Records: 2  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_client} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline 5 & Omar & \textcolor{gris}{\itshape NULL}\\\hline 6 & Sami & Béjaïa\\\hline 7 & Nabil & \textcolor{gris}{\itshape NULL}\\\hline 8 & Walid & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}\end{center}
+
+Nabil et Walid n'ont pas de ville~: la case vaut \py{NULL}, «~inconnu~».
+
+\far{Le SGBD dit non}
+\begin{sqlc}
+-- le numéro 1 existe déjà : contrainte d'entité
+INSERT INTO client VALUES (1, 'Rachid', 'Oran');
+\end{sqlc}
+\begin{sortie}
+ERROR 1062 (23000): Duplicate entry '1' for key 'client.PRIMARY'
+\end{sortie}
+
+\begin{sqlc}
+-- le client 99 n'existe pas : contrainte référentielle
+INSERT INTO commande VALUES (106, '2027-01-15', 99);
+\end{sqlc}
+\begin{sortie}
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`boutique`.`commande`, CONSTRAINT `commande_ibfk_1` FOREIGN KEY (`num_client`) REFERENCES `client` (`num_client`))
+\end{sortie}
+
+\begin{sqlc}
+-- prix négatif : contrainte de domaine
+INSERT INTO produit VALUES (16, 'Tapis', 'Informatique', -50, 5);
+\end{sqlc}
+\begin{sortie}
+ERROR 3819 (HY000): Check constraint 'produit_chk_1' is violated.
+\end{sortie}
+
+
+\qism{Corriger et effacer~: UPDATE, DELETE}
+\begin{sqlc}
+UPDATE client           -- dans quelle table ?
+SET ville = 'Oran'      -- quelle nouvelle valeur ?
+WHERE num_client = 1;   -- pour quelles lignes ? seulement Amine
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+\end{sortie}
+
+«~1 row affected~»~: Amine a déménagé, et \textbf{une seule} case a changé. Souvenez-vous des quatre lignes du fichier~!
+\begin{sqlc}
+-- 300 DA de moins pour tout l'audio
+UPDATE produit SET prix = prix - 300 WHERE categorie = 'Audio';
+\end{sqlc}
+\begin{sortie}
+Query OK, 2 rows affected
+Rows matched: 2  Changed: 2  Warnings: 0
+\end{sortie}
+
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_produit} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline 10 & Casque & 4200\\\hline 11 & Écouteurs & 2900\\\hline \end{tabular}}}\end{center}
+
+\begin{sqlc}
+-- efface la batterie : jamais commandée, donc permis
+DELETE FROM produit WHERE num_produit = 15;
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+\end{sortie}
+
+\begin{sqlc}
+DELETE FROM client WHERE num_client = 1;   -- Amine a des commandes : refusé
+\end{sqlc}
+\begin{sortie}
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`boutique`.`commande`, CONSTRAINT `commande_ibfk_1` FOREIGN KEY (`num_client`) REFERENCES `client` (`num_client`))
+\end{sortie}
+
+\begin{intabih}[L'erreur la plus chère]
+Sans \py{WHERE}, \py{UPDATE} et \py{DELETE} touchent \textbf{toutes} les lignes. L'habitude à prendre~: écrire d'abord un \py{SELECT} avec le même \py{WHERE}, regarder, puis changer.
+\end{intabih}
+
+\cartebulles{DROP}{DELETE}{{efface la table entière},{le schéma disparaît}}{{perdre des données},{respecte les clés étrangères}}{{efface des lignes},{la table reste}}
+
+\toi{Écrivez en SQL~: 1) le stock du clavier (produit 12) baisse de 2~; 2) la commande 102 disparaît, avec ses lignes.}{D'abord les lignes, ensuite la commande (sinon~: refus).}
+\begin{sqlc}
+-- 1) 15 devient 13
+UPDATE produit SET stock = stock - 2 WHERE num_produit = 12;
+-- 2) d'abord les lignes qui montrent 102
+DELETE FROM ligne WHERE num_commande = 102;
+-- puis la commande
+DELETE FROM commande WHERE num_commande = 102;
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+Query OK, 1 row affected
+Query OK, 1 row affected
+\end{sortie}
+
+
+\qism{Testez-vous}
+\begin{quiz}
+\q{Le degré de \py{ligne}~?}{3~: trois colonnes}
+\q{Une clé étrangère peut-elle se répéter~?}{oui~: le client 1 a deux commandes}
+\q{Table en 1FN avec une clé d'une seule colonne~: 2FN~?}{oui, toujours~: la clé n'a pas de «~partie~»}
+\q{Quelle commande ajoute une colonne~?}{\py{ALTER~TABLE~...~ADD~COLUMN}}
+\q{Et une ligne~?}{\py{INSERT~INTO~...~VALUES}}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item Relation = table~; tuple = ligne~; attribut = colonne~; domaine = valeurs permises.
+\item La clé primaire identifie, la clé étrangère relie.
+\item La clé, toute la clé, rien que la clé~: 3FN.
+\item \py{CREATE}, \py{ALTER}, \py{DROP} changent la \textbf{table}~; \py{INSERT}, \py{UPDATE}, \py{DELETE} changent les \textbf{lignes}.
+\end{itemize}
+\end{khulasa}

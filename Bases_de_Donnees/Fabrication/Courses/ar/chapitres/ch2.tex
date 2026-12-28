@@ -1,0 +1,545 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{2}{النموذج العلائقي}{جداول، ومفاتيح، ثم \ltr{SQL}}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تقرأ وتكتب مخطّط العلاقة؛
+\item أن تجد المفاتيح وتقسّم الجدول حتّى الشكل الثالث وشكل بويس-كود؛
+\item أن تثبّت \ltr{MySQL} وتنشئ جداولك بلغة \ltr{SQL} في \ltr{Windows} أو \ltr{macOS} أو \ltr{Linux}.
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch2}
+
+\qism{الفكرة: كلّ شيء جدول}
+
+\begin{pont}
+في لغة \ltr{C} الزبون هو \ltr{struct}، وكلّ الزبائن مصفوفة من \ltr{struct}. الجدول هو هذه المصفوفة بالضبط.
+\end{pont}
+\begin{ccode}
+struct customer {
+    int  customer_id;              // the number: an integer
+    char name[31];                 // the name: 30 letters at most
+    char city[31];                 // the city
+};
+struct customer customers[1000];   // the array: one box per customer
+\end{ccode}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily customer}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{customer\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 1 & Amine & \cellcolor{soleil!25}Algiers\\\hline \cellcolor{menthe!25}2 & \cellcolor{menthe!25}Bilal & \cellcolor{menthe!25}Oran\\\hline 3 & Karim & \cellcolor{soleil!25}Algiers\\\hline 4 & Yacine & \cellcolor{soleil!25}Setif\\\hline 5 & Omar & \cellcolor{soleil!25}\textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{30mm}|L{34mm}|L{84mm}|}\hline
+\ras{في \ltr{C}} & \ras{النموذج العلائقي} & \ras{في الجدول أعلاه}\\\hline
+مصفوفة \ltr{struct} & \kalima{علاقة} & كلّ الجدول \py{customer}\\\hline
+خانة من المصفوفة & \kalima{سطر (\ltr{tuple})} & سطر واحد، بالأخضر: \ltr{(2, Bilal, Oran)}\\\hline
+حقل & \kalima{خاصّية} & عمود واحد، بالأصفر: \py{city}\\\hline
+النوع (\ltr{int}، \ltr{char[]}) & \kalima{مجال} & القيم المسموحة: المدن\\\hline
+\end{tabular}\end{center}
+
+\qism{المفاهيم الأساسية}
+
+\begin{taarif}[العلاقة]
+لتكن المجالات $D_1, D_2, \dots, D_n$ (مجموعات قيم). \kalima{العلاقة} هي \textbf{مجموعة جزئية} من الجداء الديكارتي $D_1\times D_2\times\dots\times D_n$.
+\end{taarif}
+
+\begin{deroule}[: من الجداء الديكارتي إلى العلاقة]
+\pas{مجالان صغيران.} $D_1=\{\text{Amine},\text{Bilal}\}$ و $D_2=\{\text{Oran},\text{Algiers}\}$.
+\pas{كلّ الأزواج.} $2\times 2=4$ أزواج ممكنة: \ltr{(Amine, Oran)}، \ltr{(Amine, Algiers)}، \ltr{(Bilal, Oran)}، \ltr{(Bilal, Algiers)}.
+\pas{نحتفظ بالصحيحة.} أمين يسكن في الجزائر وبلال في وهران: يبقى زوجان. \textbf{هذه هي العلاقة} «يسكن في».
+\end{deroule}
+
+\cartes{prune/\faArrowsAltH/{الدرجة}/{عدد الأعمدة: 3 في \ltr{customer}}, rose/\faArrowsAltV/{عدد الأسطر}/{عدد الأسطر: 5 في \ltr{customer}}, soleil/\faQuestion/{NULL}/{قيمة مجهولة: مدينة عمر}, menthe/\faClone/{لا تكرار}/{المجموعة لا تحتوي سطرين متساويين}, corail/\faRandom/{لا ترتيب}/{تغيير ترتيب الأسطر لا يغيّر شيئًا}, gris/\faSquare/{خانة واحدة، قيمة واحدة}/{لا نضع قائمة في خانة}}
+
+\toi{الجدول \py{product}: 6 منتجات، والأعمدة \py{product\_id}، \py{label}، \py{category}، \py{price}، \py{stock}. أعطِ الدرجة وعدد الأسطر ومجال \py{price}.}{الدرجة 5، عدد الأسطر 6، المجال: الأعداد الصحيحة الأكبر من 0.}
+
+\qism{مخطّط العلاقة}
+
+\begin{simple}
+\kalima{المخطّط} هو بطاقة الجدول: اسمه وأعمدته. الأسطر تتغيّر كلّ يوم، أمّا المخطّط فلا يتغيّر تقريبًا. في \ltr{C}: الـ \ltr{struct} هو المخطّط، ومحتوى المصفوفة يتغيّر.
+\end{simple}
+
+\begin{formule}$\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name},\ \mathit{city})$\end{formule}
+نقرأ: للعلاقة \py{customer} ثلاث خواصّ. الخاصّية التي تحتها خطّ هي \textbf{المفتاح الأساسي}: تحدّد السطر.
+
+\begin{formule}$\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \#\mathit{customer\_id})$\end{formule}
+العلامة \ltr{\#} تدلّ على \textbf{مفتاح خارجي}: \py{customer\_id} يشير إلى سطر في الجدول \py{customer}.
+
+\qism{المفاتيح}
+
+\far{التبعية الوظيفية}
+\begin{simple}
+أعطني رقم الزبون أعطك \textbf{اسمه}: لا يوجد إلا اسم واحد. مثل الدالّة في \ltr{C}: مدخل واحد ونتيجة واحدة.
+\end{simple}
+\begin{taarif}[التبعية الوظيفية]
+$X\rightarrow Y$ («$X$ يحدّد $Y$»): كلّ سطرين لهما نفس $X$ لهما \textbf{دائمًا} نفس $Y$.
+\end{taarif}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline 2 & Bilal & Oran\\\hline \cellcolor{menthe!25}3 & \cellcolor{menthe!25}Karim & \cellcolor{menthe!25}Algiers\\\hline 4 & Yacine & Setif\\\hline \end{tabular}}\end{tabular}}}\end{center}
+
+\begin{deroule}[: اختبار تبعيتين]
+\pas{\LR{$\mathit{customer\_id} \rightarrow  \mathit{name}$} ?} كلّ رقم مكتوب مرّة واحدة، إذن الرقم يعطي اسمًا واحدًا. \vrai\ صحيح.
+\pas{\LR{$\mathit{city} \rightarrow  \mathit{name}$} ?} انظر إلى السطرين الأخضرين: نفس المدينة (الجزائر) لكن أمين من جهة وكريم من جهة أخرى. \faux\ خطأ.
+\pas{انتبه.} البيانات تثبت أنّ التبعية \textbf{خاطئة}. أمّا لنقول إنّها صحيحة فيجب أن نعرف \textbf{قاعدة} المتجر.
+\end{deroule}
+
+\far{ثلاث قواعد للحساب (أرمسترونغ)}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{28mm}|L{52mm}|L{70mm}|}\hline
+\ras{القاعدة} & \ras{الصيغة} & \ras{مثال}\\\hline
+\textbf{الانعكاس} & إذا $Y\subseteq X$ فإنّ $X\rightarrow Y$ & \LR{$\mathit{name},\ \mathit{city} \rightarrow  \mathit{city}$}\\\hline
+\textbf{الزيادة} & إذا $X\rightarrow Y$ فإنّ $XZ\rightarrow YZ$ & \LR{$\mathit{customer\_id},\ \mathit{price} \rightarrow  \mathit{name},\ \mathit{price}$}\\\hline
+\textbf{التعدّي} & إذا $X\rightarrow Y$ و$Y\rightarrow Z$ فإنّ $X\rightarrow Z$ & \LR{$\mathit{order\_id} \rightarrow  \mathit{customer\_id} \rightarrow  \mathit{city}$}\\\hline
+\end{tabular}\end{center}
+
+\far{أنواع المفاتيح}
+\begin{taarif}[المفتاح]
+\kalima{المفتاح} هو مجموعة خواصّ تحدّد \textbf{كلّ} الأعمدة، \textbf{دون أيّ زيادة}: إذا حذفنا خاصّية واحدة لم يعد ذلك صحيحًا.
+\end{taarif}
+\cartearbo{المفاتيح}{prune/{أساسي}/{{المفتاح المختار، تحته خطّ},{وحيد، وليس \ltr{NULL} أبدًا}},rose/{مرشّح}/{{مفتاح آخر ممكن: البريد}},menthe/{مركّب}/{{عدّة أعمدة معًا:},{\ltr{(order\_id, product\_id)}}},soleil/{خارجي}/{{المفتاح الأساسي لجدول آخر}}}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily order\_line}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{order\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{product\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries quantity}\\\hline \cellcolor{soleil!25}101 & \cellcolor{soleil!25}10 & 1\\\hline \cellcolor{soleil!25}101 & \cellcolor{soleil!25}13 & 2\\\hline \cellcolor{soleil!25}103 & \cellcolor{soleil!25}11 & 2\\\hline \cellcolor{soleil!25}103 & \cellcolor{soleil!25}14 & 1\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+هنا \py{order\_id} وحده لا يكفي (101 مكتوب مرّتين). و\py{product\_id} وحده لا يكفي أيضًا في كلّ الجدول. \textbf{الاثنان معًا} هما المفتاح.
+
+\far{إيجاد المفتاح بالحساب: الإغلاق}
+\kalima{الإغلاق} $X^+$ هو كلّ ما يمكن معرفته انطلاقًا من $X$. إذا احتوى $X^+$ على كلّ الأعمدة فإنّ $X$ يحتوي على مفتاح.
+
+هذا جدول المبيعات الكبير وقواعده:
+\begin{formule}$\mathit{sale}(\mathit{order\_id},\ \mathit{order\_date},\ \mathit{customer\_id},\ \mathit{name},\ \mathit{city},\ \mathit{product\_id},\ \mathit{label},\ \mathit{price},\ \mathit{quantity})$\end{formule}
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|C{12mm}|L{78mm}|L{60mm}|}\hline
+\ras{\ltr{FD}} & \ras{الصيغة} & \ras{بالكلمات}\\\hline
+\ltr{F1} & \LR{$\mathit{order\_id} \rightarrow  \mathit{order\_date},\ \mathit{customer\_id}$} & للطلبية تاريخ واحد وزبون واحد\\\hline
+\ltr{F2} & \LR{$\mathit{customer\_id} \rightarrow  \mathit{name},\ \mathit{city}$} & للزبون اسم واحد ومدينة واحدة\\\hline
+\ltr{F3} & \LR{$\mathit{product\_id} \rightarrow  \mathit{label},\ \mathit{price}$} & للمنتج اسم واحد وسعر واحد\\\hline
+\ltr{F4} & \LR{$\mathit{order\_id},\ \mathit{product\_id} \rightarrow  \mathit{quantity}$} & كم من هذا المنتج في هذه الطلبية\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[: \LR{$\{ \mathit{order\_id},\ \mathit{product\_id}\} ^{+} $}]
+\pas{البداية.} أعرف \LR{$\mathit{order\_id},\ \mathit{product\_id}$}.
+\pas{\ltr{F1}.} لديّ \py{order\_id}، إذن أضيف \LR{$\mathit{order\_date},\ \mathit{customer\_id}$}.
+\pas{\ltr{F2}.} الآن لديّ \py{customer\_id}، إذن أضيف \LR{$\mathit{name},\ \mathit{city}$}.
+\pas{\ltr{F3}.} لديّ \py{product\_id}، إذن أضيف \LR{$\mathit{label},\ \mathit{price}$}.
+\pas{\ltr{F4}.} لديّ الرقمان، إذن أضيف \LR{$\mathit{quantity}$}.
+\pas{النهاية.} لديّ الأعمدة التسعة. ورقم واحد لا يكفي: بدون \py{product\_id} لا أجد \py{label} أبدًا، وبدون \py{order\_id} لا أجد التاريخ. إذن المفتاح هو الزوج.
+\end{deroule}
+
+\toi{احسب \LR{$\{ \mathit{order\_id}\} ^{+} $} باستعمال \ltr{F1} إلى \ltr{F4}.}{\LR{$\{ \mathit{order\_id},\ \mathit{order\_date},\ \mathit{customer\_id},\ \mathit{name},\ \mathit{city}\} $}. \ltr{F1} ثم \ltr{F2}. المنتج ناقص، إذن ليس مفتاحًا.}
+
+\qism{قيود السلامة}
+\kalima{قيد السلامة} هو قاعدة يجب أن تحترمها البيانات \textbf{دائمًا}. النظام يرفض كلّ ما يخالفها.
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{30mm}|L{62mm}|L{58mm}|}\hline
+\ras{القيد} & \ras{القاعدة} & \ras{مرفوض}\\\hline
+\textbf{المجال} & القيمة داخل المجال & سعر يساوي $-50$\\\hline
+\textbf{الكيان} & المفتاح الأساسي وحيد وليس \ltr{NULL} & زبونان رقمهما 1\\\hline
+\textbf{المرجعية} & المفتاح الخارجي يشير إلى سطر موجود & طلبية من الزبون 99\\\hline
+\end{tabular}\end{center}
+
+\toi{نحذف الزبون 1 لكن تبقى طلبيتاه 101 و103. أيّ قيد انكسر؟}{القيد المرجعي: 101 و103 يشيران إلى زبون لم يعد موجودًا. سيرفض \ltr{MySQL}.}
+
+\qism{التطبيع}
+
+\far{لماذا نقسّم؟}
+لننظر إلى الجدول الذي يحتوي على كلّ شيء.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|l|l|r|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city} & \cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price} & \cellcolor{prune}\textcolor{white}{\bfseries quantity}\\\hline 101 & \textenglish{2027-01-05} & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & 10 & Headset & 4500 & 1\\\hline 101 & \textenglish{2027-01-05} & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & 13 & Mouse & 1500 & 2\\\hline 102 & \textenglish{2027-01-06} & 2 & \cellcolor{soleil!25}Bilal & \cellcolor{soleil!25}Oran & 11 & Earbuds & 3200 & 1\\\hline 103 & \textenglish{2027-01-08} & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & 11 & Earbuds & 3200 & 2\\\hline 103 & \textenglish{2027-01-08} & 1 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & 14 & Charger & 1800 & 1\\\hline \end{tabular}}\end{tabular}}}\end{center}
+
+\etapes{corail/{الإضافة}/{منتج جديد دون طلبية؟ مستحيل، المفتاح ناقص}, soleil/{التعديل}/{أمين ينتقل: 4 أسطر نغيّرها}, prune/{الحذف}/{أحذف الطلبية 102: يختفي بلال!}}
+هذه المشاكل الثلاث اسمها \kalima{الشذوذ}. العلاج: لكلّ جدول \textbf{فكرة واحدة فقط}.
+
+\escalier{corail/{1NF}/{خانة واحدة، قيمة واحدة}, soleil/{2NF}/{كلّ شيء يتبع \textbf{كلّ} المفتاح}, menthe/{3NF}/{ولا يتبع \textbf{شيئًا آخر}}, prune/{BCNF}/{كلّ سهم يبدأ من مفتاح}}
+
+\far{الشكل الطبيعي الأوّل (\ltr{1NF})}
+\begin{taarif}[\ltr{1NF}]
+كلّ خانة تحتوي على \textbf{قيمة واحدة فقط}: لا توجد قائمة.
+\end{taarif}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily not 1NF}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries label}\\\hline 101 & Amine & \cellcolor{soleil!25}Headset, Mouse\\\hline 102 & Bilal & \cellcolor{soleil!25}Earbuds\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 1NF}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries label}\\\hline \cellcolor{menthe!25}101 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Headset\\\hline \cellcolor{menthe!25}101 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Mouse\\\hline 102 & Bilal & Earbuds\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+سطر لكلّ قيمة: الطلبية 101 تأخذ سطرين.
+
+\far{الشكل الطبيعي الثاني (\ltr{2NF})}
+\begin{taarif}[\ltr{2NF}]
+الجدول في \ltr{1NF}، ولا توجد خاصّية خارج المفتاح تتبع \textbf{جزءًا} فقط من المفتاح.
+\end{taarif}
+\begin{deroule}[: من الجدول الكبير إلى \ltr{2NF}]
+\pas{المفتاح.} \LR{$\mathit{order\_id},\ \mathit{product\_id}$} : جزءان.
+\pas{الجزء 1 وحده.} \ltr{F1} ثم \ltr{F2}: التاريخ والزبون والاسم والمدينة تتبع \py{order\_id} وحده. أُخرجها مع رئيسها:\par \LR{$\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \mathit{customer\_id},\ \mathit{name},\ \mathit{city})$}.
+\pas{الجزء 2 وحده.} \ltr{F3}: الاسم والسعر يتبعان \py{product\_id} وحده: \LR{$\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \mathit{price})$}.
+\pas{ما يبقى.} \ltr{F4}: الكمّية تتبع الاثنين: \LR{$\mathit{order\_line}(\underline{\#\mathit{order\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{quantity})$}.
+\end{deroule}
+
+\far{الشكل الطبيعي الثالث (\ltr{3NF})}
+\begin{taarif}[\ltr{3NF}]
+الجدول في \ltr{2NF}، ولا توجد خاصّية خارج المفتاح تتبع \textbf{خاصّية أخرى خارج المفتاح}.
+\end{taarif}
+\begin{deroule}[: من \ltr{2NF} إلى \ltr{3NF}]
+\pas{أنظر إلى \py{orders}.} \LR{$\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \mathit{customer\_id},\ \mathit{name},\ \mathit{city})$}.
+\pas{أبحث عن سهم خارج المفتاح.} \ltr{F2}: \LR{$\mathit{customer\_id} \rightarrow  \mathit{name},\ \mathit{city}$}. \py{customer\_id} ليس المفتاح هنا: هذه تبعية \textbf{متعدّية}، \LR{$\mathit{order\_id} \rightarrow  \mathit{customer\_id} \rightarrow  \mathit{city}$}.
+\pas{أُخرج الزبون.} \LR{$\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name},\ \mathit{city})$}.
+\pas{أترك الرابط.} \LR{$\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \#\mathit{customer\_id})$} : يبقى \py{customer\_id} كمفتاح خارجي.
+\end{deroule}
+
+\begin{nasiha}[جملة واحدة للتذكّر]
+«كلّ خاصّية تتبع المفتاح (\ltr{1NF})، و\textbf{كلّ} المفتاح (\ltr{2NF})، \textbf{ولا شيء غير} المفتاح (\ltr{3NF}).»
+\end{nasiha}
+
+\far{شكل بويس-كود الطبيعي (\ltr{BCNF})}
+\begin{taarif}[\ltr{BCNF}]
+من أجل \textbf{كلّ} تبعية $X\rightarrow Y$ (حيث $Y$ ليس في $X$) يحتوي $X$ على مفتاح. ببساطة: المفاتيح وحدها تأمر.
+\end{taarif}
+للمتجر \textbf{وكلاء ذكاء اصطناعي} يجيبون الزبائن. قاعدتان: كلّ وكيل يعرف \textbf{صنفًا واحدًا فقط}؛ ومن أجل صنف واحد يكلّم الزبون دائمًا نفس الوكيل.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily conversation}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer} & \cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries agent}\\\hline Amine & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Zed\\\hline Amine & \cellcolor{soleil!25}Computing & \cellcolor{soleil!25}Kilo\\\hline Bilal & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Zed\\\hline Karim & \cellcolor{soleil!25}Audio & \cellcolor{soleil!25}Nova\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily agent}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{agent}} & \cellcolor{prune}\textcolor{white}{\bfseries category}\\\hline Zed & Audio\\\hline Kilo & Computing\\\hline Nova & Audio\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\  $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily conversation}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{customer}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{agent}}\\\hline Amine & Zed\\\hline Amine & Kilo\\\hline Bilal & Zed\\\hline Karim & Nova\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{deroule}
+\pas{التبعيات.} \LR{$\mathit{customer},\ \mathit{category} \rightarrow  \mathit{agent}$} و \LR{$\mathit{agent} \rightarrow  \mathit{category}$}.
+\pas{المفاتيح.} \LR{$\{ \mathit{customer},\ \mathit{category}\} $} وأيضًا \LR{$\{ \mathit{customer},\ \mathit{agent}\} $} (الوكيل يعطي الصنف).
+\pas{هل هو \ltr{3NF}؟} \vrai\ نعم: كلّ الأعمدة داخل مفتاح ما، ولا توجد خاصّية خارج المفاتيح.
+\pas{هل هو \ltr{BCNF}؟} \faux\ لا: \LR{$\mathit{agent} \rightarrow  \mathit{category}$} و\py{agent} وحده ليس مفتاحًا. «\ltr{Zed, Audio}» مكتوب مرّتين.
+\pas{أقسّم.} \LR{$\mathit{agent}(\underline{\mathit{agent}},\ \mathit{category})$} و \LR{$\mathit{conversation}(\underline{\mathit{customer}},\ \underline{\#\mathit{agent}})$}.
+\end{deroule}
+\begin{intabih}
+نربح: لا تكرار. ونخسر: القاعدة «زبون واحد، صنف واحد، وكيل واحد» لم يعد يحرسها مفتاح. لذلك يكفي \textbf{الشكل الثالث} غالبًا في الواقع.
+\end{intabih}
+
+\Needspace*{16\baselineskip}
+\far{أيّ شكل طبيعي؟ اتبع الأسئلة}
+\questions{{هل توجد خانة فيها قائمة؟}/{ليس \ltr{1NF}: سطر لكلّ قيمة}, {هل توجد خاصّية خارج المفتاح تتبع \textbf{جزءًا} من المفتاح؟}/{\ltr{1NF} فقط: أخرج هذا الجزء}, {هل توجد خاصّية خارج المفتاح تتبع أخرى خارج المفتاح؟}/{\ltr{2NF} فقط: أخرج هذا الرئيس}, {هل يوجد سهم لا يبدأ من مفتاح؟}/{\ltr{3NF} لكن ليس \ltr{BCNF}}}{\ltr{BCNF}: أحسنت!}
+
+\toi{\LR{$\mathit{courier}(\underline{\mathit{courier\_id}},\ \mathit{name},\ \mathit{wilaya},\ \mathit{region})$}\ مع \LR{$\mathit{wilaya} \rightarrow  \mathit{region}$}. أيّ شكل طبيعي؟ قسّم الجدول.}{\ltr{2NF} فقط (المفتاح بسيط، لكن \py{wilaya} يحدّد \py{region}). \LR{$\mathit{courier}(\underline{\mathit{courier\_id}},\ \mathit{name},\ \#\mathit{wilaya})$} و \LR{$\mathit{wilaya}(\underline{\mathit{wilaya}},\ \mathit{region})$}.}
+
+\qism{مخطّط قاعدة البيانات}
+\kalima{مخطّط قاعدة البيانات} هو مجموع مخطّطات كلّ العلاقات مع مفاتيحها. هذا متجرنا في الشكل الثالث:
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\tb{c}{0,0}{customer}{\underline{customer\_id}\\name\\city}
+\tb{o}{44,0}{orders}{\underline{order\_id}\\order\_date\\\#customer\_id}
+\tb{l}{88,0}{order\_line}{\underline{\#order\_id}\\\underline{\#product\_id}\\quantity}
+\tb{p}{132,0}{product}{\underline{product\_id}\\label\\category\\price\\stock}
+\draw[-{Stealth[length=3mm]},rose,very thick] (o.west)--(c.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.west)--(o.east);\draw[-{Stealth[length=3mm]},rose,very thick] (l.east)--(p.west);
+\end{tikzpicture}\end{dessin}
+كلّ سهم يبدأ من مفتاح خارجي ويشير إلى المفتاح الأساسي.
+
+\far{من رسم الكيان والعلاقة إلى الجداول}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{46mm}|L{52mm}|L{52mm}|}\hline
+\ras{في الرسم} & \ras{في الجداول} & \ras{مثال}\\\hline
+كيان & جدول، ومعرّفه هو المفتاح الأساسي & \py{customer}, \py{product}\\\hline
+رابط أحد طرفيه \ltr{1,1} & مفتاح خارجي في جهة \ltr{1,1} & \py{customer\_id} في \py{orders}\\\hline
+رابط فيه \ltr{n} من الجهتين & جدول جديد، مفتاحه المفتاحان معًا & \py{order\_line}\\\hline
+\end{tabular}\end{center}
+
+\qism{من الورق إلى الحاسوب: \ltr{SQL}}
+
+\begin{taarif}[SQL]
+\ltr{Structured Query Language}: لغة مخاطبة القاعدة العلائقية. نقول \textbf{ماذا نريد} لا كيف نحسبه.
+\end{taarif}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{46mm}|L{46mm}|L{46mm}|}\hline
+\ras{على الورق} & \ras{في \ltr{SQL}} & \ras{بالإنجليزية}\\\hline
+علاقة & \textbf{جدول} & \ltr{table}\\\hline خاصّية & \textbf{عمود} & \ltr{column}\\\hline \ltr{tuple} & \textbf{سطر} & \ltr{row}\\\hline مجال & \textbf{نوع (و\ltr{CHECK})} & \ltr{data type}\\\hline
+\end{tabular}\end{center}
+\cartearbo{SQL}{prune/{التعريف (\ltr{DDL})}/{{\ltr{CREATE}: إنشاء},{\ltr{ALTER}: تعديل},{\ltr{DROP}: حذف الجدول}},rose/{المعالجة (\ltr{DML})}/{{\ltr{INSERT}: إضافة},{\ltr{UPDATE}: تصحيح},{\ltr{DELETE}: مسح}},menthe/{الاستعلام}/{{\ltr{SELECT}: طرح سؤال (الفصل 3)}}}
+
+\far{قبل كلّ شيء: تثبيت \ltr{MySQL}}
+
+اختر نظام تشغيل \textbf{حاسوبك}. بعد التثبيت، أوامر \ltr{SQL} \textbf{هي نفسها} في كلّ مكان. نأخذ النسخة \ltr{8.4 LTS} (دعم طويل المدّة).
+
+\etapes{prune/{ثبّت}/{خادم \ltr{MySQL}}, rose/{افتح}/{برنامج \ltr{mysql} في الطرفية}, menthe/{حمّل}/{الملفّ \ltr{shop.sql}}, soleil/{اختبر}/{سؤال أوّل}}
+
+\systeme{\faWindows}{Windows 10 / 11}
+\begin{pasapas}
+\item افتح \ltr{\url{https://dev.mysql.com/downloads/mysql/}}. اختر النسخة \ltr{8.4 LTS} ثم \ltr{Windows}. نزّل الملفّ \py{.msi}.
+\item انقر مرّتين على الملفّ ووافق. إذا طُلب منك \ltr{Visual C++ 2019 Redistributable} فثبّته من موقع \ltr{Microsoft} ثم أعد المحاولة.
+\item في النهاية يُفتح \ltr{MySQL Configurator}. احتفظ بالاختيارات المقترحة (المنفذ 3306). في صفحة \ltr{Accounts and Roles} اختر كلمة سرّ \ltr{root} و\textbf{اكتبها عندك}.
+\item في الصفحة الأخيرة (\ltr{Apply Configuration}) انقر على \ltr{Execute} ثم \ltr{Finish}.
+\item في قائمة ابدأ اكتب \ltr{PowerShell} وافتحه، ثم الصق هذا السطر واكتب كلمة السرّ (لا يظهر شيء، هذا طبيعي):
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+\end{shell}
+
+\systeme{\faApple}{macOS}
+\begin{pasapas}
+\item نفس الصفحة: النسخة \ltr{8.4 LTS} ثم \ltr{macOS}. خذ الملفّ \py{.dmg}: \ltr{ARM} لجهاز \ltr{Mac M1} أو أحدث، و\ltr{x86} لجهاز \ltr{Intel} (قائمة التفّاحة ثم «حول هذا الـ \ltr{Mac}»).
+\item افتح \py{.dmg}، انقر مرّتين على \py{.pkg}، ثم «متابعة» و«تثبيت».
+\item اختر كلمة سرّ \ltr{root} واكتبها، واترك الخانة التي \textbf{تشغّل \ltr{MySQL}} محدّدة.
+\item افتح تطبيق \ltr{Terminal} (اضغط \ltr{Cmd + Space} واكتب \ltr{Terminal}) والصق:
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+/usr/local/mysql/bin/mysql -u root -p
+\end{shell}
+هل تستعمل \ltr{Homebrew}؟ إذن هذه الأسطر الثلاثة تكفي (دون كلمة سرّ في البداية):
+\begin{shell}
+brew install mysql@8.4                              # installs
+brew services start mysql@8.4                       # starts the server
+$(brew --prefix)/opt/mysql@8.4/bin/mysql -u root    # opens the client
+\end{shell}
+
+\systeme{\faLinux}{Linux (Ubuntu, Linux Mint)}
+\begin{pasapas}
+\item افتح الطرفية: \ltr{Ctrl + Alt + T}.
+\item الصق هذه الأسطر واحدًا واحدًا (اللصق: \ltr{Ctrl + Shift + V}):
+\end{pasapas}
+\begin{shell}
+sudo apt update                  # refreshes the list of software
+sudo apt install mysql-server    # installs the server and the client
+sudo systemctl status mysql      # must say "active (running)"; q to quit
+sudo mysql                       # opens the client, no other password
+\end{shell}
+\ltr{Ubuntu 22.04} و\ltr{24.04} يثبّتان \ltr{MySQL 8.0}: كلّ هذا الدرس يعمل أيضًا بهذه النسخة.
+
+\Needspace*{13\baselineskip}
+\far{في كلّ الأنظمة: تحميل المتجر والاختبار}
+هل ترى \py{mysql>}؟ أحسنت، أنت تكلّم الخادم. أعطه الملفّ \py{shop.sql} (من المجلّد \ltr{SQL}). اكتب مسار الملفّ في \textbf{حاسوبك}:
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{24mm}|L{124mm}|}\hline
+\ras{النظام} & \ras{الأمر}\\\hline
+\textbf{\ltr{Windows}} & \ltr{\texttt{source C:/Users/Amine/Downloads/shop.sql}}\quad (نستعمل / وليس \textbackslash)\\\hline
+\textbf{\ltr{macOS}} & \ltr{\texttt{source /Users/amine/Downloads/shop.sql}}\\\hline
+\textbf{\ltr{Linux}} & \ltr{\texttt{source /home/amine/Downloads/shop.sql}}\\\hline
+\end{tabular}\end{center}
+
+ثم اطرح سؤالك الأوّل. أمر \ltr{SQL} ينتهي دائمًا بـ \textbf{فاصلة منقوطة} \py{;}
+\begin{sqlc}
+SELECT name, city FROM customer;   -- shows the name and the city of all customers
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline Yacine & Setif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}}\end{center}
+
+خمسة أسطر؟ كلّ شيء جاهز. للخروج: \ltr{exit}.
+
+\Needspace*{12\baselineskip}
+\far{إذا لم ينجح الأمر}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{62mm}|L{90mm}|}\hline
+\ras{أرى...} & \ras{أفعل...}\\\hline
+\py{->} ولا يحدث شيء & الفاصلة المنقوطة \py{;} ناقصة: أكتبها ثم \ltr{Enter}\\\hline
+\ltr{\texttt{Access denied for user}} & كلمة سرّ خاطئة؛ في \ltr{Linux} أستعمل \ltr{\texttt{sudo mysql}}\\\hline
+\ltr{\texttt{Can't connect to MySQL server}} & الخادم متوقّف. \ltr{Windows}: «الخدمات» ثم \ltr{MySQL} ثم تشغيل. \ltr{macOS}: الإعدادات ثم \ltr{MySQL} ثم \ltr{Start}. \ltr{Linux}: \ltr{\texttt{sudo systemctl start mysql}}\\\hline
+\ltr{\texttt{No database selected}} & أكتب \ltr{\texttt{USE shop;}}\\\hline
+\ltr{\texttt{Failed to open file}} & المسار خاطئ: أتحقّق من المجلّد والاسم\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[فخّ بين الأنظمة]
+في \ltr{Linux} يكون \py{customer} و\py{Customer} \textbf{جدولين مختلفين}. وفي \ltr{Windows} و\ltr{macOS} هما نفس الجدول. حتّى يعمل ملفّك في كلّ مكان: اكتب أسماء الجداول دائمًا \textbf{بحروف صغيرة}.
+\end{intabih}
+
+\qism{إنشاء جدول: \ltr{CREATE}}
+
+\begin{pont}
+الـ \ltr{struct} في \ltr{C}: اسم ثم حقول مع أنواعها. و\py{CREATE~TABLE} نفس الشيء، لكن نكتب الاسم أوّلًا ثم النوع ثم \textbf{القواعد}.
+\end{pont}
+\begin{sqlc}
+CREATE TABLE supplier (
+  -- integer; primary key: unique and never NULL
+  supplier_id INT PRIMARY KEY,
+  -- text of at most 40 letters; required
+  name VARCHAR(40) NOT NULL,
+  -- two suppliers cannot have the same e-mail
+  email VARCHAR(60) UNIQUE,
+  -- delay in days: 3 if we say nothing, always positive
+  delay_days INT DEFAULT 3 CHECK (delay_days > 0)
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+لرؤية شكل الجدول:
+\begin{sqlc}
+DESCRIBE supplier;   -- shows the columns, their types and their rules
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Field} & \cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Null} & \cellcolor{prune}\textcolor{white}{\bfseries Key} & \cellcolor{prune}\textcolor{white}{\bfseries Default} & \cellcolor{prune}\textcolor{white}{\bfseries Extra}\\\hline supplier\_id & int & NO & PRI & \textcolor{gris}{\itshape NULL} & \\\hline name & varchar(40) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline email & varchar(60) & YES & UNI & \textcolor{gris}{\itshape NULL} & \\\hline delay\_days & int & YES &  & 3 & \\\hline \end{tabular}}}}\end{center}
+
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{32mm}|L{58mm}|L{58mm}|}\hline
+\ras{النوع} & \ras{من أجل...} & \ras{في \ltr{C}}\\\hline
+\py{INT} & عدد صحيح: 4500 & \ltr{\texttt{int}}\\\hline
+\py{DECIMAL(8,2)} & عدد دقيق برقمين بعد الفاصلة & لا مقابل (\ltr{float} يقرّب)\\\hline
+\py{VARCHAR(30)} & نصّ من 30 حرفًا على الأكثر & \ltr{\texttt{char[31]}}\\\hline
+\py{DATE} & تاريخ: \ltr{'2027-01-05'} & \ltr{struct} تكتبه بنفسك\\\hline
+\end{tabular}\end{center}
+
+\far{المفتاح الخارجي والمفتاح المركّب}
+أيّ مورّد يوفّر أيّ منتج؟ رابط فيه \ltr{n} من الجهتين، إذن جدول بمفتاحين خارجيين.
+\begin{sqlc}
+CREATE TABLE delivers (
+  -- who delivers
+  supplier_id INT,
+  -- which product
+  product_id INT,
+  -- composite key
+  PRIMARY KEY (supplier_id, product_id),
+  -- this supplier exists
+  FOREIGN KEY (supplier_id) REFERENCES supplier(supplier_id),
+  -- this product exists
+  FOREIGN KEY (product_id) REFERENCES product(product_id)
+);
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+\begin{nasiha}[الترتيب مهمّ]
+ننشئ أوّلًا الجداول \textbf{المشار إليها} (\py{customer}، \py{product}) ثم التي تشير (\py{orders}، \py{order\_line}). وعند الحذف نعكس الترتيب.
+\end{nasiha}
+
+\qism{التعديل والحذف: \ltr{ALTER, DROP}}
+\begin{sqlc}
+-- adds a column (NULL everywhere)
+ALTER TABLE customer ADD COLUMN email VARCHAR(60);
+-- changes the type of name
+ALTER TABLE customer MODIFY COLUMN name VARCHAR(50) NOT NULL;
+-- renames the column
+ALTER TABLE customer RENAME COLUMN email TO address;
+-- removes the column and its data
+ALTER TABLE customer DROP COLUMN address;
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+Query OK, 0 rows affected
+Records: 0  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\begin{sqlc}
+DROP TABLE customer;   -- destroys the table... if nobody points to it
+\end{sqlc}
+\begin{sortie}
+ERROR 3730 (HY000): Cannot drop table 'customer' referenced by a foreign key constraint 'orders_ibfk_1' on table 'orders'.
+\end{sortie}
+
+مرفوض: \py{orders} يشير إلى \py{customer}. القيد المرجعي هو الذي يحمي.
+\begin{sqlc}
+-- nobody points to this table: it disappears, with its rows
+DROP TABLE subscriber;
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+\end{sortie}
+
+
+\qism{الملء: \ltr{INSERT}}
+\begin{sqlc}
+-- the table and the columns I give
+INSERT INTO customer (customer_id, name, city)
+-- the values, in the same order; text between ' '
+VALUES (6, 'Sami', 'Bejaia');
+-- without the city
+INSERT INTO customer (customer_id, name)
+-- two rows at once
+VALUES (7, 'Nabil'), (8, 'Walid');
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Query OK, 2 rows affected
+Records: 2  Duplicates: 0  Warnings: 0
+\end{sortie}
+
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 5 & Omar & \textcolor{gris}{\itshape NULL}\\\hline 6 & Sami & Bejaia\\\hline 7 & Nabil & \textcolor{gris}{\itshape NULL}\\\hline 8 & Walid & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}}\end{center}
+
+\ltr{Nabil} و\ltr{Walid} دون مدينة: الخانة تساوي \py{NULL} أي «مجهول».
+
+\far{النظام يقول لا}
+\begin{sqlc}
+-- number 1 already exists: entity constraint
+INSERT INTO customer VALUES (1, 'Rachid', 'Oran');
+\end{sqlc}
+\begin{sortie}
+ERROR 1062 (23000): Duplicate entry '1' for key 'customer.PRIMARY'
+\end{sortie}
+
+\begin{sqlc}
+-- customer 99 does not exist: referential constraint
+INSERT INTO orders VALUES (106, '2027-01-15', 99);
+\end{sqlc}
+\begin{sortie}
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`shop`.`orders`, CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`))
+\end{sortie}
+
+\begin{sqlc}
+-- negative price: domain constraint
+INSERT INTO product VALUES (16, 'Mat', 'Computing', -50, 5);
+\end{sqlc}
+\begin{sortie}
+ERROR 3819 (HY000): Check constraint 'product_chk_1' is violated.
+\end{sortie}
+
+
+\qism{التصحيح والمسح: \ltr{UPDATE, DELETE}}
+\begin{sqlc}
+UPDATE customer          -- in which table?
+SET city = 'Oran'        -- which new value?
+WHERE customer_id = 1;   -- for which rows? only Amine
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+\end{sortie}
+
+«\ltr{1 row affected}»: انتقل أمين وتغيّرت خانة \textbf{واحدة فقط}. تذكّر الأسطر الأربعة في الملفّ!
+\begin{sqlc}
+-- 300 DA less for all audio products
+UPDATE product SET price = price - 300 WHERE category = 'Audio';
+\end{sqlc}
+\begin{sortie}
+Query OK, 2 rows affected
+Rows matched: 2  Changed: 2  Warnings: 0
+\end{sortie}
+
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline 10 & Headset & 4200\\\hline 11 & Earbuds & 2900\\\hline \end{tabular}}}}\end{center}
+
+\begin{sqlc}
+-- erases the powerbank: never ordered, so it is allowed
+DELETE FROM product WHERE product_id = 15;
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+\end{sortie}
+
+\begin{sqlc}
+DELETE FROM customer WHERE customer_id = 1;   -- Amine has orders: refused
+\end{sqlc}
+\begin{sortie}
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`shop`.`orders`, CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`))
+\end{sortie}
+
+\begin{intabih}[أغلى خطأ]
+بدون \py{WHERE} يمسّ \py{UPDATE} و\py{DELETE} \textbf{كلّ} الأسطر. عادة جيّدة: اكتب أوّلًا \py{SELECT} بنفس \py{WHERE}، انظر، ثم غيّر.
+\end{intabih}
+
+\cartebulles{DROP}{DELETE}{{يحذف الجدول كلّه},{يختفي المخطّط}}{{فقدان بيانات},{يحترم المفاتيح الخارجية}}{{يمسح أسطرًا},{يبقى الجدول}}
+
+\toi{اكتب بـ \ltr{SQL}: 1) ينقص مخزون لوحة المفاتيح (المنتج 12) بـ 2؛ 2) تختفي الطلبية 102 مع أسطرها.}{الأسطر أوّلًا ثم الطلبية (وإلا رُفض الأمر).}
+\begin{sqlc}
+-- 1) 15 becomes 13
+UPDATE product SET stock = stock - 2 WHERE product_id = 12;
+-- 2) first the lines that point to 102
+DELETE FROM order_line WHERE order_id = 102;
+-- then the order
+DELETE FROM orders WHERE order_id = 102;
+\end{sqlc}
+\begin{sortie}
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+Query OK, 1 row affected
+Query OK, 1 row affected
+\end{sortie}
+
+
+\qism{اختبر فهمك}
+\begin{quiz}
+\q{ما درجة \py{order\_line}؟}{3: ثلاثة أعمدة}
+\q{هل يمكن أن يتكرّر المفتاح الخارجي؟}{نعم: للزبون 1 طلبيتان}
+\q{جدول في \ltr{1NF} ومفتاحه عمود واحد: هل هو \ltr{2NF}؟}{نعم دائمًا: المفتاح ليس له «جزء»}
+\q{أيّ أمر يضيف عمودًا؟}{\py{ALTER~TABLE~...~ADD~COLUMN}}
+\q{وسطرًا؟}{\py{INSERT~INTO~...~VALUES}}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item العلاقة = جدول؛ \ltr{tuple} = سطر؛ الخاصّية = عمود؛ المجال = القيم المسموحة.
+\item المفتاح الأساسي يحدّد، والمفتاح الخارجي يربط.
+\item المفتاح، كلّ المفتاح، ولا شيء غير المفتاح: \ltr{3NF}.
+\item \py{CREATE} و\py{ALTER} و\py{DROP} تغيّر \textbf{الجدول}؛ و\py{INSERT} و\py{UPDATE} و\py{DELETE} تغيّر \textbf{الأسطر}.
+\end{itemize}
+\end{khulasa}

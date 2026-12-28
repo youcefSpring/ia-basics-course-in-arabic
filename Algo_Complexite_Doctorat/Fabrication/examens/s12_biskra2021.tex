@@ -1,0 +1,107 @@
+\sujet{Université de Biskra}{1\textsuperscript{er} avril 2021}{Algorithmique et complexité (IA et génie logiciel), 2 h}{Comparer deux recherches avec de vrais nombres, une pile à pointeurs, théorème maître et suite de Fibonacci.}
+
+\begin{enonce}[Exercice 1 (6 points) — deux recherches]
+On compare la recherche séquentielle et la recherche dichotomique dans un tableau de mille éléments (version triée et version non triée).
+\begin{enumerate}
+\item Combien de comparaisons pour trouver un élément qui y figure~? un élément qui n'y figure pas~?
+\item Dans quels cas le tableau est-il parcouru complètement~? partiellement~?
+\item Donner l'ordre de grandeur de chaque algorithme.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Les nombres pour $n=1000$}
+Pour la dichotomie~: après chaque comparaison, il reste au plus la moitié. $1000\to500\to250\to125\to62\to31\to15\to7\to3\to1$~: cela fait 10 comparaisons au plus. En formule~: $\ent{\lo{1000}}+1=9+1=10$.
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4.4cm}|L{4.8cm}|L{4.8cm}|}\hline
+\ras{} & \ras{Élément présent} & \ras{Élément absent}\\\hline
+Séquentielle, non trié & 1 à 1000~; en moyenne 500,5 & exactement 1000\\\hline
+Séquentielle, trié & 1 à 1000~; en moyenne 500,5 & 1 à 1000, si on s'arrête dès qu'on dépasse $x$\\\hline
+Dichotomique, trié & 1 à 10 & 9 ou 10\\\hline
+Dichotomique, non trié & \multicolumn{2}{l|}{\textbf{Interdit}~: le résultat peut être faux. Il faut trier d'abord.}\\\hline
+\end{tabular}\end{center}
+(On compte une comparaison par case regardée. La moyenne~: $\frac{1+2+\dots+1000}{1000}=\frac{1001}2=500{,}5$.)
+
+\begin{deroule}[— chercher un élément absent, plus grand que tous]
+Le tableau contient 1000 cases, numérotées de 0 à 999. On va toujours à droite.
+\trace{|C{1.6cm}|C{1.6cm}|C{1.6cm}|C{1.6cm}|L{5cm}|}{\ras{Tour} & \ras{g} & \ras{d} & \ras{milieu} & \ras{Cases restantes après}}{1 & 0 & 999 & 499 & 500\\\hline 2 & 500 & 999 & 749 & 250\\\hline 3 & 750 & 999 & 874 & 125\\\hline 4 & 875 & 999 & 937 & 62\\\hline 5 & 938 & 999 & 968 & 31\\\hline 6 & 969 & 999 & 984 & 15\\\hline 7 & 985 & 999 & 992 & 7\\\hline 8 & 993 & 999 & 996 & 3\\\hline 9 & 997 & 999 & 998 & 1\\\hline 10 & 999 & 999 & 999 & 0~: \textbf{absent}\\\hline}
+\end{deroule}
+\rep{2}{Parcours complet ou partiel}
+\begin{itemize}
+\item \textbf{Complet}~: recherche séquentielle d'un élément absent d'un tableau non trié, ou placé à la dernière case.
+\item \textbf{Partiel}~: élément trouvé avant la fin~; tableau trié, où l'on s'arrête dès qu'on dépasse $x$~; et toujours pour la dichotomie.
+\end{itemize}
+
+\rep{3}{Ordres de grandeur}
+\final{Séquentielle~: $O(n)$. \ Dichotomique~: $O(\log n)$, seulement si le tableau est trié. Trier coûte $\Theta(n\log n)$~: cela vaut la peine si l'on fait \textbf{beaucoup} de recherches.}
+
+\begin{enonce}[Exercice 2 (6 points) — la pile cactus]
+Une \textbf{pile cactus} est un arbre où chaque fils pointe vers son père (mais pas l'inverse). En partant d'une feuille vers la racine, on lit une pile. Un compilateur s'en sert pour les blocs~: à chaque \m{\{}, on empile un nœud qui pointe vers le bloc englobant~; à chaque \m{\}}, on dépile le nœud \textbf{sans le supprimer} de la mémoire.
+
+\m{\{b1\{b2\{b3\{b4\}\}\{b5\{b6\{b7\}\}\{b8\{b9\}\}\}\}\}} donne~:
+\begin{center}\begin{tikzpicture}[x=12mm,y=8.5mm,every node/.style={noeudarbre},>=Stealth]
+\node (1) at (0,0) {1};\node (2) at (0,-1) {2};\node (3) at (1.2,-2) {3};\node (4) at (1.2,-3) {4};\node (5) at (-.6,-2) {5};\node (6) at (0,-3) {6};\node (7) at (0,-4) {7};\node (8) at (-1.4,-3) {8};\node (9) at (-1.4,-4) {9};
+\foreach \a/\b in {2/1,3/2,4/3,5/2,6/5,7/6,8/5,9/8} \draw[->,thick,prune] (\a)--(\b);\end{tikzpicture}\end{center}
+\begin{enumerate}
+\item Proposer une structure de données, nommée \cc{pile\_node}, avec le numéro du bloc~; le pointeur d'empilement s'appelle \cc{pile\_ptr}.
+\item Écrire \cc{empiler(pile\_node* n)} ($n$ contient déjà le numéro). \quad 3. Écrire \cc{pile\_node* dépiler()}.
+\end{enumerate}
+\end{enonce}
+
+\begin{simple}
+\cc{pile\_ptr} dit «~dans quel bloc je suis~». Entrer dans un bloc~: le nouveau nœud pointe vers le bloc actuel. Sortir~: on revient au père. Comme on ne détruit rien, les anciennes branches restent~: cela dessine un cactus.
+\end{simple}
+\rep{1 à 3}{Structure et opérations}
+\code{cactus}
+\begin{deroule}[— les 8 premiers symboles de l'exemple]
+\trace{|C{1.8cm}|L{5.6cm}|C{2.4cm}|C{3cm}|}{\ras{Symbole} & \ras{Action} & \ras{\cc{pile\_ptr}} & \ras{Pile lue}}{\m{\{b1} & le père de 1 est NULL & 1 & 1\\\hline \m{\{b2} & le père de 2 est 1 & 2 & 2, 1\\\hline \m{\{b3} & le père de 3 est 2 & 3 & 3, 2, 1\\\hline \m{\{b4} & le père de 4 est 3 & 4 & 4, 3, 2, 1\\\hline \m{\}} & on revient au père de 4 & 3 & 3, 2, 1\\\hline \m{\}} & on revient au père de 3 & 2 & 2, 1\\\hline \m{\{b5} & le père de 5 est 2 & 5 & 5, 2, 1\\\hline \m{\{b6} & le père de 6 est 5 & 6 & 6, 5, 2, 1\\\hline}
+\end{deroule}
+\begin{mithal}[Le début de l'exemple]
+\{b1 \{b2 \{b3 \{b4~: \cc{pile\_ptr} $=4$. \ \}~: $3$. \ \}~: $2$. \ \{b5~: le père de 5 est 2, \textbf{pas} 4. C'est bien la figure.
+\end{mithal}
+\final{Les deux opérations sont en $\Theta(1)$. Un \cc{free} dans \cc{dépiler} serait une faute~: l'énoncé demande de garder les nœuds.}
+
+\begin{enonce}[Exercice 3 (8 points)]
+\begin{enumerate}
+\item L'algorithme A découpe un problème de taille $n$ en 3 sous-problèmes de taille $\lceil n/4\rceil$~; le découpage et la combinaison coûtent $f(n)=n\log n$. L'algorithme B a un temps $T_B(n)\in\Theta(\frac13n\log n^2+\sqrt n)$. Sont-ils équivalents~? Justifier.
+\item Montrer que le temps $T_C(n)$ de l'algorithme C est dans $\Omega(2^{\sqrt n})$ (le calcul de $f_{2n}$ prend un temps $\Theta(1)$). Montrer d'abord par induction que $f_{2n}\geq2^n-1$ pour tout $n\geq0$ ($f$~: Fibonacci).\par
+\cc{C(n)}~: REP = 0~; pour $i=0$ à $f_{2n}$ faire REP++~; rendre REP.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{A et B}
+\textbf{A.} $T_A(n)=3T_A(n/4)+n\log n$~: $a=3$, $b=4$.
+\begin{calcul}
+n^{\log_43}&\approx n^{0,79} \why{plus petit que $f(n)=n\log n$~: cas 3~?}\\
+3f\bigl(\tfrac n4\bigr)&=3\cdot\tfrac n4\log\tfrac n4\leq\tfrac34\,n\log n \why{condition de régularité, avec $c=\frac34<1$}\\
+T_A(n)&=\Theta(n\log n) \why{théorème maître, cas 3}
+\end{calcul}
+\begin{deroule}[— le théorème maître pour A, sans sauter]
+\pas{Lire les nombres~:} 3 sous-problèmes, donc $a=3$. Taille $\frac n4$, donc $b=4$. Travail $f(n)=n\log n$.
+\pas{Calculer l'exposant~:} $\log_43=\frac{\ln3}{\ln4}=\frac{1{,}099}{1{,}386}\approx0{,}79$.
+\pas{Comparer~:} $n^{0,79}$ contre $n\log n$. $f$ est plus grand, d'un facteur au moins $n^{0,2}$~: c'est le cas 3.
+\pas{Vérifier la condition du cas 3~:} $a\,f(\frac nb)\leq c\,f(n)$ avec $c<1$.
+\begin{calcul}
+3f\bigl(\tfrac n4\bigr)&=3\cdot\tfrac n4\cdot\log\tfrac n4 \why{on remplace $n$ par $\frac n4$ dans $f$}\\
+&\leq\tfrac34\,n\cdot\log n \why{car $\log\frac n4\leq\log n$}\\
+&=\tfrac34f(n) \why{donc $c=\frac34$, plus petit que 1}
+\end{calcul}
+\end{deroule}
+\textbf{B.} $\frac13n\log n^2=\frac23n\log n$ (car $\log n^2=2\log n$), et $\sqrt n$ est négligeable. Donc $T_B(n)=\Theta(n\log n)$.
+\final{\textbf{Oui}, A et B sont équivalents~: tous deux en $\Theta(n\log n)$. Seules les constantes peuvent changer.}
+
+\rep{2}{Fibonacci grandit vite}
+$f_0=0$, $f_1=1$, $f_{k}=f_{k-1}+f_{k-2}$.
+
+\textbf{Départ.} $n=0$~: $f_0=0\geq2^0-1=0$. \ $n=1$~: $f_2=1\geq2^1-1=1$.
+
+\textbf{Hérédité.} On suppose $f_{2n}\geq2^n-1$, avec $n\geq1$.
+\begin{calcul}
+f_{2n+2}&=f_{2n+1}+f_{2n} \why{définition}\\
+&=(f_{2n}+f_{2n-1})+f_{2n} \why{on développe $f_{2n+1}$}\\
+&=2f_{2n}+f_{2n-1} \why{on regroupe}\\
+&\geq2(2^n-1)+1 \why{hypothèse, et $f_{2n-1}\geq1$}\\
+&=2^{n+1}-1 \why{c'est la formule au rang $n+1$}
+\end{calcul}
+\textbf{Contrôle avec des nombres~:}
+\trace{|C{2.6cm}|*{6}{C{1.3cm}|}}{\ras{$n$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5}}{$f_{2n}$ & 0 & 1 & 3 & 8 & 21 & 55\\\hline $2^n-1$ & 0 & 1 & 3 & 7 & 15 & 31\\\hline}
+\textbf{Conclusion.} La boucle va de 0 à $f_{2n}$~: elle fait $f_{2n}+1\geq2^n$ tours. Et $n\geq\sqrt n$ pour $n\geq1$, donc $2^n\geq2^{\sqrt n}$.
+\final{$T_C(n)\geq2^n\geq2^{\sqrt n}$ pour $n\geq1$, donc $T_C(n)\in\Omega(2^{\sqrt n})$. On a même prouvé mieux~: $\Omega(2^n)$.}

@@ -1,0 +1,342 @@
+\unwan{1}{General introduction}{Turning an everyday problem into mathematics}
+
+\bd{ch1}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item say what a linear program is;
+  \item tell its story in six dates;
+  \item \textbf{model}: go from a text to formulas, in four steps.
+\end{itemize}
+\end{ahdaf}
+
+\qism{A first problem: the online shop}
+
+A shop sells \textbf{printed t-shirts} and \textbf{mugs} on the Internet. It prepares them in batches.
+
+Each batch uses printing time, packing time and ink. Here are the numbers for one week:
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{4.6cm}|C{2.8cm}|C{2.8cm}|C{3.6cm}|}\hline
+\ras{} & \ras{1 batch of t-shirts} & \ras{1 batch of mugs} & \ras{Available} \\ \hline
+Printing (hours) & 2 & 1 & 18 \\ \hline
+Packing (hours) & 2 & 3 & 42 \\ \hline
+Ink (cartridges) & 3 & 1 & 24 \\ \hline
+\rowcolor{lavande}\textbf{Gain} (thousand DA) & \textbf{3} & \textbf{2} & as big as possible \\ \hline
+\end{tabular}\end{center}
+
+\textbf{The question:} how many batches of each kind, to gain the most?
+
+\far{Let us try at random}
+
+\begin{mithal}[Try 1: 5 batches of t-shirts and 5 batches of mugs]
+I check each resource, one after the other.
+\begin{calcul}
+\text{printing} &: 2\cdot 5+1\cdot 5=15 \why{$15\leq 18$: it is possible}\\
+\text{packing} &: 2\cdot 5+3\cdot 5=25 \why{$25\leq 42$: it is possible}\\
+\text{ink} &: 3\cdot 5+1\cdot 5=20 \why{$20\leq 24$: it is possible}\\
+\text{gain} &: 3\cdot 5+2\cdot 5=25 \why{25 thousand DA}
+\end{calcul}
+\end{mithal}
+
+\begin{mithal}[Try 2: 8 batches of t-shirts and 4 batches of mugs]
+\begin{calcul}
+\text{printing} &: 2\cdot 8+1\cdot 4=20 \why{$20>18$: \textbf{impossible}, I stop}
+\end{calcul}
+\end{mithal}
+
+\toi{Try 3 batches of t-shirts and 12 batches of mugs. Is it possible? What is the gain?}{Printing $6+12=18$, packing $6+36=42$, ink $9+12=21$: possible. Gain $9+24=33$ thousand DA. It is better than 25!}
+
+Can we do better than 33? With tries, we will never know. \textbf{We need a method: it is this course.}
+
+\qism{From the text to formulas, in four steps}
+
+\etapes{prune/{The variables}/{what do I choose?}, rose/{The objective}/{what must be the biggest, or smallest?}, soleil/{The constraints}/{what are the limits?}, menthe/{The signs}/{can a quantity be negative?}}
+
+\far{Where to look in the text?}
+
+We do not guess: each step has its \textbf{clue words} in the text.
+
+\carteetoile{I read the text}{prune/{Variables}/{I look for “how many…?”}, rose/{Objective}/{“gain”: $\max$; “pay”: $\min$}, soleil/{Constraints}/{“we have”, “at most”, “at least”}, menthe/{Signs}/{a quantity: never negative}}
+
+\begin{pont}
+In C, you already know how to write all this. Only the names change:
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{6cm}|L{3.8cm}|L{4.6cm}|}\hline
+\ras{In C} & \ras{In mathematics} & \ras{The name} \\ \hline
+\cc{float x1, x2;} & $x_1,\ x_2$ & decision variables \\ \hline
+\cc{Z = 3*x1 + 2*x2;} & $Z=3x_1+2x_2$ & objective function \\ \hline
+\cc{if (2*x1 + x2 <= 18)} & $2x_1+x_2\leq 18$ & constraint \\ \hline
+\cc{if (x1 >= 0 \&\& x2 >= 0)} & $x_1\geq 0,\ x_2\geq 0$ & sign constraints \\ \hline
+\end{tabular}\end{center}
+\end{pont}
+
+\begin{mithal}[The shop, step by step]
+\begin{pasapas}
+  \item \textbf{The variables.} I choose two numbers. I give them a name and a \textbf{unit}:\\
+  $x_1$ = number of batches of t-shirts, \quad $x_2$ = number of batches of mugs.
+  \item \textbf{The objective.} One batch of t-shirts brings 3, so $x_1$ batches bring $3x_1$. In the same way, $x_2$ batches of mugs bring $2x_2$. I want the biggest total: $\max Z=3x_1+2x_2$.
+  \item \textbf{The constraints.} I read the table row by row. Printing: one batch of t-shirts takes 2 h, one batch of mugs takes 1 h, and I have 18 h. I write $2x_1+x_2\leq 18$.\\
+  Packing: 2 h per batch of t-shirts, 3 h per batch of mugs, and I have 42 h. I write $2x_1+3x_2\leq 42$.\\
+  Ink: 3 cartridges per batch of t-shirts, 1 per batch of mugs, and I have 24. I write $3x_1+x_2\leq 24$.\\
+  Why $\leq$? I can use \textbf{less} than what I have, but never more.
+  \item \textbf{The signs.} We cannot make $-3$ batches: $x_1\geq 0$ and $x_2\geq 0$.
+\end{pasapas}
+\begin{formule}[The linear program of the shop]
+$\max\ Z=3x_1+2x_2 \qquad\text{with}\qquad \left\{\begin{array}{rcrcl} 2x_1&+&x_2&\leq& 18\\ 2x_1&+&3x_2&\leq& 42\\ 3x_1&+&x_2&\leq& 24\\ \multicolumn{5}{c}{x_1\geq 0,\ x_2\geq 0}\end{array}\right.$
+\end{formule}
+\end{mithal}
+
+\carteetoile{The shop}{prune/{Variables}/{$x_1$: batches of t-shirts, $x_2$: batches of mugs}, rose/{Objective}/{gain: $\max 3x_1+2x_2$}, soleil/{Constraints}/{printing 18, packing 42, ink 24}, menthe/{Signs}/{$x_1\geq 0$, $x_2\geq 0$}}
+
+
+\begin{nasiha}
+This problem will follow us \textbf{during the whole course}. We will draw it (chapter 2), solve it with the simplex (chapter 3), then calculate the price of one more hour (chapter 4).
+\end{nasiha}
+
+\qism{The definition}
+
+\begin{simple}
+A linear program is \textbf{one goal} and \textbf{some limits}, written only with additions and numbers in front of the variables.
+\end{simple}
+
+\begin{taarif}[Linear program (LP)]
+It is a problem of this form:
+\[\max\ (\text{or}\ \min)\ Z=c_1x_1+c_2x_2+\dots+c_nx_n\]
+\[a_{i1}x_1+a_{i2}x_2+\dots+a_{in}x_n\ \ (\leq,\ =\ \text{or}\ \geq)\ \ b_i\qquad i=1,\dots,m\]
+\[x_1\geq 0,\ \dots,\ x_n\geq 0\]
+The numbers $c_j$, $a_{ij}$ and $b_i$ are \textbf{known}. The $x_j$ are what we \textbf{look for}.
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{4.4cm}|L{6cm}|L{4.6cm}|}\hline
+\ras{The word} & \ras{What it means} & \ras{In the shop} \\ \hline
+\textbf{feasible solution} & some $x_j$ that respect \textbf{all} the limits & $(5,5)$: yes; $(8,4)$: no \\ \hline
+\textbf{feasible region} & the set of all these solutions & all the possible plans \\ \hline
+\textbf{optimal solution} & the best of the feasible solutions & we are still looking for it \\ \hline
+\end{tabular}\end{center}
+
+\far{“Linear”: what is allowed}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5cm}|C{2.4cm}|L{7.6cm}|}\hline
+\ras{Formula} & \ras{Linear?} & \ras{Why} \\ \hline
+$3x_1+2x_2\leq 18$ & \vrai & numbers times variables, then additions \\ \hline
+$x_1\,x_2\leq 10$ & \faux & two variables are \textbf{multiplied} together \\ \hline
+$x_1^2+x_2\leq 5$ & \faux & there is a \textbf{square} \\ \hline
+$\dfrac{x_1}{x_1+x_2}\leq \dfrac12$ & \faux\ $\to$ \vrai & a division; but we can transform it (example 5) \\ \hline
+\end{tabular}\end{center}
+
+\begin{intabih}
+“Programming” does not mean “writing code”. Here, a \textbf{program} is a \textbf{plan}: the work program of the week.
+\end{intabih}
+
+\toi{Is $5x_1-7x_2=0$ a linear constraint? And $2x_1+\sqrt{x_2}\leq 4$?}{The first one: yes. The second one: no, because of the square root.}
+
+\qism{A little history}
+
+\fig{frise}
+
+In 1947, the US army wants to plan its purchases better. Dantzig then invents the \kalima{simplex}. Today, an online shop uses it for its deliveries, its ads and its stock.
+
+\qism{Modeling examples}
+
+We always do the \textbf{same four steps}. The solution of each example also gives the best answer, found by a computer. You will learn to find it by hand later.
+
+\far{Example 2: renting servers at the lowest price}
+
+\begin{mithal}[A minimum problem]
+An online shop has an AI agent that answers the customers. It needs \textbf{at least 4 cores} for computing and \textbf{at least 6 GB} of memory.
+
+There are two machines. Small: 1 core, 1 GB, 2 thousand DA. Big: 1 core, 3 GB, 3 thousand DA.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = number of small machines, $x_2$ = number of big machines.
+  \item \textbf{Objective.} One small costs 2, so $x_1$ small ones cost $2x_1$. One big costs 3, so $x_2$ big ones cost $3x_2$. I want to pay as \textbf{little} as possible: $\min W=2x_1+3x_2$.
+  \item \textbf{Constraints.} I take the needs one after the other. “At least” is written $\geq$.\\
+  Cores: 1 per small, 1 per big, we need 4. I write $x_1+x_2\geq 4$.\\
+  Memory: 1 GB per small, 3 GB per big, we need 6. I write $x_1+3x_2\geq 6$.
+  \item \textbf{Signs.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\textbf{Result:} 3 small, 1 big: $2\cdot 3+3\cdot 1=9$ thousand DA. Check: $3+1=4$ cores, $3+3\cdot 1=6$ GB.
+\end{mithal}
+
+\carteetoile{The servers}{prune/{Variables}/{$x_1$: small machines, $x_2$: big ones}, rose/{Objective}/{pay: $\min 2x_1+3x_2$}, soleil/{Constraints}/{at least 4 cores, at least 6 GB}, menthe/{Signs}/{all $x_j\geq 0$}}
+
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5cm}|C{2cm}|L{7.4cm}|}\hline
+\ras{In the text} & \ras{Sign} & \ras{Example} \\ \hline
+“at most”, “not more than”, “we have” & $\leq$ & we have 18 hours \\ \hline
+“at least”, “we need”, “minimum” & $\geq$ & we need at least 4 cores \\ \hline
+“exactly”, “all the”, “in total” & $=$ & deliver exactly 15 parcels \\ \hline
+\end{tabular}\end{center}
+
+\far{Example 3: sharing an advertising budget}
+
+\begin{mithal}[One budget, two social networks]
+An online shop has at most 100 thousand DA for its advertising. 1 thousand DA attracts 5 visitors on Instagram and 3 on Facebook. We put at most 60 on Instagram, and at least 20 on Facebook.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = Instagram budget, $x_2$ = Facebook budget, in thousand DA.
+  \item \textbf{Objective.} 1 thousand on Instagram attracts 5 visitors, so $x_1$ thousand attract $5x_1$. Facebook: $3x_2$. I want the most visitors: $\max Z=5x_1+3x_2$.
+  \item \textbf{Constraints.} “At most 100” in total: $x_1+x_2\leq 100$.\\
+  “At most 60 on Instagram”: $x_1\leq 60$.\\
+  “At least 20 on Facebook”: $x_2\geq 20$.
+  \item \textbf{Signs.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\textbf{Result:} $x_1=60$, $x_2=40$, and $Z=5\cdot 60+3\cdot 40=420$ visitors. Why? Instagram attracts more: I fill it first, up to 60. The rest, $100-60=40$, goes to Facebook.
+\end{mithal}
+
+\carteetoile{The budget}{prune/{Variables}/{the two budgets, $x_1$ and $x_2$}, rose/{Objective}/{attract: $\max 5x_1+3x_2$}, soleil/{Constraints}/{total 100, Instagram 60, Facebook 20}, menthe/{Signs}/{all $x_j\geq 0$}}
+
+
+\far{Example 4: delivering parcels (transportation problem)}
+
+An online shop has two warehouses. It delivers to its customers in three cities. The table gives the price for one parcel, in hundred DA.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|C{2.2cm}|C{2.6cm}|C{2.2cm}|C{3.2cm}|}\hline
+\ras{} & \ras{Oran} & \ras{Constantine} & \ras{Béjaïa} & \ras{Parcels in stock} \\ \hline
+Algiers warehouse & 4 & 5 & 3 & 30 \\ \hline
+Sétif warehouse & 7 & 2 & 2 & 20 \\ \hline
+\rowcolor{lavande}Parcels ordered & 15 & 20 & 15 & total: 50 \\ \hline
+\end{tabular}\end{center}
+
+\begin{mithal}[One variable per route]
+\begin{pasapas}
+  \item \textbf{Variables.} There are 2 warehouses and 3 cities, so $2\times 3=6$ routes. $x_{ij}$ = number of parcels from warehouse $i$ to city $j$. Example: $x_{12}$ goes from Algiers to Constantine.
+  \item \textbf{Objective.} On each route: price of one parcel times number of parcels. Algiers to Oran costs 4, so $4x_{11}$. I add the 6 routes, and I want to pay as little as possible:\\ $\min W=4x_{11}+5x_{12}+3x_{13}+7x_{21}+2x_{22}+2x_{23}$.
+  \item \textbf{Warehouse constraints} (one row of the table). All that leaves Algiers makes 30 parcels. There are $30+20=50$ parcels, and $15+20+15=50$ orders: everything leaves, so I write $=$.\\ $x_{11}+x_{12}+x_{13}=30$ \quad and \quad $x_{21}+x_{22}+x_{23}=20$.\\
+  \textbf{City constraints} (one column of the table). All that arrives in Oran makes 15 parcels, and the same for the others:\\ $x_{11}+x_{21}=15$, \quad $x_{12}+x_{22}=20$, \quad $x_{13}+x_{23}=15$.
+  \item \textbf{Signs.} All $x_{ij}\geq 0$.
+\end{pasapas}
+\textbf{Result:} Algiers sends 15 parcels to Oran and 15 to Béjaïa; Sétif sends 20 parcels to Constantine.
+\begin{calcul}
+W&=4\cdot 15+3\cdot 15+2\cdot 20 \why{the other routes are 0}\\
+&=60+45+40=145 \why{145 hundred DA}
+\end{calcul}
+\end{mithal}
+
+\Needspace*{16\baselineskip}
+\far{Example 5: sorting product photos (data science)}
+
+\begin{mithal}[A division that becomes linear]
+A shop must sort 10 thousand product photos. A human is wrong 2 times out of 100, and costs 6 per thousand. An AI is wrong 10 times out of 100, and costs 1 per thousand.
+
+We accept at most 5 errors out of 100, on average.
+\begin{pasapas}
+  \item \textbf{Variables.} $x_1$ = thousands of photos for the humans, $x_2$ = thousands of photos for the AI.
+  \item \textbf{Objective.} One thousand costs 6 with a human and 1 with the AI. I want to pay the least: $\min W=6x_1+x_2$.
+  \item \textbf{Constraints.} All the photos are sorted: $x_1+x_2=10$.\\
+  The errors: 2 out of 100 for $x_1$, 10 out of 100 for $x_2$. The average is the total of the errors divided by the total of the photos. The calculation is just below.
+  \item \textbf{Signs.} $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+\begin{calcul}
+\frac{2x_1+10x_2}{x_1+x_2}&\leq 5 \why{the average of the errors: not linear}\\
+2x_1+10x_2&\leq 5(x_1+x_2) \why{I multiply by $x_1+x_2$, which is positive}\\
+2x_1+10x_2&\leq 5x_1+5x_2 \why{I expand}\\
+-3x_1+5x_2&\leq 0 \why{I move everything to the left: it is linear}
+\end{calcul}
+The human is expensive: I use as few as possible, so the error limit is just reached, $-3x_1+5x_2=0$.
+\begin{calcul}
+x_2&=10-x_1 \why{from $x_1+x_2=10$}\\
+-3x_1+5(10-x_1)&=0 \why{I replace $x_2$}\\
+50-8x_1&=0\ \Rightarrow\ x_1=6.25 \why{$50\div 8$}\\
+x_2&=10-6.25=3.75 \why{the rest of the photos}\\
+W&=6\cdot 6.25+3.75=41.25 \why{the cost}
+\end{calcul}
+\end{mithal}
+
+\qism{Three conditions to check}
+
+\cartearbre{A linear model assumes…}{prune/{Proportion}/{2 times more batches: 2 times more hours and gain}, menthe/{Addition}/{the effects add up, they do not disturb each other}, soleil/{Division}/{we accept decimal values: 2.5 batches}}
+
+\begin{intabih}
+To count trucks or employees, we need \textbf{whole} numbers. This is another course: \textbf{integer} linear programming. Rounding does not always give the best answer.
+\end{intabih}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5.4cm}|L{9.6cm}|}\hline
+\ras{The common mistake} & \ras{The good habit} \\ \hline
+“$x_1$ = the t-shirts” & give the unit: “$x_1$ = \textbf{number of batches} of t-shirts” \\ \hline
+mixing hours and minutes & only one unit per constraint \\ \hline
+forgetting $x_j\geq 0$ & always finish with step 4 \\ \hline
+using the wrong direction & read again: “at least” $\geq$, “at most” $\leq$ \\ \hline
+\end{tabular}\end{center}
+
+\qism{Exercises}
+
+\begin{tamrin}[gift boxes]
+An online shop sells gift boxes. One Luxury box needs 3 ribbons and 200 cm of paper. One Simple box needs 1 ribbon and 300 cm of paper. We have 30 ribbons and 4,500 cm of paper.
+
+One Luxury box brings 500 DA and one Simple box brings 400 DA. Write the linear program.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Variables: $x_1$ = number of Luxury boxes, $x_2$ = number of Simple boxes.
+  \item Objective: “brings”, so $\max$. One Luxury gives 500, one Simple gives 400: $\max Z=500x_1+400x_2$, in DA.
+  \item Constraints: “we have”, so $\leq$.\\
+  Ribbons: 3 per Luxury, 1 per Simple, 30 in total. $3x_1+x_2\leq 30$.\\
+  Paper, in centimeters: 200 per Luxury, 300 per Simple, 4,500 in total. $200x_1+300x_2\leq 4500$.
+  \item Signs: $x_1\geq 0$, $x_2\geq 0$.
+\end{pasapas}
+We can divide the paper row by 100: $2x_1+3x_2\leq 45$. It is the same constraint, but simpler.
+\carteetoile{The gift boxes}{prune/{Variables}/{$x_1$: Luxury, $x_2$: Simple}, rose/{Objective}/{gain: $\max 500x_1+400x_2$}, soleil/{Constraints}/{30 ribbons, 4,500 cm of paper}, menthe/{Signs}/{all $x_j\geq 0$}}
+\end{hall}
+
+\begin{tamrin}[ads]
+An online shop is looking for customers. One picture ad brings 9 customers and costs 30 thousand DA. One video ad brings 27 customers and costs 60 thousand DA.
+
+We want at least 54 customers, and at least one picture ad. Write the program with the lowest cost.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Variables: $x_1$ = number of picture ads, $x_2$ = number of video ads.
+  \item Objective: “costs”, so $\min$. One picture costs 30, one video costs 60: $\min W=30x_1+60x_2$, in thousand DA.
+  \item Constraints: “at least”, so $\geq$.\\
+  Customers: 9 per picture, 27 per video, we need 54. $9x_1+27x_2\geq 54$.\\
+  At least one picture ad: $x_1\geq 1$.
+  \item Signs: $x_2\geq 0$. ($x_1\geq 1$ already gives $x_1\geq 0$.)
+\end{pasapas}
+\carteetoile{The ads}{prune/{Variables}/{$x_1$: pictures, $x_2$: videos}, rose/{Objective}/{pay: $\min 30x_1+60x_2$}, soleil/{Constraints}/{54 customers, at least 1 picture}, menthe/{Signs}/{$x_2\geq 0$}}
+
+\end{hall}
+
+\begin{tamrin}[a proportion]
+A shop sells $x_1$ new products and $x_2$ used products. The new products must make \textbf{at least 40\%} of the sales. Write this constraint in linear form.
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+x_1&\geq \tfrac{40}{100}(x_1+x_2) \why{40\% of the total}\\
+100x_1&\geq 40x_1+40x_2 \why{I multiply by 100}\\
+60x_1-40x_2&\geq 0 \why{I move everything to the left}\\
+3x_1-2x_2&\geq 0 \why{I divide by 20}
+\end{calcul}
+Check with $x_1=40$, $x_2=60$: $3\cdot 40-2\cdot 60=0$. It is exactly the limit.
+\end{hall}
+
+\begin{tamrin}[reading a model]
+A shop sells $x_1$ batches of phone cases and $x_2$ batches of chargers. The shelf has 8 places: one batch of cases takes 1, one batch of chargers takes 2. The model is $\max Z=4x_1+5x_2$ with $x_1+2x_2\leq 8$, $x_1\geq 0$, $x_2\geq 0$.
+
+Are the plans $(4,2)$, $(2,4)$ and $(8,0)$ feasible? Which one is the best?
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+(4,2)&: 4+2\cdot 2=8\leq 8 \why{feasible, $Z=16+10=26$}\\
+(2,4)&: 2+2\cdot 4=10>8 \why{not feasible}\\
+(8,0)&: 8+2\cdot 0=8\leq 8 \why{feasible, $Z=32+0=32$}
+\end{calcul}
+The best of the three is $(8,0)$.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & What do we choose in a linear program? & The decision variables. \\ \hline
+2 & “We need at least 6 GB”: which sign? & $\geq$ \\ \hline
+3 & Is $x_1x_2\leq 4$ linear? & No: two variables are multiplied. \\ \hline
+4 & Who invented the simplex, and when? & George Dantzig, in 1947. \\ \hline
+5 & Is a feasible solution always optimal? & No: it respects the limits, that is all. \\ \hline
+\end{quiz}
+
+\carteetoile{Modeling}{prune/{I name}/{each quantity, with its unit}, rose/{I aim}/{$\max$ to gain, $\min$ to pay}, soleil/{I limit}/{one resource: one row}, menthe/{I check}/{signs, units, direction of $\leq$ and $\geq$}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item A linear program = \textbf{one goal} + \textbf{some limits}, with no square and no product of variables.
+  \item Four steps: \textbf{variables, objective, constraints, signs}.
+  \item Feasible: all the limits are respected. Optimal: the best of the feasible solutions.
+\end{itemize}
+\end{khulasa}

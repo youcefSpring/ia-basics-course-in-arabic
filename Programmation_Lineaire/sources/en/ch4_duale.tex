@@ -1,0 +1,472 @@
+\unwan{4}{Dual methods}{Each problem has a twin, which gives the prices}
+
+\bd{ch4}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item write the dual problem, and say what its variables mean;
+  \item prove that a solution is optimal thanks to the dual;
+  \item run the \textbf{dual} simplex algorithm, and start it.
+\end{itemize}
+\end{ahdaf}
+
+\qism{The idea: someone wants to buy my resources}
+
+Let us take the shop again: 18 h of printing, 42 h of packing, 24 cartridges. Its best gain is 33.
+
+A neighbor wants to \textbf{buy everything}. The neighbor offers a price: $y_1$ per hour of printing, $y_2$ per hour of packing, $y_3$ per cartridge.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{2.6cm}|L{5.8cm}|L{6.2cm}|}\hline
+\ras{Who?} & \ras{What they want} & \ras{As a formula} \\ \hline
+The neighbor & pay as little as possible & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+The shop & one batch of t-shirts uses 2 h, 2 h and 3 cartridges, and brings 3. Selling them must bring \textbf{at least as much} & $2y_1+2y_2+3y_3\geq 3$ \\ \hline
+The shop & the same for one batch of mugs, which brings 2 & $y_1+3y_2+y_3\geq 2$ \\ \hline
+\end{tabular}\end{center}
+
+It is a \textbf{new linear program}, with the same numbers. We call it the \kalima{dual}. The first problem is the \kalima{primal}.
+
+\begin{center}\setstretch{1.1}\begin{tabular}{|C{7cm}|C{7cm}|}\hline
+\ras{Primal: how much to produce?} & \ras{Dual: at what price?} \\ \hline
+$\max Z=3x_1+2x_2$ & $\min W=18y_1+42y_2+24y_3$ \\ \hline
+$\begin{array}{rcrcl}2x_1&+&x_2&\leq&18\\2x_1&+&3x_2&\leq&42\\3x_1&+&x_2&\leq&24\end{array}$ & $\begin{array}{rcrcrcl}2y_1&+&2y_2&+&3y_3&\geq&3\\y_1&+&3y_2&+&y_3&\geq&2\end{array}$ \\ \hline
+$x_1,x_2\geq 0$ & $y_1,y_2,y_3\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{nasiha}
+Look at the numbers: the \textbf{rows} of the primal become the \textbf{columns} of the dual. 18, 42, 24 and 3, 2 swap their places.
+\end{nasiha}
+
+\qism{Definitions}
+
+\begin{formule}[The primal–dual pair, form with inequalities]
+$\begin{array}{l}\max\ c'x\\ Ax\leq b,\ x\geq 0\end{array}\qquad\longleftrightarrow\qquad\begin{array}{l}\min\ b'y\\ A'y\geq c,\ y\geq 0\end{array}$
+\end{formule}
+
+$A'$ is the \textbf{transposed} matrix: we swap the rows and the columns.
+
+\far{The rules, in all cases}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.6cm}|L{6.6cm}|}\hline
+\ras{Primal (max)} & \ras{Dual (min)} \\ \hline
+a \textbf{constraint} & a \textbf{variable} \\ \hline
+\quad constraint $\leq$ & \quad $y_i\geq 0$ \\ \hline
+\quad constraint $\geq$ & \quad $y_i\leq 0$ \\ \hline
+\quad constraint $=$ & \quad $y_i$ free \\ \hline
+a \textbf{variable} & a \textbf{constraint} \\ \hline
+\quad $x_j\geq 0$ & \quad constraint $\geq$ \\ \hline
+\quad $x_j$ free & \quad constraint $=$ \\ \hline
+\end{tabular}\end{center}
+
+\carteetoile{Writing a dual}{prune/{I count}/{one constraint: one variable $y_i$}, rose/{Objective}/{the right-hand numbers; $\max$ becomes $\min$}, soleil/{Constraints}/{one column $x_j$: one constraint, with $c_j$ on the right}, menthe/{Signs}/{I read the table of rules}}
+
+\begin{mithal}[The dual, step by step]
+A shop sells keyboards ($x_1$) and mice ($x_2$). It has at most 10 boxes, and a contract sets exactly 9 hours of work.
+
+Primal: $\max Z=5x_1+4x_2$ with $x_1+2x_2\leq 10$, $3x_1+x_2=9$, $x_1,x_2\geq 0$.
+\begin{pasapas}
+  \item Two constraints, so \textbf{two variables}: $y_1$ and $y_2$.
+  \item The objective takes the right-hand numbers, 10 and 9. The primal is a $\max$, so the dual is a $\min$: $\min W=10y_1+9y_2$.
+  \item I read what is in front of $x_1$: 1 in the first constraint, 3 in the second. Its column is $(1,3)$, its gain is 5. I write $1\cdot y_1+3\cdot y_2\geq 5$. The sign is $\geq$, because $x_1\geq 0$.
+  \item The same in front of $x_2$: 2, then 1. Its column is $(2,1)$, its gain is 4. I write $2y_1+y_2\geq 4$.
+  \item The signs: the first constraint is $\leq$, so $y_1\geq 0$. The second one is $=$, so $y_2$ is free.
+\end{pasapas}
+\end{mithal}
+
+\begin{taarif}[Property]
+\textbf{The dual of the dual is the primal.} The two problems are real twins.
+\end{taarif}
+
+For the standard form of chapter 3 (equalities), the dual is therefore:
+
+\begin{formule}[Dual of the standard form]
+$\max\ c'x,\ Ax=b,\ x\geq 0\qquad\longleftrightarrow\qquad\min\ b'y,\ A'y\geq c,\ y\ \text{free}$
+\end{formule}
+
+\toi{Write the dual of the servers: $\min 2x_1+3x_2$, $x_1+x_2\geq 4$, $x_1+3x_2\geq 6$, $x\geq 0$. (It is the right column of the table: we read from right to left.)}{$\max 4y_1+6y_2$ with $y_1+y_2\leq 2$, $y_1+3y_2\leq 3$, $y_1,y_2\geq 0$.}
+
+\qism{The link between the two: weak duality}
+
+\begin{simple}
+The neighbor always pays \textbf{at least} what the shop can gain. If not, the shop refuses to sell.
+\end{simple}
+
+\begin{taarif}[Weak duality]
+If $x$ is feasible for the primal (max) and $y$ for the dual (min), then $c'x\leq b'y$.
+\end{taarif}
+
+\begin{mithal}[Proof, then an example]
+\begin{calcul}
+c'x&\leq (A'y)'x \why{$c\leq A'y$ and $x\geq 0$}\\
+&=y'(Ax) \why{we change the order of the product}\\
+&\leq y'b \why{$Ax\leq b$ and $y\geq 0$}
+\end{calcul}
+With the shop: $x=(5,5)$ gives $Z=25$. $y=(1,1,0)$ is feasible, because $2+2=4\geq 3$ and $1+3=4\geq 2$. It gives $W=18+42=60$. We do have $25\leq 60$.
+\end{mithal}
+
+\begin{taarif}[What we get from it]
+\begin{itemize}
+  \item If $c'x=b'y$, then $x$ \textbf{and} $y$ are optimal: the two values touch.
+  \item If the primal is unbounded, the dual has \textbf{no} feasible solution. And the other way around.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[A very short proof of optimality]
+For the shop, let us take $y=\left(\frac54,\frac14,0\right)$.
+\begin{calcul}
+2\cdot\tfrac54+2\cdot\tfrac14+3\cdot 0&=\tfrac{10}{4}+\tfrac24=3\geq 3 \why{first constraint: yes}\\
+\tfrac54+3\cdot\tfrac14+0&=\tfrac54+\tfrac34=2\geq 2 \why{second constraint: yes}\\
+W&=18\cdot\tfrac54+42\cdot\tfrac14=22.5+10.5=33 \why{the same as $Z=33$!}
+\end{calcul}
+So $x=(3,12)$ and $y=\left(\frac54,\frac14,0\right)$ are both optimal.
+\end{mithal}
+
+\qism{The increment formula of the dual function}
+
+We work with the standard form. We take a basis $A_B$, as in chapter 3. We use it for \textbf{both} problems.
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{5.2cm}|C{4.6cm}|L{4.8cm}|}\hline
+\ras{With the same basis} & \ras{Formula} & \ras{Feasible if\dots} \\ \hline
+for the primal & $\beta=A_B^{-1}b$ & $\beta\geq 0$ \\ \hline
+for the dual & $y'=c_B'A_B^{-1}$ & all $E_j=a_j'y-c_j\geq 0$ \\ \hline
+\end{tabular}\end{center}
+
+\begin{taarif}[Dual feasible basis]
+A basis is \kalima{dual feasible} if all its $E_j$ are $\geq 0$. The column $\beta$ can contain \textbf{negative} numbers.
+\end{taarif}
+
+\begin{mithal}[Proof of the formula]
+Let $\bar y$ be another feasible point of the dual. We set $\bar E_j=a_j'\bar y-c_j\geq 0$. We use $b=A_B\beta$.
+\begin{calcul}
+b'\bar y&=\beta'A_B'\bar y \why{because $b=A_B\beta$}\\
+&=\beta'(c_B+\bar E_B) \why{because $a_j'\bar y=c_j+\bar E_j$}\\
+b'y&=\beta'c_B \why{for $y$, we have $E_B=0$}\\
+b'\bar y-b'y&=\beta'\bar E_B \why{I take the difference}
+\end{calcul}
+\end{mithal}
+
+\begin{formule}[Increment of the dual function]
+$\Delta W=b'\bar y-b'y=\displaystyle\sum_{i\ \text{in the basis}}\beta_i\,\bar E_i$
+\end{formule}
+
+\begin{taarif}[Optimality test]
+Take a dual feasible basis. \textbf{If $\beta=A_B^{-1}b\geq 0$, then $y$ is optimal for the dual}, and $\beta$ gives the optimal solution of the primal.
+\end{taarif}
+
+\begin{mithal}[Proof]
+$\beta\geq 0$ and $\bar E_B\geq 0$, so $\Delta W\geq 0$: no $\bar y$ goes lower.
+
+Also, $\beta\geq 0$ means that the basis is feasible for the primal too. All $E_j\geq 0$: it is the test of chapter 3.
+\end{mithal}
+
+\begin{mithal}[Let us check with the servers]
+Max form: $-x_1-x_2+x_3=-4$ and $-x_1-3x_2+x_4=-6$, with $c'=(-2,-3,0,0)$.
+
+The basis $(x_3,x_4)$ gives $\beta=(-4,-6)$ and $y=(0,0)$. Let us take $\bar y=\left(\frac32,\frac12\right)$. The columns of $x_3$ and $x_4$ are $(1,0)$ and $(0,1)$, and their $c_j$ are 0. So $\bar E_3=1\cdot\frac32+0\cdot\frac12-0=\frac32$ and $\bar E_4=\frac12$.
+\begin{calcul}
+\Delta W&=-4\cdot\tfrac32-6\cdot\tfrac12=-6-3=-9 \why{the formula}\\
+b'\bar y-b'y&=\left(-4\cdot\tfrac32-6\cdot\tfrac12\right)-0=-9 \why{the direct calculation: the same}
+\end{calcul}
+\end{mithal}
+
+\qism{Strong duality and prices}
+
+\begin{taarif}[Strong duality theorem]
+If the primal has an optimal solution, the dual has one too, and the two values are \textbf{equal}: $Z^*=W^*$.
+\end{taarif}
+
+\textbf{Why?} The simplex stops on a basis with $\beta\geq 0$ and all $E_j\geq 0$. The same basis gives $x$ and $y$, and $c'x=c_B'A_B^{-1}b=y'b$.
+
+\far{Reading the dual in the last table}
+
+@TAB boutique 3@
+
+\begin{nasiha}
+Look at the last row, under the slack variables $x_3$, $x_4$, $x_5$: we read $\frac54$, $\frac14$, $0$. \textbf{It is the solution of the dual, for free!}
+\end{nasiha}
+
+\far{What these numbers tell us}
+
+\cartes{prune/\faPrint/{$y_1=\frac54$}/{1 more hour of printing brings 1,250 DA}, menthe/\faBox/{$y_2=\frac14$}/{1 more hour of packing brings 250 DA}, corail/\faTint/{$y_3=0$}/{one more cartridge brings nothing: 3 are already left}}
+
+\begin{mithal}[Let us check: 19 h of printing instead of 18]
+\begin{calcul}
+2x_1+x_2=19,\quad &2x_1+3x_2=42 \why{the same basis, so the same lines}\\
+2x_2&=42-19=23\ \Rightarrow\ x_2=11.5 \why{row 2 minus row 1}\\
+x_1&=\tfrac{19-11.5}{2}=3.75 \why{I replace}\\
+3x_1+x_2&=11.25+11.5=22.75\leq 24 \why{there is enough ink}\\
+Z&=3\cdot 3.75+2\cdot 11.5=34.25 \why{$34.25-33=1.25$: it is indeed $\frac54$}
+\end{calcul}
+Someone offers us one hour for 1,000 DA? It brings 1,250 DA. \textbf{We accept!}
+\end{mithal}
+
+\begin{intabih}
+This price is true \textbf{for small changes}. Here, it works as long as there is enough ink. Section 8 shows what to do beyond that.
+
+\textbf{How far?} Let $h$ be the printing hours. $2x_2=42-h$, so $x_2=\frac{42-h}{2}$ and $x_1=\frac{h-x_2}{2}=\frac{3h-42}{4}$. The ink used is $3x_1+x_2=\frac{7h-42}{4}$. It must be $\leq 24$: $7h\leq 138$, so $h\leq\frac{138}{7}\approx 19.7$ hours.
+\end{intabih}
+
+\far{Complementary slackness}
+
+\begin{taarif}[Complementary slackness theorem]
+Feasible $x$ and $y$ are optimal if and only if, for each row $i$ and each column $j$:
+\[y_i\times(\text{what is left of resource } i)=0\qquad\text{and}\qquad x_j\times(a_j'y-c_j)=0\]
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3cm}|C{2.8cm}|C{2.8cm}|C{2.6cm}|L{3cm}|}\hline
+\ras{Resource} & \ras{What is left} & \ras{Price $y_i$} & \ras{Product} & \ras{In words} \\ \hline
+Printing & 0 & $\frac54$ & 0 & rare, so expensive \\ \hline
+Packing & 0 & $\frac14$ & 0 & rare, so expensive \\ \hline
+Ink & 3 & 0 & 0 & too much: zero price \\ \hline
+\end{tabular}\end{center}
+
+\toi{A resource has a dual price $y_i=2$. Is there something left of this resource at the optimum?}{No. $y_i\times\text{rest}=0$ and $y_i=2$, so the rest is 0.}
+
+\qism{Does the primal have a feasible solution?}
+
+We have a dual feasible basis (all $E_j\geq 0$). We look at the column $\beta$, then at one \textbf{row} of the table.
+
+\begin{taarif}[Sufficient conditions]
+\begin{itemize}
+  \item If $\beta\geq 0$: the basic solution is \textbf{feasible} for the primal, and even optimal.
+  \item If a row $r$ has $\beta_r<0$ and \textbf{no negative cell}: the primal has \textbf{no} feasible solution.
+\end{itemize}
+\end{taarif}
+
+\begin{mithal}[Proof of the second point]
+Row $r$ of the table is an equation that every solution $x$ must satisfy:
+\begin{calcul}
+\alpha_{r1}x_1+\alpha_{r2}x_2+\dots+\alpha_{rn}x_n&=\beta_r \why{row $r$}\\
+\text{(on the left)}&\geq 0 \why{cells $\geq 0$ times $x_j\geq 0$}\\
+\text{(on the right)}&<0 \why{$\beta_r<0$: contradiction}
+\end{calcul}
+A positive or zero number cannot be equal to a negative number.
+\end{mithal}
+
+\qism{The dual simplex algorithm}
+
+\begin{pont}
+The \textbf{primal} simplex keeps $b\geq 0$, and repairs the last row. The \textbf{dual} simplex does the opposite: it keeps $E\geq 0$, and repairs the column $b$.
+\end{pont}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|L{5.4cm}|L{5.6cm}|}\hline
+\ras{} & \ras{Primal simplex} & \ras{Dual simplex} \\ \hline
+It always keeps & $b\geq 0$ & $E_j\geq 0$ \\ \hline
+It first chooses & who \textbf{enters}: the most negative $E_k$ & who \textbf{leaves}: the most negative $\beta_r$ \\ \hline
+Then & who \textbf{leaves}: smallest $\theta=\beta_i\div\alpha_{ik}$ & who \textbf{enters}: smallest $\sigma=E_j\div(-\alpha_{rj})$ \\ \hline
+It divides by & the cells $>0$ of the column & the cells $<0$ of the row \\ \hline
+It stops when & all $E_j\geq 0$ & all $\beta_i\geq 0$ \\ \hline
+Bad news & column with no cell $>0$: unbounded & row with no cell $<0$: infeasible \\ \hline
+\end{tabular}\end{center}
+
+\etapes{corail/{Who leaves?}/{the smallest negative $b$}, menthe/{Who enters?}/{the smallest division $E_j\div$ (minus the cell)}, soleil/{Pivot}/{1 on the pivot, 0 elsewhere}, prune/{Check}/{column $b$: still a negative?}}
+
+\begin{algo}[Dual simplex]
+\kw{0.} Start from a basis with all $E_j\geq 0$.\\
+\kw{1.} If all $\beta_i\geq 0$: \kw{end}, it is optimal.\\
+\kw{2.} Choose the row $r$ where $\beta_r$ is the most negative: its variable \textbf{leaves}.\\
+\kw{3.} If no cell of row $r$ is $<0$: \kw{end}, no feasible solution.\\
+\kw{4.} Calculate $\sigma_j=E_j\div(-\alpha_{rj})$ for the cells $<0$. The smallest one gives $x_k$, which \textbf{enters}.\\
+\kw{5.} Pivot, as in chapter 3, then go back to step 1.
+\end{algo}
+
+\far{The servers, without artificial variables}
+
+\begin{mithal}[Getting ready]
+\begin{calcul}
+x_1+x_2\geq 4&\ \Rightarrow\ -x_1-x_2\leq -4\ \Rightarrow\ -x_1-x_2+x_3=-4 \why{I multiply by $-1$}\\
+x_1+3x_2\geq 6&\ \Rightarrow\ -x_1-3x_2\leq -6\ \Rightarrow\ -x_1-3x_2+x_4=-6 \why{the same}\\
+\max Z&=-2x_1-3x_2 \why{$Z=-W$}
+\end{calcul}
+The basis $(x_3,x_4)$ is $(-4,-6)$: negative. But $E_1=2$ and $E_2=3$ are $\geq 0$. \textbf{The dual simplex can start.}
+\end{mithal}
+
+@TOUT serveurs_D@
+
+\begin{mithal}[The answer]
+$x_1=3$, $x_2=1$, $W=9$. It is the same result as with the big-M method, but with \textbf{4 columns} instead of 6.
+
+As a bonus, the dual is under $x_3$ and $x_4$: $y=\left(\frac32,\frac12\right)$. One more core costs 1,500 DA.
+\end{mithal}
+
+\far{An infeasible problem}
+
+It is the truck again: at most 2 tons, but at least 3 tons to deliver. $\max Z=-x_1-x_2$ with $x_1+x_2\leq 2$ and $x_1+x_2\geq 3$. The first one becomes $x_1+x_2+x_3=2$. The second one, multiplied by $-1$, becomes $-x_1-x_2+x_4=-3$.
+
+@TOUT vide_D@
+
+\qism{Starting the dual algorithm}
+
+We need a basis with all $E_j\geq 0$. There are three situations:
+
+\cartearbre{How to start?}{menthe/{Case 1: easy}/{$\max$ with all $c_j\leq 0$: the slack basis works}, prune/{Case 2: we continue}/{we already have an optimal table, and $b$ changes}, soleil/{Case 3: the rest}/{we add an artificial constraint}}
+
+\far{Case 1: the costs all have the right sign}
+
+With the slack basis, $E_j=0-c_j=-c_j$. So $E_j\geq 0$ when $c_j\leq 0$. This is the case of every $\min$ with positive prices, like the servers.
+
+\far{Case 2: continuing after a change}
+
+The shop rents a second printer: \textbf{22 hours} of printing instead of 18. Must we start all over again? No!
+
+\begin{mithal}[Recalculating only the column $b$]
+I take table 4 of the shop again (chapter 3). Its columns $x_3,x_4,x_5$ contain $A_B^{-1}$. I multiply each row by the new numbers $(22,42,24)$. For the row of $x_2$, the cells are $-\frac12$, $\frac12$ and $0$:
+\begin{calcul}
+x_2&=-\tfrac12\cdot 22+\tfrac12\cdot 42=-11+21=10 \why{row of $x_2$}\\
+x_5&=-\tfrac74\cdot 22+\tfrac14\cdot 42+24=-38.5+10.5+24=-4 \why{negative: not enough ink}\\
+x_1&=\tfrac34\cdot 22-\tfrac14\cdot 42=16.5-10.5=6 \why{row of $x_1$}
+\end{calcul}
+The $E_j$ do not change: they are still $\geq 0$. We continue with the \textbf{dual} simplex.
+\end{mithal}
+
+@TOUT reprise@
+
+Only one pivot! The new gain is $\frac{246}{7}\approx 35.14$ thousand DA. It is not $33+4\cdot 1.25=38$, because the ink blocks us.
+
+\Needspace*{16\baselineskip}
+\far{Case 3: the artificial constraint}
+
+\begin{simple}
+We add a \textbf{huge} limit, which disturbs nobody: “the sum of the variables outside the basis is not more than $M$”.
+\end{simple}
+
+\begin{mithal}[$\max Z=2x_1+x_2$, $x_1+x_2\leq 5$, $x_1\geq 2$]
+A shop has 5 boxes and promised at least 2 packs A. With the slacks: $x_1+x_2+x_3=5$ and $-x_1+x_4=-2$. In the slack basis, $E_j=-c_j$: we have $E_1=-2$, $E_2=-1$. And $b$ contains $-2$. Neither the primal nor the dual can start.
+\begin{pasapas}
+  \item I add $x_1+x_2+x_0=M$, with $M$ very big and $x_0\geq 0$.
+  \item I pivot once, \textbf{on purpose}, on this row, in the column of the most negative $E_j$. After this pivot, all the $E_j$ are $\geq 0$.
+  \item I continue with the normal dual simplex.
+\end{pasapas}
+\end{mithal}
+
+@TOUT artif@
+
+\begin{mithal}[The answer]
+$x_1=5$, $x_2=0$, $Z=10$. $x_0=M-5$ is in the basis, so the limit $M$ has no effect at the end: \textbf{the solution is the right one}.
+\end{mithal}
+
+\begin{intabih}
+\begin{itemize}
+  \item If the limit $M$ is reached at the end ($x_0=0$) and if $Z$ depends on $M$: the first problem is \textbf{unbounded}.
+  \item If the algorithm answers “infeasible”: the first problem is infeasible too.
+\end{itemize}
+\end{intabih}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.4cm}|L{8.2cm}|}\hline
+\ras{Break: which method?} & \ras{Situation} \\ \hline
+Primal simplex & some $\leq$ with $b\geq 0$ \\ \hline
+Big-M method or two phases & no feasible basis, any costs \\ \hline
+Dual simplex & a $\min$ with prices $\geq 0$ and constraints $\geq$ \\ \hline
+Dual simplex, to continue & $b$ changes, or we add a constraint \\ \hline
+\end{tabular}\end{center}
+
+\qism{Checking with a computer}
+
+We learn by hand to \textbf{understand}. In a real job, the computer calculates.
+
+\far{Install, only once}
+
+\begin{pasapas}
+  \item Install Python: on Windows, from \m{python.org}, and check the box “Add python.exe to PATH”. On Linux, it is already there.
+  \item Install the calculation library \m{scipy}. Open a terminal, then type one line:
+\end{pasapas}
+\begin{commande}
+pip install scipy            # Windows: downloads and installs scipy
+sudo apt install python3-scipy   # Linux (Ubuntu, Mint): the same thing
+\end{commande}
+\begin{pasapas}[start=3]
+  \item Write the program in a file \m{boutique.py}.
+  \item Run it with \m{python boutique.py}, or \m{python3 boutique.py} on Linux.
+\end{pasapas}
+
+\far{The shop in Python}
+
+@CODE boutique.py@
+
+\far{The result}
+
+@OUT boutique.py@
+
+We find again $x=(3,12)$, $Z=33$, and the prices $\frac54$, $\frac14$, $0$. \textbf{Your calculations by hand were right.}
+
+\qism{Exercises}
+
+\begin{tamrin}[writing a dual]
+A shop sells three products. It has 7 shelf places, and a deal with a supplier gives the second constraint.
+
+Write the dual of: $\max Z=4x_1+x_2+3x_3$ with $x_1+x_2+x_3\leq 7$, $2x_1-x_3\geq 1$, all $x_j\geq 0$.
+\end{tamrin}
+\begin{hall}
+\begin{pasapas}
+  \item Two constraints, so two variables: $y_1$ and $y_2$. The right-hand numbers are 7 and 1: $\min W=7y_1+y_2$.
+  \item In front of $x_1$, I read 1 then 2. Column $(1,2)$, gain 4: $y_1+2y_2\geq 4$.
+  \item In front of $x_2$, I read 1, and $x_2$ is not in the second constraint: it is 0. Column $(1,0)$, gain 1: $y_1\geq 1$.
+  \item In front of $x_3$, I read 1 then $-1$. Column $(1,-1)$, gain 3: $y_1-y_2\geq 3$.
+  \item Signs: constraint 1 is $\leq$, so $y_1\geq 0$. Constraint 2 is $\geq$, so $y_2\leq 0$.
+\end{pasapas}
+\carteetoile{The dual}{prune/{Variables}/{$y_1$ and $y_2$}, rose/{Objective}/{$\min 7y_1+y_2$}, soleil/{Constraints}/{3 columns: 3 constraints $\geq$}, menthe/{Signs}/{$y_1\geq 0$, $y_2\leq 0$}}
+
+\end{hall}
+
+\begin{tamrin}[two suppliers]
+A shop must receive at least 6 headphones and 6 chargers. One order from A gives 2 headphones and 1 charger, for 4 thousand DA. One order from B gives 1 headphone and 2 chargers, for 3 thousand DA.
+
+Solve with the dual simplex: $\min W=4x_1+3x_2$, $2x_1+x_2\geq 6$, $x_1+2x_2\geq 6$, $x_1,x_2\geq 0$.
+\end{tamrin}
+\begin{hall}
+I change $\min W$ into $\max Z=-W=-4x_1-3x_2$. I multiply each $\geq$ by $-1$, it becomes $\leq$, then I add a slack:
+\begin{calcul}
+2x_1+x_2\geq 6&\ \Rightarrow\ -2x_1-x_2+x_3=-6 \why{the headphones}\\
+x_1+2x_2\geq 6&\ \Rightarrow\ -x_1-2x_2+x_4=-6 \why{the chargers}
+\end{calcul}
+In the basis $(x_3,x_4)$, $E_1=4$ and $E_2=3$ are $\geq 0$: the dual simplex can start.
+
+@TOUT ex_dual@
+
+Answer: 2 orders from A and 2 from B, $W=4\cdot 2+3\cdot 2=14$. I read the dual at the bottom of the last table, under $x_3$ and $x_4$: $y=\left(\frac53,\frac23\right)$. I check its value:
+\begin{calcul}
+6\cdot\tfrac53+6\cdot\tfrac23&=10+4=14 \why{the two values are equal: it is correct}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[proving without the simplex]
+Here are the earphones and the watches again: $\max Z=2x_1+4x_2$, $x_1+x_2\leq 6$, $x_1+3x_2\leq 12$, $x\geq 0$. You are given the plan $x=(3,3)$ and the prices $y=(1,1)$. Prove that $x$ is optimal.
+\end{tamrin}
+\begin{hall}
+\etapes{prune/{$x$ feasible?}/{its limits}, rose/{$y$ feasible?}/{the limits of the dual}, soleil/{$Z$ and $W$}/{I calculate them}, menthe/{$Z=W$?}/{then both are optimal}}
+The dual is: $\min 6y_1+12y_2$ with $y_1+y_2\geq 2$ (column of $x_1$) and $y_1+3y_2\geq 4$ (column of $x_2$).
+\begin{calcul}
+3+3&=6\leq 6,\quad 3+9=12\leq 12 \why{$x$ is feasible}\\
+1+1&=2\geq 2,\quad 1+3\cdot 1=4\geq 4 \why{$y$ is feasible for the dual}\\
+Z&=2\cdot 3+4\cdot 3=18 \why{value of the primal}\\
+W&=6\cdot 1+12\cdot 1=18 \why{value of the dual}
+\end{calcul}
+The two values are equal: $x$ and $y$ are optimal.
+\end{hall}
+
+\begin{tamrin}[deciding with the prices]
+Someone offers the shop (18 h of printing) one more hour of \textbf{packing}, for 400 DA. Should it accept?
+\end{tamrin}
+\begin{hall}
+The dual price of packing is $y_2=\frac14$ thousand DA, so 250 DA. The hour brings 250 DA and costs 400 DA: we lose 150 DA. \textbf{The shop must refuse.}
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & 3 constraints in the primal: how many variables in the dual? & 3. \\ \hline
+2 & What does weak duality say (primal as a max)? & $c'x\leq b'y$ for feasible points. \\ \hline
+3 & In the dual simplex, what do we choose first? & The variable that leaves: the most negative $\beta_r$. \\ \hline
+4 & A row with $\beta_r<0$ and no negative cell? & No feasible solution. \\ \hline
+5 & A resource is not completely used: what is its price? & 0. \\ \hline
+\end{quiz}
+
+\cartearbre{Which simplex to choose?}{menthe/{$b\geq 0$, some $E_j<0$}/{primal simplex}, prune/{some $b<0$, $E_j\geq 0$}/{dual simplex}, soleil/{some $b<0$ and some $E_j<0$}/{artificial constraint, then dual}}
+
+\begin{khulasa}
+\begin{itemize}
+  \item Each LP has a \textbf{dual}: constraints $\leftrightarrow$ variables, $\max\leftrightarrow\min$.
+  \item At the optimum, the two values are \textbf{equal}, and the dual gives the \textbf{price} of each resource.
+  \item The dual simplex keeps $E\geq 0$ and repairs the column $b$: \textbf{who leaves? who enters? pivot}.
+  \item It is perfect to continue a calculation when $b$ changes.
+\end{itemize}
+\end{khulasa}

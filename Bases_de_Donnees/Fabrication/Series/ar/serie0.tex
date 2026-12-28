@@ -1,0 +1,113 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\serie{0}{تثبيت \ltr{MySQL}}{\ltr{Windows} أو \ltr{macOS} أو \ltr{Linux}: اختر نظامك}
+
+\far{قبل كلّ شيء: تثبيت \ltr{MySQL}}
+
+اختر نظام تشغيل \textbf{حاسوبك}. بعد التثبيت، أوامر \ltr{SQL} \textbf{هي نفسها} في كلّ مكان. نأخذ النسخة \ltr{8.4 LTS} (دعم طويل المدّة).
+
+\etapes{prune/{ثبّت}/{خادم \ltr{MySQL}}, rose/{افتح}/{برنامج \ltr{mysql} في الطرفية}, menthe/{حمّل}/{الملفّ \ltr{shop.sql}}, soleil/{اختبر}/{سؤال أوّل}}
+
+\systeme{\faWindows}{Windows 10 / 11}
+\begin{pasapas}
+\item افتح \ltr{\url{https://dev.mysql.com/downloads/mysql/}}. اختر النسخة \ltr{8.4 LTS} ثم \ltr{Windows}. نزّل الملفّ \py{.msi}.
+\item انقر مرّتين على الملفّ ووافق. إذا طُلب منك \ltr{Visual C++ 2019 Redistributable} فثبّته من موقع \ltr{Microsoft} ثم أعد المحاولة.
+\item في النهاية يُفتح \ltr{MySQL Configurator}. احتفظ بالاختيارات المقترحة (المنفذ 3306). في صفحة \ltr{Accounts and Roles} اختر كلمة سرّ \ltr{root} و\textbf{اكتبها عندك}.
+\item في الصفحة الأخيرة (\ltr{Apply Configuration}) انقر على \ltr{Execute} ثم \ltr{Finish}.
+\item في قائمة ابدأ اكتب \ltr{PowerShell} وافتحه، ثم الصق هذا السطر واكتب كلمة السرّ (لا يظهر شيء، هذا طبيعي):
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+\end{shell}
+
+\systeme{\faApple}{macOS}
+\begin{pasapas}
+\item نفس الصفحة: النسخة \ltr{8.4 LTS} ثم \ltr{macOS}. خذ الملفّ \py{.dmg}: \ltr{ARM} لجهاز \ltr{Mac M1} أو أحدث، و\ltr{x86} لجهاز \ltr{Intel} (قائمة التفّاحة ثم «حول هذا الـ \ltr{Mac}»).
+\item افتح \py{.dmg}، انقر مرّتين على \py{.pkg}، ثم «متابعة» و«تثبيت».
+\item اختر كلمة سرّ \ltr{root} واكتبها، واترك الخانة التي \textbf{تشغّل \ltr{MySQL}} محدّدة.
+\item افتح تطبيق \ltr{Terminal} (اضغط \ltr{Cmd + Space} واكتب \ltr{Terminal}) والصق:
+\end{pasapas}
+\begin{shell}
+# the mysql client; -u: user; -p: password
+/usr/local/mysql/bin/mysql -u root -p
+\end{shell}
+هل تستعمل \ltr{Homebrew}؟ إذن هذه الأسطر الثلاثة تكفي (دون كلمة سرّ في البداية):
+\begin{shell}
+brew install mysql@8.4                              # installs
+brew services start mysql@8.4                       # starts the server
+$(brew --prefix)/opt/mysql@8.4/bin/mysql -u root    # opens the client
+\end{shell}
+
+\systeme{\faLinux}{Linux (Ubuntu, Linux Mint)}
+\begin{pasapas}
+\item افتح الطرفية: \ltr{Ctrl + Alt + T}.
+\item الصق هذه الأسطر واحدًا واحدًا (اللصق: \ltr{Ctrl + Shift + V}):
+\end{pasapas}
+\begin{shell}
+sudo apt update                  # refreshes the list of software
+sudo apt install mysql-server    # installs the server and the client
+sudo systemctl status mysql      # must say "active (running)"; q to quit
+sudo mysql                       # opens the client, no other password
+\end{shell}
+\ltr{Ubuntu 22.04} و\ltr{24.04} يثبّتان \ltr{MySQL 8.0}: كلّ هذا الدرس يعمل أيضًا بهذه النسخة.
+
+\Needspace*{13\baselineskip}
+\far{في كلّ الأنظمة: تحميل المتجر والاختبار}
+هل ترى \py{mysql>}؟ أحسنت، أنت تكلّم الخادم. أعطه الملفّ \py{shop.sql} (من المجلّد \ltr{SQL}). اكتب مسار الملفّ في \textbf{حاسوبك}:
+
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{24mm}|L{124mm}|}\hline
+\ras{النظام} & \ras{الأمر}\\\hline
+\textbf{\ltr{Windows}} & \ltr{\texttt{source C:/Users/Amine/Downloads/shop.sql}}\quad (نستعمل / وليس \textbackslash)\\\hline
+\textbf{\ltr{macOS}} & \ltr{\texttt{source /Users/amine/Downloads/shop.sql}}\\\hline
+\textbf{\ltr{Linux}} & \ltr{\texttt{source /home/amine/Downloads/shop.sql}}\\\hline
+\end{tabular}\end{center}
+
+ثم اطرح سؤالك الأوّل. أمر \ltr{SQL} ينتهي دائمًا بـ \textbf{فاصلة منقوطة} \py{;}
+\begin{sqlc}
+SELECT name, city FROM customer;   -- shows the name and the city of all customers
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline Yacine & Setif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}}\end{center}
+
+خمسة أسطر؟ كلّ شيء جاهز. للخروج: \ltr{exit}.
+
+\Needspace*{12\baselineskip}
+\far{إذا لم ينجح الأمر}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{62mm}|L{90mm}|}\hline
+\ras{أرى...} & \ras{أفعل...}\\\hline
+\py{->} ولا يحدث شيء & الفاصلة المنقوطة \py{;} ناقصة: أكتبها ثم \ltr{Enter}\\\hline
+\ltr{\texttt{Access denied for user}} & كلمة سرّ خاطئة؛ في \ltr{Linux} أستعمل \ltr{\texttt{sudo mysql}}\\\hline
+\ltr{\texttt{Can't connect to MySQL server}} & الخادم متوقّف. \ltr{Windows}: «الخدمات» ثم \ltr{MySQL} ثم تشغيل. \ltr{macOS}: الإعدادات ثم \ltr{MySQL} ثم \ltr{Start}. \ltr{Linux}: \ltr{\texttt{sudo systemctl start mysql}}\\\hline
+\ltr{\texttt{No database selected}} & أكتب \ltr{\texttt{USE shop;}}\\\hline
+\ltr{\texttt{Failed to open file}} & المسار خاطئ: أتحقّق من المجلّد والاسم\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[فخّ بين الأنظمة]
+في \ltr{Linux} يكون \py{customer} و\py{Customer} \textbf{جدولين مختلفين}. وفي \ltr{Windows} و\ltr{macOS} هما نفس الجدول. حتّى يعمل ملفّك في كلّ مكان: اكتب أسماء الجداول دائمًا \textbf{بحروف صغيرة}.
+\end{intabih}
+
+\begin{tamrin}[أوّل ثلاثة أوامر]
+\begin{enumerate}
+\item اعرض قائمة جداول المتجر.
+\item اعرض أعمدة الجدول \py{product}.
+\item كم سطرًا يوجد في \py{order\_line}؟
+\end{enumerate}
+\end{tamrin}
+\sol{1}{أوّل ثلاثة أوامر}
+\begin{hall}
+\begin{sqlc}
+SHOW TABLES;                                -- 1) all the tables of the database
+DESCRIBE product;                           -- 2) the columns and their types
+SELECT COUNT(*) AS total FROM order_line;   -- 3) the number of rows
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Tables\_in\_shop}\\\hline customer\\\hline order\_line\\\hline orders\\\hline price\_band\\\hline product\\\hline subscriber\\\hline \end{tabular}}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries Field} & \cellcolor{prune}\textcolor{white}{\bfseries Type} & \cellcolor{prune}\textcolor{white}{\bfseries Null} & \cellcolor{prune}\textcolor{white}{\bfseries Key} & \cellcolor{prune}\textcolor{white}{\bfseries Default} & \cellcolor{prune}\textcolor{white}{\bfseries Extra}\\\hline product\_id & int & NO & PRI & \textcolor{gris}{\itshape NULL} & \\\hline label & varchar(40) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline category & varchar(20) & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline price & int & NO &  & \textcolor{gris}{\itshape NULL} & \\\hline stock & int & NO &  & 0 & \\\hline \end{tabular}}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline 10\\\hline \end{tabular}}}}\end{center}
+
+\end{hall}
+
+\end{document}

@@ -1,0 +1,502 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style}
+\begin{document}
+\serie{3}{The simplex}{Tables, big-M method and two phases — chapter 3}
+
+\etapes{prune/{Who enters?}/{the most negative $E_j$}, rose/{Who leaves?}/{smallest $b\div$ positive cell}, soleil/{Pivot}/{1 on the pivot, 0 elsewhere}, menthe/{Finished?}/{all $E_j\geq 0$}}
+
+\begin{tamrin}[bags and belts]
+These are the bags and belts of sheet 2: $\max Z=5x_1+4x_2$ with $6x_1+4x_2\leq 24$ (sewing), $x_1+2x_2\leq 6$ (leather), $x_1,x_2\geq 0$. Compare with the drawing.
+\end{tamrin}
+
+\begin{tamrin}[three products]
+A shop sells batches of keyboards, mice and mouse pads. There are 8 places in the truck and 10 hours of work.
+
+$\max Z=5x_1+4x_2+3x_3$ with $x_1+x_2+x_3\leq 8$ (places), $2x_1+x_2\leq 10$ (hours), all $x_j\geq 0$.
+\end{tamrin}
+
+\begin{tamrin}[reading a table]
+A shop looks for its maximum gain for two products, $x_1$ and $x_2$. Its software shows this table, but two cells are hidden:
+\begin{center}\setstretch{1}\renewcommand{\arraystretch}{1.4}\begin{tabular}{|c|c|c|c|c|c|}\hline
+\ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} \\ \hline
+$x_3$ & 4 & 0 & $-1$ & 1 & 2 \\ \hline
+$x_1$ & 5 & 1 & $\alpha$ & 0 & 1 \\ \hline
+$Z$ and $E_j$ & 10 & 0 & $\beta$ & 0 & 2 \\ \hline
+\end{tabular}\end{center}
+\textbf{a)} What is the basic solution? \textbf{b)} For which values of $\beta$ is it optimal? \textbf{c)} For which values of $\alpha$ and $\beta$ does the table show that $Z$ is unbounded?
+\end{tamrin}
+
+\begin{tamrin}[exactly 6 packs]
+A customer wants \textbf{exactly} 6 packs. The shop has at most 4 packs A. A pack A earns 3, a pack B earns 2.
+
+$\max Z=3x_1+2x_2$ with $x_1+x_2=6$, $x_1\leq 4$, $x_1,x_2\geq 0$. Use the big-M method.
+\end{tamrin}
+
+\begin{tamrin}[filling the stock]
+A shop fills its stock: at least 8 screens and 7 keyboards. One order from A gives 2 screens and 1 keyboard, for 3. One order from B gives 1 screen and 2 keyboards, for 2.
+
+$\min W=3x_1+2x_2$ with $2x_1+x_2\geq 8$, $x_1+2x_2\geq 7$, $x_1,x_2\geq 0$. Use two phases.
+\end{tamrin}
+
+\corriges
+
+\sol{1}{bags and belts}
+\begin{hall}
+Two $\leq$ constraints, so two slacks: $x_3$ = sewing hours left, $x_4$ = rolls left.
+
+Standard form: $6x_1+4x_2+x_3=24$ and $x_1+2x_2+x_4=6$.
+
+The basis is $(x_3,x_4)$. I copy their numbers $c_j$: $c_B=(0,\ 0)$. For each column: I multiply cell by cell with $c_B$, I add, then I subtract $c_j$. For $Z$, I do the same with column $b$. Under the basic variables, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 6 + 0\cdot 1 - 5 = -5\\
+E_{2} &= 0\cdot 4 + 0\cdot 2 - 4 = -4\\
+Z &= 0\cdot 24 + 0\cdot 6 = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $0$ & $0$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$\theta$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$24$ & \cellcolor{soleil!45}$6$ & \cellcolor{soleil!13}$4$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$4$\\ \hline
+$0$ & $x_4$ & $6$ & \cellcolor{soleil!13}$1$ & $2$ & $0$ & $1$ & $6$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-5$ & \cellcolor{lavande}$-4$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{1}=-5$ and $E_{2}=-4$. The negative ones are $-5$ and $-4$. The smallest is $-5$. It is the column of $x_1$: $x_1$ \textbf{enters} the basis. In words: if $x_1$ goes up by 1, $Z$ gains $5$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_1$, only if it is positive.\newline row of $x_3$: $24\div 6=4$\newline row of $x_4$: $6\div 1=6$.
+\item \textbf{Who leaves?} I compare: $4<6$. The smallest is $4$, in the row of $x_3$. So $x_3$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_1$ and the row of $x_3$, that is $L_1$. The cell is $6$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. I divide everything by $6$. For cell $b$: $24\div 6=4$. \par $L_2$ has $1$ in this column. To get 0, I subtract the new row $L_1'$. For cell $b$: $6-4=2$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_1' = L_1 \div 6$} & \ras{$L_2' = L_2 - \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $24\div 6=\mathbf{4}$ & $6-4=\mathbf{2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $6\div 6=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $4\div 6=\mathbf{\tfrac{2}{3}}$ & $2-\tfrac{2}{3}=\mathbf{\tfrac{4}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1\div 6=\mathbf{\tfrac{1}{6}}$ & $0-\tfrac{1}{6}=\mathbf{-\tfrac{1}{6}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div 6=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_1$ takes the place of $x_3$. The basis is $(x_1,x_4)$, so $c_B=(5,\ 0)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{2} &= 5\cdot \tfrac{2}{3} + 0\cdot \tfrac{4}{3} - 4 = -\tfrac{2}{3}\\
+E_{3} &= 5\cdot \tfrac{1}{6} + 0\cdot (-\tfrac{1}{6}) - 0 = \tfrac{5}{6}\\
+Z &= 5\cdot 4 + 0\cdot 2 = 20
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 1 \\ in short}{menthe/{Who enters?}/{$x_1$, because $-5$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_3$, because $4$ is the smallest division}, soleil/{The pivot}/{$6$: row $L_1$, column of $x_1$}, prune/{After}/{basis $(x_1,x_4)$, and $Z$ goes from $0$ to $20$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $0$ & $0$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$\theta$}\\ \hline
+$5$ & $x_1$ & $4$ & $1$ & \cellcolor{soleil!13}$\tfrac{2}{3}$ & $\tfrac{1}{6}$ & $0$ & $6$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$2$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$\tfrac{4}{3}$ & \cellcolor{soleil!13}$-\tfrac{1}{6}$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$\tfrac{3}{2}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$20$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-\tfrac{2}{3}$ & \cellcolor{lavande}$\tfrac{5}{6}$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{2}=-\tfrac{2}{3}$ and $E_{3}=\tfrac{5}{6}$. Only one is negative: $-\tfrac{2}{3}$. It is the column of $x_2$: $x_2$ \textbf{enters} the basis. In words: if $x_2$ goes up by 1, $Z$ gains $\tfrac{2}{3}$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_2$, only if it is positive.\newline row of $x_1$: $4\div \tfrac{2}{3}=6$\newline row of $x_4$: $2\div \tfrac{4}{3}=\tfrac{3}{2}$.
+\item \textbf{Who leaves?} I compare: $\tfrac{3}{2}<6$. The smallest is $\tfrac{3}{2}$, in the row of $x_4$. So $x_4$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_2$ and the row of $x_4$, that is $L_2$. The cell is $\tfrac{4}{3}$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. I divide everything by $\tfrac{4}{3}$. For cell $b$: $2\div \tfrac{4}{3}=\tfrac{3}{2}$. \par $L_1$ has $\tfrac{2}{3}$ in this column. To get 0, I subtract $\tfrac{2}{3}$ times the new row $L_2'$. For cell $b$: $4-\tfrac{2}{3}\cdot \tfrac{3}{2}=3$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_2' = L_2 \div \tfrac{4}{3}$} & \ras{$L_1' = L_1 - \tfrac{2}{3}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $2\div \tfrac{4}{3}=\mathbf{\tfrac{3}{2}}$ & $4-\tfrac{2}{3}\cdot \tfrac{3}{2}=\mathbf{3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div \tfrac{4}{3}=\mathbf{0}$ & $1-\tfrac{2}{3}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $\tfrac{4}{3}\div \tfrac{4}{3}=\mathbf{1}$ & $\tfrac{2}{3}-\tfrac{2}{3}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-\tfrac{1}{6}\div \tfrac{4}{3}=\mathbf{-\tfrac{1}{8}}$ & $\tfrac{1}{6}-\tfrac{2}{3}\cdot (-\tfrac{1}{8})=\mathbf{\tfrac{1}{4}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1\div \tfrac{4}{3}=\mathbf{\tfrac{3}{4}}$ & $0-\tfrac{2}{3}\cdot \tfrac{3}{4}=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_2$ takes the place of $x_4$. The basis is $(x_1,x_2)$, so $c_B=(5,\ 4)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{3} &= 5\cdot \tfrac{1}{4} + 4\cdot (-\tfrac{1}{8}) - 0 = \tfrac{3}{4}\\
+E_{4} &= 5\cdot (-\tfrac{1}{2}) + 4\cdot \tfrac{3}{4} - 0 = \tfrac{1}{2}\\
+Z &= 5\cdot 3 + 4\cdot \tfrac{3}{2} = 21
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 2 \\ in short}{menthe/{Who enters?}/{$x_2$, because $-\tfrac{2}{3}$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_4$, because $\tfrac{3}{2}$ is the smallest division}, soleil/{The pivot}/{$\tfrac{4}{3}$: row $L_2$, column of $x_2$}, prune/{After}/{basis $(x_1,x_2)$, and $Z$ goes from $20$ to $21$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$5$ & $x_1$ & $3$ & $1$ & $0$ & $\tfrac{1}{4}$ & $-\tfrac{1}{2}$\\ \hline
+$4$ & $x_2$ & $\tfrac{3}{2}$ & $0$ & $1$ & $-\tfrac{1}{8}$ & $\tfrac{3}{4}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$21$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{3}{4}$ & \cellcolor{lavande}$\tfrac{1}{2}$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Do I stop?} I read the last row, under the variables outside the basis: $E_{3}=\tfrac{3}{4}$ and $E_{4}=\tfrac{1}{2}$. None is negative: \textbf{it is finished}, this point is optimal.
+\item \textbf{I read the answer.} On the left, the column “Basis” says \textbf{who}; column $b$ says \textbf{how much}: $x_1=3$ and $x_2=\tfrac{3}{2}$. $x_3$ and $x_4$ are not in the basis: they are 0. At the bottom of column $b$: $Z=21$.
+\end{pasapas}
+\carteetoile{The answer}{menthe/{Why stop?}/{all $E_j\geq 0$}, prune/{In the basis}/{$x_1=3$, $x_2=\tfrac{3}{2}$}, rose/{Outside the basis}/{$x_3$, $x_4$ are 0}, soleil/{The value}/{$Z=21$}}
+
+
+Answer: 3 batches of bags, $\frac32$ batches of belts, $Z=21$. The path on the drawing: $(0,0)\to(4,0)\to(3,\frac32)$.
+\end{hall}
+
+\sol{2}{three products}
+\begin{hall}
+Two $\leq$ constraints, so two slacks: $x_4$ = places left, $x_5$ = hours left.
+
+Standard form: $x_1+x_2+x_3+x_4=8$ and $2x_1+x_2+x_5=10$.
+
+The basis is $(x_4,x_5)$. I copy their numbers $c_j$: $c_B=(0,\ 0)$. For each column: I multiply cell by cell with $c_B$, I add, then I subtract $c_j$. For $Z$, I do the same with column $b$. Under the basic variables, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= 0\cdot 1 + 0\cdot 2 - 5 = -5\\
+E_{2} &= 0\cdot 1 + 0\cdot 1 - 4 = -4\\
+E_{3} &= 0\cdot 1 + 0\cdot 0 - 3 = -3\\
+Z &= 0\cdot 8 + 0\cdot 10 = 0
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $3$ & $0$ & $0$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$} & \ras{$\theta$}\\ \hline
+$0$ & $x_4$ & $8$ & \cellcolor{soleil!13}$1$ & $1$ & $1$ & $1$ & $0$ & $8$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_5$ & \cellcolor{soleil!13}$10$ & \cellcolor{soleil!45}$2$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$5$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-5$ & \cellcolor{lavande}$-4$ & \cellcolor{lavande}$-3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{1}=-5$, $E_{2}=-4$ and $E_{3}=-3$. The negative ones are $-5$, $-4$ and $-3$. The smallest is $-5$. It is the column of $x_1$: $x_1$ \textbf{enters} the basis. In words: if $x_1$ goes up by 1, $Z$ gains $5$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_1$, only if it is positive.\newline row of $x_4$: $8\div 1=8$\newline row of $x_5$: $10\div 2=5$.
+\item \textbf{Who leaves?} I compare: $5<8$. The smallest is $5$, in the row of $x_5$. So $x_5$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_1$ and the row of $x_5$, that is $L_2$. The cell is $2$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. I divide everything by $2$. For cell $b$: $10\div 2=5$. \par $L_1$ has $1$ in this column. To get 0, I subtract the new row $L_2'$. For cell $b$: $8-5=3$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_2' = L_2 \div 2$} & \ras{$L_1' = L_1 - \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $10\div 2=\mathbf{5}$ & $8-5=\mathbf{3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $2\div 2=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $1\div 2=\mathbf{\tfrac{1}{2}}$ & $1-\tfrac{1}{2}=\mathbf{\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $0\div 2=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div 2=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $1\div 2=\mathbf{\tfrac{1}{2}}$ & $0-\tfrac{1}{2}=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_1$ takes the place of $x_5$. The basis is $(x_4,x_1)$, so $c_B=(0,\ 5)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{2} &= 0\cdot \tfrac{1}{2} + 5\cdot \tfrac{1}{2} - 4 = -\tfrac{3}{2}\\
+E_{3} &= 0\cdot 1 + 5\cdot 0 - 3 = -3\\
+E_{5} &= 0\cdot (-\tfrac{1}{2}) + 5\cdot \tfrac{1}{2} - 0 = \tfrac{5}{2}\\
+Z &= 0\cdot 3 + 5\cdot 5 = 25
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 1 \\ in short}{menthe/{Who enters?}/{$x_1$, because $-5$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_5$, because $5$ is the smallest division}, soleil/{The pivot}/{$2$: row $L_2$, column of $x_1$}, prune/{After}/{basis $(x_4,x_1)$, and $Z$ goes from $0$ to $25$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $3$ & $0$ & $0$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$} & \ras{$\theta$}\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$\tfrac{1}{2}$ & \cellcolor{soleil!45}$1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & \cellcolor{soleil!13}$3$\\ \hline
+$5$ & $x_1$ & $5$ & $1$ & $\tfrac{1}{2}$ & \cellcolor{soleil!13}$0$ & $0$ & $\tfrac{1}{2}$ & --\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$25$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$-\tfrac{3}{2}$ & \cellcolor{soleil!25}$-3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{5}{2}$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{2}=-\tfrac{3}{2}$, $E_{3}=-3$ and $E_{5}=\tfrac{5}{2}$. The negative ones are $-\tfrac{3}{2}$ and $-3$. The smallest is $-3$. It is the column of $x_3$: $x_3$ \textbf{enters} the basis. In words: if $x_3$ goes up by 1, $Z$ gains $3$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_3$, only if it is positive.\newline row of $x_4$: $3\div 1=3$\newline row of $x_1$: the cell is $0$, it is not positive: no division, I write a dash.
+\item \textbf{Who leaves?} There is only one result: $3$, in the row of $x_4$. So $x_4$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_3$ and the row of $x_4$, that is $L_1$. The cell is $1$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. The pivot is already 1: $L_1'=L_1$, I copy. \par $L_2$ already has 0 in the column of $x_3$: I copy it. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|}\hline
+\ras{Column} & \ras{$L_1' = L_1 \div 1$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $3$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $\tfrac{1}{2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $-\tfrac{1}{2}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_3$ takes the place of $x_4$. The basis is $(x_3,x_1)$, so $c_B=(3,\ 5)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{2} &= 3\cdot \tfrac{1}{2} + 5\cdot \tfrac{1}{2} - 4 = 0\\
+E_{4} &= 3\cdot 1 + 5\cdot 0 - 0 = 3\\
+E_{5} &= 3\cdot (-\tfrac{1}{2}) + 5\cdot \tfrac{1}{2} - 0 = 1\\
+Z &= 3\cdot 3 + 5\cdot 5 = 34
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 2 \\ in short}{menthe/{Who enters?}/{$x_3$, because $-3$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_4$, because $3$ is the smallest division}, soleil/{The pivot}/{$1$: row $L_1$, column of $x_3$}, prune/{After}/{basis $(x_3,x_1)$, and $Z$ goes from $25$ to $34$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $5$ & $4$ & $3$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$}\\ \hline
+$3$ & $x_3$ & $3$ & $0$ & $\tfrac{1}{2}$ & $1$ & $1$ & $-\tfrac{1}{2}$\\ \hline
+$5$ & $x_1$ & $5$ & $1$ & $\tfrac{1}{2}$ & $0$ & $0$ & $\tfrac{1}{2}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$34$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$3$ & \cellcolor{lavande}$1$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Do I stop?} I read the last row, under the variables outside the basis: $E_{2}=0$, $E_{4}=3$ and $E_{5}=1$. None is negative: \textbf{it is finished}, this point is optimal.
+\item \textbf{I read the answer.} On the left, the column “Basis” says \textbf{who}; column $b$ says \textbf{how much}: $x_3=3$ and $x_1=5$. $x_2$, $x_4$ and $x_5$ are not in the basis: they are 0. At the bottom of column $b$: $Z=34$.
+\end{pasapas}
+\carteetoile{The answer}{menthe/{Why stop?}/{all $E_j\geq 0$}, prune/{In the basis}/{$x_3=3$, $x_1=5$}, rose/{Outside the basis}/{$x_2$, $x_4$, $x_5$ are 0}, soleil/{The value}/{$Z=34$}}
+
+
+Answer: 5 batches of keyboards, 0 of mice, 3 of mouse pads, $Z=25+9=34$.
+\end{hall}
+
+\sol{3}{reading a table}
+\begin{hall}
+\carteetoile{Reading a table}{prune/{Who, how many?}/{columns “Basis” and $b$}, menthe/{Optimal?}/{all $E_j\geq 0$}, corail/{Unbounded?}/{one $E_j<0$, with no positive cell above it}}
+\textbf{a)} I read the column “Basis” and the column $b$: $x_3=4$ and $x_1=5$. $x_2$ and $x_4$ are not in the basis: they are 0. So $x=(5,0,4,0)$. At the bottom of column $b$: $Z=10$.
+
+\textbf{b)} We need all $E_j\geq 0$. On the last row, I read $0$, $\beta$, $0$ and $2$. Three are already good. What is left is $\beta\geq 0$.
+
+\textbf{c)} We need a column with $E_j<0$ and no strictly positive cell. Only the column $x_2$ can have $E_j<0$: we need $\beta<0$. Its cells are $-1$ and $\alpha$. $-1$ is not positive, good. We also need $\alpha\leq 0$. Answer: $\beta<0$ and $\alpha\leq 0$.
+\end{hall}
+
+\sol{4}{exactly 6 packs}
+\begin{hall}
+The equality has no slack, so there is no obvious basis: I add an artificial variable, $x_1+x_2+x_4=6$. The $\leq$ constraint gets a slack, $x_1+x_3=4$.
+
+I put a fine $-M$ on the artificial variable: $\max Z=3x_1+2x_2-Mx_4$.
+
+The basis is $(x_4,x_3)$. I copy their numbers $c_j$: $c_B=(-M,\ 0)$. For each column: I multiply cell by cell with $c_B$, I add, then I subtract $c_j$. For $Z$, I do the same with column $b$. Under the basic variables, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= (-M)\cdot 1 + 0\cdot 1 - 3 = -M-3\\
+E_{2} &= (-M)\cdot 1 + 0\cdot 0 - 2 = -M-2\\
+Z &= (-M)\cdot 6 + 0\cdot 4 = -6M
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $-M$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$\theta$}\\ \hline
+$-M$ & $x_4$ & $6$ & \cellcolor{soleil!13}$1$ & $1$ & $0$ & $1$ & $6$\\ \hline
+\cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$x_3$ & \cellcolor{soleil!13}$4$ & \cellcolor{soleil!45}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$4$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$-6M$ & \cellcolor{soleil!25}$-M-3$ & \cellcolor{lavande}$-M-2$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{1}=-M-3$ and $E_{2}=-M-2$. The negative ones are $-M-3$ and $-M-2$. To compare, I take $M=1000$: $-M-3$ is $-1003$, $-M-2$ is $-1002$. The smallest is $-M-3$. It is the column of $x_1$: $x_1$ \textbf{enters} the basis. In words: if $x_1$ goes up by 1, $Z$ gains $M+3$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_1$, only if it is positive.\newline row of $x_4$: $6\div 1=6$\newline row of $x_3$: $4\div 1=4$.
+\item \textbf{Who leaves?} I compare: $4<6$. The smallest is $4$, in the row of $x_3$. So $x_3$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_1$ and the row of $x_3$, that is $L_2$. The cell is $1$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. The pivot is already 1: $L_2'=L_2$, I copy. \par $L_1$ has $1$ in this column. To get 0, I subtract the new row $L_2'$. For cell $b$: $6-4=2$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_2' = L_2 \div 1$} & \ras{$L_1' = L_1 - \,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $4$ & $6-4=\mathbf{2}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $1$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $0$ & $1-0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $1$ & $0-1=\mathbf{-1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0$ & $1-0=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_1$ takes the place of $x_3$. The basis is $(x_4,x_1)$, so $c_B=(-M,\ 3)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{2} &= (-M)\cdot 1 + 3\cdot 0 - 2 = -M-2\\
+E_{3} &= (-M)\cdot (-1) + 3\cdot 1 - 0 = M+3\\
+Z &= (-M)\cdot 2 + 3\cdot 4 = 12-2M
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 1 \\ in short}{menthe/{Who enters?}/{$x_1$, because $-M-3$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_3$, because $4$ is the smallest division}, soleil/{The pivot}/{$1$: row $L_2$, column of $x_1$}, prune/{After}/{basis $(x_4,x_1)$, and $Z$ goes from $-6M$ to $12-2M$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $-M$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$\theta$}\\ \hline
+\cellcolor{soleil!13}$-M$ & \cellcolor{soleil!13}$x_4$ & \cellcolor{soleil!13}$2$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$1$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$2$\\ \hline
+$3$ & $x_1$ & $4$ & $1$ & \cellcolor{soleil!13}$0$ & $1$ & $0$ & --\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$12-2M$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-M-2$ & \cellcolor{lavande}$M+3$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{2}=-M-2$ and $E_{3}=M+3$. Only one is negative: $-M-2$. It is the column of $x_2$: $x_2$ \textbf{enters} the basis. In words: if $x_2$ goes up by 1, $Z$ gains $M+2$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_2$, only if it is positive.\newline row of $x_4$: $2\div 1=2$\newline row of $x_1$: the cell is $0$, it is not positive: no division, I write a dash.
+\item \textbf{Who leaves?} There is only one result: $2$, in the row of $x_4$. So $x_4$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_2$ and the row of $x_4$, that is $L_1$. The cell is $1$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. The pivot is already 1: $L_1'=L_1$, I copy. \par $L_2$ already has 0 in the column of $x_2$: I copy it. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|}\hline
+\ras{Column} & \ras{$L_1' = L_1 \div 1$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $2$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $1$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-1$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $1$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_2$ takes the place of $x_4$. The basis is $(x_2,x_1)$, so $c_B=(2,\ 3)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{3} &= 2\cdot (-1) + 3\cdot 1 - 0 = 1\\
+E_{4} &= 2\cdot 1 + 3\cdot 0 - (-M) = M+2\\
+Z &= 2\cdot 2 + 3\cdot 4 = 16
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 2 \\ in short}{menthe/{Who enters?}/{$x_2$, because $-M-2$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_4$, because $2$ is the smallest division}, soleil/{The pivot}/{$1$: row $L_1$, column of $x_2$}, prune/{After}/{basis $(x_2,x_1)$, and $Z$ goes from $12-2M$ to $16$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $3$ & $2$ & $0$ & $-M$\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$2$ & $x_2$ & $2$ & $0$ & $1$ & $-1$ & $1$\\ \hline
+$3$ & $x_1$ & $4$ & $1$ & $0$ & $1$ & $0$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$16$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$M+2$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Do I stop?} I read the last row, under the variables outside the basis: $E_{3}=1$ and $E_{4}=M+2$. None is negative: \textbf{it is finished}, this point is optimal.
+\item \textbf{I read the answer.} On the left, the column “Basis” says \textbf{who}; column $b$ says \textbf{how much}: $x_2=2$ and $x_1=4$. $x_3$ and $x_4$ are not in the basis: they are 0. At the bottom of column $b$: $Z=16$.
+\end{pasapas}
+\carteetoile{The answer}{menthe/{Why stop?}/{all $E_j\geq 0$}, prune/{In the basis}/{$x_2=2$, $x_1=4$}, rose/{Outside the basis}/{$x_3$, $x_4$ are 0}, soleil/{The value}/{$Z=16$}}
+
+
+The artificial variable $x_4$ is 0. Answer: 4 packs A and 2 packs B, $Z=12+4=16$.
+\end{hall}
+
+\sol{5}{filling the stock}
+\begin{hall}
+Each $\geq$ loses a slack, and gets an artificial variable: $2x_1+x_2-x_3+x_5=8$ and $x_1+2x_2-x_4+x_6=7$.
+
+\textbf{Phase 1.} I chase the artificial variables away: $\max P=-x_5-x_6$. So $c_j=-1$ above $x_5$ and $x_6$, and 0 elsewhere.
+
+The basis is $(x_5,x_6)$. I copy their numbers $c_j$: $c_B=(-1,\ -1)$. For each column: I multiply cell by cell with $c_B$, I add, then I subtract $c_j$. For $P$, I do the same with column $b$. Under the basic variables, $E_j=0$.
+\[\begin{aligned}
+E_{1} &= (-1)\cdot 2 + (-1)\cdot 1 - 0 = -3\\
+E_{2} &= (-1)\cdot 1 + (-1)\cdot 2 - 0 = -3\\
+E_{3} &= (-1)\cdot (-1) + (-1)\cdot 0 - 0 = 1\\
+E_{4} &= (-1)\cdot 0 + (-1)\cdot (-1) - 0 = 1\\
+P &= (-1)\cdot 8 + (-1)\cdot 7 = -15
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $0$ & $0$ & $0$ & $0$ & $-1$ & $-1$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$} & \ras{$x_6$} & \ras{$\theta$}\\ \hline
+\cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$x_5$ & \cellcolor{soleil!13}$8$ & \cellcolor{soleil!45}$2$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!13}$4$\\ \hline
+$-1$ & $x_6$ & $7$ & \cellcolor{soleil!13}$1$ & $2$ & $0$ & $-1$ & $0$ & $1$ & $7$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$P$ and $E_j$}} & \cellcolor{lavande}$-15$ & \cellcolor{soleil!25}$-3$ & \cellcolor{lavande}$-3$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{1}=-3$, $E_{2}=-3$, $E_{3}=1$ and $E_{4}=1$. The negative ones are $-3$ and $-3$. The smallest is $-3$ (there is a tie: I take the first one). It is the column of $x_1$: $x_1$ \textbf{enters} the basis. In words: if $x_1$ goes up by 1, $P$ gains $3$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_1$, only if it is positive.\newline row of $x_5$: $8\div 2=4$\newline row of $x_6$: $7\div 1=7$.
+\item \textbf{Who leaves?} I compare: $4<7$. The smallest is $4$, in the row of $x_5$. So $x_5$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_1$ and the row of $x_5$, that is $L_1$. The cell is $2$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. I divide everything by $2$. For cell $b$: $8\div 2=4$. \par $L_2$ has $1$ in this column. To get 0, I subtract the new row $L_1'$. For cell $b$: $7-4=3$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_1' = L_1 \div 2$} & \ras{$L_2' = L_2 - \,L_1'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $8\div 2=\mathbf{4}$ & $7-4=\mathbf{3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $2\div 2=\mathbf{1}$ & $1-1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $1\div 2=\mathbf{\tfrac{1}{2}}$ & $2-\tfrac{1}{2}=\mathbf{\tfrac{3}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $-1\div 2=\mathbf{-\tfrac{1}{2}}$ & $0-(-\tfrac{1}{2})=\mathbf{\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $0\div 2=\mathbf{0}$ & $-1-0=\mathbf{-1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $1\div 2=\mathbf{\tfrac{1}{2}}$ & $0-\tfrac{1}{2}=\mathbf{-\tfrac{1}{2}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_6}$ & $0\div 2=\mathbf{0}$ & $1-0=\mathbf{1}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_1$ takes the place of $x_5$. The basis is $(x_1,x_6)$, so $c_B=(0,\ -1)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{2} &= 0\cdot \tfrac{1}{2} + (-1)\cdot \tfrac{3}{2} - 0 = -\tfrac{3}{2}\\
+E_{3} &= 0\cdot (-\tfrac{1}{2}) + (-1)\cdot \tfrac{1}{2} - 0 = -\tfrac{1}{2}\\
+E_{4} &= 0\cdot 0 + (-1)\cdot (-1) - 0 = 1\\
+E_{5} &= 0\cdot \tfrac{1}{2} + (-1)\cdot (-\tfrac{1}{2}) - (-1) = \tfrac{3}{2}\\
+P &= 0\cdot 4 + (-1)\cdot 3 = -3
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 1 \\ in short}{menthe/{Who enters?}/{$x_1$, because $-3$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_5$, because $4$ is the smallest division}, soleil/{The pivot}/{$2$: row $L_1$, column of $x_1$}, prune/{After}/{basis $(x_1,x_6)$, and $P$ goes from $-15$ to $-3$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{2}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $0$ & $0$ & $0$ & $0$ & $-1$ & $-1$ &\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$} & \ras{$x_6$} & \ras{$\theta$}\\ \hline
+$0$ & $x_1$ & $4$ & $1$ & \cellcolor{soleil!13}$\tfrac{1}{2}$ & $-\tfrac{1}{2}$ & $0$ & $\tfrac{1}{2}$ & $0$ & $8$\\ \hline
+\cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$x_6$ & \cellcolor{soleil!13}$3$ & \cellcolor{soleil!13}$0$ & \cellcolor{soleil!45}$\tfrac{3}{2}$ & \cellcolor{soleil!13}$\tfrac{1}{2}$ & \cellcolor{soleil!13}$-1$ & \cellcolor{soleil!13}$-\tfrac{1}{2}$ & \cellcolor{soleil!13}$1$ & \cellcolor{soleil!13}$2$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$P$ and $E_j$}} & \cellcolor{lavande}$-3$ & \cellcolor{lavande}$0$ & \cellcolor{soleil!25}$-\tfrac{3}{2}$ & \cellcolor{lavande}$-\tfrac{1}{2}$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$\tfrac{3}{2}$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Who enters?} I read the last row, under the variables outside the basis: $E_{2}=-\tfrac{3}{2}$, $E_{3}=-\tfrac{1}{2}$, $E_{4}=1$ and $E_{5}=\tfrac{3}{2}$. The negative ones are $-\tfrac{3}{2}$ and $-\tfrac{1}{2}$. The smallest is $-\tfrac{3}{2}$. It is the column of $x_2$: $x_2$ \textbf{enters} the basis. In words: if $x_2$ goes up by 1, $P$ gains $\tfrac{3}{2}$.
+\item \textbf{How far?} In each row, I divide the cell of $b$ by the cell of the column of $x_2$, only if it is positive.\newline row of $x_1$: $4\div \tfrac{1}{2}=8$\newline row of $x_6$: $3\div \tfrac{3}{2}=2$.
+\item \textbf{Who leaves?} I compare: $2<8$. The smallest is $2$, in the row of $x_6$. So $x_6$ \textbf{leaves}: it is the first variable that falls to 0.
+\item \textbf{The pivot.} I cross the column of $x_2$ and the row of $x_6$, that is $L_2$. The cell is $\tfrac{3}{2}$. I want a 1 in this place, and 0 in the rest of the column.
+\item \textbf{The new rows.} I start with the pivot row. I divide everything by $\tfrac{3}{2}$. For cell $b$: $3\div \tfrac{3}{2}=2$. \par $L_1$ has $\tfrac{1}{2}$ in this column. To get 0, I subtract $\tfrac{1}{2}$ times the new row $L_2'$. For cell $b$: $4-\tfrac{1}{2}\cdot 2=3$. \par I do the same for each column:
+\end{pasapas}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\small\renewcommand{\arraystretch}{1.5}\begin{tabular}{|c|c|c|}\hline
+\ras{Column} & \ras{$L_2' = L_2 \div \tfrac{3}{2}$} & \ras{$L_1' = L_1 - \tfrac{1}{2}\,L_2'$}\\ \hline
+\cellcolor{lavande}$\mathbf{b}$ & $3\div \tfrac{3}{2}=\mathbf{2}$ & $4-\tfrac{1}{2}\cdot 2=\mathbf{3}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_1}$ & $0\div \tfrac{3}{2}=\mathbf{0}$ & $1-\tfrac{1}{2}\cdot 0=\mathbf{1}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_2}$ & $\tfrac{3}{2}\div \tfrac{3}{2}=\mathbf{1}$ & $\tfrac{1}{2}-\tfrac{1}{2}\cdot 1=\mathbf{0}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_3}$ & $\tfrac{1}{2}\div \tfrac{3}{2}=\mathbf{\tfrac{1}{3}}$ & $-\tfrac{1}{2}-\tfrac{1}{2}\cdot \tfrac{1}{3}=\mathbf{-\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_4}$ & $-1\div \tfrac{3}{2}=\mathbf{-\tfrac{2}{3}}$ & $0-\tfrac{1}{2}\cdot (-\tfrac{2}{3})=\mathbf{\tfrac{1}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_5}$ & $-\tfrac{1}{2}\div \tfrac{3}{2}=\mathbf{-\tfrac{1}{3}}$ & $\tfrac{1}{2}-\tfrac{1}{2}\cdot (-\tfrac{1}{3})=\mathbf{\tfrac{2}{3}}$\\ \hline
+\cellcolor{lavande}$\mathbf{x_6}$ & $1\div \tfrac{3}{2}=\mathbf{\tfrac{2}{3}}$ & $0-\tfrac{1}{2}\cdot \tfrac{2}{3}=\mathbf{-\tfrac{1}{3}}$\\ \hline
+\end{tabular}}\end{center}
+\begin{pasapas}[start=6]
+\item \textbf{The new last row.} $x_2$ takes the place of $x_6$. The basis is $(x_1,x_2)$, so $c_B=(0,\ 0)$. Same rule: $c_B$ times the column, minus $c_j$; and 0 under the basis.
+\[\begin{aligned}
+E_{3} &= 0\cdot (-\tfrac{2}{3}) + 0\cdot \tfrac{1}{3} - 0 = 0\\
+E_{4} &= 0\cdot \tfrac{1}{3} + 0\cdot (-\tfrac{2}{3}) - 0 = 0\\
+E_{5} &= 0\cdot \tfrac{2}{3} + 0\cdot (-\tfrac{1}{3}) - (-1) = 1\\
+E_{6} &= 0\cdot (-\tfrac{1}{3}) + 0\cdot \tfrac{2}{3} - (-1) = 1\\
+P &= 0\cdot 3 + 0\cdot 2 = 0
+\end{aligned}\]
+
+\end{pasapas}
+\carteetoile{Table 2 \\ in short}{menthe/{Who enters?}/{$x_2$, because $-\tfrac{3}{2}$ is the smallest $E_j$}, corail/{Who leaves?}/{$x_6$, because $2$ is the smallest division}, soleil/{The pivot}/{$\tfrac{3}{2}$: row $L_2$, column of $x_2$}, prune/{After}/{basis $(x_1,x_2)$, and $P$ goes from $-3$ to $0$}}
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{3}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $0$ & $0$ & $0$ & $0$ & $-1$ & $-1$\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} & \ras{$x_5$} & \ras{$x_6$}\\ \hline
+$0$ & $x_1$ & $3$ & $1$ & $0$ & $-\tfrac{2}{3}$ & $\tfrac{1}{3}$ & $\tfrac{2}{3}$ & $-\tfrac{1}{3}$\\ \hline
+$0$ & $x_2$ & $2$ & $0$ & $1$ & $\tfrac{1}{3}$ & $-\tfrac{2}{3}$ & $-\tfrac{1}{3}$ & $\tfrac{2}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$P$ and $E_j$}} & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$1$ & \cellcolor{lavande}$1$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Do I stop?} I read the last row, under the variables outside the basis: $E_{3}=0$, $E_{4}=0$, $E_{5}=1$ and $E_{6}=1$. None is negative: \textbf{it is finished}, this point is optimal.
+\item \textbf{I read the answer.} On the left, the column “Basis” says \textbf{who}; column $b$ says \textbf{how much}: $x_1=3$ and $x_2=2$. $x_3$, $x_4$, $x_5$ and $x_6$ are not in the basis: they are 0. At the bottom of column $b$: $P=0$.
+\end{pasapas}
+\carteetoile{The answer}{menthe/{Why stop?}/{all $E_j\geq 0$}, prune/{In the basis}/{$x_1=3$, $x_2=2$}, rose/{Outside the basis}/{$x_3$, $x_4$, $x_5$, $x_6$ are 0}, soleil/{The value}/{$P=0$}}
+
+
+\textbf{Phase 2.} $P=0$: I can continue. I remove the columns $x_5$ and $x_6$. Since $\min W$ becomes $\max Z=-W$, I set $c_j=-3,-2,0,0$, and I compute the last row again.
+
+The basis is $(x_1,x_2)$. I copy their numbers $c_j$: $c_B=(-3,\ -2)$. For each column: I multiply cell by cell with $c_B$, I add, then I subtract $c_j$. For $Z$, I do the same with column $b$. Under the basic variables, $E_j=0$.
+\[\begin{aligned}
+E_{3} &= (-3)\cdot (-\tfrac{2}{3}) + (-2)\cdot \tfrac{1}{3} - 0 = \tfrac{4}{3}\\
+E_{4} &= (-3)\cdot \tfrac{1}{3} + (-2)\cdot (-\tfrac{2}{3}) - 0 = \tfrac{1}{3}\\
+Z &= (-3)\cdot 3 + (-2)\cdot 2 = -13
+\end{aligned}\]
+
+\par\Needspace*{12\baselineskip}\medskip\noindent\begin{minipage}{\linewidth}\titretab{1}
+\begin{center}\adjustbox{max width=\linewidth}{\setstretch{1}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+ & & $c_j$ & $-3$ & $-2$ & $0$ & $0$\\ \hline
+\ras{$c_B$} & \ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$}\\ \hline
+$-3$ & $x_1$ & $3$ & $1$ & $0$ & $-\tfrac{2}{3}$ & $\tfrac{1}{3}$\\ \hline
+$-2$ & $x_2$ & $2$ & $0$ & $1$ & $\tfrac{1}{3}$ & $-\tfrac{2}{3}$\\ \hline
+\multicolumn{2}{|c|}{\cellcolor{lavande}\textbf{$Z$ and $E_j$}} & \cellcolor{lavande}$-13$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$0$ & \cellcolor{lavande}$\tfrac{4}{3}$ & \cellcolor{lavande}$\tfrac{1}{3}$\\ \hline
+\end{tabular}}\end{center}
+\end{minipage}\par\bigskip\begin{pasapas}[start=1]
+\item \textbf{Do I stop?} I read the last row, under the variables outside the basis: $E_{3}=\tfrac{4}{3}$ and $E_{4}=\tfrac{1}{3}$. None is negative: \textbf{it is finished}, this point is optimal.
+\item \textbf{I read the answer.} On the left, the column “Basis” says \textbf{who}; column $b$ says \textbf{how much}: $x_1=3$ and $x_2=2$. $x_3$ and $x_4$ are not in the basis: they are 0. At the bottom of column $b$: $Z=-13$.
+\end{pasapas}
+\carteetoile{The answer}{menthe/{Why stop?}/{all $E_j\geq 0$}, prune/{In the basis}/{$x_1=3$, $x_2=2$}, rose/{Outside the basis}/{$x_3$, $x_4$ are 0}, soleil/{The value}/{$Z=-13$}}
+
+
+Answer: 3 orders from A, 2 from B, $W=9+4=13$.
+\end{hall}
+\end{document}

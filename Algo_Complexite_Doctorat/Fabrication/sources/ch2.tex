@@ -1,0 +1,172 @@
+\unwan{2}{Les récurrences}{Calculer le coût d'une fonction qui s'appelle elle-même}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item écrire l'équation de récurrence d'une fonction récursive~;
+\item la résoudre de quatre façons~: dérouler, dessiner l'arbre, appliquer le théorème maître, prouver par récurrence.
+\end{itemize}
+\end{ahdaf}
+\carteetoile{Résoudre $T(n)$}{prune/{Dérouler}/{on remplace, on voit le motif}, rose/{Arbre}/{on additionne niveau par niveau}, menthe/{Théorème maître}/{pour $aT(n/b)+f(n)$}, soleil/{Équation caractéristique}/{pour $aT(n-1)+bT(n-2)$}}
+
+\qism{Du code à l'équation}
+\begin{pont}
+En C, une fonction peut s'appeler elle-même. Il y a toujours un \textbf{cas d'arrêt}, puis un ou plusieurs appels sur un problème \textbf{plus petit}.
+\end{pont}
+\begin{taarif}[Équation de récurrence]
+$T(n)$ = coût pour une taille $n$. On écrit~: le coût du cas d'arrêt, puis $T(n)$ = (coût des appels) + (travail hors des appels).
+\end{taarif}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{6cm}|L{4.6cm}|C{3.4cm}|}\hline
+\ras{Le code fait\dots} & \ras{Équation} & \ras{Exemple}\\\hline
+1 appel sur $n-1$, travail constant & $T(n)=T(n-1)+1$ & factorielle\\\hline
+1 appel sur $n-1$, une boucle & $T(n)=T(n-1)+n$ & tri insertion\\\hline
+1 appel sur $n/2$, travail constant & $T(n)=T(n/2)+1$ & dichotomie\\\hline
+2 appels sur $n/2$, une boucle & $T(n)=2T(n/2)+n$ & tri fusion\\\hline
+2 appels sur $n-1$, travail constant & $T(n)=2T(n-1)+1$ & tours de Hanoï\\\hline
+\end{tabular}\end{center}
+
+\begin{intabih}[Un appel ou deux ?]
+\cc{return P(n/2) * P(n/2);} fait \textbf{deux} appels~: $T(n)=2T(n/2)+1=\Theta(n)$. Mais \cc{y = P(n/2); return y * y;} n'en fait qu'\textbf{un}~: $T(n)=T(n/2)+1=\Theta(\log n)$. Un corrigé de concours s'est trompé là-dessus (sujet 11).
+\end{intabih}
+Le calcul rapide de $x^n$ utilise cette idée~:
+\code{c_exprapide}
+
+\qism{Méthode 1~: dérouler}
+\begin{simple}
+On remplace $T$ par sa définition, encore et encore, jusqu'à voir un motif. Puis on demande~: après combien d'étapes arrive-t-on au cas d'arrêt~?
+\end{simple}
+\begin{mithal}[Dichotomie~: $T(1)=1$, $T(n)=T(n/2)+1$]
+\begin{calcul}
+T(n)&=T\bigl(\tfrac n2\bigr)+1 \why{étape 1}\\
+&=T\bigl(\tfrac n4\bigr)+2 \why{étape 2~: $T(\frac n2)=T(\frac n4)+1$}\\
+&=T\bigl(\tfrac n{2^k}\bigr)+k \why{étape $k$~: le motif}\\
+\tfrac n{2^k}=1&\Rightarrow k=\lo n \why{arrêt}\\
+T(n)&=1+\lo n=\Theta(\log n)
+\end{calcul}
+\end{mithal}
+\begin{mithal}[Hanoï~: $T(0)=0$, $T(n)=2T(n-1)+1$ (El Oued 2022)]
+\begin{calcul}
+T(n)&=2T(n-1)+1 \why{déplacer $n-1$, puis 1, puis $n-1$}\\
+&=4T(n-2)+2+1 \why{on remplace}\\
+&=2^kT(n-k)+(2^{k-1}+\dots+2+1) \why{le motif}\\
+&=2^n\cdot0+2^n-1 \why{arrêt pour $k=n$~; somme géométrique}\\
+&=2^n-1=\Theta(2^n)
+\end{calcul}
+\end{mithal}
+\toi{Déroulez $T(1)=0$, $T(n)=T(n-1)+n-1$.}{$T(n)=(n-1)+(n-2)+\dots+1=\frac{n(n-1)}2=\Theta(n^2)$. C'est le tri par insertion au pire.}
+
+\qism{Méthode 2~: l'arbre des appels}
+\begin{mithal}[$T(n)=2T(n/2)+n$]
+On écrit dans chaque nœud le travail fait \textbf{hors des appels}, puis on additionne chaque niveau.
+\begin{center}\begin{tikzpicture}[every node/.style={draw=prune,fill=lavande,rounded corners=1.5mm,font=\small,inner sep=3pt,minimum width=8mm},level distance=11mm,edge from parent/.style={draw=prune,thick},level 1/.style={sibling distance=44mm},level 2/.style={sibling distance=22mm},level 3/.style={sibling distance=11mm}]
+\node{$n$} child{node{$\frac n2$} child{node{$\frac n4$}} child{node{$\frac n4$}}} child{node{$\frac n2$} child{node{$\frac n4$}} child{node{$\frac n4$}}};
+\foreach \y/\t in {0/{$n$},-1.1/{$2\cdot\frac n2=n$},-2.2/{$4\cdot\frac n4=n$},-3/{\dots\ $\lo n+1$ niveaux}} \node[draw=none,fill=none,anchor=west,text=corail] at (5,\y) {\t};
+\end{tikzpicture}\end{center}
+Chaque niveau coûte $n$, et il y a $\lo n+1$ niveaux~: $T(n)=n(\lo n+1)=\Theta(n\log n)$.
+\end{mithal}
+\cartechemins{Coût des niveaux}{prune/{égal partout}/{coût d'un niveau $\times$ nombre de niveaux}, rose/{grandit vers le bas}/{les feuilles dominent}, menthe/{diminue vers le bas}/{la racine domine}}
+
+\far{Voir les trois situations}
+\begin{center}\begin{tikzpicture}
+\foreach \x/\a/\b/\c/\d/\t/\col in {0/8/4/2/1/{$T=2T(n/2)+n^2$\\la racine domine}/menthe,5.6/8/8/8/8/{$T=2T(n/2)+n$\\niveaux égaux}/prune,11.2/1/2/4/8/{$T=4T(n/2)+n$\\les feuilles dominent}/rose}{\begin{scope}[xshift=\x cm]
+\foreach \v/\i in {\a/0,\b/1,\c/2,\d/3}{\fill[\col!60] (-\v*.24,-\i*.62) rectangle (\v*.24,-\i*.62-.45);\node[font=\tiny,text=gris,anchor=east] at (-2.1,-\i*.62-.22) {niv. \i};}
+\node[font=\small,align=center] at (0,-3.2) {\t};\end{scope}}
+\end{tikzpicture}\end{center}
+Chaque barre est le coût \textbf{total} d'un niveau de l'arbre. La réponse est la plus longue barre, ou une barre $\times$ le nombre de niveaux si elles sont égales.
+\qism{Méthode 3~: le théorème maître}
+Ces trois situations sont exactement les trois cas du théorème.
+\begin{formule}[Théorème maître]
+Pour $T(n)=a\,T(n/b)+f(n)$, avec $a\geq1$ et $b>1$, on compare $f(n)$ avec $n^{\log_ba}$~:
+\begin{itemize}
+\item \textbf{Cas 1.} $f(n)=O(n^{\log_ba-\varepsilon})$, avec $\varepsilon>0$~: \ $T(n)=\Theta(n^{\log_ba})$.
+\item \textbf{Cas 2.} $f(n)=\Theta(n^{\log_ba})$~: \ $T(n)=\Theta(n^{\log_ba}\log n)$.
+\item \textbf{Cas 3.} $f(n)=\Omega(n^{\log_ba+\varepsilon})$ et $a\,f(n/b)\leq c\,f(n)$ avec $c<1$~: \ $T(n)=\Theta(f(n))$.
+\end{itemize}
+\end{formule}
+\begin{simple}
+$n^{\log_ba}$ est le \textbf{nombre de feuilles} de l'arbre. $f(n)$ est le travail de la racine. Le plus grand des deux gagne. S'ils sont égaux, on multiplie par $\log n$.
+\end{simple}
+\etapes{prune/{Lire}/{$a$, $b$, $f(n)$}, rose/{Calculer}/{$\log_ba=\dfrac{\ln a}{\ln b}$}, soleil/{Comparer}/{$f(n)$ et $n^{\log_ba}$}, menthe/{Conclure}/{cas 1, 2 ou 3}}
+\begin{center}\setstretch{1.15}\small\begin{tabular}{|L{4cm}|C{2.6cm}|C{2.2cm}|C{1cm}|C{3.8cm}|}\hline
+\ras{Récurrence} & \ras{$n^{\log_ba}$} & \ras{$f(n)$} & \ras{Cas} & \ras{Résultat}\\\hline
+$T(n/2)+1$ & $n^0=1$ & $1$ & 2 & $\Theta(\log n)$\\\hline
+$2T(n/2)+n$ & $n^1$ & $n$ & 2 & $\Theta(n\log n)$\\\hline
+$4T(n/2)+n$ & $n^2$ & $n$ & 1 & $\Theta(n^2)$\\\hline
+$3T(n/2)+n$ & $n^{1,585}$ & $n$ & 1 & $\Theta(n^{\lo3})$\\\hline
+$7T(n/2)+n^2$ & $n^{2,807}$ & $n^2$ & 1 & $\Theta(n^{\lo7})$\\\hline
+$2T(n/2)+n^2$ & $n^1$ & $n^2$ & 3 & $\Theta(n^2)$\\\hline
+$4T(n/2)+n^2$ & $n^2$ & $n^2$ & 2 & $\Theta(n^2\log n)$\\\hline
+\end{tabular}\end{center}
+\vu{Sétif 2018, 2019 et 2021 (sujet 11), Biskra 2017, 2021 (sujet 12) et 2022, ESI 2020}
+
+\begin{mithal}[Biskra 2017~: $T(n)=a\,T(n/4)+\Theta(n^2)$ pour $a=8$, 16, 32]
+\begin{calcul}
+a=8&:\ \log_48=1{,}5<2 \why{$f$ gagne~; $8(\frac n4)^2=\frac{n^2}2$~: cas 3, $\Theta(n^2)$}\\
+a=16&:\ \log_416=2 \why{égalité~: cas 2, $\Theta(n^2\log n)$}\\
+a=32&:\ \log_432=2{,}5>2 \why{les feuilles gagnent~: cas 1, $\Theta(n^{2,5})$}
+\end{calcul}
+\end{mithal}
+\begin{intabih}[Quand le théorème ne s'applique pas]
+\begin{itemize}
+\item $T(n)=T(n-1)+n$~: on \textbf{enlève} 1, on ne divise pas. On déroule.
+\item $T(n)=T(n/4)+T(n/2)+1$~: deux tailles différentes. Voir le sujet 15.
+\item $T(n)=2T(n/2)+n\log n$~: $f$ dépasse $n$ de moins qu'une puissance $n^\varepsilon$. Par l'arbre~: $\Theta(n\log^2n)$.
+\end{itemize}
+\end{intabih}
+
+\qism{Méthode 4~: l'équation caractéristique}
+Elle sert pour $T(n)=a\,T(n-1)+b\,T(n-2)$. On cherche des solutions de la forme $x^n$.
+\begin{mithal}[Fibonacci~: $F_n=F_{n-1}+F_{n-2}$, $F_0=0$, $F_1=1$]
+\begin{calcul}
+x^n&=x^{n-1}+x^{n-2} \why{on essaie $F_n=x^n$}\\
+x^2&=x+1 \why{on divise par $x^{n-2}$}\\
+x&=\frac{1\pm\sqrt5}2 \why{racines~: $\varphi\approx1{,}618$ et $\psi\approx-0{,}618$}\\
+F_n&=\alpha\varphi^n+\beta\psi^n \why{forme générale}\\
+F_0=0&\Rightarrow\beta=-\alpha,\quad F_1=1\Rightarrow\alpha=\tfrac1{\sqrt5}\\
+F_n&=\frac{\varphi^n-\psi^n}{\sqrt5}=\Theta(\varphi^n) \why{$\psi^n\to0$}
+\end{calcul}
+\end{mithal}
+Si une racine $r$ est \textbf{double}, on ajoute un terme $n\,r^n$~: c'est ce qui se passe au sujet 4.
+
+\Needspace*{26\baselineskip}\far{Quelle méthode choisir~?}
+\questions{{Le problème est \textbf{divisé}~: $aT(n/b)+f(n)$~?}/{\textbf{Théorème maître}}, {Deux tailles différentes~: $T(n/4)+T(n/2)$~?}/{\textbf{Arbre des appels} (sujet 15)}, {Un seul appel~: $T(n-1)+f(n)$~?}/{\textbf{Dérouler}, puis faire la somme}, {Plusieurs rangs~: $aT(n-1)+bT(n-2)$~?}/{\textbf{Équation caractéristique}}}{Deviner la réponse avec de petites valeurs, puis \textbf{prouver par récurrence}}
+\qism{Prouver par récurrence}
+On vous donne parfois la réponse, et il faut la prouver. Trois étapes~: \textbf{départ}, \textbf{hypothèse}, \textbf{hérédité}.
+\begin{mithal}[Prouver $T(n)\leq2n\lo n$ pour $T(n)=2T(n/2)+n$, $T(2)=2$, $n=2^k$]
+\textbf{Départ}~: $T(2)=2\leq2\cdot2\cdot1=4$. \ \textbf{Hypothèse}~: vrai pour $\frac n2$. \ \textbf{Hérédité}~:
+\begin{calcul}
+T(n)&=2T\bigl(\tfrac n2\bigr)+n \why{définition}\\
+&\leq2\cdot2\cdot\tfrac n2\lo{\tfrac n2}+n \why{hypothèse}\\
+&=2n(\lo n-1)+n \why{$\lo{\frac n2}=\lo n-1$}\\
+&=2n\lo n-n\leq2n\lo n \why{on enlève un nombre positif}
+\end{calcul}
+\end{mithal}
+\begin{intabih}[La faute classique]
+«~Je suppose $T(\frac n2)\leq c\frac n2$, donc $T(n)\leq cn+n=O(n)$.~» \textbf{Faux}~: on devait retrouver exactement $cn$, avec le \textbf{même} $c$. On a trouvé $(c+1)n$.
+\end{intabih}
+
+\entraine
+\begin{tamrin}[Sétif 2018]
+Trois algorithmes~: A fait $2T(n/2)+n$, B fait $T(n/2)+1$, C fait $4T(n/2)+n^2$. Lequel choisir~?
+\end{tamrin}
+\begin{hall}
+A~: cas 2, $\Theta(n\log n)$. \ B~: cas 2, $\Theta(\log n)$. \ C~: $n^{\lo4}=n^2$, cas 2, $\Theta(n^2\log n)$. On choisit \textbf{B}.
+\end{hall}
+\begin{tamrin}[réviser le déroulé]
+Résoudre $T(1)=1$, $T(n)=3T(n/2)+n$, en déroulant, pour $n=2^k$.
+\end{tamrin}
+\begin{hall}
+\begin{calcul}
+T(n)&=3^kT(1)+n\Bigl(1+\tfrac32+\dots+\bigl(\tfrac32\bigr)^{k-1}\Bigr) \why{après $k$ étapes}\\
+&=3^k+n\cdot\frac{(3/2)^k-1}{1/2} \why{somme géométrique}\\
+&=3^k+2\cdot3^k-2n=3\cdot3^k-2n \why{car $n(\frac32)^k=2^k\cdot\frac{3^k}{2^k}=3^k$}\\
+&=3n^{\lo3}-2n=\Theta(n^{\lo3}) \why{car $3^{\lo n}=n^{\lo3}$}
+\end{calcul}
+Vérification~: $n=2$~: $3\cdot3-4=5$ et $T(2)=3+2=5$.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item On \textbf{divise} $n$~: théorème maître, ou arbre. On \textbf{enlève} à $n$~: dérouler, ou équation caractéristique.
+\item $n^{\log_ba}$ contre $f(n)$~: le plus grand gagne~; égalité, $\times\log n$.
+\item Une preuve par récurrence doit retrouver \textbf{la même} constante.
+\end{itemize}
+\end{khulasa}

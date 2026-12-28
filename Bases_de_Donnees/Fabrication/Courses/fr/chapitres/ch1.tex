@@ -1,0 +1,202 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{1}{Présentation des bases de données}{Pourquoi les fichiers ne suffisent plus}
+
+\begin{ahdaf}
+\begin{itemize}
+\item dire ce qu'un fichier fait bien, et ce qu'il fait mal~;
+\item définir une \textbf{base de données} et un \textbf{SGBD}~;
+\item reconnaître les cinq types de modèles de données.
+\end{itemize}
+\end{ahdaf}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Donnée}{une information enregistrée}{le prix 4500}
+\mot{Fichier}{des données gardées sur le disque, avec un nom}{\ltr{clients.txt}}
+\mot{Enregistrement}{toutes les données d'une chose (un \texttt{struct} en C)}{le client 1, Amine, Alger}
+\mot{Champ}{une case de l'enregistrement}{la ville}
+\end{mots}
+\end{prerequis}
+
+\bd{ch1}
+
+\qism{Les fichiers~: ce que vous connaissez déjà}
+
+\begin{pont}
+En C, vous savez garder des données~: \texttt{fopen}, \texttt{fprintf}, \texttt{fscanf}, \texttt{fclose}. Notre boutique en ligne commence donc avec un simple fichier.
+\end{pont}
+
+\begin{ccode}
+// ouvre le fichier pour ajouter à la fin
+FILE *f = fopen("clients.txt", "a");
+// écrit une ligne : numéro, nom, ville
+fprintf(f, "%d %s %s\n", 1, "Amine", "Alger");
+// ferme le fichier
+fclose(f);
+\end{ccode}
+
+\far{Trois sortes de fichiers}
+\cartearbre{Fichier}{prune/{Texte}/{on peut le lire avec un éditeur~: \ltr{.txt}, \ltr{.csv}}, rose/{Binaire}/{des octets~: image, vidéo, programme}, menthe/{Typé}/{des \texttt{struct} tous de la même taille}}
+
+\far{Ce que le fichier fait bien}
+\cartes{menthe/\faSave/{Il garde}/{les données restent après l'arrêt du programme}, prune/\faFeather/{Il est simple}/{rien à installer}, soleil/\faShare/{Il voyage}/{on le copie, on l'envoie}}
+
+\qism{Les limites des fichiers}
+
+La boutique grandit. Elle garde ses commandes dans un seul fichier. Regardons-le.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries num\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville} & \cellcolor{prune}\textcolor{white}{\bfseries libelle} & \cellcolor{prune}\textcolor{white}{\bfseries prix}\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & Casque & 4500\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & Souris & 1500\\\hline 102 & \cellcolor{soleil!25}Bilal & \cellcolor{soleil!25}Oran & Écouteurs & 3200\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & Chargeur & 1800\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Alger & Écouteurs & 3200\\\hline \end{tabular}}\end{tabular}}\end{center}
+
+
+\begin{deroule}
+\pas{Je compte.} Amine habite Alger~: c'est écrit \textbf{quatre fois}. C'est la \kalima{redondance}.
+\pas{Amine déménage à Oran.} Je dois corriger quatre lignes. J'en corrige trois, j'en oublie une.
+\pas{Le fichier ment.} Amine habite Alger et Oran en même temps. C'est l'\kalima{incohérence}.
+\end{deroule}
+
+\cartepoisson{Trop de problèmes}{prune/{Redondance}/{la même donnée écrite plusieurs fois}, corail/{Incohérence}/{deux copies ne disent pas la même chose}, soleil/{Dépendance}/{changer le fichier casse le programme}, menthe/{Accès lent}/{il faut lire tout le fichier}, rose/{Partage}/{deux personnes écrivent en même temps}, gris/{Sécurité}/{qui lit le fichier voit tout}}
+
+\begin{mithal}[La dépendance, en C]
+Le programme lit \texttt{fscanf(f, "\%d \%s \%s", ...)}~: trois champs. On ajoute l'e-mail dans le fichier. Le programme lit maintenant l'e-mail à la place du numéro suivant~: tout est décalé. Il faut corriger et recompiler \textbf{chaque} programme.
+\end{mithal}
+
+\toi{Le dépôt et le site ont chacun leur fichier de stock. Le site vend une souris. Quel problème arrive~?}{La redondance, puis l'incohérence~: le dépôt croit encore avoir 40 souris, le site dit 39.}
+
+\qism{La base de données}
+
+\begin{simple}
+Une seule armoire bien rangée, partagée par tout le monde. Chaque information y est rangée \textbf{une seule fois}, à sa place.
+\end{simple}
+
+\begin{taarif}
+Une \kalima{base de données} (BD) est un ensemble \textbf{structuré} de données, \textbf{liées entre elles}, enregistrées \textbf{sans répétition inutile}, et \textbf{partagées} par plusieurs utilisateurs et programmes.
+\end{taarif}
+
+La même boutique, rangée dans une base~: la ville d'Amine est écrite \textbf{une fois}.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily client}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_client}} & \cellcolor{prune}\textcolor{white}{\bfseries nom} & \cellcolor{prune}\textcolor{white}{\bfseries ville}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Alger\\\hline 2 & Bilal & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily commande}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{num\_commande}} & \cellcolor{prune}\textcolor{white}{\bfseries date\_commande} & \cellcolor{prune}\textcolor{white}{\bfseries num\_client}\\\hline 101 & 2027-01-05 & \cellcolor{soleil!25}1\\\hline 103 & 2027-01-08 & \cellcolor{soleil!25}1\\\hline 102 & 2027-01-06 & \cellcolor{soleil!25}2\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+
+Le lien~: dans \py{commande}, le numéro 1 veut dire «~voir le client 1~». Amine déménage~? Je change \textbf{une seule} case.
+
+\cartebulles{Fichiers}{Base}{{données répétées},{liées à un programme},{chacun les siennes}}{{gardent les données},{sur le disque}}{{écrites une fois},{pour tous les programmes},{partagées}}
+
+\qism{Le SGBD}
+
+\begin{taarif}
+Un \kalima{système de gestion de base de données} (SGBD) est le \textbf{logiciel} qui crée la base, la range, la protège et répond aux questions. En anglais~: DBMS.
+\end{taarif}
+
+\begin{intabih}
+La base, ce sont \textbf{les données}. Le SGBD, c'est \textbf{le logiciel}. MySQL est un SGBD~; \py{boutique} est une base.
+\end{intabih}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (a) at (0,14) {\w{Site web}};\node[ent] (b) at (0,0) {\w{Application}};\node[ent] (c) at (0,-14) {\w{Dépôt}};
+\node[draw=rose,fill=blush,rounded corners=2mm,minimum width=34mm,minimum height=30mm,font=\bfseries,align=center] (s) at (55,0) {\w{SGBD}\\[1mm]\small MySQL};
+\node[cylinder,shape border rotate=90,draw=menthe,fill=brume,minimum width=30mm,minimum height=26mm,aspect=.3,font=\bfseries,align=center] (d) at (110,0) {\w{Base}\\\small boutique};
+\foreach \q in {a,b,c} \draw[{Stealth}-{Stealth},gris,thick] (\q.east)--(s);
+\draw[{Stealth}-{Stealth},prune,very thick] (s)--(d);
+\end{tikzpicture}\end{dessin}
+Personne ne touche les données directement~: tout passe par le SGBD.
+
+\far{Ce que fait le SGBD}
+\cartes{prune/\faTable/{Décrire}/{créer les tables et leurs colonnes}, rose/\faSearch/{Interroger}/{répondre à une question}, menthe/\faCheckDouble/{Vérifier}/{refuser un prix négatif~: c'est l'\textbf{intégrité}}, soleil/\faUsers/{Partager}/{mille clients en même temps}, corail/\faLock/{Protéger}/{chacun ses droits}, gris/\faHistory/{Réparer}/{retrouver les données après une panne}}
+
+\far{Trois niveaux pour rester indépendant}
+\escalier{gris/{Interne}/{\textbf{Comment} c'est rangé~: fichiers, disque, index. Le SGBD s'en occupe.}, prune/{Conceptuel}/{\textbf{Quoi}~: toutes les tables et leurs liens. C'est notre travail.}, menthe/{Externe}/{\textbf{Pour qui}~: le livreur voit l'adresse, pas le salaire.}}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{38mm}|L{52mm}|L{60mm}|}\hline
+\ras{Indépendance} & \ras{Je change...} & \ras{Et les programmes~?}\\\hline
+\textbf{Physique} & le disque, ou un index & ils marchent sans changement\\\hline
+\textbf{Logique} & j'ajoute la colonne \textit{e-mail} & ceux qui ne lisent pas l'e-mail marchent encore\\\hline
+\end{tabular}\end{center}
+
+\toi{Rappelez-vous le \texttt{fscanf} à trois champs. Avec un SGBD, que se passe-t-il si on ajoute l'e-mail~?}{Rien ne casse~: le programme demande les colonnes \textbf{par leur nom} (numéro, nom, ville), pas par leur place. C'est l'indépendance logique.}
+
+\far{Des SGBD que vous utilisez déjà}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{34mm}|L{118mm}|}\hline
+\ras{SGBD} & \ras{Où~?}\\\hline
+\ltr{MySQL} & beaucoup de sites web, dont ceux faits avec WordPress. C'est celui de ce cours.\\\hline
+\ltr{MariaDB} & le cousin libre de MySQL, dans XAMPP\\\hline
+\ltr{SQLite} & dans votre téléphone~: une base dans un seul fichier\\\hline
+\ltr{PostgreSQL} & sites, cartes, données pour l'intelligence artificielle\\\hline
+\ltr{Oracle, SQL Server} & grandes entreprises, banques\\\hline
+\end{tabular}\end{center}
+
+\qism{Les types de modèles de données}
+
+\begin{simple}
+Un \kalima{modèle de données} est une façon de \textbf{dessiner} la réalité avant de la ranger. Comme un plan avant la maison.
+\end{simple}
+
+\cartearbo{Modèles}{prune/{Pour réfléchir}/{{sémantique~: les objets et leur sens},{entité-association~: un dessin}},menthe/{Pour ranger}/{{hiérarchique~: un arbre},{réseau~: un graphe},{relationnel~: des tables}}}
+
+\far{Le modèle sémantique}
+Il décrit le \textbf{sens}~: «~un client \textit{passe} une commande~», «~un casque \textit{est un} produit~». On écrit des phrases~: objet, lien, objet.
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Client}};\node[ent] (o) at (50,0) {\w{Commande}};\node[ent] (p) at (100,0) {\w{Produit}};\node[ent] (h) at (100,-17) {\w{Casque}};
+\draw[-{Stealth},thick,rose] (c)--(o) node[midway,above,font=\small,lawn=encre]{\w{passe}};\draw[-{Stealth},thick,rose] (o)--(p) node[midway,above,font=\small,lawn=encre]{\w{contient}};\draw[-{Stealth},thick,menthe] (h)--(p) node[midway,right,font=\small,lawn=encre]{\w{est un}};
+\end{tikzpicture}\end{dessin}
+
+\far{Le modèle entité-association}
+\etapes{prune/{Entité}/{une chose~: client, commande}, menthe/{Attribut}/{ce qu'on en sait~: nom, prix}, rose/{Association}/{le lien~: passer}, soleil/{Cardinalités}/{combien~: au moins, au plus}}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Client}};\node[asso] (a) at (42,0) {\w{Passer}};\node[ent] (o) at (84,0) {\w{Commande}};\node[asso] (b) at (84,-23) {\w{Contenir}};\node[ent] (p) at (30,-23) {\w{Produit}};
+\draw[lien] (c)--(a) node[near start,above,text=corail,font=\small]{0,n};\draw[lien] (a)--(o) node[near end,above,text=corail,font=\small]{1,1};\draw[lien] (o)--(b) node[near start,right,text=corail,font=\small]{1,n};\draw[lien] (b)--(p) node[near end,above,text=corail,font=\small]{0,n};
+\node[att] (n) at (-14,14) {\underline{\w{numéro}}};\node[att] (m) at (8,16) {\w{nom}};\node[att] (d) at (96,15) {\w{date}};\node[att] (l) at (0,-23) {\w{prix}};\node[att] (q) at (122,-23) {\w{quantité}};
+\draw[lien] (n)--(c) (m)--(c) (d)--(o) (l)--(p) (q)--(b);
+\end{tikzpicture}\end{dessin}
+
+\begin{deroule}[: lire les cardinalités]
+\pas{\ltr{0,n} près de Client.} Un client passe au moins 0 commande (Omar n'a rien acheté), au plus n (plusieurs).
+\pas{\ltr{1,1} près de Commande.} Une commande est passée par au moins 1 client et au plus 1 client~: exactement un.
+\pas{\ltr{1,n} et \ltr{0,n}.} Une commande contient au moins un produit. Un produit peut n'être dans aucune commande (la batterie).
+\end{deroule}
+
+\Needspace*{13\baselineskip}
+\far{Hiérarchique, réseau, relationnel}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm,ent/.append style={minimum width=15mm,font=\footnotesize\bfseries,minimum height=7mm}]
+\node[font=\bfseries\small,text=prune] at (18,10) {\w{Un arbre}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (d) at (7,-28) {\w{Casque}};\node[ent] (e) at (29,-28) {\w{Chargeur}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e);
+\begin{scope}[xshift=55mm]\node[font=\bfseries\small,text=rose] at (18,10) {\w{Un graphe}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (f) at (47,-14) {105};\node[ent] (d) at (16,-28) {\w{Casque}};\node[ent] (e) at (38,-28) {\w{Chargeur}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e) (f)--(d) (f)--(e);\end{scope}
+\begin{scope}[xshift=122mm]\node[font=\bfseries\small,text=menthe] at (15,10) {\w{Des tables}};
+\foreach \y in {0,-14,-28}{\fill[prune] (0,\y+3) rectangle ++(30,-3);\draw[prune] (0,\y+3) rectangle ++(30,-9) (10,\y+3)--++(0,-9) (20,\y+3)--++(0,-9) (0,\y-3)--++(30,0);}\end{scope}
+\end{tikzpicture}\end{dessin}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{26mm}|L{42mm}|L{42mm}|L{42mm}|}\hline
+\ras{} & \ras{Hiérarchique} & \ras{Réseau} & \ras{Relationnel}\\\hline
+\textbf{Forme} & arbre~: un seul parent & graphe~: plusieurs parents & tables\\\hline
+\textbf{Trouver} & descendre depuis la racine & suivre les liens un par un & dire ce qu'on veut, en SQL\\\hline
+\textbf{Défaut} & un casque dans deux commandes est écrit deux fois & programmes compliqués & il faut relier les tables\\\hline
+\textbf{Époque} & années 1960 & années 1960-1970 & depuis 1970, partout aujourd'hui\\\hline
+\end{tabular}\end{center}
+
+\begin{nasiha}[Trois dates]
+1970~: Edgar Codd (IBM) propose le modèle relationnel. 1974~: naissance du langage qui deviendra SQL. 1976~: Peter Chen propose le modèle entité-association.
+\end{nasiha}
+
+\toi{Quel modèle~? a) Un dossier, ses sous-dossiers et leurs fichiers. b) Un tableau des clients et un tableau des commandes. c) Un losange «~Livrer~» entre deux rectangles.}{a) hiérarchique (un seul parent)~; b) relationnel~; c) entité-association.}
+
+\qism{Testez-vous}
+\begin{quiz}
+\q{Une donnée est écrite dans trois fichiers. Quel est ce défaut~?}{la redondance}
+\q{MySQL est-il une base de données~?}{non, c'est un SGBD (un logiciel)}
+\q{On change le disque du serveur, les programmes marchent encore. Quelle indépendance~?}{physique}
+\q{Que veut dire \ltr{1,1} près de Commande~?}{une commande a exactement un client}
+\q{Quel modèle utilise des tables~?}{le modèle relationnel}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item Fichiers~: simples, mais redondance, incohérence et dépendance.
+\item Base de données~: des données structurées, liées, partagées, sans répétition inutile.
+\item SGBD~: le logiciel qui crée, vérifie, partage et protège.
+\item Aujourd'hui, on réfléchit en entité-association et on range en relationnel.
+\end{itemize}
+\end{khulasa}

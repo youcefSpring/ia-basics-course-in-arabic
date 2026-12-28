@@ -1,0 +1,141 @@
+\sujet{USTHB (Alger)}{26 novembre 2012}{Analyse et complexité des algorithmes}{Le tas (\emph{heap}) sous toutes ses formes, et la preuve que SAT est dans NP.}
+
+\begin{enonce}[Exercice 1 (10 points) — le tas]
+Un tas est un arbre binaire équilibré où chaque nœud est supérieur à ses fils. On le range dans un vecteur $A$~: les fils de $A[i]$ sont $A[2i]$ et $A[2i+1]$ s'ils existent. $A[i]$ est une feuille si $2i>n$.
+\begin{enumerate}
+\item Quelle première conséquence peut-on tirer d'un tas~?
+\item Pour trier un vecteur, on le transforme en tas, puis on extrait le plus grand élément, et on recommence.\par a. Écrire l'algorithme de construction d'un tas. \ b. Calculer sa complexité.\par c. L'illustrer sur $11,73,29,45,6,31,52,89,93,9$.
+\item Écrire un algorithme pour rechercher un élément dans un tas. Complexité~?
+\item Écrire un algorithme pour insérer un élément. Complexité~? L'illustrer en insérant 90.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{La conséquence}
+Chaque père est plus grand que ses fils, donc que tous ses descendants.
+\final{Le \textbf{maximum est à la racine}, en $A[1]$~: on le lit en $O(1)$.}
+
+\rep{2.a}{Construire le tas}
+\begin{simple}
+Les feuilles sont déjà de petits tas. On remonte du \textbf{dernier père} ($i=n/2$) jusqu'à la racine. À chaque fois, on fait \textbf{descendre} la valeur trop petite, en l'échangeant avec son \textbf{plus grand} fils.
+\end{simple}
+\code{tas}
+
+\rep{2.c}{L'exemple, étape par étape}
+$n=10$~: le dernier père est $i=5$.
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{7mm}|L{7.6cm}|C{6cm}|}\hline
+\ras{$i$} & \ras{Ce qu'on fait} & \ras{Vecteur après}\\\hline
+5 & $6$ a un fils~: $9$. $9>6$, on échange. & 11 73 29 45 \textbf{9} 31 52 89 93 \textbf{6}\\\hline
+4 & $45$ a pour fils $89$ et $93$. On échange avec $93$. & 11 73 29 \textbf{93} 9 31 52 89 \textbf{45} 6\\\hline
+3 & $29$ a pour fils $31$ et $52$. On échange avec $52$. & 11 73 \textbf{52} 93 9 31 \textbf{29} 89 45 6\\\hline
+2 & $73$~: fils $93$ et $9$, échange avec $93$. Puis fils $89$ et $45$, échange avec $89$. & 11 \textbf{93} 52 \textbf{89} 9 31 29 \textbf{73} 45 6\\\hline
+1 & $11$~: échange avec $93$, puis $89$, puis $73$. & \textbf{93 89} 52 \textbf{73} 9 31 29 \textbf{11} 45 6\\\hline
+\end{tabular}\end{center}
+\begin{center}\dessinarbre{\node[hl]{93} child{node{89} child{node{73} child{node{11}} child{node{45}}} child{node{9} child{node{6}} \vide}} child{node{52} child{node{31}} child{node{29}}}}\end{center}
+
+\rep{2.b}{Complexité de la construction}
+Réponse rapide~: $n/2$ descentes de longueur au plus $\lo n$, donc $O(n\log n)$. C'est juste, mais on peut faire mieux.
+
+\textbf{Compte précis.} Beaucoup de nœuds sont en bas, et ils descendent très peu. Environ $\frac n{2^{h+1}}$ nœuds ont une hauteur $h$ et descendent d'au plus $h$ niveaux~:
+\begin{calcul}
+C(n)&\leq\sum_{h\geq1}\frac n{2^{h+1}}\,h=\frac n2\sum_{h\geq1}\frac h{2^h} \why{nombre de nœuds $\times$ descente}\\
+&=\frac n2\times2=n \why{car $\frac12+\frac24+\frac38+\frac4{16}+\dots=2$}
+\end{calcul}
+\begin{deroule}[— pourquoi $\frac12+\frac24+\frac38+\dots=2$ ?]
+\pas{On nomme la somme.} $S=\frac12+\frac24+\frac38+\frac4{16}+\dots$
+\pas{On la divise par 2.} $\frac S2=\frac14+\frac28+\frac3{16}+\dots$
+\pas{On soustrait, terme à terme.}
+\begin{calcul}
+S-\tfrac S2&=\tfrac12+\bigl(\tfrac24-\tfrac14\bigr)+\bigl(\tfrac38-\tfrac28\bigr)+\bigl(\tfrac4{16}-\tfrac3{16}\bigr)+\dots\\
+&=\tfrac12+\tfrac14+\tfrac18+\tfrac1{16}+\dots=1 \why{somme géométrique connue}\\
+\tfrac S2&=1\ \Rightarrow\ S=2 \why{car $S-\frac S2=\frac S2$}
+\end{calcul}
+\pas{Un exemple, $n=15$.} 8 feuilles descendent de 0, 4 nœuds d'au plus 1, 2 nœuds d'au plus 2, la racine d'au plus 3~: $4+4+3=11\leq15$.
+\end{deroule}
+\final{Construire un tas coûte $\Theta(n)$. Le tri complet coûte $\Theta(n\log n)$~: $n-1$ extractions en $O(\log n)$.}
+Le tri, pour compléter~:
+\code{tas_tri}
+\begin{deroule}[— les deux premières extractions]
+\pas{Départ~:} $93\ 89\ 52\ 73\ 9\ 31\ 29\ 11\ 45\ 6$.
+\pas{Échanger la racine et la dernière case~:} $6\ 89\ 52\ 73\ 9\ 31\ 29\ 11\ 45\ |\ \mathbf{93}$. 93 est à sa place définitive.
+\pas{Faire descendre 6~:} fils 89 et 52, échange avec 89~; fils 73 et 9, échange avec 73~; fils 11 et 45, échange avec 45.
+On obtient $89\ 73\ 52\ 45\ 9\ 31\ 29\ 11\ 6\ |\ 93$.
+\pas{Recommencer~:} échanger 89 et 6, faire descendre 6 (avec 73, puis 45, puis 11)~: $73\ 45\ 52\ 11\ 9\ 31\ 29\ 6\ |\ 89\ 93$.
+\pas{Et ainsi de suite.} La partie triée grandit à droite. À la fin~: $6\ 9\ 11\ 29\ 31\ 45\ 52\ 73\ 89\ 93$.
+\end{deroule}
+
+\rep{3}{Rechercher dans un tas}
+Le tas n'est \textbf{pas} un ABR~: $x$ peut être à gauche ou à droite. On gagne seulement une coupure~: si $A[i]<x$, inutile de regarder dessous.
+\code{tas_chercher}
+\begin{deroule}[— chercher 31 dans le tas]
+\pas{93~:} $93>31$, on regarde dessous, à gauche d'abord. \pas{89, puis 73~:} plus grands que 31, on continue.
+\pas{11~:} $11<31$. Tout ce qui est sous 11 est encore plus petit~: on \textbf{coupe}. \pas{45~:} plus grand, mais sans fils.
+\pas{9~:} $9<31$, on coupe. Toute la gauche est finie. \pas{52, puis 31~:} \textbf{trouvé}, en case 6.
+8 cases regardées sur 10~: la coupure aide peu.
+\end{deroule}
+\final{$O(n)$ au pire~: par exemple si $x$ est plus petit que toutes les valeurs, on visite tout.}
+
+\rep{4}{Insérer}
+\begin{simple}
+On pose la valeur à la première place libre, tout en bas. Puis elle \textbf{monte} tant qu'elle est plus grande que son père.
+\end{simple}
+\code{tas_inserer}
+\textbf{Insertion de 90.} Place 11, père en $11/2=5$.
+\begin{itemize}
+\item Place 5~: $9<90$, le 9 descend en 11. \ Place 2~: $89<90$, le 89 descend en 5.
+\item Place 1~: $93\geq90$, on s'arrête. On écrit 90 en place 2.
+\end{itemize}
+Résultat~: $93\ \mathbf{90}\ 52\ 73\ \mathbf{89}\ 31\ 29\ 11\ 45\ 6\ \mathbf9$.
+\final{Au plus un échange par niveau~: $O(\log n)$.}
+
+\begin{enonce}[Exercice 2 (10 points) — SAT est dans NP]
+Un \textbf{littéral} est une variable booléenne $p$ ou sa négation $\neg p$. Une \textbf{clause} est une disjonction («~ou~») de littéraux. Une instanciation donne VRAI ou FAUX à chaque variable. Elle satisfait une clause si au moins un littéral est vrai, et une conjonction («~et~») si elle satisfait toutes les clauses.
+
+\textbf{SAT} — Description~: une conjonction $C$ de $n$ clauses sur $m$ variables $p_1,\dots,p_m$. Question~: $C$ est-elle satisfiable~?
+
+Pour montrer que SAT est dans NP, on cherche un algorithme \textbf{polynomial de validation}, \cc{validation\_s}.
+\begin{enumerate}
+\item Donner une structure de données pour représenter une instance de SAT.
+\item Donner l'algorithme \cc{validation\_s}, en expliquant ses paramètres.
+\item Calculer son nombre d'opérations élémentaires dans le pire des cas.
+\item Montrer qu'il est polynomial.
+\end{enumerate}
+\end{enonce}
+
+\begin{simple}
+Être dans NP veut dire~: \textbf{si quelqu'un me donne une solution, je peux la vérifier rapidement}. On ne demande pas de la trouver. Ici, la «~solution proposée~» est une liste de VRAI et de FAUX.
+\end{simple}
+
+\rep{1}{La structure}
+Une matrice $C$ à $n$ lignes (clauses) et $m$ colonnes (variables)~: 1 si $p_j$ est dans la clause, $-1$ si c'est $\neg p_j$, 0 sinon. Exemple~:
+$$(p_1\vee\neg p_2)\wedge(p_2\vee p_3)\wedge(\neg p_1\vee\neg p_3)\quad\longrightarrow\quad\begin{pmatrix}1&-1&0\\0&1&1\\-1&0&-1\end{pmatrix}$$
+(Une clause qui contient $p_j$ \textbf{et} $\neg p_j$ est toujours vraie~: on l'enlève avant.)
+
+\rep{2}{validation\_s}
+Paramètres~: $n$, $m$, la matrice $C$, et $e$~: l'instanciation proposée ($e[j]$ = valeur de $p_{j+1}$).
+\code{sat}
+\begin{deroule}[— le code en français]
+\pas{Prendre une clause} (une ligne de la matrice).
+\pas{Chercher un littéral vrai.} Case $1$~: la variable doit être VRAI. Case $-1$~: la variable doit être FAUX. Case 0~: la variable n'est pas là.
+\pas{En trouver un suffit} (c'est un «~ou~»)~: on passe à la clause suivante.
+\pas{Aucun~?} La clause est fausse, donc toute la formule est fausse (c'est un «~et~»).
+\end{deroule}
+\begin{mithal}[Vérifier deux propositions]
+$e=$ (V, V, F)~: clause 1 vraie par $p_1$, clause 2 par $p_2$, clause 3 par $\neg p_3$. Résultat~: \textbf{vrai}.
+
+$e=$ (V, F, F)~: clause 1 vraie, clause 2~: $p_2=$ F et $p_3=$ F. Résultat~: \textbf{faux}.
+\end{mithal}
+
+\rep{3}{Le pire des cas}
+On lit toute la matrice~: chaque clause est satisfaite seulement par son dernier littéral. Pour chaque case, au plus 4 tests (deux sur $C$, deux sur $e$), plus la gestion des boucles.
+\begin{calcul}
+\text{cases lues}&=n\times m\\
+\text{opérations}&\leq a\,nm+b\,n+c \why{$a$, $b$, $c$ sont des constantes}
+\end{calcul}
+\final{$O(n\,m)$ opérations élémentaires.}
+
+\rep{4}{Polynomial~?}
+La taille de l'instance est celle de la matrice~: $N=n\times m$ cases. Le coût est $O(N)$, donc \textbf{linéaire en la taille de l'entrée}, donc polynomial. La proposition $e$ est elle aussi de taille polynomiale~: $m$ booléens.
+\final{SAT possède un algorithme de validation polynomial, donc \textbf{SAT $\in$ NP}.}
+\begin{nasiha}[Ne pas confondre]
+Cela ne prouve \textbf{pas} que SAT est difficile. La NP-complétude de SAT est un autre résultat~: le théorème de Cook (1971).
+\end{nasiha}

@@ -1,0 +1,141 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{4}{Fonctions caractéristiques}{Transformer une somme difficile en un produit facile}
+
+\begin{ahdaf}
+\begin{itemize}
+\item calculer la fonction caractéristique d'une loi simple~;
+\item en tirer l'espérance et la variance~;
+\item trouver la loi d'une somme de variables indépendantes.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Pourquoi un nouvel outil~?}
+Délai total = préparation + transport. On connaît la loi de chaque partie. Quelle est la loi de la somme~? Le calcul direct regarde toutes les façons d'obtenir chaque total~: c'est long.
+\begin{pont}
+Le logarithme transforme un produit en somme~: $\ln(ab)=\ln a+\ln b$. La fonction caractéristique fait l'inverse~: elle transforme une \textbf{somme} de variables en \textbf{produit} de fonctions, grâce à $\e^{a+b}=\e^a\,\e^b$.
+\end{pont}
+\etapes{prune/{Lois de $X$ et $Y$}/{on les connaît}, rose/{$\varphi_X$, $\varphi_Y$}/{on les calcule}, soleil/{$\varphi_X\times\varphi_Y$}/{un simple produit}, menthe/{Loi de $X+Y$}/{on la reconnaît}}
+
+\far{Rappel~: $\e^{\ii\theta}$}
+\begin{minipage}{0.60\linewidth}
+Le nombre $\ii$ vérifie $\ii^2=-1$. Et $\e^{\ii\theta}=\cos\theta+\ii\,\sin\theta$ est un point du cercle de rayon 1, à l'angle $\theta$.
+
+On n'a besoin que de trois faits~: $\e^{0}=1$, $|\e^{\ii\theta}|=1$, $\e^{\ii(a+b)}=\e^{\ii a}\,\e^{\ii b}$.
+\end{minipage}\hfill
+\begin{minipage}{0.36\linewidth}
+\begin{dessin}\begin{tikzpicture}[scale=1.35]
+\draw[gris,->] (-1.25,0)--(1.4,0);\draw[gris,->] (0,-1.2)--(0,1.3);\draw[prune,thick] (0,0) circle (1);
+\draw[rose,line width=1.4pt] (0,0)--(40:1);\fill[rose] (40:1) circle (1.4pt) node[above right,font=\footnotesize] {$\e^{\ii\theta}$};
+\draw[menthe,thick] (.35,0) arc (0:40:.35) node[midway,right,font=\footnotesize] {$\theta$};\draw[dashed,gris] (40:1)--({cos(40)},0);
+\node[below left,font=\scriptsize] at (1,0) {$1$};\node[above left,font=\scriptsize] at (0,1) {$\ii$};
+\end{tikzpicture}\end{dessin}
+\end{minipage}
+
+\qism{Définition et propriétés}
+\begin{taarif}[{Fonction caractéristique}]
+La \kalima{fonction caractéristique} de $X$ est $\varphi_X(t)=\E\big(\e^{\ii tX}\big)$, pour $t$ réel. En pratique~:
+\[\text{discret : }\varphi_X(t)=\sum_k \e^{\ii tx_k}\,p_k\qquad\qquad\text{continu : }\varphi_X(t)=\int \e^{\ii tx}f(x)\dd x\]
+\end{taarif}
+\textbf{Premier exemple~: Bernoulli.} $X=1$ avec la probabilité $0{,}2$, sinon $X=0$.
+\begin{calcul}
+\varphi_X(t)&=\e^{\ii t\times0}\times P(X=0)+\e^{\ii t\times1}\times P(X=1)\why{une valeur = un terme}\\
+&=1\times0{,}8+\e^{\ii t}\times0{,}2\why{$\e^0=1$}\\
+&=0{,}8+0{,}2\,\e^{\ii t}
+\end{calcul}
+En général, pour Bernoulli~: $\varphi_X(t)=q+p\,\e^{\ii t}$ avec $q=1-p$.
+\begin{center}\small\begin{tabular}{|L{64mm}|L{92mm}|}\hline
+\ras{Propriété} & \ras{Pourquoi~?}\\\hline
+$\varphi_X(0)=1$ & $\E(\e^0)=\E(1)=1$\\\hline
+$|\varphi_X(t)|\le1$ & moyenne de points du cercle~: on reste dans le disque\\\hline
+$\varphi_{aX+b}(t)=\e^{\ii tb}\,\varphi_X(at)$ & $\E(\e^{\ii t(aX+b)})=\e^{\ii tb}\,\E(\e^{\ii(at)X})$\\\hline
+$\varphi_{X+Y}(t)=\varphi_X(t)\,\varphi_Y(t)$ \ si indépendantes & $\E(\e^{\ii tX}\e^{\ii tY})=\E(\e^{\ii tX})\,\E(\e^{\ii tY})$\\\hline
+même $\varphi$ $\Leftrightarrow$ même loi & théorème admis~: $\varphi$ est la «~carte d'identité~» de la loi\\\hline
+\end{tabular}\end{center}
+
+\qism{Retrouver les moments}
+On dérive $\e^{\ii tX}$ par rapport à $t$~: chaque dérivée fait descendre un facteur $\ii X$.
+\begin{formule}[{Moments}]
+$\varphi_X'(0)=\ii\,\E(X)\qquad\qquad \varphi_X''(0)=\ii^2\,\E(X^2)=-\E(X^2)$
+\end{formule}
+\textbf{Vérifions sur Bernoulli} ($p=0{,}2$), $\varphi(t)=0{,}8+0{,}2\,\e^{\ii t}$.
+\begin{deroule}
+\pas{Je dérive.} $\varphi'(t)=0{,}2\,\ii\,\e^{\ii t}$, donc $\varphi'(0)=0{,}2\,\ii$. Or $\varphi'(0)=\ii\,\E(X)$~: $\E(X)=0{,}2$ \vrai
+\pas{Encore.} $\varphi''(t)=0{,}2\,\ii^2\,\e^{\ii t}=-0{,}2\,\e^{\ii t}$, donc $\varphi''(0)=-0{,}2$ et $\E(X^2)=0{,}2$ \vrai
+\pas{Variance.} $\V(X)=0{,}2-0{,}2^2=0{,}2-0{,}04=0{,}16=0{,}2\times0{,}8$ \vrai
+\end{deroule}
+
+\qism{Les lois usuelles}
+\far{Binomiale~: une somme de Bernoulli}
+Le nombre d'achats parmi $n$ visiteurs est $X=B_1+B_2+\dots+B_n$, avec des $B_j$ indépendantes. Chaque facteur est $q+p\,\e^{\ii t}$, et il y en a $n$~: $\varphi_X(t)=(q+p\,\e^{\ii t})^n$.
+\far{Poisson}
+\begin{calcul}
+\varphi_X(t)&=\sum_{k=0}^{\infty}\e^{\ii tk}\ \e^{-\lambda}\frac{\lambda^k}{k!}\why{définition}\\
+&=\e^{-\lambda}\sum_{k=0}^{\infty}\frac{(\lambda\,\e^{\ii t})^k}{k!}\why{$\e^{\ii tk}\lambda^k=(\lambda\e^{\ii t})^k$}\\
+&=\e^{-\lambda}\ \e^{\lambda\e^{\ii t}}\why{$\sum x^k/k!=\e^x$}\\
+&=\e^{\lambda(\e^{\ii t}-1)}\why{j'ajoute les exposants}
+\end{calcul}
+\far{Exponentielle}
+\begin{calcul}
+\varphi_X(t)&=\int_0^{+\infty}\e^{\ii tx}\,\lambda\e^{-\lambda x}\dd x=\lambda\int_0^{+\infty}\e^{-(\lambda-\ii t)x}\dd x\why{un seul exposant}\\
+&=\lambda\left[\frac{-\e^{-(\lambda-\ii t)x}}{\lambda-\ii t}\right]_0^{+\infty}=\frac{\lambda}{\lambda-\ii t}\why{$0$ à l'infini, car $\lambda>0$}
+\end{calcul}
+\begin{center}\small\renewcommand{\arraystretch}{2}\begin{tabular}{|L{30mm}|C{44mm}||L{36mm}|C{42mm}|}\hline
+\ras{Loi} & \ras{$\varphi_X(t)$} & \ras{Loi} & \ras{$\varphi_X(t)$}\\\hline
+$\mathcal{B}(p)$ & $q+p\,\e^{\ii t}$ & $\mathcal{U}[-a,a]$ & $\dfrac{\sin(at)}{at}$\\\hline
+$\mathcal{B}(n,p)$ & $(q+p\,\e^{\ii t})^n$ & $\mathcal{E}(\lambda)$ & $\dfrac{\lambda}{\lambda-\ii t}$\\\hline
+$\mathcal{P}(\lambda)$ & $\e^{\lambda(\e^{\ii t}-1)}$ & $\N(\mu,\sigma^2)$ & $\e^{\ii\mu t-\sigma^2t^2/2}$\\\hline
+\end{tabular}\end{center}
+
+\qism{Trouver la loi d'une somme}
+\textbf{Deux canaux.} Le site reçoit $X\sim\mathcal{P}(2)$ commandes par minute, l'application $Y\sim\mathcal{P}(3)$, indépendantes. Loi du total $S=X+Y$~?
+\begin{calcul}
+\varphi_S(t)&=\varphi_X(t)\times\varphi_Y(t)\why{indépendance}\\
+&=\e^{2(\e^{\ii t}-1)}\times\e^{3(\e^{\ii t}-1)}\why{la ligne «~Poisson~» du tableau}\\
+&=\e^{(2+3)(\e^{\ii t}-1)}=\e^{5(\e^{\ii t}-1)}\why{j'ajoute les exposants}
+\end{calcul}
+Je reconnais Poisson avec $\lambda=5$~: $S\sim\mathcal{P}(5)$. Même $\varphi$, donc même loi.
+
+Le programme vérifie la formule avec les sommes directes, pour $t=1$. Le type \py{double~complex} de C99 calcule avec $\ii$, noté \py{I}.
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+#include <complex.h>
+
+// somme des e^{itk} P(X=k), pour une loi de Poisson
+double complex phi(double t, double lambda)
+{
+    double p = exp(-lambda);   // P(X=0)
+    double complex s = p;      // terme k = 0
+    for (int k = 1; k < 60; k++) {
+        p = p * lambda / k;         // P(X=k) = P(X=k-1) * lambda / k
+        s += cexp(I * t * k) * p;   // j'ajoute e^{itk} P(X=k)
+    }
+    return s;
+}
+
+int main(void)
+{
+    double complex a = phi(1, 2) * phi(1, 3);   // produit des deux
+    double complex b = phi(1, 5);               // Poisson de paramètre 5
+    printf("phi2 * phi3 = %.5f %+.5f i\n", creal(a), cimag(a));
+    printf("phi5        = %.5f %+.5f i\n", creal(b), cimag(b));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+phi2 * phi3 = -0.04858 -0.08788 i
+phi5        = -0.04858 -0.08788 i
+\end{sortie}
+
+\begin{formule}[{Somme de deux normales indépendantes}]
+$X\sim\N(\mu_1,\sigma_1^2),\ Y\sim\N(\mu_2,\sigma_2^2)\ \Rightarrow\ X+Y\sim\N(\mu_1+\mu_2,\ \sigma_1^2+\sigma_2^2)$
+\end{formule}
+Preuve~: $\e^{\ii\mu_1t-\sigma_1^2t^2/2}\times\e^{\ii\mu_2t-\sigma_2^2t^2/2}=\e^{\ii(\mu_1+\mu_2)t-(\sigma_1^2+\sigma_2^2)t^2/2}$.
+\toi{Préparation $\N(5,3^2)$ et transport $\N(43,4^2)$, en heures, indépendants. Probabilité que le total dépasse 53 h~?}{Total~: $\N(48,\ 9+16)=\N(48,5^2)$. $z=\dfrac{53-48}{5}=1$, $P=1-0{,}8413=0{,}1587$. Attention~: on ajoute les variances, pas les écarts types ($3+4\ne5$).}
+\begin{khulasa}
+\begin{itemize}
+\item $\varphi_X(t)=\E(\e^{\ii tX})$ identifie la loi de $X$.
+\item Dériver en 0 donne les moments.
+\item Somme indépendante = produit des $\varphi$. Poisson + Poisson = Poisson~; normale + normale = normale.
+\end{itemize}
+\end{khulasa}

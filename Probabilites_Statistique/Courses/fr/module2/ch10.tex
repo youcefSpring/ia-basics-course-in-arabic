@@ -1,0 +1,141 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{10}{Tests d'hypothèses}{Décider avec des données, en contrôlant le risque}
+
+\begin{ahdaf}
+\begin{itemize}
+\item poser $H_0$ et $H_1$, et comprendre les deux erreurs~;
+\item faire un test sur une moyenne, une proportion, deux proportions~;
+\item utiliser le test du khi-deux.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Le test, comme un tribunal}
+\begin{simple}
+L'accusé est innocent jusqu'à preuve du contraire. De même, on garde l'hypothèse de départ $H_0$ («~rien n'a changé~») sauf si les données la rendent vraiment peu crédible.
+\end{simple}
+\begin{center}\small\begin{tabular}{|C{40mm}|C{54mm}|C{54mm}|}\hline
+\ras{Ma décision} & \ras{$H_0$ est vraie} & \ras{$H_0$ est fausse}\\\hline
+Je garde $H_0$ & \bon{bonne décision} & \moyen{erreur de 2\textsuperscript{e} espèce, risque $\beta$}\\\hline
+Je rejette $H_0$ & \lentt{erreur de 1\textsuperscript{re} espèce, risque $\alpha$} & \bon{bonne décision~: puissance $1-\beta$}\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{$H_0$, $H_1$}/{et le risque $\alpha=0{,}05$}, rose/{Statistique}/{un écart mesuré en erreurs types}, soleil/{Table}/{la limite à ne pas dépasser}, menthe/{Décision}/{et une phrase claire}}
+\begin{taarif}[{La valeur-p}]
+La \kalima{valeur-p} est la probabilité, \textbf{si $H_0$ est vraie}, d'obtenir un écart au moins aussi grand que celui observé. Si $p<\alpha$, on rejette $H_0$.
+\end{taarif}
+
+\qism{Tester une moyenne}
+\begin{formule}[{Statistique pour une moyenne}]
+$\sigma\ \text{connu}\Rightarrow z=\dfrac{\bar x-\mu_0}{\sigma/\sqrt n}\ \ (\N(0,1))\qquad\quad\sigma\ \text{inconnu}\Rightarrow t=\dfrac{\bar x-\mu_0}{s/\sqrt n}\ \ (t_{n-1})$
+\end{formule}
+\textbf{Exemple.} Le transporteur annonce 48 h en moyenne. Sur 36 colis, on observe $\bar x=50$ h. On sait que $\sigma=6$ h. Dit-il vrai~?
+\begin{deroule}
+\pas{Hypothèses.} $H_0:\mu=48$ contre $H_1:\mu\ne48$, $\alpha=0{,}05$.
+\pas{Statistique.} $\dfrac{\sigma}{\sqrt n}=\dfrac{6}{6}=1$~; donc $z=\dfrac{50-48}{1}=2$.
+\pas{Table.} $H_1$ dit «~différent~»~: on regarde des deux côtés. La limite est $1{,}96$.
+\pas{Décision.} $|2|>1{,}96$~: on rejette $H_0$. Valeur-p~: $2(1-\Phi(2))=0{,}0455<0{,}05$ \vrai\ Le délai annoncé n'est pas crédible.
+\end{deroule}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cloche,height=5cm,width=12.5cm,xmin=-3.8,xmax=3.8,ymax=.47,xtick={-1.96,0,1.96},xticklabels={\ensuremath{-1{,}96},\ensuremath{0},\ensuremath{1{,}96}}]
+\addplot[fill=menthe!18,draw=none,domain=-1.96:1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=-3.8:-1.96] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[fill=corail!55,draw=none,domain=1.96:3.8] {exp(-x*x/2)/2.5066} \closedcycle;
+\addplot[prune,line width=1.3pt,domain=-3.8:3.8] {exp(-x*x/2)/2.5066};
+\node[font=\small,text=menthe!70!black] at (axis cs:0,.15) {\w{je garde $H_0$}};
+\node[font=\footnotesize,text=corail] at (axis cs:-2.85,.12) {\w{je rejette} \ensuremath{2{,}5\,\%}};\node[font=\footnotesize,text=corail] at (axis cs:2.95,.2) {\w{je rejette} \ensuremath{2{,}5\,\%}};
+\draw[rose,-{Stealth},very thick] (axis cs:2,.36)--(axis cs:2,.06);\node[text=rose,font=\small\bfseries,anchor=south] at (axis cs:2,.36) {$z=2$};
+\end{axis}\end{tikzpicture}\end{dessin}
+\begin{nasiha}[{Un côté ou deux~?}]
+$H_1:\mu\ne\mu_0$~: deux côtés, limite $1{,}96$. $H_1:\mu>\mu_0$ («~plus lent que promis~»)~: un seul côté, limite $1{,}645$. On choisit \textbf{avant} de voir les données.
+\end{nasiha}
+\toi{Les cinq livraisons du chapitre 8 ($\bar x=48$, $s/\sqrt n=1{,}414$)~: la moyenne peut-elle être 45 h~?}{$t=\dfrac{48-45}{1{,}414}=2{,}12$~; limite $t_4=2{,}776$. $2{,}12<2{,}776$~: on ne rejette pas. Attention~: cela ne \textbf{prouve} pas que $\mu=45$~; 5 données ne suffisent pas pour décider.}
+\begin{nasiha}[{Test et intervalle~: la même chose}]
+On garde $H_0:\mu=\mu_0$ au risque $5\,\%$ exactement quand $\mu_0$ est dans l'intervalle à $95\,\%$. Ici, $45\in[44{,}07,\ 51{,}93]$~: même décision.
+\end{nasiha}
+
+\qism{Le test A/B~: comparer deux proportions}
+L'ancienne page A et la nouvelle page B. Quelle page vend mieux~?
+\begin{center}\small\begin{tabular}{|C{26mm}|C{28mm}|C{28mm}|C{34mm}|}\hline
+\ras{Page} & \ras{Visiteurs} & \ras{Achats} & \ras{Proportion}\\\hline
+A & $n_1=400$ & $80$ & $\hat p_1=0{,}20$\\\hline
+B & $n_2=500$ & $120$ & $\hat p_2=0{,}24$\\\hline
+\end{tabular}\end{center}
+\begin{formule}[{Deux proportions, $H_0:p_1=p_2$}]
+$\hat p=\dfrac{k_1+k_2}{n_1+n_2}\qquad\qquad z=\dfrac{\hat p_2-\hat p_1}{\sqrt{\hat p(1-\hat p)\big(\frac1{n_1}+\frac1{n_2}\big)}}$
+\end{formule}
+\begin{deroule}
+\pas{Proportion commune.} Si $H_0$ est vraie, on peut tout mélanger~: $\hat p=\dfrac{80+120}{900}=0{,}2222$.
+\pas{Erreur type.} $\sqrt{0{,}2222\times0{,}7778\times\big(\tfrac1{400}+\tfrac1{500}\big)}=\sqrt{0{,}1728\times0{,}0045}\approx0{,}0279$.
+\pas{Statistique.} $z=\dfrac{0{,}24-0{,}20}{0{,}0279}\approx1{,}43$.
+\pas{Décision.} $1{,}43<1{,}96$~: on ne rejette pas $H_0$. Les 4 points d'écart peuvent venir du hasard. On continue l'expérience.
+\end{deroule}
+Le programme refait le calcul, puis avec dix fois plus de visiteurs. La valeur-p $2(1-\Phi(z))$ s'écrit \py{erfc(z/sqrt(2))} en C.
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+void test(int k1, int n1, int k2, int n2)   // achats et visiteurs des pages A et B
+{
+    double p1 = (double)k1 / n1, p2 = (double)k2 / n2;
+    double p = (double)(k1 + k2) / (n1 + n2);   // proportion commune
+    double e = sqrt(p * (1 - p) * (1.0 / n1 + 1.0 / n2)); // erreur type
+    double z = (p2 - p1) / e;
+    double vp = erfc(fabs(z) / sqrt(2));   // valeur-p, deux côtés
+    printf("z = %.2f   p = %.6f   ", z, vp);
+    printf(vp < 0.05 ? "rejet de H0\n" : "on garde H0\n");
+}
+
+int main(void)
+{
+    test(80, 400, 120, 500);
+    test(800, 4000, 1200, 5000);   // mêmes proportions, 10 fois plus de données
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+z = 1.43   p = 0.151494   on garde H0
+z = 4.54   p = 0.000006   rejet de H0
+\end{sortie}
+
+Même écart, autre décision~: c'est la quantité de données qui donne la \textbf{puissance}.
+
+\qism{Le test du khi-deux}
+\begin{formule}[{Distance entre observé et attendu}]
+$\chi^2=\sum\dfrac{(O-E)^2}{E}$\qquad $O$~: effectif observé\qquad $E$~: effectif attendu si $H_0$ est vraie ($E\ge5$)
+\end{formule}
+\far{Ajustement~: une loi est-elle la bonne~?}
+120 commandes en 6 jours. $H_0$~: tous les jours se valent. On attend donc $E=120/6=20$ par jour.
+\begin{center}\small\begin{tabular}{|L{32mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{14mm}|C{18mm}|}\hline
+\ras{Jour} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6} & \ras{Total}\\\hline
+Observé $O$ & 15 & 18 & 25 & 22 & 17 & 23 & 120\\\hline
+$(O-E)^2$ & 25 & 4 & 25 & 4 & 9 & 9 & 76\\\hline
+\end{tabular}\end{center}
+$\chi^2=\dfrac{76}{20}=3{,}8$. Degrés de liberté~: $6-1=5$~; la table donne $11{,}07$. $3{,}8<11{,}07$~: on garde $H_0$.
+\far{Indépendance~: paiement et retour}
+$H_0$~: le mode de paiement et le retour du colis sont indépendants. Entre parenthèses~: les effectifs attendus.
+\begin{center}\small\begin{tabular}{|L{44mm}|C{30mm}|C{30mm}|C{22mm}|}\hline
+\ras{} & \ras{Retourné} & \ras{Gardé} & \ras{Total}\\\hline
+À la livraison & $38\ (25)$ & $162\ (175)$ & 200\\\hline
+Par carte & $12\ (25)$ & $188\ (175)$ & 200\\\hline
+Total & 50 & 350 & 400\\\hline
+\end{tabular}\end{center}
+\begin{deroule}
+\pas{Attendus.} $E=\dfrac{\text{total ligne}\times\text{total colonne}}{\text{total}}$~; par exemple $\dfrac{200\times50}{400}=25$.
+\pas{Distance.} Chaque écart vaut $\pm13$, et $13^2=169$~: $\chi^2=\dfrac{169}{25}+\dfrac{169}{25}+\dfrac{169}{175}+\dfrac{169}{175}\approx15{,}45$.
+\pas{Table.} Degrés de liberté : (lignes $-1$)(colonnes $-1$) $=1$~; limite $3{,}84$.
+\pas{Décision.} $15{,}45>3{,}84$~: on rejette $H_0$. Le paiement et le retour sont liés.
+\end{deroule}
+
+\qism{Choisir le bon test}
+\cartearbo{Ma question}{prune/{Une moyenne}/{{$\sigma$ connu ou $n\ge30$~: normale},{$\sigma$ inconnu, $n$ petit~: Student}},rose/{Des proportions}/{{une seule, contre $p_0$~: normale},{deux~: test A/B}},menthe/{Des effectifs}/{{une loi est-elle la bonne~? $\chi^2$, $k-1$},{deux critères liés~? $\chi^2$, $(l-1)(c-1)$}}}
+\begin{intabih}[{Trois pièges}]
+\begin{itemize}
+\item La valeur-p n'est \textbf{pas} la probabilité que $H_0$ soit vraie.
+\item «~Ne pas rejeter~» ne veut pas dire «~prouver~».
+\item Faire 20 tests à $5\,\%$ donne en moyenne une fausse alerte, même si rien n'a changé.
+\end{itemize}
+\end{intabih}
+\begin{khulasa}
+\begin{itemize}
+\item Un test compare un écart observé à ce que le hasard seul peut produire.
+\item Quatre étapes~: hypothèses, statistique, table, décision en une phrase.
+\end{itemize}
+\end{khulasa}

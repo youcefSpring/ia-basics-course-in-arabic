@@ -1,0 +1,129 @@
+\sujet{USTHB (Alger)}{session 2013-2014}{Algorithmique avancée et complexité}{Choisir la bonne structure de données (matrice creuse, ensemble), et reconnaître un problème NP-complet.}
+
+\begin{enonce}[Exercice 1 (6 points) — matrice creuse]
+\begin{enumerate}
+\item Écrire l'algorithme qui réalise la somme de deux matrices d'entiers $n\times n$. Donner son coût en nombre de sommes d'éléments.
+\item Une matrice \textbf{creuse} contient beaucoup de zéros. On la stocke comme un ensemble de triplets (valeur~; ligne~; colonne). Exemple~:
+$$A=\begin{pmatrix}0&1&2&0&0\\1&0&0&0&0\\0&0&0&0&2\\0&7&5&0&0\\0&9&0&0&0\end{pmatrix}\quad\text{(1;1;2) (2;1;3) (1;2;1) (2;3;5) (7;4;2) (5;4;3) (9;5;2)}$$
+\item Donner une structure de données pour cette représentation.
+\item Soit $k$ le nombre d'éléments \textbf{nuls}. À partir de quelle valeur de $k$ cette représentation prend-elle moins de mémoire~?
+\item $A$ et $B$ ont $k_1$ et $k_2$ éléments non nuls. Écrire l'algorithme de leur somme avec les triplets.
+\item Donner son coût au mieux et au pire, et comparer avec la question 1.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Somme classique}
+Deux boucles~: pour $i$ de 1 à $n$, pour $j$ de 1 à $n$, faire $C[i,j]\leftarrow A[i,j]+B[i,j]$.
+\final{$n\times n=n^2$ sommes, même si presque toutes sont $0+0$.}
+
+\rep{3}{La structure}
+Un tableau d'enregistrements, \textbf{trié par ligne puis par colonne}, avec le nombre d'éléments~:\par
+\cc{typedef struct \{ int v, l, c; \} Triplet;} \quad et \quad \cc{Triplet A[KMAX]; int k1;}
+
+\rep{4}{Quand est-ce rentable~?}
+\begin{calcul}
+\text{matrice classique}&:\ n^2 \text{ entiers}\\
+\text{triplets}&:\ 3(n^2-k)\text{ entiers} \why{$n^2-k$ éléments non nuls, 3 entiers chacun}\\
+3(n^2-k)&<n^2 \why{on veut moins de place}\\
+3k&>2n^2 \why{on développe et on range}\\
+k&>\tfrac23n^2
+\end{calcul}
+\final{Il faut plus de deux tiers de zéros. Dans l'exemple, $n=5$ et $k=18>16{,}7$~: 21 entiers au lieu de 25.}
+
+\rep{5}{Somme de deux matrices creuses}
+\begin{simple}
+Les deux listes sont triées~: c'est une \textbf{fusion}. On compare les positions. Même position~: on additionne. Sinon, on recopie la position la plus petite.
+\end{simple}
+\code{creuse_somme}
+\begin{deroule}[— un petit exemple]
+$A$~: $(1;1;2)\ (2;1;3)\ (1;2;1)$ \quad et \quad $B$~: $(4;1;1)\ (-2;1;3)\ (3;2;1)$. Le format est (valeur~; ligne~; colonne).
+\trace{|C{2.6cm}|C{2.6cm}|L{5cm}|C{2.6cm}|}{\ras{Case lue dans $A$} & \ras{Case lue dans $B$} & \ras{Comparaison} & \ras{On écrit}}{ligne 1, col. 2 & ligne 1, col. 1 & $B$ est avant (colonne $1<2$) & $(4;1;1)$\\\hline ligne 1, col. 2 & ligne 1, col. 3 & $A$ est avant & $(1;1;2)$\\\hline ligne 1, col. 3 & ligne 1, col. 3 & même case~: $2+(-2)=0$ & \textbf{rien}\\\hline ligne 2, col. 1 & ligne 2, col. 1 & même case~: $1+3=4$ & $(4;2;1)$\\\hline}
+Résultat~: 3 triplets. Avec deux matrices $5\times5$, la méthode classique ferait 25 sommes~; ici on en fait 2.
+\end{deroule}
+\begin{intabih}
+Si $3+(-3)=0$, il ne faut \textbf{pas} écrire ce triplet~: une matrice creuse ne garde pas de zéros. C'est l'oubli le plus fréquent.
+\end{intabih}
+
+\rep{6}{Coût}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{3cm}|L{5.6cm}|L{5.6cm}|}\hline
+\ras{} & \ras{Au mieux} & \ras{Au pire}\\\hline
+Sommes d'éléments & 0~: aucune position commune & $\min(k_1,k_2)$~: la petite est incluse dans la grande\\\hline
+Comparaisons de positions & $\min(k_1,k_2)$~: une liste finit avant que l'autre ne commence & $k_1+k_2-1$~: les positions alternent\\\hline
+\end{tabular}\end{center}
+\final{Le temps total est $\Theta(k_1+k_2)$, recopie comprise. Quand les matrices sont creuses, c'est bien moins que $n^2$. Si les triplets ne sont \textbf{pas} triés, il faut chercher chaque position~: $O(k_1k_2)$.}
+
+\begin{enonce}[Exercice 2 (8 points) — somme d'un sous-ensemble]
+Soit $E\subset\mathbb N$ fini et une cible $t$. Existe-t-il $E'\subseteq E$ de somme $t$~? Avec $E=\{1,16,64,256,1040,1041,1093,1284,1344\}$ et $t=3754$, une solution est $E'=\{1,16,64,256,1040,1093,1284\}$.
+\begin{enumerate}
+\item Vérifier que $E'$ est solution.
+\item Donner l'algorithme de vérification et sa complexité.
+\item Donner l'algorithme de résolution.
+\item Donner la classe de ce problème, en justifiant.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Vérifier à la main}
+$1+16=17$~; $+64=81$~; $+256=337$~; $+1040=1377$~; $+1093=2470$~; $+1284=\mathbf{3754}$. Tous sont dans $E$~: c'est une solution.
+
+\rep{2}{L'algorithme de vérification}
+\code{sous_somme_verif}
+\final{Une boucle sur $n$ éléments~: $\Theta(n)$, donc polynomial.}
+
+\rep{3}{L'algorithme de résolution}
+Pour chaque élément, deux choix~: le prendre ou non. On essaie les deux, avec retour en arrière (\emph{backtracking}).
+\code{sous_somme}
+\begin{deroule}[— $E=\{3,5,2\}$ et $t=5$]
+\pas{Prendre 3~?} Oui~: il reste $5-3=2$ à atteindre.
+\pas{Prendre 5~?} Oui~: il reste $2-5=-3$. Négatif~: \textbf{impossible}, on revient en arrière.
+\pas{Ne pas prendre 5~:} il reste toujours 2.
+\pas{Prendre 2~?} Oui~: il reste $2-2=0$. \textbf{Trouvé}~: $\{3,2\}$.
+\end{deroule}
+On coupe une branche dès que la cible devient négative. Cela fait gagner du temps, mais pas au pire~:
+\begin{calcul}
+T(n)&=2\,T(n-1)+1 \why{prendre ou ne pas prendre}\\
+&=2^{n+1}-1 \why{avec $T(0)=1$}
+\end{calcul}
+\begin{deroule}[— pourquoi $2^{n+1}-1$ ?]
+\begin{calcul}
+T(n)&=2T(n-1)+1\\
+&=2\bigl(2T(n-2)+1\bigr)+1=4T(n-2)+2+1 \why{on remplace $T(n-1)$}\\
+&=8T(n-3)+4+2+1 \why{encore une fois}\\
+&=2^nT(0)+(2^{n-1}+\dots+2+1) \why{après $n$ étapes}\\
+&=2^n+(2^n-1)=2^{n+1}-1 \why{$T(0)=1$, et $1+2+\dots+2^{n-1}=2^n-1$}
+\end{calcul}
+Avec $n=9$~: $2^{10}-1=1023$ appels au plus.
+\end{deroule}
+\final{$O(2^n)$ au pire~: exponentiel. Pour $n=9$, au plus 1023 appels~; pour $n=60$, plus de $10^{18}$.}
+
+\rep{4}{La classe du problème}
+\begin{itemize}
+\item Il est dans \textbf{NP}~: la question 2 vérifie une solution en temps polynomial.
+\item Il est \textbf{NP-complet}~: c'est un résultat connu (Karp, 1972). On ne connaît pas d'algorithme polynomial, et il n'en existe aucun si P $\neq$ NP.
+\end{itemize}
+\begin{nasiha}[La question piège]
+Il existe un algorithme par programmation dynamique en $O(n\,t)$. Est-ce polynomial~? \textbf{Non.} Le nombre $t$ s'écrit avec $\lo t$ bits seulement~: $t$ est exponentiel par rapport à la taille de son écriture. On parle d'algorithme \textbf{pseudo-polynomial}.
+\end{nasiha}
+
+\begin{enonce}[Exercice 3 (6 points) — représenter un ensemble d'entiers]
+$E=\{e_1,\dots,e_n\}$ avec $1\leq e_i\leq k$. Exemple~: $k=20$, $E=\{1,7,11,14,17\}$.
+\begin{enumerate}
+\item Donner une représentation qui permet une recherche en $O(1)$, et l'algorithme de recherche.
+\item Écrire les algorithmes du successeur et du prédécesseur de $x$. Complexités~?
+\item Comment représenter $E$ au mieux sans l'hypothèse $e_i\leq k$, pour un temps de recherche optimal sans augmenter l'espace occupé~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1 et 2}{Un tableau de booléens}
+La case $v$ dit «~$v$ est-il dans $E$~?~». On lit directement la réponse, sans chercher.
+\code{ensemble_bool}
+Sur l'exemple~: \cc{Successeur(7)} regarde 8, 9, 10, puis \textbf{11}. \cc{Predecesseur(14)} regarde 13, 12, puis \textbf{11}.
+\final{Recherche $O(1)$. Successeur et prédécesseur~: $O(1)$ au mieux, $O(k)$ au pire (on traverse un grand trou).}
+
+\rep{3}{Sans borne sur les valeurs}
+Le tableau de booléens deviendrait immense. Deux bonnes réponses, avec un espace $\Theta(n)$~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{4cm}|L{4.6cm}|L{5.4cm}|}\hline
+\ras{} & \ras{Tableau trié} & \ras{Table de hachage}\\\hline
+Recherche & $O(\log n)$, \textbf{garanti} & $O(1)$ en \textbf{moyenne}, $O(n)$ au pire\\\hline
+Successeur & $O(\log n)$ & $O(n)$~: il n'y a plus d'ordre\\\hline
+\end{tabular}\end{center}
+\final{Le tableau trié avec recherche dichotomique~: exactement $n$ cases et $O(\log n)$, ce qui est optimal pour une recherche par comparaisons.}

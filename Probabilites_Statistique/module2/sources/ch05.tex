@@ -1,0 +1,107 @@
+\unwan{5}{⟦Théorèmes limites¦Limit theorems¦النظريات الحدّية⟧}{⟦Avec beaucoup d'essais, le hasard devient régulier¦With many trials, chance becomes regular¦مع تجارب كثيرة تصبح الصدفة منتظمة⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦borner une probabilité sans connaître la loi ;¦bound a probability without knowing the distribution;¦أن تحصر احتمالًا دون معرفة القانون؛⟧
+\item ⟦expliquer la loi des grands nombres ;¦explain the law of large numbers;¦أن تشرح قانون الأعداد الكبيرة؛⟧
+\item ⟦utiliser le théorème central limite pour une moyenne ou une somme.¦use the central limit theorem for a mean or a sum.¦أن تستعمل نظرية النهاية المركزية لمتوسّط أو لمجموع.⟧
+\end{itemize}
+\end{ahdaf}
+
+\qism{⟦L'expérience d'abord¦The experiment first¦التجربة أوّلًا⟧}
+⟦Chaque visiteur achète avec la probabilité $p=0.2$. On compte la \textbf{fréquence} des achats après $n$ visiteurs.¦Each visitor buys with probability $p=0.2$. We count the \textbf{frequency} of purchases after $n$ visitors.¦كلّ زائر يشتري باحتمال $p=0.2$. نحسب \textbf{تكرار} المشتريات بعد $n$ زائرًا.⟧
+@@C ch5/⟦grands_nombres¦large_numbers⟧
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int achats = 0;                         // ⟦nombre d'achats¦number of purchases⟧
+    srand(1);                               // ⟦graine fixe : même résultat à chaque fois¦fixed seed: same result every time⟧
+    for (int n = 1; n <= 1000000; n++) {
+        double u = rand() / (RAND_MAX + 1.0);   // ⟦nombre au hasard dans [0,1[¦random number in [0,1[⟧
+        if (u < 0.2) achats++;              // ⟦vrai avec la probabilité 0,2¦true with probability 0.2⟧
+        if (n == 10 || n == 100 || n == 10000 || n == 1000000)
+            printf("n = %7d   f = %.4f\n", n, (double)achats / n);
+    }
+    return 0;
+}
+@@
+⟦La fréquence s'approche de $0.2$. Ce chapitre répond à deux questions :¦The frequency gets closer to $0.2$. This chapter answers two questions:¦التكرار يقترب من $0.2$. هذا الفصل يجيب عن سؤالين:⟧
+\cartechemins{⟦Moyenne de $n$ essais¦Mean of $n$ trials¦متوسّط $n$ تجربة⟧}{prune/{⟦où ?¦where?¦أين؟⟧}/{⟦\textbf{Grands nombres} : elle va vers $\mu$¦\textbf{Large numbers}: it goes to $\mu$¦\textbf{الأعداد الكبيرة}: يتّجه نحو $\mu$⟧}, rose/{⟦comment ?¦how?¦كيف؟⟧}/{⟦\textbf{Central limite} : l'erreur est une cloche de largeur $\sigma/\sqrt n$¦\textbf{Central limit}: the error is a bell of width $\sigma/\sqrt n$¦\textbf{النهاية المركزية}: الخطأ جرس عرضه $\sigma/\sqrt n$⟧}}
+
+\qism{⟦Deux inégalités¦Two inequalities¦متباينتان⟧}
+\begin{formule}[⟦Markov et Bienaymé-Tchebychev¦Markov and Chebyshev¦ماركوف وتشيبيشيف⟧]
+$P(X\ge a)\le\dfrac{\E(X)}{a}\ \ (X\ge0,\ a>0)\qquad\qquad P\big(|X-\mu|\ge\varepsilon\big)\le\dfrac{\V(X)}{\varepsilon^2}$
+\end{formule}
+\begin{simple}
+⟦Markov : si le panier moyen est 4\,000 DA, au plus un client sur dix peut dépenser 40\,000 DA ou plus ; sinon la moyenne serait plus grande. Tchebychev : peu de valeurs sont loin de la moyenne quand la variance est petite.¦Markov: if the mean basket is 4\,000 DA, at most one customer in ten can spend 40\,000 DA or more; otherwise the mean would be larger. Chebyshev: few values are far from the mean when the variance is small.¦ماركوف: إذا كان متوسّط السلّة 4\,000 دج فإنّ زبونًا من عشرة على الأكثر ينفق 40\,000 دج أو أكثر، وإلّا لكان المتوسّط أكبر. تشيبيشيف: قليل من القيم بعيد عن المتوسّط عندما يكون التباين صغيرًا.⟧
+\end{simple}
+⟦La seconde vient de la première. On applique Markov à $Y=(X-\mu)^2$, qui est positive :¦The second comes from the first. We apply Markov to $Y=(X-\mu)^2$, which is positive:¦الثانية تأتي من الأولى. نطبّق ماركوف على $Y=(X-\mu)^2$ وهو موجب:⟧
+\begin{calcul}
+P(|X-\mu|\ge\varepsilon)&=P\big((X-\mu)^2\ge\varepsilon^2\big)\why{⟦je mets au carré deux nombres positifs¦I square two positive numbers¦أربّع عددين موجبين⟧}\\
+&\le\frac{\E\big((X-\mu)^2\big)}{\varepsilon^2}\why{⟦Markov avec $a=\varepsilon^2$¦Markov with $a=\varepsilon^2$¦ماركوف مع $a=\varepsilon^2$⟧}\\
+&=\frac{\V(X)}{\varepsilon^2}\why{⟦définition de la variance¦definition of the variance¦تعريف التباين⟧}
+\end{calcul}
+%= 36/144 ~ 0.25 ; 2*(1-Phi(2)) ~ 0.0455
+\toi{⟦Une livraison dure en moyenne 48 h, avec $\sigma=6$ h. Borne la probabilité d'un écart d'au moins 12 h.¦A delivery takes 48 h on average, with $\sigma=6$ h. Bound the probability of a gap of at least 12 h.¦التوصيل يستغرق 48 ساعة في المتوسّط و$\sigma=6$ ساعات. احصر احتمال فارق لا يقلّ عن 12 ساعة.⟧}{$\dfrac{6^2}{12^2}=\dfrac{36}{144}=0.25$. ⟦Si on sait en plus que la loi est normale, la vraie valeur est $0.0455$ : l'inégalité est prudente, car elle marche pour \textbf{toutes} les lois.¦If we also know that the distribution is normal, the true value is $0.0455$: the inequality is careful, because it works for \textbf{all} distributions.¦وإذا علمنا أنّ القانون طبيعي فالقيمة الحقيقية $0.0455$: المتباينة حذرة لأنّها صالحة \textbf{لكلّ} القوانين.⟧}
+
+\qism{⟦La loi des grands nombres¦The law of large numbers¦قانون الأعداد الكبيرة⟧}
+⟦Soient $X_1,\dots,X_n$ indépendantes, de même loi, d'espérance $\mu$ et de variance $\sigma^2$. Leur moyenne est $\bar{X}_n=\frac1n(X_1+\dots+X_n)$.¦Let $X_1,\dots,X_n$ be independent, with the same distribution, expectation $\mu$ and variance $\sigma^2$. Their mean is $\bar{X}_n=\frac1n(X_1+\dots+X_n)$.¦لتكن $X_1,\dots,X_n$ مستقلّة ولها نفس القانون وأملها $\mu$ وتباينها $\sigma^2$. متوسّطها $\bar{X}_n=\frac1n(X_1+\dots+X_n)$.⟧
+\begin{calcul}
+\E(\bar{X}_n)&=\tfrac1n(\mu+\mu+\dots+\mu)=\tfrac1n\times n\mu=\mu\why{⟦l'espérance d'une somme¦expectation of a sum¦أمل مجموع⟧}\\
+\V(\bar{X}_n)&=\tfrac1{n^2}(\sigma^2+\dots+\sigma^2)=\tfrac{1}{n^2}\times n\sigma^2=\frac{\sigma^2}{n}\why{⟦indépendance, et $\V(aX)=a^2\V(X)$¦independence, and $\V(aX)=a^2\V(X)$¦الاستقلال و$\V(aX)=a^2\V(X)$⟧}
+\end{calcul}
+⟦La moyenne vise juste ($\mu$) et sa dispersion diminue quand $n$ grandit.¦The mean aims right ($\mu$) and its spread decreases when $n$ grows.¦المتوسّط يصيب الهدف ($\mu$) وتشتّته ينقص عندما يكبر $n$.⟧
+\begin{taarif}[⟦Loi (faible) des grands nombres¦(Weak) law of large numbers¦القانون (الضعيف) للأعداد الكبيرة⟧]
+⟦Pour tout $\varepsilon>0$ :¦For every $\varepsilon>0$:¦من أجل كلّ $\varepsilon>0$:⟧ $P\big(|\bar{X}_n-\mu|\ge\varepsilon\big)\le\dfrac{\sigma^2}{n\,\varepsilon^2}\longrightarrow0$ ⟦quand $n\to+\infty$.¦when $n\to+\infty$.¦عندما $n\to+\infty$.⟧
+\end{taarif}
+%= 0.2*0.8 ~ 0.16 ; 0.16/(0.02**2*0.05) ~ 8000
+⟦\textbf{Exemple.} Combien de visiteurs observer pour connaître $p=0.2$ à $0.02$ près, avec un risque d'au plus $5\,\%$ ? Ici $\sigma^2=0.2\times0.8=0.16$.¦\textbf{Example.} How many visitors must we observe to know $p=0.2$ within $0.02$, with a risk of at most $5\,\%$? Here $\sigma^2=0.2\times0.8=0.16$.¦\textbf{مثال.} كم زائرًا نراقب لنعرف $p=0.2$ بخطأ أقلّ من $0.02$ ومخاطرة لا تتعدّى $5\,\%$؟ هنا $\sigma^2=0.2\times0.8=0.16$.⟧
+\begin{deroule}
+\pas{⟦Je pose.¦I write.¦أكتب.⟧} ⟦Je veux¦I want¦أريد⟧ $\dfrac{0.16}{n\times0.02^2}\le0.05$.
+\pas{⟦J'isole $n$.¦I isolate $n$.¦أعزل $n$.⟧} $n\ge\dfrac{0.16}{0.0004\times0.05}=\dfrac{0.16}{0.00002}=8000$ ⟦visiteurs.¦visitors.¦زائر.⟧
+\end{deroule}
+\far{⟦Trois façons de « tendre vers »¦Three ways to ``go to''¦ثلاث طرق للتقارب⟧}
+\cartes{prune/\faBullseye/{⟦En probabilité¦In probability¦بالاحتمال⟧}/{⟦un grand écart devient très rare : $P(|X_n-X|\ge\varepsilon)\to0$¦a large gap becomes very rare: $P(|X_n-X|\ge\varepsilon)\to0$¦الفارق الكبير يصبح نادرًا جدًّا: $P(|X_n-X|\ge\varepsilon)\to0$⟧}, rose/\faRoute/{⟦Presque sûre¦Almost sure¦شبه الأكيد⟧}/{⟦chaque suite observée converge : $P(X_n\to X)=1$¦each observed sequence converges: $P(X_n\to X)=1$¦كلّ متتالية ملاحَظة تتقارب: $P(X_n\to X)=1$⟧}, menthe/\faChartArea/{⟦En loi¦In distribution¦بالقانون⟧}/{⟦les probabilités se ressemblent : $F_n(x)\to F(x)$¦the probabilities look alike: $F_n(x)\to F(x)$¦الاحتمالات تتشابه: $F_n(x)\to F(x)$⟧}}
+⟦Presque sûre $\Rightarrow$ en probabilité $\Rightarrow$ en loi. La loi des grands nombres est vraie aussi au sens presque sûr (loi forte).¦Almost sure $\Rightarrow$ in probability $\Rightarrow$ in distribution. The law of large numbers is also true in the almost sure sense (strong law).¦شبه الأكيد يستلزم بالاحتمال، وبالاحتمال يستلزم بالقانون. قانون الأعداد الكبيرة صحيح أيضًا بالمعنى شبه الأكيد (القانون القوي).⟧
+
+\qism{⟦Le théorème central limite¦The central limit theorem¦نظرية النهاية المركزية⟧}
+⟦Lançons un dé, puis faisons la moyenne de 2 dés, puis de 10 dés. La loi d'un dé est plate, mais celle de la moyenne devient une cloche.¦Roll one die, then take the mean of 2 dice, then of 10 dice. The distribution of one die is flat, but the one of the mean becomes a bell.¦نرمي نردًا واحدًا، ثم نأخذ متوسّط نردين، ثم 10 نرود. قانون النرد الواحد مسطّح لكنّ قانون المتوسّط يصبح جرسًا.⟧
+\begin{dessin}\begin{tikzpicture}
+\begin{axis}[cloche,width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.3,xtick={1,...,6},title={$n=1$}]
+\addplot[ycomb,prune,line width=5pt] coordinates {(1,.1667)(2,.1667)(3,.1667)(4,.1667)(5,.1667)(6,.1667)};\end{axis}
+\begin{axis}[cloche,at={(5.7cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.21,xtick={1,...,6},title={$n=2$}]
+\addplot[ycomb,rose,line width=4pt] coordinates {⟪" ".join(f"({(k+2)/2},{(6-abs(5-k))/36:.4f})" for k in range(11))⟫};\end{axis}
+\begin{axis}[cloche,at={(11.4cm,0)},width=6.2cm,height=4cm,xmin=.4,xmax=6.6,ymax=.09,xtick={1,...,6},title={$n=10$}]
+\addplot[ycomb,menthe,line width=1.6pt] coordinates {⟪(lambda d: " ".join(f"({(k+10)/10},{p:.5f})" for k,p in enumerate(d)))(__import__("functools").reduce(np.convolve,[np.ones(6)/6]*10))⟫};\end{axis}
+\end{tikzpicture}\end{dessin}
+\begin{taarif}[⟦Théorème central limite (TCL)¦Central limit theorem (CLT)¦نظرية النهاية المركزية⟧]
+⟦Si $X_1,\dots,X_n$ sont indépendantes, de même loi, d'espérance $\mu$ et de variance $\sigma^2>0$, alors, pour $n$ grand,¦If $X_1,\dots,X_n$ are independent, with the same distribution, expectation $\mu$ and variance $\sigma^2>0$, then, for $n$ large,¦إذا كانت $X_1,\dots,X_n$ مستقلّة ولها نفس القانون وأملها $\mu$ وتباينها $\sigma^2>0$ فإنّه عندما يكون $n$ كبيرًا⟧
+\[Z_n=\frac{\bar{X}_n-\mu}{\sigma/\sqrt n}\ \approx\ \N(0,1)\qquad\text{⟦et¦and¦و⟧}\qquad S_n=X_1+\dots+X_n\ \approx\ \N(n\mu,\ n\sigma^2).\]
+\end{taarif}
+\begin{nasiha}[⟦Idée de la preuve¦Idea of the proof¦فكرة البرهان⟧]
+⟦Avec les fonctions caractéristiques du chapitre 4 : celle de $Z_n$ ressemble à $\big(1-\frac{t^2}{2n}\big)^n$, qui tend vers $\e^{-t^2/2}$. C'est la carte d'identité de $\N(0,1)$. En pratique, $n\ge30$ suffit souvent.¦With the characteristic functions of chapter 4: the one of $Z_n$ looks like $\big(1-\frac{t^2}{2n}\big)^n$, which goes to $\e^{-t^2/2}$. It is the identity card of $\N(0,1)$. In practice, $n\ge30$ is often enough.¦بالدوال المميّزة من الفصل 4: دالّة $Z_n$ تشبه $\big(1-\frac{t^2}{2n}\big)^n$ وهي تؤول إلى $\e^{-t^2/2}$، بطاقة هويّة $\N(0,1)$. عمليًّا $n\ge30$ يكفي غالبًا.⟧
+\end{nasiha}
+⟦\textbf{Exemple.} Le panier d'un client a une moyenne de 4\,000 DA et un écart type de 1\,500 DA. Sa loi n'est pas normale. On prend 100 clients.¦\textbf{Example.} The basket of a customer has a mean of 4\,000 DA and a standard deviation of 1\,500 DA. Its distribution is not normal. We take 100 customers.¦\textbf{مثال.} سلّة الزبون متوسّطها 4\,000 دج وانحرافها المعياري 1\,500 دج، وقانونها ليس طبيعيًّا. نأخذ 100 زبون.⟧
+%= 1500/10 ~ 150 ; 200/150 ~ 1.33 ; Phi(1.33) ~ 0.9082 ; 1-0.9082 ~ 0.0918 ; 30000/15000 ~ 2 ; 1-Phi(2) ~ 0.0228 ; 1500*10 ~ 15000
+\begin{deroule}
+\pas{⟦Écart type de la moyenne.¦Standard deviation of the mean.¦الانحراف المعياري للمتوسّط.⟧} $\dfrac{\sigma}{\sqrt n}=\dfrac{1500}{\sqrt{100}}=\dfrac{1500}{10}=150$.
+\pas{$P(\bar{X}>4200)$.} $z=\dfrac{4200-4000}{150}\approx1.33$ ⟦; donc¦; so¦؛ إذن⟧ $P\approx1-\Phi(1.33)=1-0.9082=0.0918$.
+\pas{⟦Le total.¦The total.¦المجموع.⟧} $S\approx\N(400\,000,\ 15\,000^2)$, ⟦car¦because¦لأنّ⟧ $\sqrt{100}\times1500=15\,000$.
+\pas{$P(S>430\,000)$.} $z=\dfrac{30\,000}{15\,000}=2$ ⟦; donc¦; so¦؛ إذن⟧ $P\approx1-0.9772=0.0228$.
+\end{deroule}
+
+\qism{⟦Remplacer la binomiale par la normale¦Replacing the binomial with the normal¦تعويض ثنائي الحدّ بالطبيعي⟧}
+⟦Une binomiale est une somme de Bernoulli : le TCL s'applique. Si $np\ge5$ et $n(1-p)\ge5$, alors $\mathcal{B}(n,p)\approx\N(np,\ np(1-p))$.¦A binomial is a sum of Bernoulli: the CLT applies. If $np\ge5$ and $n(1-p)\ge5$, then $\mathcal{B}(n,p)\approx\N(np,\ np(1-p))$.¦ثنائي الحدّ مجموع برنولي: النظرية تنطبق. إذا كان $np\ge5$ و$n(1-p)\ge5$ فإنّ $\mathcal{B}(n,p)\approx\N(np,\ np(1-p))$.⟧
+\begin{intabih}[⟦Correction de continuité¦Continuity correction¦تصحيح الاستمرارية⟧]
+⟦Un bâton en $k$ occupe la place $[k-0.5,\ k+0.5]$. Donc $P(X\le k)\approx\Phi\Big(\dfrac{k+0.5-np}{\sqrt{np(1-p)}}\Big)$.¦A bar at $k$ takes the place $[k-0.5,\ k+0.5]$. So $P(X\le k)\approx\Phi\Big(\dfrac{k+0.5-np}{\sqrt{np(1-p)}}\Big)$.¦العمود عند $k$ يشغل المكان $[k-0.5,\ k+0.5]$. إذن $P(X\le k)\approx\Phi\Big(\dfrac{k+0.5-np}{\sqrt{np(1-p)}}\Big)$.⟧
+\end{intabih}
+%= sqrt(16) ~ 4 ; Phi(1.375) ~ 0.915 ; st.binom.cdf(25,100,.2) ~ 0.913 ; Phi(1.25) ~ 0.894 ; 5.5/4 ~ 1.375
+\toi{⟦100 visiteurs, $p=0.2$. Calcule $P(X\le25)$.¦100 visitors, $p=0.2$. Compute $P(X\le25)$.¦100 زائر، $p=0.2$. احسب $P(X\le25)$.⟧}{$np=20$, $\sqrt{100\times0.2\times0.8}=4$. $z=\dfrac{25.5-20}{4}=1.375$, $\Phi(1.375)\approx0.915$. ⟦Valeur exacte : $0.913$. Sans correction : $0.894$, moins bon.¦Exact value: $0.913$. Without correction: $0.894$, not as good.¦القيمة المضبوطة: $0.913$. دون تصحيح: $0.894$، أقلّ دقّة.⟧}
+\begin{khulasa}
+\begin{itemize}
+\item $\E(\bar X_n)=\mu$ ⟦et¦and¦و⟧ $\V(\bar X_n)=\sigma^2/n$ ⟦: pour diviser l'erreur par 2, il faut 4 fois plus de données.¦: to divide the error by 2, we need 4 times more data.¦: لقسمة الخطأ على 2 نحتاج بيانات أكثر بـ 4 مرّات.⟧
+\item ⟦Grands nombres : la moyenne va vers $\mu$. TCL : l'erreur est presque normale, quelle que soit la loi de départ.¦Large numbers: the mean goes to $\mu$. CLT: the error is almost normal, whatever the starting distribution.¦الأعداد الكبيرة: المتوسّط يؤول إلى $\mu$. النهاية المركزية: الخطأ شبه طبيعي مهما كان القانون الأصلي.⟧
+\end{itemize}
+\end{khulasa}

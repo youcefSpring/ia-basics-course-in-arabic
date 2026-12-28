@@ -1,0 +1,148 @@
+\unwan{4}{Trier}{Six tris à savoir écrire, et surtout à savoir comparer}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item écrire et dérouler les tris par insertion, sélection, bulles, fusion, rapide et comptage~;
+\item donner leurs trois cas, dire s'ils sont stables et sur place~;
+\item expliquer pourquoi un tri par comparaisons ne peut pas battre $n\log n$.
+\end{itemize}
+\end{ahdaf}
+\begin{taarif}[Deux mots à connaître]
+Un tri est \kalima{stable} si deux éléments égaux gardent leur ordre de départ. Il est \kalima{sur place} s'il utilise seulement $O(1)$ de mémoire en plus du tableau (la pile des appels est souvent tolérée).
+\end{taarif}
+\begin{simple}
+Stable, à quoi ça sert~? Vos commandes sont triées par \textbf{date}. Vous les triez par \textbf{prix}. Avec un tri stable, les commandes de même prix restent dans l'ordre des dates.
+\end{simple}
+
+\cartearbo{Les tris}{prune/{Simples, $n^2$}/{{insertion~: le meilleur si presque trié},{sélection~: peu d'échanges},{bulles~: s'arrête si trié}}, rose/{Diviser, $n\log n$}/{{fusion~: garanti, stable, mémoire $n$},{rapide~: $n^2$ au pire}}, menthe/{Avec une structure}/{{tas~: garanti, sur place}}, soleil/{Sans comparer}/{{comptage~: petits entiers, $n+k$},{par champs~: chiffre après chiffre}}}
+\qism{Les trois tris simples}
+\cartes{prune/\faHandPointer/{Insertion}/{je range chaque nouvelle carte parmi celles que j'ai déjà en main}, rose/\faSearch/{Sélection}/{je cherche le plus petit, je le mets en premier, et je recommence}, soleil/\faExchange*/{Bulles}/{j'échange les voisins mal rangés~: le plus grand «~remonte~» à la fin}}
+
+\far{Insertion}
+\code{tri_insertion}
+\begin{mithal}[Dérouler sur $5\ 2\ 4\ 1$]
+$5\ |\ 2\ 4\ 1\ \to\ 2\ 5\ |\ 4\ 1\ \to\ 2\ 4\ 5\ |\ 1\ \to\ 1\ 2\ 4\ 5$. \ Décalages~: $1+1+3=5$, le nombre d'\textbf{inversions}.
+\end{mithal}
+Meilleur cas (déjà trié)~: $n-1$ comparaisons. Pire cas (à l'envers)~: $\frac{n(n-1)}2$. En moyenne~: environ $\frac{n^2}4$. C'est le meilleur choix pour un tableau \textbf{presque trié}.
+
+\far{Sélection}
+\code{c_selection}
+Il fait \textbf{toujours} $\frac{n(n-1)}2$ comparaisons, même si le tableau est trié, mais au plus $n-1$ échanges. Il n'est pas stable~: dans $2_a\ 2_b\ 1$, l'échange de $2_a$ avec 1 donne $1\ 2_b\ 2_a$.
+
+\far{Bulles}
+\code{c_bulles}
+Le booléen \cc{echange} arrête le tri dès qu'un passage ne change rien~: meilleur cas $n-1$ comparaisons. Sans lui, ce serait toujours $\Theta(n^2)$~: \textbf{question fréquente}.
+\toi{Déroulez un seul passage du tri à bulles sur $4\ 1\ 3\ 2$.}{$4>1$~: $1\ 4\ 3\ 2$~; $4>3$~: $1\ 3\ 4\ 2$~; $4>2$~: $1\ 3\ 2\ \mathbf4$. Le 4 est à sa place.}
+\vu{USTHB 2019 (sujet 2), M'sila 2017 et 2019 (sujet 10), Skikda 2015 et 2020, Khenchela, Oran 2021, BBA 2023 (sujet 17)}
+
+\qism{Le tri fusion}
+\etapes{prune/{Diviser}/{couper au milieu}, rose/{Régner}/{trier chaque moitié}, menthe/{Combiner}/{fusionner deux tableaux triés}}
+\begin{center}\begin{tikzpicture}[every node/.style={draw=prune,fill=lavande,rounded corners=1.2mm,font=\small,inner sep=3pt},x=1mm,y=1mm]
+\node (a) at (0,0) {6 3 8 1};\node (b) at (-20,-10) {6 3};\node (c) at (20,-10) {8 1};
+\foreach \x/\v/\p in {-28/6/b,-12/3/b,12/8/c,28/1/c} {\node (n\v) at (\x,-20) {\v};\draw[->,gris] (\p)--(n\v);}
+\node[fill=menthe!25,draw=menthe] (d) at (-20,-30) {3 6};\node[fill=menthe!25,draw=menthe] (e) at (20,-30) {1 8};\node[fill=menthe!25,draw=menthe] (f) at (0,-40) {1 3 6 8};
+\draw[->,gris] (a)--(b);\draw[->,gris] (a)--(c);\draw[->,menthe] (n6)--(d);\draw[->,menthe] (n3)--(d);\draw[->,menthe] (n8)--(e);\draw[->,menthe] (n1)--(e);\draw[->,menthe] (d)--(f);\draw[->,menthe] (e)--(f);
+\node[draw=none,fill=none,text=prune,anchor=west] at (40,-6) {on coupe};\node[draw=none,fill=none,text=menthe,anchor=west] at (40,-34) {on fusionne};
+\end{tikzpicture}\end{center}
+\code{tri_fusion_int}
+$T(n)=2T(n/2)+\Theta(n)=\Theta(n\log n)$ dans \textbf{tous} les cas (chapitre 2). Il est stable, grâce au \cc{<=}~: à égalité, on prend à gauche. Mais il demande un tableau de $n$ cases en plus.
+
+\qism{Le tri rapide}
+\begin{simple}
+On choisit un \kalima{pivot}. On met les plus petits à gauche, les plus grands à droite. Le pivot est alors à sa place \textbf{définitive}. On recommence de chaque côté.
+\end{simple}
+\code{c_rapide}
+\begin{mithal}[Un partage~: $7\ 2\ 9\ 4\ 5$, pivot 5]
+\cc{p} marque la fin des petits.
+\trace{|C{1.8cm}|C{1.6cm}|L{4.6cm}|C{3cm}|C{1.2cm}|}{\ras{Case lue} & \ras{Valeur} & \ras{Plus petit que 5~?} & \ras{Tableau} & \ras{\cc{p}}}{0 & 7 & non~: on ne fait rien & 7 2 9 4 5 & 0\\\hline 1 & 2 & oui~: échange avec la case 0 & \textbf{2 7} 9 4 5 & 1\\\hline 2 & 9 & non & 2 7 9 4 5 & 1\\\hline 3 & 4 & oui~: échange avec la case 1 & 2 \textbf{4} 9 \textbf{7} 5 & 2\\\hline fin & pivot 5 & il prend la case 2 & 2 4 \textbf{5} 7 \textbf{9} & 2\\\hline}
+Il reste à trier $2\ 4$ et $7\ 9$. En résumé~: $7$~: non. $2<5$~: échange avec 7 $\to2\ 7\ 9\ 4\ 5$. $9$~: non. $4<5$~: échange avec 7 $\to2\ 4\ 9\ 7\ 5$. Enfin, le pivot prend la place de 9~: $2\ 4\ |\ \mathbf5\ |\ 7\ 9$.
+\end{mithal}
+\begin{calcul}
+\text{pivot au milieu}&:\ T(n)=2T\bigl(\tfrac n2\bigr)+n=\Theta(n\log n) \why{meilleur cas, et cas moyen}\\
+\text{pivot minimum ou maximum}&:\ T(n)=T(n-1)+n=\Theta(n^2) \why{pire cas}
+\end{calcul}
+\begin{intabih}
+Avec le pivot \textbf{au bout}, le pire cas est un tableau \textbf{déjà trié}~! Remède~: choisir le pivot au hasard, ou la médiane de trois éléments.
+\end{intabih}
+
+\qism{Le tri par tas}
+On construit un tas en $\Theta(n)$, puis on retire $n$ fois le maximum, en $O(\log n)$~: $\Theta(n\log n)$ au pire, sur place, mais pas stable. Le tas est étudié au chapitre 7, et entièrement corrigé au sujet 7.
+
+\qism{La limite des tris par comparaisons}
+\begin{simple}
+Une comparaison répond «~oui~» ou «~non~»~: elle partage les cas possibles en deux. Il y a $n!$ ordres possibles au départ. Il faut assez de questions pour les distinguer tous.
+\end{simple}
+\begin{calcul}
+2^h&\geq n! \why{avec $h$ comparaisons, on distingue au plus $2^h$ cas}\\
+h&\geq\lo{(n!)} \why{on prend le log}\\
+&=\Theta(n\log n) \why{chapitre 1}
+\end{calcul}
+\begin{formule}[À citer sur la copie]
+Tout tri par comparaisons fait $\Omega(n\log n)$ comparaisons au pire. Les tris fusion et par tas sont donc \textbf{optimaux}.
+\end{formule}
+
+\qism{Trier sans comparer~: le comptage}
+Si les valeurs sont des entiers entre 0 et $k$, on compte combien de fois chacune apparaît.
+\code{c_comptage}
+\begin{deroule}[— trier $3\ 1\ 3\ 0\ 1$, avec $k=3$]
+\pas{Compter~:} 0 apparaît 1 fois, 1 apparaît 2 fois, 2 n'apparaît pas, 3 apparaît 2 fois~: \cc{nb} $=[1,2,0,2]$.
+\pas{Réécrire~:} un 0, deux 1, aucun 2, deux 3~: $0\ 1\ 1\ 3\ 3$. Aucune comparaison entre les éléments~!
+\end{deroule}
+Coût $\Theta(n+k)$~: linéaire si $k$ est de l'ordre de $n$. Exemple~: trier un million de notes de 0 à 20.
+\begin{mithal}[Trier par champs (El Oued 2022)]
+Des nombres de $K$ chiffres~: on trie par le chiffre des unités, puis des dizaines, puis des centaines, avec un tri \textbf{stable} à chaque fois.
+\begin{center}\small $329,\ 457,\ 657,\ 839,\ 436\ \to\ 436,\ 457,\ 657,\ 329,\ 839\ \to\ 329,\ 436,\ 839,\ 457,\ 657\ \to\ \mathbf{329,\ 436,\ 457,\ 657,\ 839}$\end{center}
+Coût $\Theta(K(n+10))$~: linéaire en $n$ si $K$ est une constante.
+\end{mithal}
+
+\qism{Le grand tableau}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{2.4cm}|C{2.4cm}|C{2.4cm}|C{2.4cm}|C{1.5cm}|C{2.2cm}|}\hline
+\ras{Tri} & \ras{Meilleur} & \ras{Moyen} & \ras{Pire} & \ras{Stable} & \ras{Mémoire}\\\hline
+Insertion & $n$ & $n^2$ & $n^2$ & oui & $1$\\\hline
+Sélection & $n^2$ & $n^2$ & $n^2$ & non & $1$\\\hline
+Bulles & $n$ & $n^2$ & $n^2$ & oui & $1$\\\hline
+Fusion & $n\log n$ & $n\log n$ & $n\log n$ & oui & $n$\\\hline
+Rapide & $n\log n$ & $n\log n$ & $n^2$ & non & $\log n$ à $n$\\\hline
+Tas & $n\log n$ & $n\log n$ & $n\log n$ & non & $1$\\\hline
+Comptage & $n+k$ & $n+k$ & $n+k$ & oui* & $n+k$\\\hline
+\end{tabular}\end{center}
+{\small * si on l'écrit avec des positions, comme au sujet 5. Le tri par tas a un meilleur cas en $\Theta(n)$ quand toutes les valeurs sont égales.}
+
+\far{Les tris en vrai}
+\begin{center}\begin{tikzpicture}\begin{semilogyaxis}[cours,width=13.5cm,height=6.4cm,ybar,bar width=5.5mm,symbolic x coords={Insertion,Sélection,Bulles,Fusion,Rapide,Tas},xtick=data,ymin=500,ymax=3e6,ylabel={comparaisons},legend style={at={(.5,1.02)},anchor=south,legend columns=2},enlarge x limits=.12]
+\addplot[fill=prune!60,draw=prune] coordinates {(Insertion,249430)(Sélection,499500)(Bulles,498364)(Fusion,8702)(Rapide,10824)(Tas,16848)};\addlegendentry{au hasard}
+\addplot[fill=menthe!60,draw=menthe] coordinates {(Insertion,999)(Sélection,499500)(Bulles,999)(Fusion,5044)(Rapide,499500)(Tas,17583)};\addlegendentry{déjà trié}
+\end{semilogyaxis}\end{tikzpicture}\end{center}
+Nombre de comparaisons pour $n=1000$, compté par programme (moyenne sur 20 tableaux au hasard). Regardez la barre verte du tri \textbf{rapide}~: c'est son pire cas. Celle de l'\textbf{insertion}~: c'est son meilleur.
+
+\Needspace*{26\baselineskip}\far{Quel tri choisir~?}
+\questions{{Des entiers entre 0 et $k$, avec $k$ petit~?}/{\textbf{Comptage}~: $\Theta(n+k)$}, {Le tableau est presque trié, ou très petit~?}/{\textbf{Insertion}~: proche de $\Theta(n)$}, {Il faut garder l'ordre des égaux, ou trier une liste~?}/{\textbf{Fusion}~: stable, $\Theta(n\log n)$}, {Il faut une garantie, sans mémoire en plus~?}/{\textbf{Tas}~: $\Theta(n\log n)$ sur place}}{\textbf{Rapide}, avec un pivot au hasard}
+
+\entraine
+\begin{tamrin}[d'après Ghardaïa 2022]
+Un tableau de $2n$ cases contient $1,2,\dots,n,1,2,\dots,n$. Combien de comparaisons font, environ, le tri par sélection et le tri par insertion~?
+\end{tamrin}
+\begin{hall}
+\textbf{Sélection}~: toujours $\frac{N(N-1)}2$ avec $N=2n$, donc $n(2n-1)\approx2n^2$.
+
+\textbf{Insertion}~: la première moitié est triée, $\approx n$ comparaisons. Dans la seconde, la valeur $v$ doit passer devant $v+1,\dots,n$, soit $n-v$ décalages.
+\begin{calcul}
+\sum_{v=1}^{n}(n-v)&=\frac{n(n-1)}2 \why{décalages}\\
+\text{total}&\approx\frac{n^2}2 \why{plus environ $2n$ comparaisons d'arrêt}
+\end{calcul}
+L'insertion est environ 4 fois plus rapide ici.
+\textbf{Vérifions avec $n=3$}~: $1\ 2\ 3\ 1\ 2\ 3$. Le second 1 recule de 2 places, le second 2 d'une place, le second 3 de zéro. Cela fait $2+1+0=3=\frac{3\times2}2$ décalages.
+\end{hall}
+\begin{tamrin}[M'sila 2017]
+Donner un tableau de 5 éléments pour lequel le tri par insertion est au pire, et un pour lequel il est au mieux. Compter les comparaisons.
+\end{tamrin}
+\begin{hall}
+Au pire~: $5\ 4\ 3\ 2\ 1$, soit $1+2+3+4=10$ comparaisons. Au mieux~: $1\ 2\ 3\ 4\ 5$, soit 4 comparaisons.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item Insertion pour le presque trié, fusion pour la garantie, comptage pour les petits entiers.
+\item Le tri rapide est en $\Theta(n^2)$ au pire~: ne l'oubliez jamais.
+\item «~Trier~» permet souvent d'améliorer un algorithme en $n^2$~: doublons, paires, écart minimal, fréquences.
+\end{itemize}
+\end{khulasa}

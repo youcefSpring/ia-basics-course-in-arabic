@@ -1,0 +1,441 @@
+\unwan{3}{⟦L'algèbre relationnelle¦Relational algebra¦الجبر العلائقي⟧}{⟦Calculer avec des tables, puis le dire en SQL¦Compute with tables, then say it in SQL¦نحسب بالجداول، ثم نكتب بلغة \ltr{SQL}⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦calculer à la main une sélection, une projection, une jointure, une division ;¦compute by hand a selection, a projection, a join, a division;¦أن تحسب يدويًّا الانتقاء والإسقاط والربط والقسمة؛⟧
+\item ⟦écrire la même chose en SQL et vérifier le résultat ;¦write the same thing in SQL and check the result;¦أن تكتب نفس الشيء بلغة \ltr{SQL} وتتحقّق من النتيجة؛⟧
+\item ⟦faire des statistiques avec `GROUP BY` et `HAVING`.¦make statistics with `GROUP BY` and `HAVING`.¦أن تنجز إحصائيات بـ `GROUP BY` و`HAVING`.⟧
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch3}
+
+⟦Toutes les questions portent sur ces tables. Gardez cette page sous les yeux.¦All the questions use these tables. Keep this page in front of you.¦كلّ الأسئلة عن هذه الجداول. احتفظ بهذه الصفحة أمامك.⟧
+@@TABLES
+client | SELECT * FROM client | pk=num_client
+commande | SELECT * FROM commande | pk=num_commande
+abonne | SELECT nom, ville FROM abonne ORDER BY FIELD(nom,'Amine','Yacine','Sami','Nabil') | pk=nom
+@@
+@@TABLES
+produit | SELECT * FROM produit | pk=num_produit
+ligne | SELECT * FROM ligne | pk=num_commande,num_produit
+tranche | SELECT * FROM tranche | pk=prix_min
+@@
+
+\qism{⟦Définition¦Definition¦التعريف⟧}
+\begin{pont}
+⟦En arithmétique : $2+3$ donne un nombre, qu'on peut encore multiplier : $(2+3)\times 4$. Ici, pareil : une opération prend des \textbf{tables} et donne une \textbf{table}, qu'on peut réutiliser.¦In arithmetic: $2+3$ gives a number, which we can multiply again: $(2+3)\times 4$. Here it is the same: an operation takes \textbf{tables} and gives a \textbf{table}, which we can use again.¦في الحساب: $2+3$ يعطي عددًا يمكن ضربه من جديد: $(2+3)\times 4$. هنا نفس الشيء: العملية تأخذ \textbf{جداول} وتعطي \textbf{جدولًا} يمكن استعماله من جديد.⟧
+\end{pont}
+\begin{taarif}
+⟦L'\kalima{algèbre relationnelle} est un ensemble d'\textbf{opérations} sur les relations. Le résultat de chaque opération est toujours une relation.¦\kalima{Relational algebra} is a set of \textbf{operations} on relations. The result of each operation is always a relation.¦\kalima{الجبر العلائقي} هو مجموعة \textbf{عمليات} على العلاقات. نتيجة كلّ عملية هي دائمًا علاقة.⟧
+\end{taarif}
+\cartearbo{⟦Opérations¦Operations¦العمليات⟧}{prune/{⟦Une table¦One table¦جدول واحد⟧}/{{§σ§ ⟦sélection : garder des lignes¦selection: keep rows¦الانتقاء: نحتفظ بأسطر⟧},{§π§ ⟦projection : garder des colonnes¦projection: keep columns¦الإسقاط: نحتفظ بأعمدة⟧}},rose/{⟦Même forme¦Same shape¦نفس الشكل⟧}/{{§∪§ ⟦union : l'une ou l'autre¦union: one or the other¦الاتّحاد: في هذا أو ذاك⟧},{§∩§ ⟦intersection : dans les deux¦intersection: in both¦التقاطع: في الاثنين⟧},{§−§ ⟦différence : ici mais pas là¦difference: here but not there¦الفرق: هنا وليس هناك⟧}},menthe/{⟦Deux tables¦Two tables¦جدولان⟧}/{{§×§ ⟦produit : toutes les paires¦product: all the pairs¦الجداء: كلّ الأزواج⟧},{§⋈§ ⟦jointure : les bonnes paires¦join: the right pairs¦الربط: الأزواج المناسبة⟧},{§÷§ ⟦division : le mot « tous »¦division: the word ``all''¦القسمة: كلمة «كلّ»⟧}}}
+
+\qism{⟦La sélection¦Selection¦الانتقاء⟧ §σ§ ⟦et¦and¦و⟧ \ltr{WHERE}}
+\begin{pont}
+⟦En C : une boucle sur toutes les lignes, et un \texttt{if} qui choisit lesquelles garder.¦In C: a loop over all the rows, and an \texttt{if} that chooses which ones to keep.¦في \ltr{C}: حلقة على كلّ الأسطر، و\ltr{if} يختار ما نحتفظ به.⟧
+\end{pont}
+\begin{ccode}
+for (int i = 0; i < n; i++)          // ⟦je lis chaque produit¦I read each product⟧
+    if (produits[i].prix > 3000)     // ⟦la condition¦the condition⟧
+        affiche(produits[i]);        // ⟦je garde la ligne entière¦I keep the whole row⟧
+\end{ccode}
+\begin{taarif}[⟦Sélection¦Selection¦الانتقاء⟧]
+⟦$\sigma_{condition}(R)$ garde les \textbf{lignes} de $R$ où la condition est vraie. Les colonnes ne changent pas.¦$\sigma_{condition}(R)$ keeps the \textbf{rows} of $R$ where the condition is true. The columns do not change.¦$\sigma_{condition}(R)$ يحتفظ بـ \textbf{أسطر} $R$ التي يتحقّق فيها الشرط. الأعمدة لا تتغيّر.⟧
+\end{taarif}
+§§σ[prix > 3000](produit)§§
+@@TABLES
+produit | SELECT num_produit, libelle, prix FROM produit | l=1,2,6 b=3,4,5
+= ⇒
+⟦résultat¦result⟧ | SELECT num_produit, libelle, prix FROM produit WHERE prix > 3000 |
+@@
+\begin{deroule}[: ⟦ligne par ligne¦row by row¦سطرًا بسطر⟧]
+\pas{⟦Casque.¦Headset.¦السمّاعة.⟧} $4500>3000$ \vrai\ ⟦je garde.¦I keep it.¦أحتفظ به.⟧
+\pas{⟦Écouteurs.¦Earbuds.¦السمّاعات الصغيرة.⟧} $3200>3000$ \vrai\ ⟦je garde.¦I keep it.¦أحتفظ به.⟧
+\pas{⟦Clavier, souris, chargeur.¦Keyboard, mouse, charger.¦لوحة المفاتيح، الفأرة، الشاحن.⟧} $2800$, $1500$, $1800$ : \faux\ ⟦je ne garde pas.¦I do not keep them.¦لا أحتفظ بها.⟧
+\pas{⟦Batterie.¦Powerbank.¦البطّارية.⟧} $3900>3000$ \vrai\ ⟦je garde. Total : 3 lignes.¦I keep it. Total: 3 rows.¦أحتفظ به. المجموع: 3 أسطر.⟧
+\end{deroule}
+⟦En SQL, la condition s'écrit après `WHERE`. L'étoile `*` veut dire « toutes les colonnes ».¦In SQL, the condition is written after `WHERE`. The star `*` means ``all the columns''.¦في \ltr{SQL} نكتب الشرط بعد `WHERE`. النجمة `*` تعني «كلّ الأعمدة».⟧
+@@SQL
+SELECT *               -- ⟦toutes les colonnes¦all the columns⟧
+FROM produit           -- ⟦dans quelle table ?¦in which table?⟧
+WHERE prix > 3000;     -- ⟦quelles lignes ?¦which rows?⟧
+@@
+
+\far{⟦Les conditions¦Conditions¦الشروط⟧}
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{44mm}|L{50mm}|L{56mm}|}\hline
+\ras{⟦En C¦In C¦في \ltr{C}⟧} & \ras{⟦En SQL¦In SQL¦في \ltr{SQL}⟧} & \ras{⟦Ça veut dire¦It means¦المعنى⟧}\\\hline
+\ltr{\texttt{a == b}}, \ltr{\texttt{a != b}} & `a = b`, `a <> b` & ⟦égal (un seul =), différent¦equal (only one =), different¦يساوي (علامة = واحدة)، يختلف⟧\\\hline
+\ltr{\texttt{\&\&}}, \ltr{\texttt{||}}, \ltr{\texttt{!}} & `AND`, `OR`, `NOT` & ⟦et, ou, non : §∧§, §∨§, §¬§¦and, or, not: §∧§, §∨§, §¬§¦و، أو، ليس: §∧§، §∨§، §¬§⟧\\\hline
+\ltr{\texttt{a >= 2 \&\& a <= 5}} & `a BETWEEN 2 AND 5` & ⟦entre 2 et 5, bords compris¦between 2 and 5, ends included¦بين 2 و5 مع الطرفين⟧\\\hline
+\ltr{\texttt{a == 1 || a == 3}} & `a IN (1, 3)` & ⟦dans la liste¦in the list¦داخل القائمة⟧\\\hline
+⟦\texttt{strstr}, à peu près¦\texttt{strstr}, more or less¦\ltr{strstr} تقريبًا⟧ & `nom LIKE 'A%'` & ⟦commence par A (\% = n'importe quoi)¦starts with A (\% = anything)¦يبدأ بـ \ltr{A} (\% تعني أيّ شيء)⟧\\\hline
+\ltr{\texttt{p == NULL}} & `ville IS NULL` & ⟦la valeur est inconnue¦the value is unknown¦القيمة مجهولة⟧\\\hline
+\end{tabular}\end{center}
+@@SQL
+SELECT nom, ville FROM client
+WHERE ville = 'Alger' OR nom LIKE 'B%';  -- ⟦habite Alger, ou son nom commence par B¦lives in Algiers, or the name starts with B⟧
+@@
+\begin{intabih}[⟦NULL n'est égal à rien¦NULL is equal to nothing¦\ltr{NULL} لا يساوي شيئًا⟧]
+⟦`ville = NULL` n'est \textbf{jamais} vrai, même pour Omar : « inconnu = inconnu ? » donne « je ne sais pas ». Il faut écrire `IS NULL`.¦`ville = NULL` is \textbf{never} true, even for Omar: ``unknown = unknown?'' gives ``I do not know''. You must write `IS NULL`.¦`ville = NULL` لا يكون صحيحًا \textbf{أبدًا}، حتّى مع عمر: «مجهول = مجهول؟» جوابه «لا أعرف». يجب أن نكتب `IS NULL`.⟧
+\end{intabih}
+@@SQL
+SELECT nom FROM client WHERE ville = NULL;    -- ⟦le piège : aucune ligne¦the trap: no row⟧
+SELECT nom FROM client WHERE ville IS NULL;   -- ⟦la bonne écriture¦the right way⟧
+@@
+\toi{⟦Algèbre puis SQL : les produits de téléphonie à moins de 2000 DA.¦Algebra then SQL: the phone products below 2000 DA.¦بالجبر ثم \ltr{SQL}: منتجات الهاتف التي ثمنها أقلّ من 2000 دج.⟧}{§σ[categorie = 'Téléphonie' ∧ prix < 2000](produit)§. ⟦Résultat : le chargeur (1800).¦Result: the charger (1800).¦النتيجة: الشاحن (1800).⟧\par `SELECT * FROM produit WHERE categorie = 'Téléphonie' AND prix < 2000;`}
+
+\qism{⟦La projection¦Projection¦الإسقاط⟧ §π§ ⟦et¦and¦و⟧ \ltr{SELECT}}
+\begin{simple}
+⟦La sélection coupe la table \textbf{en lignes}. La projection la coupe \textbf{en colonnes}.¦Selection cuts the table \textbf{by rows}. Projection cuts it \textbf{by columns}.¦الانتقاء يقطع الجدول \textbf{بالأسطر}. والإسقاط يقطعه \textbf{بالأعمدة}.⟧
+\end{simple}
+\begin{taarif}[⟦Projection¦Projection¦الإسقاط⟧]
+⟦$\pi_{A,B}(R)$ garde seulement les \textbf{colonnes} $A$ et $B$ de $R$, puis enlève les lignes en double (une relation est un ensemble).¦$\pi_{A,B}(R)$ keeps only the \textbf{columns} $A$ and $B$ of $R$, then removes duplicate rows (a relation is a set).¦$\pi_{A,B}(R)$ يحتفظ فقط بـ \textbf{العمودين} $A$ و$B$ من $R$، ثم يحذف الأسطر المكرّرة (العلاقة مجموعة).⟧
+\end{taarif}
+§§π[categorie](produit)§§
+@@TABLES
+produit | SELECT num_produit, libelle, categorie FROM produit | c=3
+= ⇒
+⟦je copie¦I copy⟧ | SELECT categorie FROM produit | b=2,4,6
+= ⇒
+⟦sans double¦no duplicate⟧ | SELECT DISTINCT categorie FROM produit | l=1,2,3
+@@
+\begin{intabih}[⟦SQL garde les doubles !¦SQL keeps duplicates!¦\ltr{SQL} تحتفظ بالمكرّر!⟧]
+⟦`SELECT categorie FROM produit` donne 6 lignes. Pour avoir la vraie projection : `SELECT DISTINCT`.¦`SELECT categorie FROM produit` gives 6 rows. To get the true projection: `SELECT DISTINCT`.¦`SELECT categorie FROM produit` يعطي 6 أسطر. للحصول على الإسقاط الحقيقي: `SELECT DISTINCT`.⟧
+\end{intabih}
+@@SQL
+SELECT DISTINCT categorie FROM produit;   -- ⟦DISTINCT enlève les doubles¦DISTINCT removes duplicates⟧
+@@
+
+\far{⟦Combiner les deux¦Combine both¦الجمع بينهما⟧}
+⟦Question : \textit{le nom des clients d'Alger ?} On lit la formule \textbf{de l'intérieur vers l'extérieur}.¦Question: \textit{the name of the customers from Algiers?} We read the formula \textbf{from the inside to the outside}.¦السؤال: \textbf{أسماء زبائن الجزائر؟} نقرأ الصيغة \textbf{من الداخل إلى الخارج}.⟧
+§§π[nom](σ[ville = 'Alger'](client))§§
+@@TABLES
+client | SELECT * FROM client | l=1,3 b=2,4,5
+= σ
+⟦1 : les lignes¦1: rows⟧ | SELECT * FROM client WHERE ville='Alger' | c=2
+= π
+⟦2 : la colonne¦2: column⟧ | SELECT nom FROM client WHERE ville='Alger' |
+@@
+\begin{intabih}[⟦L'ordre compte¦The order matters¦الترتيب مهمّ⟧]
+§σ[ville = 'Alger'](π[nom](client))§ ⟦est \textbf{impossible} : après la projection, la colonne `ville` n'existe plus.¦is \textbf{impossible}: after the projection, the column `ville` no longer exists.¦\textbf{مستحيل}: بعد الإسقاط لم يعد العمود `ville` موجودًا.⟧
+\end{intabih}
+@@SQL
+SELECT nom               -- ⟦2) la projection¦2) the projection⟧
+FROM client
+WHERE ville = 'Alger';   -- ⟦1) la sélection¦1) the selection⟧
+@@
+
+\far{⟦Calculer et renommer¦Compute and rename¦الحساب وإعادة التسمية⟧}
+⟦`SELECT` peut aussi calculer. `AS` donne un nom à la nouvelle colonne (en algèbre : le renommage §ρ§).¦`SELECT` can also compute. `AS` gives a name to the new column (in algebra: renaming, §ρ§).¦يمكن لـ `SELECT` أن يحسب أيضًا. و`AS` يعطي اسمًا للعمود الجديد (في الجبر: إعادة التسمية §ρ§).⟧
+@@SQL
+SELECT libelle, prix * stock AS valeur_stock   -- ⟦prix x quantité en dépôt¦price x quantity in the warehouse⟧
+FROM produit
+WHERE stock > 0;                               -- ⟦sans les produits en rupture¦without products out of stock⟧
+@@
+
+\qism{⟦Trier¦Sort¦الترتيب⟧ : \ltr{ORDER BY}}
+⟦Une relation n'a pas d'ordre, donc le tri n'existe pas en algèbre. Il sert seulement à \textbf{afficher}. En C, c'était `qsort`.¦A relation has no order, so sorting does not exist in algebra. It is only for \textbf{display}. In C, it was `qsort`.¦العلاقة ليس لها ترتيب، لذلك لا يوجد ترتيب في الجبر. هو فقط من أجل \textbf{العرض}. في \ltr{C} كان `qsort`.⟧
+@@SQL
+SELECT libelle, categorie, prix
+FROM produit
+ORDER BY categorie ASC,    -- ⟦d'abord par catégorie, de A à Z¦first by category, from A to Z⟧
+         prix DESC;        -- ⟦dans une catégorie : le plus cher en premier¦inside a category: the dearest first⟧
+@@
+@@SQL
+SELECT libelle, prix FROM produit
+ORDER BY prix DESC
+LIMIT 2;                   -- ⟦seulement les 2 premières lignes¦only the first 2 rows⟧
+@@
+\etapes{prune/{FROM}/{⟦je prends la table¦I take the table¦آخذ الجدول⟧}, rose/{WHERE}/{⟦je garde des lignes¦I keep rows¦أحتفظ بأسطر⟧}, menthe/{SELECT}/{⟦je garde des colonnes¦I keep columns¦أحتفظ بأعمدة⟧}, soleil/{\ltr{ORDER BY}}/{⟦je trie¦I sort¦أرتّب⟧}, corail/{LIMIT}/{⟦je coupe¦I cut¦أقطع⟧}}
+⟦C'est l'ordre du \textbf{calcul}. On écrit `SELECT` en premier, mais il est calculé après `WHERE`.¦This is the order of the \textbf{computation}. We write `SELECT` first, but it is computed after `WHERE`.¦هذا ترتيب \textbf{الحساب}. نكتب `SELECT` أوّلًا لكنّه يُحسب بعد `WHERE`.⟧
+
+\toi{⟦Le nom et le prix des deux produits \textbf{en stock} les moins chers.¦The label and the price of the two cheapest products \textbf{in stock}.¦اسم وسعر أرخص منتجين \textbf{متوفّرين في المخزون}.⟧}{`SELECT libelle, prix FROM produit WHERE stock > 0 ORDER BY prix LIMIT 2;`\par ⟦Souris (1500), chargeur (1800).¦Mouse (1500), charger (1800).¦الفأرة (1500) والشاحن (1800).⟧}
+
+\qism{⟦Union, intersection, différence¦Union, intersection, difference¦الاتّحاد والتقاطع والفرق⟧}
+\begin{taarif}[⟦Relations compatibles¦Compatible relations¦علاقتان متوافقتان⟧]
+⟦Pour ces trois opérations, les deux tables doivent avoir \textbf{le même nombre de colonnes}, avec les \textbf{mêmes domaines}, dans le même ordre.¦For these three operations, both tables must have \textbf{the same number of columns}, with the \textbf{same domains}, in the same order.¦في هذه العمليات الثلاث يجب أن يكون للجدولين \textbf{نفس عدد الأعمدة} و\textbf{نفس المجالات} بنفس الترتيب.⟧
+\end{taarif}
+⟦`client` a 3 colonnes et `abonne` en a 2 : pas compatibles. On projette d'abord :¦`client` has 3 columns and `abonne` has 2: not compatible. We project first:¦لـ `client` ثلاثة أعمدة ولـ `abonne` عمودان: غير متوافقين. نُسقط أوّلًا:⟧ \par §C = π[nom, ville](client)§\qquad §A = abonne§
+@@TABLES
+C | SELECT nom, ville FROM client | l=1,4
+A | SELECT nom, ville FROM abonne ORDER BY FIELD(nom,'Amine','Yacine','Sami','Nabil') | l=1,2
+@@
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\newcommand{\venn}[4]{\begin{scope}[xshift=#1mm]#2\draw[prune,thick] (-7,0) circle (11) (7,0) circle (11);\node[font=\bfseries\small] at (-12,0) {C};\node[font=\bfseries\small] at (12,0) {A};\node[font=\small\bfseries] at (0,16) {#3};\node[font=\footnotesize] at (0,-16) {#4};\end{scope}}
+\venn{0}{\fill[menthe!35] (-7,0) circle (11) (7,0) circle (11);}{$C\cup A$}{\w{⟦client ou abonné¦customer or subscriber¦زبون أو مشترك⟧}}
+\venn{52}{\begin{scope}\clip (-7,0) circle (11);\fill[menthe!35] (7,0) circle (11);\end{scope}}{$C\cap A$}{\w{⟦client et abonné¦customer and subscriber¦زبون ومشترك⟧}}
+\venn{104}{\fill[menthe!35] (-7,0) circle (11);\fill[white] (7,0) circle (11);}{$C-A$}{\w{⟦client, pas abonné¦customer, not subscriber¦زبون وليس مشتركًا⟧}}
+\end{tikzpicture}\end{dessin}
+@@TABLES
+C ∪ A | SELECT nom, ville FROM client UNION SELECT nom, ville FROM abonne |
+C ∩ A | SELECT nom, ville FROM client INTERSECT SELECT nom, ville FROM abonne |
+C − A | SELECT nom, ville FROM client EXCEPT SELECT nom, ville FROM abonne |
+A − C | SELECT nom, ville FROM abonne EXCEPT SELECT nom, ville FROM client |
+@@
+\begin{deroule}[: ⟦compter les lignes¦counting the rows¦عدّ الأسطر⟧]
+\pas{§C ∪ A§.} $5+4=9$, ⟦mais Amine et Yacine sont dans les deux : on les écrit une seule fois, $9-2=7$.¦but Amine and Yacine are in both: we write them only once, $9-2=7$.¦لكن أمين وياسين في الجدولين: نكتبهما مرّة واحدة، $9-2=7$.⟧
+\pas{§C − A§.} ⟦Je pars des 5 clients et j'enlève ceux qui sont abonnés : $5-2=3$.¦I start from the 5 customers and remove those who are subscribers: $5-2=3$.¦أنطلق من 5 زبائن وأحذف المشتركين: $5-2=3$.⟧
+\pas{§A − C§.} ⟦C'est \textbf{autre chose} : $4-2=2$. L'ordre compte, comme $5-4\neq 4-5$.¦It is \textbf{something else}: $4-2=2$. The order matters, just like $5-4\neq 4-5$.¦هذا \textbf{شيء آخر}: $4-2=2$. الترتيب مهمّ، مثل $5-4\neq 4-5$.⟧
+\end{deroule}
+⟦En SQL, l'opérateur se place \textbf{entre} deux `SELECT` complets :¦In SQL, the operator goes \textbf{between} two complete `SELECT`s:¦في \ltr{SQL} نضع العملية \textbf{بين} أمري `SELECT` كاملين:⟧
+@@SQL
+SELECT nom, ville FROM client      -- ⟦la relation C¦the relation C⟧
+INTERSECT                          -- ⟦ou UNION, ou EXCEPT (la différence)¦or UNION, or EXCEPT (the difference)⟧
+SELECT nom, ville FROM abonne;     -- ⟦la relation A¦the relation A⟧
+@@
+\begin{nasiha}[⟦UNION ou UNION ALL ?¦UNION or UNION ALL?¦\ltr{UNION} أم \ltr{UNION ALL}؟⟧]
+⟦`UNION` enlève les doubles (7 lignes) ; `UNION ALL` garde tout (9 lignes). `INTERSECT` et `EXCEPT` demandent MySQL 8.0.31 ou plus récent. Sur une vieille version, on écrit `WHERE nom IN (SELECT ...)` ou `NOT IN`.¦`UNION` removes duplicates (7 rows); `UNION ALL` keeps everything (9 rows). `INTERSECT` and `EXCEPT` need MySQL 8.0.31 or newer. On an old version, write `WHERE nom IN (SELECT ...)` or `NOT IN`.¦`UNION` يحذف المكرّر (7 أسطر)؛ و`UNION ALL` يحتفظ بكلّ شيء (9 أسطر). `INTERSECT` و`EXCEPT` يحتاجان \ltr{MySQL 8.0.31} أو أحدث. في نسخة قديمة نكتب `WHERE nom IN (SELECT ...)` أو `NOT IN`.⟧
+\end{nasiha}
+\toi{⟦Les numéros des produits \textbf{jamais commandés} (algèbre).¦The numbers of the products \textbf{never ordered} (algebra).¦أرقام المنتجات \textbf{التي لم تُطلب أبدًا} (بالجبر).⟧}{§π[num_produit](produit) − π[num_produit](ligne)§ $=\{10,11,12,13,14,15\}-\{10,11,12,13,14\}=\{15\}$ ⟦: la batterie.¦: the powerbank.¦: البطّارية.⟧}
+
+\qism{⟦Le produit cartésien¦The Cartesian product¦الجداء الديكارتي⟧ §×§}
+\begin{pont}
+⟦Deux boucles \texttt{for} l'une dans l'autre : chaque ligne de la première table rencontre \textbf{toutes} les lignes de la deuxième.¦Two nested \texttt{for} loops: each row of the first table meets \textbf{all} the rows of the second.¦حلقتا \ltr{for} متداخلتان: كلّ سطر من الجدول الأوّل يلتقي بـ \textbf{كلّ} أسطر الجدول الثاني.⟧
+\end{pont}
+⟦Prenons deux clients et deux commandes seulement :¦Let us take only two customers and two orders:¦لنأخذ زبونين وطلبيتين فقط:⟧
+@@TABLES
+C | SELECT num_client, nom FROM client WHERE num_client<3 |
+= ×
+O | SELECT num_commande, num_client FROM commande WHERE num_commande<103 |
+= ⇒
+C × O | SELECT c.num_client, c.nom, o.num_commande, o.num_client FROM client c, commande o WHERE c.num_client<3 AND num_commande<103 ORDER BY 1,3 | l=1,4 b=2,3
+@@
+\begin{formule}⟦lignes : $m\times n$ \qquad colonnes : $p+q$¦rows: $m\times n$ \qquad columns: $p+q$¦الأسطر: $m\times n$ \qquad الأعمدة: $p+q$⟧\end{formule}
+⟦Ici : $2\times 2=4$ lignes et $2+2=4$ colonnes. Mais les lignes grises n'ont \textbf{aucun sens} : Amine à côté de la commande de Bilal. Les vertes sont bonnes : les deux `num_client` sont égaux.¦Here: $2\times 2=4$ rows and $2+2=4$ columns. But the grey rows make \textbf{no sense}: Amine next to Bilal's order. The green ones are right: both `num_client` are equal.¦هنا: $2\times 2=4$ أسطر و$2+2=4$ أعمدة. لكن الأسطر الرمادية \textbf{بلا معنى}: أمين بجانب طلبية بلال. الخضراء صحيحة: قيمتا `num_client` متساويتان.⟧
+@@SQL
+SELECT COUNT(*) AS total         -- ⟦combien de lignes ?¦how many rows?⟧
+FROM client CROSS JOIN commande; -- ⟦toutes les paires : 5 x 5¦all the pairs: 5 x 5⟧
+@@
+\begin{intabih}
+⟦`FROM client, commande` sans condition fait la même chose. Avec 10\,000 clients et 50\,000 commandes : 500 millions de lignes !¦`FROM client, commande` with no condition does the same. With 10,000 customers and 50,000 orders: 500 million rows!¦`FROM client, commande` دون شرط يفعل نفس الشيء. مع 10 آلاف زبون و50 ألف طلبية: 500 مليون سطر!⟧
+\end{intabih}
+
+\qism{⟦La jointure¦The join¦الربط⟧ §⋈§}
+\begin{simple}
+⟦Une jointure = un produit cartésien où l'on garde \textbf{seulement les bonnes paires}.¦A join = a Cartesian product where we keep \textbf{only the right pairs}.¦الربط = جداء ديكارتي نحتفظ فيه \textbf{بالأزواج المناسبة فقط}.⟧
+\end{simple}
+\begin{taarif}[⟦Jointure thêta¦Theta join¦الربط بشرط (ثيتا)⟧]
+$R\bowtie_{condition} S=\sigma_{condition}(R\times S)$. ⟦Si la condition est une égalité (=), c'est une \kalima{équijointure}.¦If the condition is an equality (=), it is an \kalima{equijoin}.¦إذا كان الشرط مساواة (=) فهو \kalima{ربط بالمساواة}.⟧
+\end{taarif}
+
+\far{⟦L'équijointure¦The equijoin¦الربط بالمساواة⟧}
+⟦Question : \textit{quel client a passé quelle commande ?}¦Question: \textit{which customer placed which order?}¦السؤال: \textbf{أيّ زبون قام بأيّ طلبية؟}⟧
+§§client ⋈[client.num_client = commande.num_client] commande§§
+\begin{deroule}[: ⟦chercher les bonnes paires¦finding the right pairs¦البحث عن الأزواج المناسبة⟧]
+\pas{⟦Client 1, Amine.¦Customer 1, Amine.¦الزبون 1، أمين.⟧} ⟦Quelles commandes ont `num_client` = 1 ? 101 et 103. \textbf{Deux lignes}.¦Which orders have `num_client` = 1? 101 and 103. \textbf{Two rows}.¦أيّ طلبيات فيها `num_client` يساوي 1؟ 101 و103. \textbf{سطران}.⟧
+\pas{⟦Clients 2, 3 et 4.¦Customers 2, 3 and 4.¦الزبائن 2 و3 و4.⟧} ⟦102, 104 et 105 : une ligne chacun.¦102, 104 and 105: one row each.¦102 و104 و105: سطر لكلّ واحد.⟧
+\pas{⟦Client 5, Omar.¦Customer 5, Omar.¦الزبون 5، عمر.⟧} ⟦Aucune commande : Omar \textbf{disparaît} du résultat.¦No order: Omar \textbf{disappears} from the result.¦لا توجد طلبية: عمر \textbf{يختفي} من النتيجة.⟧
+\pas{⟦Total.¦Total.¦المجموع.⟧} $2+1+1+1+0=5$ ⟦lignes.¦rows.¦أسطر.⟧
+\end{deroule}
+@@SQL
+SELECT c.nom, o.num_commande, o.date_commande  -- ⟦c. et o. : de quelle table vient la colonne¦c. and o.: which table the column comes from⟧
+FROM client c                                  -- ⟦c est un petit nom pour client¦c is a short name for customer⟧
+JOIN commande o                                -- ⟦o est un petit nom pour commande¦o is a short name for orders⟧
+  ON c.num_client = o.num_client;              -- ⟦la condition de jointure¦the join condition⟧
+@@
+
+\far{⟦La jointure naturelle¦The natural join¦الربط الطبيعي⟧}
+⟦$R\bowtie S$ sans condition : égalité sur \textbf{toutes les colonnes de même nom}, et chaque colonne commune est écrite \textbf{une seule fois}.¦$R\bowtie S$ with no condition: equality on \textbf{all the columns with the same name}, and each common column is written \textbf{only once}.¦$R\bowtie S$ دون شرط: مساواة على \textbf{كلّ الأعمدة التي لها نفس الاسم}، وكلّ عمود مشترك يُكتب \textbf{مرّة واحدة}.⟧
+@@SQL
+SELECT * FROM client NATURAL JOIN commande;   -- ⟦colonne commune : num_client¦common column: customer_id⟧
+@@
+\begin{intabih}
+⟦En pratique, préférez `JOIN ... ON` : si demain on ajoute une colonne `nom` dans les deux tables, `NATURAL JOIN` change de sens sans rien dire.¦In practice, prefer `JOIN ... ON`: if tomorrow a column `nom` is added to both tables, `NATURAL JOIN` silently changes its meaning.¦في الواقع فضّل `JOIN ... ON`: إذا أضفنا غدًا عمودًا اسمه `nom` في الجدولين، يتغيّر معنى `NATURAL JOIN` دون أن يخبرك.⟧
+\end{intabih}
+
+\far{⟦Une jointure thêta avec ≤¦A theta join with ≤¦ربط بشرط فيه أقلّ أو يساوي⟧}
+⟦Question : \textit{quelle remise pour chaque produit ?} Il n'y a pas de clé commune : on compare le prix aux bornes.¦Question: \textit{which discount for each product?} There is no common key: we compare the price with the limits.¦السؤال: \textbf{ما تخفيض كلّ منتج؟} لا يوجد مفتاح مشترك: نقارن السعر بالحدّين.⟧
+§§produit ⋈[prix_min ≤ prix ∧ prix ≤ prix_max] tranche§§
+@@SQL
+SELECT p.libelle, p.prix, t.remise
+FROM produit p
+JOIN tranche t ON p.prix BETWEEN t.prix_min AND t.prix_max;  -- ⟦la bonne tranche¦the right band⟧
+@@
+⟦Vérifions le clavier : $0\leq 2800\leq 1999$ \faux ; $2000\leq 2800\leq 3999$ \vrai, donc 5 \%.¦Let us check the keyboard: $0\leq 2800\leq 1999$ \faux; $2000\leq 2800\leq 3999$ \vrai, so 5\%.¦لنتحقّق من لوحة المفاتيح: $0\leq 2800\leq 1999$ \faux؛ $2000\leq 2800\leq 3999$ \vrai، إذن 5 \%.⟧
+
+\far{⟦Trois tables et plus¦Three tables and more¦ثلاثة جداول وأكثر⟧}
+⟦Question : \textit{qui a acheté un casque ?} Le nom est dans `client`, le casque dans `produit`. On suit le \textbf{chemin} des clés étrangères.¦Question: \textit{who bought a headset?} The name is in `client`, the headset in `produit`. We follow the \textbf{path} of the foreign keys.¦السؤال: \textbf{من اشترى سمّاعة؟} الاسم في `client` والسمّاعة في `produit`. نتبع \textbf{طريق} المفاتيح الخارجية.⟧
+\etapes{prune/{\ltr{⟦produit¦product⟧}}/{⟦casque : 10¦headset: 10¦السمّاعة: 10⟧}, rose/{\ltr{⟦ligne¦order\_line⟧}}/{⟦10 est dans 101 et 105¦10 is in 101 and 105¦10 في 101 و105⟧}, menthe/{\ltr{⟦commande¦orders⟧}}/{⟦101 : client 1, 105 : client 4¦101: customer 1, 105: customer 4¦101: الزبون 1، 105: الزبون 4⟧}, soleil/{\ltr{⟦client¦customer⟧}}/{⟦Amine et Yacine¦Amine and Yacine¦أمين وياسين⟧}}
+§§π[nom](σ[libelle = 'Casque'](client ⋈ commande ⋈ ligne ⋈ produit))§§
+@@SQL
+SELECT DISTINCT c.nom                              -- ⟦chaque nom une seule fois¦each name only once⟧
+FROM client c
+JOIN commande o ON c.num_client = o.num_client     -- ⟦du client à ses commandes¦from the customer to his orders⟧
+JOIN ligne l    ON o.num_commande = l.num_commande -- ⟦de la commande à ses lignes¦from the order to its lines⟧
+JOIN produit p  ON l.num_produit = p.num_produit   -- ⟦de la ligne au produit¦from the line to the product⟧
+WHERE p.libelle = 'Casque';                        -- ⟦seulement le casque¦only the headset⟧
+@@
+\begin{nasiha}[⟦Combien de conditions ?¦How many conditions?¦كم شرطًا؟⟧]
+⟦Pour relier $n$ tables, il faut $n-1$ jointures. Ici : 4 tables, 3 `JOIN`.¦To link $n$ tables, you need $n-1$ joins. Here: 4 tables, 3 `JOIN`.¦لربط $n$ جدولًا نحتاج إلى $n-1$ ربطًا. هنا: 4 جداول و3 `JOIN`.⟧
+\end{nasiha}
+
+\far{⟦La jointure externe¦The outer join¦الربط الخارجي⟧}
+⟦Le directeur veut \textbf{tous} les clients, même Omar. La \kalima{jointure externe} garde les lignes sans partenaire et met `NULL` en face.¦The manager wants \textbf{all} the customers, even Omar. The \kalima{outer join} keeps the rows without a partner and puts `NULL` next to them.¦المدير يريد \textbf{كلّ} الزبائن حتّى عمر. \kalima{الربط الخارجي} يحتفظ بالأسطر التي ليس لها شريك ويضع أمامها `NULL`.⟧
+@@SQL
+SELECT c.nom, o.num_commande
+FROM client c LEFT JOIN commande o     -- ⟦LEFT : tous les clients (la table de gauche)¦LEFT: all the customers (the left table)⟧
+  ON c.num_client = o.num_client;
+@@
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{32mm}|C{18mm}|L{50mm}|L{48mm}|}\hline
+\ras{⟦Jointure externe¦Outer join¦الربط الخارجي⟧} & \ras{⟦Algèbre¦Algebra¦الجبر⟧} & \ras{SQL} & \ras{⟦Garde tout de...¦Keeps all of...¦يحتفظ بكلّ...⟧}\\\hline
+\textbf{⟦gauche¦left¦يساري⟧} & §R ⟕ S§ & `LEFT JOIN` & ⟦la table de gauche¦the left table¦الجدول الأيسر⟧\\\hline
+\textbf{⟦droite¦right¦يميني⟧} & §R ⟖ S§ & `RIGHT JOIN` & ⟦la table de droite¦the right table¦الجدول الأيمن⟧\\\hline
+\textbf{⟦complète¦full¦كامل⟧} & §R ⟗ S§ & `LEFT ... UNION ... RIGHT` & ⟦les deux (MySQL n'a pas `FULL JOIN`)¦both (MySQL has no `FULL JOIN`)¦الجدولين (ليس في \ltr{MySQL} أمر `FULL JOIN`)⟧\\\hline
+\end{tabular}\end{center}
+⟦Un bon usage : trouver \textbf{ceux qui n'ont rien fait}.¦A good use: find \textbf{those who did nothing}.¦استعمال مفيد: إيجاد \textbf{من لم يفعل شيئًا}.⟧
+@@SQL
+SELECT c.nom
+FROM client c LEFT JOIN commande o ON c.num_client = o.num_client
+WHERE o.num_commande IS NULL;          -- ⟦aucune commande en face¦no order next to him⟧
+@@
+
+\questions{{⟦Je veux seulement les paires qui vont ensemble ?¦Do I want only the pairs that match?¦هل أريد فقط الأزواج المتوافقة؟⟧}/{`JOIN ... ON`}, {⟦Je veux aussi ceux qui n'ont personne ?¦Do I also want those with no partner?¦هل أريد أيضًا من ليس له شريك؟⟧}/{`LEFT JOIN`}, {⟦Je veux seulement ceux qui n'ont personne ?¦Do I want only those with no partner?¦هل أريد فقط من ليس له شريك؟⟧}/{`LEFT JOIN + IS NULL`}}{⟦toutes les paires : \ltr{CROSS JOIN}¦all the pairs: \ltr{CROSS JOIN}¦كلّ الأزواج: \ltr{CROSS JOIN}⟧}
+
+\toi{⟦Le libellé et la quantité de chaque produit de la commande 105.¦The label and the quantity of each product of order 105.¦اسم وكمّية كلّ منتج في الطلبية 105.⟧}{§π[libelle, quantite](σ[num_commande = 105](ligne) ⋈ produit)§\par `SELECT p.libelle, l.quantite FROM ligne l JOIN produit p ON l.num_produit = p.num_produit WHERE l.num_commande = 105;`\par ⟦Casque 1, écouteurs 1, chargeur 3.¦Headset 1, earbuds 1, charger 3.¦السمّاعة 1، السمّاعات الصغيرة 1، الشاحن 3.⟧}
+
+\qism{⟦La division¦Division¦القسمة⟧ §÷§}
+\begin{simple}
+⟦Le mot qui annonce une division : \textbf{« tous »}. « Quels clients ont acheté \textbf{tous} les produits audio ? »¦The word that announces a division: \textbf{``all''}. ``Which customers bought \textbf{all} the audio products?''¦الكلمة التي تدلّ على القسمة: \textbf{«كلّ»}. «أيّ زبائن اشتروا \textbf{كلّ} منتجات الصوت؟»⟧
+\end{simple}
+\begin{taarif}[⟦Division¦Division¦القسمة⟧]
+⟦Soient $R(A,B)$ et $S(B)$. $R\div S$ donne les valeurs $a$ telles que, pour \textbf{chaque} $b$ de $S$, le couple $(a,b)$ est dans $R$.¦Let $R(A,B)$ and $S(B)$. $R\div S$ gives the values $a$ such that, for \textbf{each} $b$ of $S$, the pair $(a,b)$ is in $R$.¦لتكن $R(A,B)$ و$S(B)$. $R\div S$ يعطي القيم $a$ بحيث يكون الزوج $(a,b)$ في $R$ من أجل \textbf{كلّ} $b$ في $S$.⟧
+\end{taarif}
+§R = π[num_client, num_produit](commande ⋈ ligne)§, \quad §S = π[num_produit](σ[categorie = 'Audio'](produit))§
+@@TABLES
+R | SELECT DISTINCT num_client, num_produit FROM commande NATURAL JOIN ligne ORDER BY 1,2 | l=1,2,8,9
+= ÷
+S | SELECT num_produit FROM produit WHERE categorie='Audio' |
+= ⇒
+R ÷ S | SELECT num_client FROM client WHERE num_client IN (1,4) | l=1,2
+@@
+\begin{deroule}[: ⟦client par client¦customer by customer¦زبونًا بزبون⟧]
+\pas{⟦Ce qu'il faut avoir.¦What is needed.¦المطلوب.⟧} $S=\{10,11\}$.
+\pas{⟦Client¦Customer¦الزبون⟧ 1.} $\{10,11,13,14\}$ ⟦contient 10 et 11 \vrai¦contains 10 and 11 \vrai¦تحتوي على 10 و11 \vrai⟧
+\pas{⟦Client¦Customer¦الزبون⟧ 2.} $\{11\}$ ⟦: il manque 10 \faux¦: 10 is missing \faux¦: ينقص 10 \faux⟧
+\pas{⟦Client¦Customer¦الزبون⟧ 3.} $\{12,13\}$ ⟦: il manque les deux \faux¦: both are missing \faux¦: ينقص الاثنان \faux⟧
+\pas{⟦Client¦Customer¦الزبون⟧ 4.} $\{10,11,14\}$ ⟦contient 10 et 11 \vrai\ Réponse : 1 et 4.¦contains 10 and 11 \vrai\ Answer: 1 and 4.¦تحتوي على 10 و11 \vrai\ الجواب: 1 و4.⟧
+\end{deroule}
+
+\far{⟦La division avec les autres opérations¦Division with the other operations¦القسمة بالعمليات الأخرى⟧}
+\begin{formule}$R\div S=\pi_A(R)-\pi_A\big((\pi_A(R)\times S)-R\big)$\end{formule}
+\begin{deroule}[: ⟦lire la formule¦reading the formula¦قراءة الصيغة⟧]
+\pas{$\pi_A(R)\times S$ :} ⟦tout ce qu'il \textbf{faudrait} : $4\times 2=8$ couples, de (1,10) à (4,11).¦all that \textbf{should} be there: $4\times 2=8$ pairs, from (1,10) to (4,11).¦كلّ ما \textbf{يجب} أن يكون: $4\times 2=8$ أزواج.⟧
+\pas{$\dots-R$ :} ⟦ce qui \textbf{manque} : (2,10), (3,10), (3,11).¦what is \textbf{missing}: (2,10), (3,10), (3,11).¦ما \textbf{ينقص}: \ltr{(2,10)}، \ltr{(3,10)}، \ltr{(3,11)}.⟧
+\pas{$\pi_A(\dots)$ :} ⟦les clients à qui il manque quelque chose : $\{2,3\}$.¦the customers who miss something: $\{2,3\}$.¦الزبائن الذين ينقصهم شيء: $\{2,3\}$.⟧
+\pas{$\pi_A(R)-\dots$ :} $\{1,2,3,4\}-\{2,3\}=\{1,4\}$. \vrai
+\end{deroule}
+
+\far{⟦En SQL : dire « tous » autrement¦In SQL: say ``all'' differently¦في \ltr{SQL}: نقول «كلّ» بطريقة أخرى⟧}
+⟦Il n'y a pas de mot `DIVIDE`. On dit : « il \textbf{n'existe pas} de produit audio que ce client \textbf{n'a pas} acheté ».¦There is no word `DIVIDE`. We say: ``there is \textbf{no} audio product that this customer did \textbf{not} buy''.¦لا توجد كلمة `DIVIDE`. نقول: «\textbf{لا يوجد} منتج صوت \textbf{لم} يشتره هذا الزبون».⟧
+@@SQL
+SELECT c.nom FROM client c
+WHERE NOT EXISTS (                       -- ⟦il n'existe pas...¦there is no...⟧
+  SELECT * FROM produit p
+  WHERE p.categorie = 'Audio'            -- ⟦... de produit audio...¦... audio product...⟧
+    AND NOT EXISTS (                     -- ⟦... sans un achat...¦... without a purchase...⟧
+      SELECT * FROM commande o
+      JOIN ligne l ON o.num_commande = l.num_commande
+      WHERE o.num_client = c.num_client  -- ⟦... par ce client...¦... by this customer...⟧
+        AND l.num_produit = p.num_produit));  -- ⟦... de ce produit¦... of this product⟧
+@@
+
+\qism{⟦Les fonctions d'agrégat¦Aggregate functions¦دوال التجميع⟧}
+\begin{pont}
+⟦En C, pour une somme : \texttt{s = 0}, une boucle, \texttt{s += x}. En SQL, un seul mot : `SUM`.¦In C, for a sum: \texttt{s = 0}, a loop, \texttt{s += x}. In SQL, only one word: `SUM`.¦في \ltr{C} من أجل المجموع: \ltr{s = 0} ثم حلقة ثم \ltr{s += x}. في \ltr{SQL} كلمة واحدة: `SUM`.⟧
+\end{pont}
+\cartes{prune/\faHashtag/{COUNT}/{⟦combien de lignes ?¦how many rows?¦كم سطرًا؟⟧}, rose/\faPlus/{SUM}/{⟦la somme¦the sum¦المجموع⟧}, menthe/\faBalanceScale/{AVG}/{⟦la moyenne¦the average¦المعدّل⟧}, soleil/\faArrowDown/{MIN}/{⟦le plus petit¦the smallest¦الأصغر⟧}, corail/\faArrowUp/{MAX}/{⟦le plus grand¦the largest¦الأكبر⟧}}
+@@SQL
+SELECT COUNT(*)  AS nb_produits,   -- ⟦nombre de lignes : 6¦number of rows: 6⟧
+       MIN(prix) AS moins_cher,    -- ⟦le plus petit prix¦the smallest price⟧
+       MAX(prix) AS plus_cher,     -- ⟦le plus grand prix¦the largest price⟧
+       AVG(prix) AS prix_moyen     -- ⟦(4500+3200+2800+1500+1800+3900) / 6¦(4500+3200+2800+1500+1800+3900) / 6⟧
+FROM produit;
+@@
+⟦Vérification : $4500+3200+2800+1500+1800+3900=17\,700$ et $17\,700\div 6=2950$. \vrai¦Check: $4500+3200+2800+1500+1800+3900=17\,700$ and $17\,700\div 6=2950$. \vrai¦تحقّق: $4500+3200+2800+1500+1800+3900=17\,700$ و$17\,700\div 6=2950$. \vrai⟧
+@@SQL
+SELECT COUNT(*) AS nb_clients, COUNT(ville) AS ville   -- ⟦COUNT(colonne) ne compte pas les NULL¦COUNT(column) does not count NULLs⟧
+FROM client;
+@@
+
+\qism{⟦Grouper¦Grouping¦التجميع⟧ : \ltr{GROUP BY} ⟦et¦and¦و⟧ \ltr{HAVING}}
+\begin{simple}
+⟦On fait des \textbf{paquets} : un paquet par ville, par client, par catégorie. Puis on calcule \textbf{un résultat par paquet}.¦We make \textbf{packs}: one pack per city, per customer, per category. Then we compute \textbf{one result per pack}.¦نصنع \textbf{مجموعات}: مجموعة لكلّ مدينة أو زبون أو صنف. ثم نحسب \textbf{نتيجة واحدة لكلّ مجموعة}.⟧
+\end{simple}
+@@TABLES
+⟦les paquets¦the packs⟧ | SELECT categorie, libelle, prix FROM produit | l=1,2 m=3,4 r=5,6
+= ⇒
+⟦un résultat par paquet¦one result per pack⟧ | SELECT categorie, COUNT(*) AS nb_produits, AVG(prix) AS prix_moyen FROM produit GROUP BY categorie | l=1 m=2 r=3
+@@
+@@SQL
+SELECT categorie,
+       COUNT(*)  AS nb_produits,   -- ⟦combien dans le paquet¦how many in the pack⟧
+       AVG(prix) AS prix_moyen     -- ⟦audio : (4500 + 3200) / 2 = 3850¦audio: (4500 + 3200) / 2 = 3850⟧
+FROM produit
+GROUP BY categorie;                -- ⟦un paquet par catégorie¦one pack per category⟧
+@@
+\begin{intabih}[⟦La règle d'or¦The golden rule¦القاعدة الذهبية⟧]
+⟦Dans `SELECT`, on met seulement : les colonnes du `GROUP BY`, et des fonctions d'agrégat. Sinon, quelle valeur choisir dans le paquet ? MySQL refuse :¦In `SELECT`, put only: the columns of the `GROUP BY`, and aggregate functions. Otherwise, which value of the pack should be chosen? MySQL refuses:¦في `SELECT` نضع فقط: أعمدة `GROUP BY` ودوال التجميع. وإلا فأيّ قيمة نختار من المجموعة؟ يرفض \ltr{MySQL}:⟧
+\end{intabih}
+@@SQL erreur
+SELECT categorie, libelle FROM produit GROUP BY categorie;  -- ⟦quel libellé ? il y en a deux¦which label? there are two⟧
+@@
+
+\far{⟦HAVING : choisir des paquets¦HAVING: choosing packs¦\ltr{HAVING}: اختيار المجموعات⟧}
+\cartebulles{WHERE}{HAVING}{{⟦trie les \textbf{lignes}¦filters \textbf{rows}¦يصفّي \textbf{الأسطر}⟧},{⟦avant les paquets¦before the packs¦قبل التجميع⟧},{⟦pas de SUM, COUNT¦no SUM, COUNT¦دون \ltr{SUM, COUNT}⟧}}{{⟦une condition¦a condition¦شرط⟧},{⟦enlève ce qui est faux¦removes what is false¦يحذف ما لا يتحقّق⟧}}{{⟦trie les \textbf{paquets}¦filters \textbf{packs}¦يصفّي \textbf{المجموعات}⟧},{⟦après les paquets¦after the packs¦بعد التجميع⟧},{⟦avec SUM, COUNT¦with SUM, COUNT¦مع \ltr{SUM, COUNT}⟧}}
+⟦Question : \textit{combien a dépensé chaque client ? Seulement ceux qui ont dépensé plus de 4000 DA.}¦Question: \textit{how much did each customer spend? Only those who spent more than 4000 DA.}¦السؤال: \textbf{كم أنفق كلّ زبون؟ فقط من أنفق أكثر من 4000 دج.}⟧
+@@SQL
+SELECT c.nom, SUM(l.quantite * p.prix) AS total    -- ⟦quantité x prix, puis la somme du paquet¦quantity x price, then the sum of the pack⟧
+FROM client c
+JOIN commande o ON c.num_client = o.num_client
+JOIN ligne l    ON o.num_commande = l.num_commande
+JOIN produit p  ON l.num_produit = p.num_produit
+GROUP BY c.num_client, c.nom                       -- ⟦un paquet par client¦one pack per customer⟧
+HAVING total > 4000                                -- ⟦on garde les gros paquets¦keep the big packs⟧
+ORDER BY total DESC;                               -- ⟦le meilleur client en premier¦the best customer first⟧
+@@
+\begin{deroule}[: ⟦vérifier Amine à la main¦checking Amine by hand¦التحقّق من أمين يدويًّا⟧]
+\pas{⟦Commande¦Order¦الطلبية⟧ 101.} $1\times 4500+2\times 1500=4500+3000=7500$.
+\pas{⟦Commande¦Order¦الطلبية⟧ 103.} $2\times 3200+1\times 1800=6400+1800=8200$.
+\pas{⟦Total.¦Total.¦المجموع.⟧} $7500+8200=15\,700$. \vrai\ ⟦Et Bilal : $1\times 3200=3200$, pas plus que 4000, donc `HAVING` l'enlève.¦And Bilal: $1\times 3200=3200$, not more than 4000, so `HAVING` removes him.¦وبلال: $1\times 3200=3200$ ليس أكثر من 4000، إذن يحذفه `HAVING`.⟧
+\end{deroule}
+⟦Tous les clients qui ont acheté, en image (total en DA) :¦All the customers who bought, as a picture (total in DA):¦كلّ الزبائن الذين اشتروا، في صورة (المجموع بالدينار):⟧
+@@BARRES
+SELECT c.nom, SUM(l.quantite * p.prix) AS total FROM client c JOIN commande o ON c.num_client = o.num_client JOIN ligne l ON o.num_commande = l.num_commande JOIN produit p ON l.num_produit = p.num_produit GROUP BY c.num_client, c.nom ORDER BY total DESC
+@@
+
+\far{⟦L'ordre complet¦The complete order¦الترتيب الكامل⟧}
+\cartepoisson{⟦Résultat¦Result¦النتيجة⟧}{prune/{\ltr{1. FROM, JOIN}}/{⟦relier les tables¦link the tables¦ربط الجداول⟧}, rose/{\ltr{2. WHERE}}/{⟦garder des lignes¦keep rows¦الاحتفاظ بأسطر⟧}, menthe/{\ltr{3. GROUP BY}}/{⟦faire les paquets¦make the packs¦صنع المجموعات⟧}, soleil/{\ltr{4. HAVING}}/{⟦garder des paquets¦keep packs¦الاحتفاظ بمجموعات⟧}, corail/{\ltr{5. SELECT}}/{⟦calculer les colonnes¦compute the columns¦حساب الأعمدة⟧}, gris/{\ltr{6. ORDER BY}}/{⟦trier, puis LIMIT¦sort, then LIMIT¦الترتيب ثم \ltr{LIMIT}⟧}}
+
+\toi{⟦Le nombre de clients par ville, seulement les villes avec au moins 2 clients.¦The number of customers per city, only the cities with at least 2 customers.¦عدد الزبائن في كلّ مدينة، فقط المدن التي فيها زبونان على الأقلّ.⟧}{`SELECT ville, COUNT(*) AS nb_clients FROM client GROUP BY ville HAVING COUNT(*) >= 2;`\par ⟦Une seule ligne : Alger, 2.¦Only one row: Algiers, 2.¦سطر واحد: الجزائر، 2.⟧}
+
+\qism{⟦De la question à la requête¦From the question to the query¦من السؤال إلى الاستعلام⟧}
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|L{40mm}|L{44mm}|L{64mm}|}\hline
+\ras{⟦Opération¦Operation¦العملية⟧} & \ras{⟦Algèbre¦Algebra¦الجبر⟧} & \ras{SQL}\\\hline
+⟦Sélection¦Selection¦الانتقاء⟧ & $\sigma_{c}(R)$ & `SELECT * FROM R WHERE c`\\\hline
+⟦Projection¦Projection¦الإسقاط⟧ & $\pi_{A,B}(R)$ & `SELECT DISTINCT A, B FROM R`\\\hline
+⟦Union¦Union¦الاتّحاد⟧ & $R\cup S$ & `R UNION S` ⟦(deux SELECT)¦(two SELECTs)¦(أمرا \ltr{SELECT})⟧\\\hline
+⟦Intersection¦Intersection¦التقاطع⟧ & $R\cap S$ & `R INTERSECT S`\\\hline
+⟦Différence¦Difference¦الفرق⟧ & $R-S$ & `R EXCEPT S`\\\hline
+⟦Produit¦Product¦الجداء⟧ & $R\times S$ & `FROM R CROSS JOIN S`\\\hline
+⟦Jointure¦Join¦الربط⟧ & $R\bowtie_{c}S$ & `FROM R JOIN S ON c`\\\hline
+⟦Division¦Division¦القسمة⟧ & $R\div S$ & `NOT EXISTS (... NOT EXISTS (...))`\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{⟦Quoi ?¦What?¦ماذا؟⟧}/{⟦les colonnes demandées : \ltr{SELECT}¦the columns asked for: \ltr{SELECT}¦الأعمدة المطلوبة: \ltr{SELECT}⟧}, rose/{⟦Où ?¦Where?¦أين؟⟧}/{⟦les tables et leur chemin : \ltr{FROM, JOIN}¦the tables and their path: \ltr{FROM, JOIN}¦الجداول وطريقها: \ltr{FROM, JOIN}⟧}, menthe/{⟦Lesquels ?¦Which ones?¦أيّها؟⟧}/{⟦les conditions : \ltr{WHERE}¦the conditions: \ltr{WHERE}¦الشروط: \ltr{WHERE}⟧}, soleil/{⟦« Par » ?¦``Per''?¦«لكلّ»؟⟧}/{⟦un paquet : \ltr{GROUP BY}¦a pack: \ltr{GROUP BY}¦مجموعة: \ltr{GROUP BY}⟧}}
+
+\qism{⟦Testez-vous¦Check yourself¦اختبر فهمك⟧}
+\begin{quiz}
+\q{§π[ville](client)§ ⟦: combien de lignes ?¦: how many rows?¦: كم سطرًا؟⟧}{⟦4 : Alger, Oran, Sétif, NULL¦4: Algiers, Oran, Setif, NULL¦4: \ltr{Algiers, Oran, Setif, NULL}⟧}
+\q{§client × produit§ ⟦: combien de lignes et de colonnes ?¦: how many rows and columns?¦: كم سطرًا وكم عمودًا؟⟧}{$5\times 6=30$ ; $3+5=8$}
+\q{⟦Quel mot SQL enlève les doubles ?¦Which SQL word removes duplicates?¦أيّ كلمة في \ltr{SQL} تحذف المكرّر؟⟧}{`DISTINCT`}
+\q{⟦« Tous les clients, même sans commande » ?¦``All customers, even without an order''?¦«كلّ الزبائن حتّى دون طلبية»؟⟧}{`LEFT JOIN`}
+\q{⟦« Les catégories avec plus de 3 produits » : WHERE ou HAVING ?¦``The categories with more than 3 products'': WHERE or HAVING?¦«الأصناف التي فيها أكثر من 3 منتجات»: \ltr{WHERE} أم \ltr{HAVING}؟⟧}{⟦`HAVING` : on compte dans un paquet¦`HAVING`: we count inside a pack¦`HAVING`: نعدّ داخل مجموعة⟧}
+\end{quiz}
+\begin{khulasa}
+\begin{itemize}
+\item §σ§ ⟦garde des lignes¦keeps rows¦يحتفظ بأسطر⟧ (`WHERE`), §π§ ⟦garde des colonnes¦keeps columns¦يحتفظ بأعمدة⟧ (`SELECT DISTINCT`).
+\item ⟦§∪§, §∩§, §−§ : même nombre de colonnes, mêmes domaines.¦§∪§, §∩§, §−§: same number of columns, same domains.¦§∪§، §∩§، §−§: نفس عدد الأعمدة ونفس المجالات.⟧
+\item ⟦Jointure = produit + condition. Externe : on garde aussi les solitaires, avec `NULL`.¦Join = product + condition. Outer: we also keep the lonely rows, with `NULL`.¦الربط = جداء مع شرط. الخارجي: نحتفظ أيضًا بمن ليس له شريك، مع `NULL`.⟧
+\item ⟦« Tous » : division. « Par » : `GROUP BY`. Condition sur un paquet : `HAVING`.¦``All'': division. ``Per'': `GROUP BY`. Condition on a pack: `HAVING`.¦«كلّ»: قسمة. «لكلّ»: `GROUP BY`. شرط على مجموعة: `HAVING`.⟧
+\end{itemize}
+\end{khulasa}

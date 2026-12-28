@@ -1,0 +1,133 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\renewcommand{\Tserie}{Model exam}
+\serie{}{Database exam}{Time: 1 h 30. No documents. Out of 20 points}
+\renewcommand{\numchap}{E}
+\begin{tamrin}[Course questions (4 points)]
+\begin{enumerate}
+\item What is the difference between a database and a DBMS? \hfill (1)
+\item Give two limits of files, with an example for each. \hfill (1)
+\item What is logical independence? \hfill (1)
+\item What is the difference between \py{WHERE} and \py{HAVING}? \hfill (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Normalisation (6 points)]
+A shop keeps the reviews of its customers:
+\begin{formule}$\mathit{review}(\mathit{customer\_id},\ \mathit{product\_id},\ \mathit{name},\ \mathit{label},\ \mathit{category},\ \mathit{manager},\ \mathit{rating})$\end{formule}
+$\mathit{customer\_id} \rightarrow  \mathit{name}$ \quad $\mathit{product\_id} \rightarrow  \mathit{label},\ \mathit{category}$ \quad $\mathit{category} \rightarrow  \mathit{manager}$\par $\mathit{customer\_id},\ \mathit{product\_id} \rightarrow  \mathit{rating}$
+
+(\py{manager}: the person in charge of the category.)
+\begin{enumerate}
+\item Show with the closure that $\{ \mathit{customer\_id},\ \mathit{product\_id}\} $ is a key. \hfill (1.5)
+\item Give the normal form of the table. Justify. \hfill (1)
+\item Give an example of a deletion anomaly. \hfill (1)
+\item Split into 2NF, then into 3NF, with the keys. \hfill (2.5)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Creating a table (3 points)]
+In the shop database, we add the payments. A payment is for one order.
+\begin{formule}$\mathit{payment}(\underline{\mathit{payment\_id}},\ \#\mathit{order\_id},\ \mathit{amount},\ \mathit{method})$\end{formule}
+\begin{enumerate}
+\item Write \py{CREATE~TABLE}. The amount is positive; \py{method} is 'card' or 'cash'. \hfill (2)
+\item Add: order 102 is paid 3200 DA by card (payment 1). \hfill (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Queries (7 points)]
+$\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name},\ \mathit{city})$, $\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \#\mathit{customer\_id})$,\par $\mathit{order\_line}(\underline{\#\mathit{order\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{quantity})$, $\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \mathit{category},\ \mathit{price},\ \mathit{stock})$
+\begin{enumerate}
+\item (Algebra and SQL) The label of the products below 2000 DA. \hfill (1)
+\item (Algebra and SQL) The name of the customers who ordered earbuds. \hfill (2)
+\item (Algebra) The numbers of the customers who bought \textbf{all} the products below 2000 DA. Give the result too. \hfill (2)
+\item (SQL) For each category, the quantity sold, if it is more than 3. \hfill (2)
+\end{enumerate}
+(The data is the one of sheet 4.)
+\end{tamrin}
+
+\corriges
+\sol{1}{Course questions}
+\begin{hall}
+\begin{enumerate}
+\item The database: the data. The DBMS: the software that manages it (MySQL).
+\item Redundancy: Amine's city written in every order. Dependence: one more field in the file and all the programs must be fixed.
+\item We can add a column or a table without changing the programs that do not use it.
+\item \py{WHERE} chooses rows before the packs; \py{HAVING} chooses packs after \py{GROUP~BY}.
+\end{enumerate}
+\end{hall}
+\sol{2}{Normalisation}
+\begin{hall}
+\begin{deroule}
+\pas{Closure (0.75).} I start from both numbers; I add $\mathit{name}$, then $\mathit{label},\ \mathit{category}$, then $\mathit{manager}$, then $\mathit{rating}$. All 7 columns are there.
+\pas{Nothing extra (0.75).}\par $\{ \mathit{customer\_id}\} ^{+}  = \{ \mathit{customer\_id},\ \mathit{name}\} $,\par $\{ \mathit{product\_id}\} ^{+}  = \{ \mathit{product\_id},\ \mathit{label},\ \mathit{category},\ \mathit{manager}\} $ : neither is enough alone.
+\pas{Form (1).} \textbf{1NF} only: \py{name} depends on \py{customer\_id}, a part of the key.
+\pas{Anomaly (1).} Bilal gave only one review. If we delete it, we also lose his name.
+\pas{\ltr{2NF} (1.5):} $\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name})$,\par $\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \mathit{category},\ \mathit{manager})$,\par $\mathit{review}(\underline{\#\mathit{customer\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{rating})$.
+\pas{\ltr{3NF} (1):} $\mathit{category} \rightarrow  \mathit{manager}$ is an arrow outside the key in \py{product}:\par $\mathit{category}(\underline{\mathit{category}},\ \mathit{manager})$, $\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \#\mathit{category})$. The two others do not change.
+\end{deroule}
+\end{hall}
+\sol{3}{Creating a table}
+\begin{hall}
+\begin{sqlc}
+CREATE TABLE payment (
+  -- 0.5 point
+  payment_id INT PRIMARY KEY,
+  -- a payment has an order
+  order_id INT NOT NULL,
+  -- 0.5 point
+  amount INT NOT NULL CHECK (amount > 0),
+  -- 0.5 point
+  method VARCHAR(10) CHECK (method IN ('card', 'cash')),
+  -- 0.5 point
+  FOREIGN KEY (order_id) REFERENCES orders(order_id)
+);
+-- 1 point
+INSERT INTO payment VALUES (1, 102, 3200, 'card');
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 1 row affected
+\end{sortie}
+
+\end{hall}
+\sol{4}{Queries}
+\begin{hall}
+1) $\pi _{ \mathit{label}} (\sigma _{ \mathit{price} < 2000} (\mathit{product}))$
+\begin{sqlc}
+SELECT label FROM product WHERE price < 2000;   -- 0.5 + 0.5 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label}\\\hline Mouse\\\hline Charger\\\hline \end{tabular}}}\end{center}
+
+2) $\pi _{ \mathit{name}} (\sigma _{ \mathit{label} = \text{'Earbuds'}} (\mathit{customer} \bowtie  \mathit{orders} \bowtie  \mathit{order\_line} \bowtie  \mathit{product}))$ (1 point)
+\begin{sqlc}
+SELECT DISTINCT c.name       -- Amine, Bilal and Yacine
+FROM customer c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN order_line l    ON o.order_id = l.order_id
+JOIN product p  ON l.product_id = p.product_id
+WHERE p.label = 'Earbuds';   -- 1 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Bilal\\\hline Yacine\\\hline \end{tabular}}}\end{center}
+
+3) $\pi _{ \mathit{customer\_id},\ \mathit{product\_id}} (\mathit{orders} \bowtie  \mathit{order\_line}) \div  \pi _{ \mathit{product\_id}} (\sigma _{ \mathit{price} < 2000} (\mathit{product}))$ (1.5 points)
+
+The products below 2000 DA: $\{13,14\}$. Customer 1: $\{10,11,13,14\}$ \vrai. Customer 2: $\{11\}$ \faux. Customer 3: $\{12,13\}$ \faux. Customer 4: $\{10,11,14\}$ \faux. Result: $\{1\}$, Amine (0.5 point).
+
+4)
+\begin{sqlc}
+-- the sum: 0.5 point
+SELECT p.category, SUM(l.quantity) AS total
+-- the join: 0.5 point
+FROM order_line l JOIN product p ON l.product_id = p.product_id
+-- one pack per category: 0.5 point
+GROUP BY p.category
+-- the limit: 0.5 point
+HAVING SUM(l.quantity) > 3;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline Audio & 6\\\hline Computing & 4\\\hline Phones & 4\\\hline \end{tabular}}}\end{center}
+
+\end{hall}
+
+\end{document}

@@ -1,0 +1,202 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{1}{Introduction to databases}{Why files are no longer enough}
+
+\begin{ahdaf}
+\begin{itemize}
+\item say what a file does well, and what it does badly;
+\item define a \textbf{database} and a \textbf{DBMS};
+\item recognise the five types of data models.
+\end{itemize}
+\end{ahdaf}
+
+\begin{prerequis}
+\begin{mots}
+\mot{Data}{a piece of information that is stored}{the price 4500}
+\mot{File}{data kept on the disk, with a name}{\ltr{customers.txt}}
+\mot{Record}{all the data about one thing (a \texttt{struct} in C)}{customer 1, Amine, Algiers}
+\mot{Field}{one box of the record}{the city}
+\end{mots}
+\end{prerequis}
+
+\bd{ch1}
+
+\qism{Files: what you already know}
+
+\begin{pont}
+In C, you know how to keep data: \texttt{fopen}, \texttt{fprintf}, \texttt{fscanf}, \texttt{fclose}. So our online shop starts with a simple file.
+\end{pont}
+
+\begin{ccode}
+// opens the file to add at the end
+FILE *f = fopen("customers.txt", "a");
+// writes one line: number, name, city
+fprintf(f, "%d %s %s\n", 1, "Amine", "Algiers");
+// closes the file
+fclose(f);
+\end{ccode}
+
+\far{Three kinds of files}
+\cartearbre{File}{prune/{Text}/{you can read it in an editor: \ltr{.txt}, \ltr{.csv}}, rose/{Binary}/{bytes: picture, video, program}, menthe/{Typed}/{\texttt{struct} records, all the same size}}
+
+\far{What a file does well}
+\cartes{menthe/\faSave/{It keeps}/{the data stays after the program stops}, prune/\faFeather/{It is simple}/{nothing to install}, soleil/\faShare/{It travels}/{copy it, send it}}
+
+\qism{The limits of files}
+
+The shop grows. It keeps its orders in one single file. Let us look at it.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Headset & 4500\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Mouse & 1500\\\hline 102 & \cellcolor{soleil!25}Bilal & \cellcolor{soleil!25}Oran & Earbuds & 3200\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Charger & 1800\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Earbuds & 3200\\\hline \end{tabular}}\end{tabular}}\end{center}
+
+
+\begin{deroule}
+\pas{I count.} Amine lives in Algiers: it is written \textbf{four times}. This is \kalima{redundancy}.
+\pas{Amine moves to Oran.} I must fix four lines. I fix three and forget one.
+\pas{The file lies.} Amine lives in Algiers and in Oran at the same time. This is \kalima{inconsistency}.
+\end{deroule}
+
+\cartepoisson{Too many problems}{prune/{Redundancy}/{the same data written many times}, corail/{Inconsistency}/{two copies do not say the same thing}, soleil/{Dependence}/{changing the file breaks the program}, menthe/{Slow access}/{you must read the whole file}, rose/{Sharing}/{two people write at the same time}, gris/{Security}/{who reads the file sees everything}}
+
+\begin{mithal}[Dependence, in C]
+The program reads \texttt{fscanf(f, "\%d \%s \%s", ...)}: three fields. We add the e-mail to the file. Now the program reads the e-mail instead of the next number: everything is shifted. We must fix and recompile \textbf{every} program.
+\end{mithal}
+
+\toi{The warehouse and the website each have their own stock file. The website sells a mouse. Which problem appears?}{Redundancy, then inconsistency: the warehouse still believes it has 40 mice, the website says 39.}
+
+\qism{The database}
+
+\begin{simple}
+One single tidy cupboard, shared by everybody. Each piece of information is stored \textbf{only once}, in its place.
+\end{simple}
+
+\begin{taarif}
+A \kalima{database} (DB) is a \textbf{structured} set of data, \textbf{linked together}, stored \textbf{without useless repetition}, and \textbf{shared} by several users and programs.
+\end{taarif}
+
+The same shop, stored in a database: the city of Amine is written \textbf{once}.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily customer}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{customer\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline 2 & Bilal & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily orders}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{order\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline 101 & 2027-01-05 & \cellcolor{soleil!25}1\\\hline 103 & 2027-01-08 & \cellcolor{soleil!25}1\\\hline 102 & 2027-01-06 & \cellcolor{soleil!25}2\\\hline \end{tabular}}\end{tabular}\end{tabular}}\end{center}
+
+
+The link: in \py{orders}, number 1 means “see customer 1”. Amine moves? I change \textbf{only one} box.
+
+\cartebulles{Files}{Database}{{repeated data},{tied to one program},{each has their own}}{{keep the data},{on the disk}}{{written once},{for all programs},{shared}}
+
+\qism{The DBMS}
+
+\begin{taarif}
+A \kalima{database management system} (DBMS) is the \textbf{software} that creates the database, stores it, protects it and answers questions.
+\end{taarif}
+
+\begin{intabih}
+The database is \textbf{the data}. The DBMS is \textbf{the software}. MySQL is a DBMS; \py{shop} is a database.
+\end{intabih}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (a) at (0,14) {\w{Website}};\node[ent] (b) at (0,0) {\w{Mobile app}};\node[ent] (c) at (0,-14) {\w{Warehouse}};
+\node[draw=rose,fill=blush,rounded corners=2mm,minimum width=34mm,minimum height=30mm,font=\bfseries,align=center] (s) at (55,0) {\w{DBMS}\\[1mm]\small MySQL};
+\node[cylinder,shape border rotate=90,draw=menthe,fill=brume,minimum width=30mm,minimum height=26mm,aspect=.3,font=\bfseries,align=center] (d) at (110,0) {\w{Database}\\\small shop};
+\foreach \q in {a,b,c} \draw[{Stealth}-{Stealth},gris,thick] (\q.east)--(s);
+\draw[{Stealth}-{Stealth},prune,very thick] (s)--(d);
+\end{tikzpicture}\end{dessin}
+Nobody touches the data directly: everything goes through the DBMS.
+
+\far{What the DBMS does}
+\cartes{prune/\faTable/{Describe}/{create the tables and their columns}, rose/\faSearch/{Query}/{answer a question}, menthe/\faCheckDouble/{Check}/{refuse a negative price: this is \textbf{integrity}}, soleil/\faUsers/{Share}/{a thousand customers at the same time}, corail/\faLock/{Protect}/{each user has rights}, gris/\faHistory/{Recover}/{get the data back after a crash}}
+
+\far{Three levels to stay independent}
+\escalier{gris/{Internal}/{\textbf{How} it is stored: files, disk, index. The DBMS takes care of it.}, prune/{Conceptual}/{\textbf{What}: all the tables and their links. This is our job.}, menthe/{External}/{\textbf{For whom}: the courier sees the address, not the salary.}}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{38mm}|L{52mm}|L{60mm}|}\hline
+\ras{Independence} & \ras{I change...} & \ras{And the programs?}\\\hline
+\textbf{Physical} & the disk, or an index & they work without any change\\\hline
+\textbf{Logical} & I add the column \textit{e-mail} & those that do not read the e-mail still work\\\hline
+\end{tabular}\end{center}
+
+\toi{Remember the \texttt{fscanf} with three fields. With a DBMS, what happens if we add the e-mail?}{Nothing breaks: the program asks for the columns \textbf{by name} (number, name, city), not by position. This is logical independence.}
+
+\far{DBMSs you already use}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{34mm}|L{118mm}|}\hline
+\ras{DBMS} & \ras{Where?}\\\hline
+\ltr{MySQL} & many websites, including those made with WordPress. This is the one in this course.\\\hline
+\ltr{MariaDB} & the free cousin of MySQL, inside XAMPP\\\hline
+\ltr{SQLite} & in your phone: a database in one single file\\\hline
+\ltr{PostgreSQL} & websites, maps, data for artificial intelligence\\\hline
+\ltr{Oracle, SQL Server} & large companies, banks\\\hline
+\end{tabular}\end{center}
+
+\qism{The types of data models}
+
+\begin{simple}
+A \kalima{data model} is a way to \textbf{draw} reality before storing it. Like a plan before the house.
+\end{simple}
+
+\cartearbo{Models}{prune/{To think}/{{semantic: things and their meaning},{entity-relationship: a drawing}},menthe/{To store}/{{hierarchical: a tree},{network: a graph},{relational: tables}}}
+
+\far{The semantic model}
+It describes the \textbf{meaning}: “a customer \textit{places} an order”, “a headset \textit{is a} product”. We write sentences: thing, link, thing.
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Customer}};\node[ent] (o) at (50,0) {\w{Order}};\node[ent] (p) at (100,0) {\w{Product}};\node[ent] (h) at (100,-17) {\w{Headset}};
+\draw[-{Stealth},thick,rose] (c)--(o) node[midway,above,font=\small,lawn=encre]{\w{places}};\draw[-{Stealth},thick,rose] (o)--(p) node[midway,above,font=\small,lawn=encre]{\w{contains}};\draw[-{Stealth},thick,menthe] (h)--(p) node[midway,right,font=\small,lawn=encre]{\w{is a}};
+\end{tikzpicture}\end{dessin}
+
+\far{The entity-relationship model}
+\etapes{prune/{Entity}/{a thing: customer, order}, menthe/{Attribute}/{what we know: name, price}, rose/{Relationship}/{the link: place}, soleil/{Cardinalities}/{how many: at least, at most}}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{Customer}};\node[asso] (a) at (42,0) {\w{Place}};\node[ent] (o) at (84,0) {\w{Order}};\node[asso] (b) at (84,-23) {\w{Contain}};\node[ent] (p) at (30,-23) {\w{Product}};
+\draw[lien] (c)--(a) node[near start,above,text=corail,font=\small]{0,n};\draw[lien] (a)--(o) node[near end,above,text=corail,font=\small]{1,1};\draw[lien] (o)--(b) node[near start,right,text=corail,font=\small]{1,n};\draw[lien] (b)--(p) node[near end,above,text=corail,font=\small]{0,n};
+\node[att] (n) at (-14,14) {\underline{\w{number}}};\node[att] (m) at (8,16) {\w{name}};\node[att] (d) at (96,15) {\w{date}};\node[att] (l) at (0,-23) {\w{price}};\node[att] (q) at (122,-23) {\w{quantity}};
+\draw[lien] (n)--(c) (m)--(c) (d)--(o) (l)--(p) (q)--(b);
+\end{tikzpicture}\end{dessin}
+
+\begin{deroule}[: reading the cardinalities]
+\pas{\ltr{0,n} next to Customer.} A customer places at least 0 orders (Omar bought nothing), at most n (many).
+\pas{\ltr{1,1} next to Order.} An order is placed by at least 1 customer and at most 1 customer: exactly one.
+\pas{\ltr{1,n} and \ltr{0,n}.} An order contains at least one product. A product can be in no order at all (the powerbank).
+\end{deroule}
+
+\Needspace*{13\baselineskip}
+\far{Hierarchical, network, relational}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm,ent/.append style={minimum width=15mm,font=\footnotesize\bfseries,minimum height=7mm}]
+\node[font=\bfseries\small,text=prune] at (18,10) {\w{A tree}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (d) at (7,-28) {\w{Headset}};\node[ent] (e) at (29,-28) {\w{Charger}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e);
+\begin{scope}[xshift=55mm]\node[font=\bfseries\small,text=rose] at (18,10) {\w{A graph}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (f) at (47,-14) {105};\node[ent] (d) at (16,-28) {\w{Headset}};\node[ent] (e) at (38,-28) {\w{Charger}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e) (f)--(d) (f)--(e);\end{scope}
+\begin{scope}[xshift=122mm]\node[font=\bfseries\small,text=menthe] at (15,10) {\w{Tables}};
+\foreach \y in {0,-14,-28}{\fill[prune] (0,\y+3) rectangle ++(30,-3);\draw[prune] (0,\y+3) rectangle ++(30,-9) (10,\y+3)--++(0,-9) (20,\y+3)--++(0,-9) (0,\y-3)--++(30,0);}\end{scope}
+\end{tikzpicture}\end{dessin}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{26mm}|L{42mm}|L{42mm}|L{42mm}|}\hline
+\ras{} & \ras{Hierarchical} & \ras{Network} & \ras{Relational}\\\hline
+\textbf{Shape} & tree: one parent only & graph: several parents & tables\\\hline
+\textbf{To find} & go down from the root & follow the links one by one & say what you want, in SQL\\\hline
+\textbf{Weakness} & a headset in two orders is written twice & complicated programs & the tables must be joined\\\hline
+\textbf{Period} & 1960s & 1960s-1970s & since 1970, everywhere today\\\hline
+\end{tabular}\end{center}
+
+\begin{nasiha}[Three dates]
+1970: Edgar Codd (IBM) proposes the relational model. 1974: birth of the language that will become SQL. 1976: Peter Chen proposes the entity-relationship model.
+\end{nasiha}
+
+\toi{Which model? a) A folder, its subfolders and their files. b) A table of customers and a table of orders. c) A diamond “Deliver” between two rectangles.}{a) hierarchical (one parent only); b) relational; c) entity-relationship.}
+
+\qism{Check yourself}
+\begin{quiz}
+\q{A piece of data is written in three files. What is this defect called?}{redundancy}
+\q{Is MySQL a database?}{no, it is a DBMS (software)}
+\q{We change the server's disk and the programs still work. Which independence?}{physical}
+\q{What does \ltr{1,1} next to Order mean?}{an order has exactly one customer}
+\q{Which model uses tables?}{the relational model}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item Files: simple, but redundancy, inconsistency and dependence.
+\item Database: structured, linked, shared data, without useless repetition.
+\item DBMS: the software that creates, checks, shares and protects.
+\item Today, we think in entity-relationship and we store in relational.
+\end{itemize}
+\end{khulasa}

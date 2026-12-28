@@ -1,0 +1,145 @@
+\sujet{USTHB (Alger)}{26 octobre 2016}{Algorithmique avancée et complexité (RSI), 1 h}{Compter les inversions de trois façons (un grand classique), somme de deux éléments, preuve par récurrence, fusion d'arbres.}
+
+\begin{enonce}[Exercice 1 (12 points) — compter les inversions]
+$T[1..n]$ contient des valeurs sans doublons. Les indices $i<j$ forment une \textbf{inversion} si $T[i]>T[j]$. Pour $T=[3,5,2,8,6,4,1,7]$, il y a 13 inversions~:
+$(1,3),(1,7),(2,3),(2,6),(2,7),(3,7),(4,5),(4,6),(4,7),(4,8),(5,6),(5,7),(6,7)$.
+\begin{enumerate}
+\item Écrire un algorithme itératif naïf qui les compte. Complexité~?
+\item On suppose $n=2^k$. Écrire \cc{NbInversion2(bi, bs)}, «~diviser pour régner~»~: inversions dans la première moitié, dans la seconde, et entre les deux. Complexité~? Que conclure par rapport à la question 1~?
+\item Pour aller plus vite, il ne faut pas comparer tous les couples. Écrire un algorithme qui compte les inversions \textbf{et} trie $T$. Complexité~?
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Tous les couples}
+\code{inv_naif}
+$(n-1)+(n-2)+\dots+1=\frac{n(n-1)}2$ comparaisons. Pour $n=8$~: 28 comparaisons.
+\final{$\Theta(n^2)$ dans tous les cas.}
+
+\rep{2}{Diviser pour régner, sans trier}
+\code{inv_dpr}
+\begin{deroule}[— sur $3\ 5\ 2\ 8\ |\ 6\ 4\ 1\ 7$]
+\pas{Première moitié $3\ 5\ 2\ 8$~:} $(3,2)$ et $(5,2)$~: 2 inversions.
+\pas{Seconde moitié $6\ 4\ 1\ 7$~:} $(6,4)$, $(6,1)$, $(4,1)$~: 3 inversions.
+\pas{Un à gauche, un à droite~:} on compare chaque nombre de gauche aux 4 de droite.
+\trace{|C{2.4cm}|L{6cm}|C{2.6cm}|}{\ras{À gauche} & \ras{Plus petits que lui, à droite} & \ras{Inversions}}{3 & 1 & 1\\\hline 5 & 4, 1 & 2\\\hline 2 & 1 & 1\\\hline 8 & 6, 4, 1, 7 & 4\\\hline}
+Cela fait $1+2+1+4=8$, avec $4\times4=16$ comparaisons.
+\pas{Total~:} $2+3+8=13$. C'est le nombre de l'énoncé.
+\end{deroule}
+Pour les couples «~un à gauche, un à droite~», on compare $\frac n2\times\frac n2=\frac{n^2}4$ couples.
+\begin{calcul}
+T(n)&=2\,T\bigl(\tfrac n2\bigr)+\tfrac{n^2}4,\quad T(1)=0 \why{deux moitiés + les couples croisés}\\
+&=4\,T\bigl(\tfrac n4\bigr)+\tfrac{n^2}8+\tfrac{n^2}4 \why{car $2\cdot\frac{(n/2)^2}4=\frac{n^2}8$}\\
+&=\frac{n^2}4\Bigl(1+\frac12+\frac14+\dots\Bigr) \why{chaque niveau coûte deux fois moins}\\
+&=\frac{n(n-1)}2 \why{la somme s'arrête après $\lo n$ termes}
+\end{calcul}
+\begin{deroule}[— le calcul, ligne par ligne]
+\pas{Remplacer.} $T(\frac n2)=2T(\frac n4)+\frac{(n/2)^2}4=2T(\frac n4)+\frac{n^2}{16}$. Donc $2T(\frac n2)=4T(\frac n4)+\frac{n^2}8$.
+\pas{Voir le motif.} Les coûts sont $\frac{n^2}4,\ \frac{n^2}8,\ \frac{n^2}{16}\dots$~: chacun est la moitié du précédent.
+\pas{Combien de termes~?} On coupe $k=\lo n$ fois, jusqu'à une case. Le dernier terme est $\frac{n^2}4\cdot\frac1{2^{k-1}}$, et $T(1)=0$.
+\pas{Faire la somme.}
+\begin{calcul}
+1+\tfrac12+\dots+\tfrac1{2^{k-1}}&=2\bigl(1-\tfrac1{2^k}\bigr) \why{somme géométrique}\\
+&=2\bigl(1-\tfrac1n\bigr)=\tfrac{2(n-1)}n \why{car $2^k=n$}\\
+T(n)&=\tfrac{n^2}4\cdot\tfrac{2(n-1)}n=\tfrac{n(n-1)}2 \why{on simplifie par $2n$}
+\end{calcul}
+\pas{Vérifier avec $n=8$~:} $\frac{8\times7}2=28$. À la main~: $16+2\times4+4\times1=28$.
+\end{deroule}
+\final{$\Theta(n^2)$~: exactement autant de comparaisons que l'algorithme naïf. \textbf{Diviser ne suffit pas}~: il faut aussi que la combinaison soit rapide.}
+
+\rep{3}{Compter pendant la fusion}
+\begin{simple}
+On trie chaque moitié, puis on fusionne. Quand un élément de \textbf{droite} passe devant, il est plus petit que \textbf{tous ceux qui restent à gauche}. On ajoute leur nombre d'un seul coup, sans les comparer un par un.
+\end{simple}
+\begin{deroule}[— les premières fusions]
+\pas{On coupe jusqu'à une case~:} $3\,|\,5\,|\,2\,|\,8\,|\,6\,|\,4\,|\,1\,|\,7$.
+\pas{Fusions de 1 et 1~:} $3\,5$ (0), \ $2\,8$ (0), \ $6$ et $4$ donnent $4\,6$ (\textbf{+1}, car 4 passe devant 6), \ $1\,7$ (0).
+\pas{Fusion de $3\,5$ et $2\,8$~:} 2 passe devant 3 et 5~: \textbf{+2}. On obtient $2\,3\,5\,8$.
+\pas{Fusion de $4\,6$ et $1\,7$~:} 1 passe devant 4 et 6~: \textbf{+2}. On obtient $1\,4\,6\,7$.
+\pas{Bilan~:} à gauche 2 inversions, à droite $1+2=3$. Il reste la dernière fusion.
+\end{deroule}
+\begin{mithal}[La dernière fusion sur l'exemple]
+Gauche triée~: $2\ 3\ 5\ 8$ (déjà 2 inversions trouvées). Droite triée~: $1\ 4\ 6\ 7$ (déjà 3 inversions trouvées).
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.6cm}|C{3.4cm}|C{3.2cm}|C{3cm}|}\hline
+\ras{On prend} & \ras{Vient de} & \ras{Restent à gauche} & \ras{Inversions}\\\hline
+1 & droite & 2 3 5 8 & $+4$\\\hline
+2, puis 3 & gauche & & \\\hline
+4 & droite & 5 8 & $+2$\\\hline
+5 & gauche & & \\\hline
+6 & droite & 8 & $+1$\\\hline
+7 & droite & 8 & $+1$\\\hline
+8 & gauche & & \\\hline
+\end{tabular}\end{center}
+Inversions croisées~: $4+2+1+1=8$. Total~: $2+3+8=\mathbf{13}$, comme dans l'énoncé.
+\end{mithal}
+\code{inv_fusion}
+\begin{calcul}
+T(n)&=2\,T\bigl(\tfrac n2\bigr)+\Theta(n) \why{la fusion lit chaque case une fois}\\
+&=\Theta(n\log n) \why{comme le tri fusion}
+\end{calcul}
+\final{$\Theta(n\log n)$. Le compteur ajoute seulement une addition pendant la fusion.}
+
+\begin{enonce}[Exercice 2 (8 points)]
+\begin{enumerate}
+\item Écrire un algorithme en $\Theta(n\log n)$ qui, pour un ensemble $S$ de $n$ réels et un réel $x$, dit s'il existe dans $S$ deux éléments dont la somme est $x$. Justifier.
+\item Démontrer que $T(n)=(n-3)2^n+4$ est solution de~: $T(0)=1$, $T(1)=T(2)=0$, et $T(n)=5T(n-1)-8T(n-2)+4T(n-3)$ sinon.
+\item La fusion de deux listes triées de $m$ et $n$ éléments fait $n+m-1$ comparaisons dans le pire cas. Qu'en est-il de la fusion de deux arbres binaires de recherche ayant $m$ et $n$ nœuds~? Justifier.
+\end{enumerate}
+\end{enonce}
+
+\rep{1}{Deux éléments de somme $x$}
+On trie, puis on place un doigt à chaque bout. Somme trop petite~: le doigt gauche avance. Trop grande~: le doigt droit recule.
+\code{somme_paire}
+\begin{mithal}[$S=\{8,1,5,3,11\}$ et $x=13$]
+Trié~: $1\ 3\ 5\ 8\ 11$. \ $1+11=12<13$~: gauche avance. \ $3+11=14>13$~: droite recule. \ $3+8=11<13$~: gauche avance. \ $5+8=13$~: \textbf{trouvé}.
+\end{mithal}
+\textbf{Pourquoi ne rate-t-on rien~?} Si $T[g]+T[d]<x$, alors $T[g]$ avec n'importe quel autre élément restant donne encore moins, car $T[d]$ est le plus grand. On peut donc abandonner $T[g]$ sans risque. Même raison de l'autre côté.
+\begin{calcul}
+\text{Tri fusion}&=\Theta(n\log n) \why{dans tous les cas}\\
+\text{Les deux doigts}&=O(n) \why{l'écart $d-g$ diminue de 1 à chaque tour}\\
+\text{Total}&=\Theta(n\log n) \why{le tri domine}
+\end{calcul}
+
+\rep{2}{Preuve par récurrence}
+\textbf{Départ.} On vérifie les trois premières valeurs~:
+\begin{calcul}
+(0-3)2^0+4&=-3+4=1 \why{$T(0)=1$, juste}\\
+(1-3)2^1+4&=-4+4=0 \why{$T(1)=0$, juste}\\
+(2-3)2^2+4&=-4+4=0 \why{$T(2)=0$, juste}
+\end{calcul}
+\textbf{Hérédité.} Soit $n\geq3$. On suppose la formule vraie pour $n-1$, $n-2$ et $n-3$. On écrit tout avec $2^{n-3}$~:
+\begin{calcul}
+5T(n-1)&=5(n-4)2^{n-1}+20=20(n-4)2^{n-3}+20 \why{$2^{n-1}=4\cdot2^{n-3}$}\\
+-8T(n-2)&=-8(n-5)2^{n-2}-32=-16(n-5)2^{n-3}-32 \why{$2^{n-2}=2\cdot2^{n-3}$}\\
+4T(n-3)&=4(n-6)2^{n-3}+16 \why{on remplace $n$ par $n-3$}
+\end{calcul}
+\begin{deroule}[— d'où viennent ces trois lignes ?]
+\pas{La formule au rang $n-1$.} On remplace $n$ par $n-1$~: $T(n-1)=(n-1-3)2^{n-1}+4=(n-4)2^{n-1}+4$. Fois 5~: $5(n-4)2^{n-1}+20$.
+\pas{Au rang $n-2$.} $T(n-2)=(n-5)2^{n-2}+4$. Fois $-8$~: $-8(n-5)2^{n-2}-32$.
+\pas{Au rang $n-3$.} $T(n-3)=(n-6)2^{n-3}+4$. Fois 4~: $4(n-6)2^{n-3}+16$.
+\pas{La même puissance partout.} $2^{n-1}=2^{n-3}\cdot2^2=4\cdot2^{n-3}$, donc $5\times4=20$. Et $2^{n-2}=2\cdot2^{n-3}$, donc $8\times2=16$.
+\end{deroule}
+On additionne les trois lignes~:
+\begin{calcul}
+\text{coefficient de }2^{n-3}&=20(n-4)-16(n-5)+4(n-6)\\
+&=20n-80-16n+80+4n-24 \why{on développe}\\
+&=8n-24=8(n-3) \why{on réduit}\\
+\text{constantes}&=20-32+16=4\\
+T(n)&=8(n-3)2^{n-3}+4=(n-3)2^n+4 \why{$8=2^3$}
+\end{calcul}
+\final{La formule est vraie pour $n$, donc pour tout $n\geq0$.}
+\begin{nasiha}[D'où vient cette formule ?]
+L'équation caractéristique est $x^3-5x^2+8x-4=(x-1)(x-2)^2$. La racine 1 donne une constante, et la racine double 2 donne $(an+b)2^n$. Les trois valeurs de départ donnent $a=1$, $b=-3$ et la constante 4.
+\end{nasiha}
+
+\rep{3}{Fusionner deux ABR}
+On profite de ce qu'on sait déjà faire sur les listes~:
+\etapes{prune/{Parcours infixe}/{chaque arbre donne une liste triée~: $m+n$ visites}, rose/{Fusion}/{une seule liste triée~: au plus $m+n-1$ comparaisons}, menthe/{Construire}/{le milieu devient la racine~: $m+n$ nœuds}}
+Le parcours et la construction ne comparent aucune clé.
+\code{fusion_abr}
+\begin{deroule}[— $A$ contient $2,5,9$ et $B$ contient $4,7$]
+\pas{Infixe~:} $A$ donne $2\ 5\ 9$, $B$ donne $4\ 7$.
+\pas{Fusion~:} $2<4$~: 2. \ $5>4$~: 4. \ $5<7$~: 5. \ $9>7$~: 7. \ Il reste 9. Résultat $2\ 4\ 5\ 7\ 9$, avec 4 comparaisons $=3+2-1$.
+\pas{Construire~:} cases 0 à 4, milieu 2~: la racine est \textbf{5}.
+\pas{À gauche, $2\ 4$~:} milieu $(0+1)/2=0$~: 2, avec 4 à sa droite. \pas{À droite, $7\ 9$~:} milieu $(3+4)/2=3$~: 7, avec 9 à sa droite.
+\end{deroule}
+\final{Toujours $m+n-1$ comparaisons de clés au pire, et un temps $\Theta(m+n)$. L'arbre obtenu est équilibré. Insérer un par un les $m$ nœuds dans l'autre arbre coûterait plus cher~: jusqu'à $O(m(m+n))$ si les arbres sont des chaînes.}

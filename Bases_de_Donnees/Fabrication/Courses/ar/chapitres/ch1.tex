@@ -1,0 +1,202 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{1}{مدخل إلى قواعد البيانات}{لماذا لم تعد الملفّات كافية}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تقول ما يفعله الملفّ جيّدًا، وما يفعله بشكل سيّئ؛
+\item أن تعرّف \textbf{قاعدة البيانات} و\textbf{نظام إدارتها} (\ltr{DBMS})؛
+\item أن تتعرّف على الأنواع الخمسة لنماذج البيانات.
+\end{itemize}
+\end{ahdaf}
+
+\begin{prerequis}
+\begin{mots}
+\mot{بيانات}{معلومة محفوظة}{السعر 4500}
+\mot{ملفّ}{بيانات محفوظة على القرص ولها اسم}{\ltr{customers.txt}}
+\mot{تسجيلة}{كلّ بيانات شيء واحد (مثل \ltr{struct} في لغة \ltr{C})}{الزبون 1، أمين، الجزائر}
+\mot{حقل}{خانة واحدة من التسجيلة}{المدينة}
+\end{mots}
+\end{prerequis}
+
+\bd{ch1}
+
+\qism{الملفّات: ما تعرفه من قبل}
+
+\begin{pont}
+في لغة \ltr{C} تعرف كيف تحفظ البيانات: \ltr{\texttt{fopen}}، \ltr{\texttt{fprintf}}، \ltr{\texttt{fscanf}}، \ltr{\texttt{fclose}}. لذلك يبدأ متجرنا الإلكتروني بملفّ بسيط.
+\end{pont}
+
+\begin{ccode}
+// opens the file to add at the end
+FILE *f = fopen("customers.txt", "a");
+// writes one line: number, name, city
+fprintf(f, "%d %s %s\n", 1, "Amine", "Algiers");
+// closes the file
+fclose(f);
+\end{ccode}
+
+\far{ثلاثة أنواع من الملفّات}
+\cartearbre{الملفّ}{prune/{نصّي}/{نقرؤه بمحرّر النصوص: \ltr{.txt}، \ltr{.csv}}, rose/{ثنائي}/{بايتات: صورة، فيديو، برنامج}, menthe/{مُنمَّط}/{تسجيلات \ltr{struct} لها نفس الحجم}}
+
+\far{ما يفعله الملفّ جيّدًا}
+\cartes{menthe/\faSave/{يحفظ}/{تبقى البيانات بعد توقّف البرنامج}, prune/\faFeather/{بسيط}/{لا شيء نثبّته}, soleil/\faShare/{سهل النقل}/{ننسخه ونرسله}}
+
+\qism{حدود الملفّات}
+
+المتجر يكبر. يحفظ طلبياته في ملفّ واحد. لننظر إليه.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Headset & 4500\\\hline 101 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Mouse & 1500\\\hline 102 & \cellcolor{soleil!25}Bilal & \cellcolor{soleil!25}Oran & Earbuds & 3200\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Charger & 1800\\\hline 103 & \cellcolor{soleil!25}Amine & \cellcolor{soleil!25}Algiers & Earbuds & 3200\\\hline \end{tabular}}\end{tabular}}}\end{center}
+
+
+\begin{deroule}
+\pas{أعُدّ.} أمين يسكن في الجزائر: هذا مكتوب \textbf{أربع مرّات}. هذا هو \kalima{التكرار}.
+\pas{أمين ينتقل إلى وهران.} يجب أن أصحّح أربعة أسطر. أصحّح ثلاثة وأنسى واحدًا.
+\pas{الملفّ يكذب.} أمين يسكن في الجزائر وفي وهران في نفس الوقت. هذا هو \kalima{عدم الاتّساق}.
+\end{deroule}
+
+\cartepoisson{مشاكل كثيرة}{prune/{تكرار}/{نفس المعلومة مكتوبة عدّة مرّات}, corail/{عدم اتّساق}/{نسختان لا تقولان نفس الشيء}, soleil/{تبعية}/{تغيير الملفّ يعطّل البرنامج}, menthe/{وصول بطيء}/{يجب قراءة الملفّ كلّه}, rose/{مشاركة}/{شخصان يكتبان في نفس الوقت}, gris/{أمان}/{من يقرأ الملفّ يرى كلّ شيء}}
+
+\begin{mithal}[التبعية في لغة \ltr{C}]
+البرنامج يقرأ \ltr{\texttt{fscanf(f, "\%d \%s \%s", ...)}} أي ثلاثة حقول. نضيف البريد الإلكتروني إلى الملفّ. الآن يقرأ البرنامج البريد مكان الرقم التالي: كلّ شيء انزاح. يجب أن نصحّح \textbf{كلّ} برنامج ونترجمه من جديد.
+\end{mithal}
+
+\toi{للمستودع ملفّ مخزون، وللموقع ملفّ آخر. الموقع يبيع فأرة. ما المشكلة التي تظهر؟}{التكرار ثم عدم الاتّساق: المستودع يظنّ أنّ لديه 40 فأرة، والموقع يقول 39.}
+
+\qism{قاعدة البيانات}
+
+\begin{simple}
+خزانة واحدة مرتّبة يستعملها الجميع. كلّ معلومة توضع فيها \textbf{مرّة واحدة فقط}، في مكانها.
+\end{simple}
+
+\begin{taarif}
+\kalima{قاعدة البيانات} هي مجموعة بيانات \textbf{منظّمة}، \textbf{مرتبطة فيما بينها}، محفوظة \textbf{دون تكرار لا فائدة منه}، و\textbf{يتشاركها} عدّة مستخدمين وبرامج.
+\end{taarif}
+
+نفس المتجر، مرتّبًا في قاعدة بيانات: مدينة أمين مكتوبة \textbf{مرّة واحدة}.
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily customer}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{customer\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline 2 & Bilal & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily orders}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{order\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline 101 & \textenglish{2027-01-05} & \cellcolor{soleil!25}1\\\hline 103 & \textenglish{2027-01-08} & \cellcolor{soleil!25}1\\\hline 102 & \textenglish{2027-01-06} & \cellcolor{soleil!25}2\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+
+الرابط: في الجدول \py{orders} الرقم 1 يعني «انظر الزبون 1». هل انتقل أمين؟ أغيّر خانة \textbf{واحدة فقط}.
+
+\cartebulles{الملفّات}{القاعدة}{{بيانات مكرّرة},{مرتبطة ببرنامج},{لكلّ واحد ملفّاته}}{{تحفظ البيانات},{على القرص}}{{مكتوبة مرّة},{لكلّ البرامج},{مشتركة}}
+
+\qism{نظام إدارة قواعد البيانات}
+
+\begin{taarif}
+\kalima{نظام إدارة قواعد البيانات} (بالإنجليزية \ltr{DBMS}) هو \textbf{البرنامج} الذي ينشئ القاعدة ويرتّبها ويحميها ويجيب عن الأسئلة.
+\end{taarif}
+
+\begin{intabih}
+القاعدة هي \textbf{البيانات}. والنظام هو \textbf{البرنامج}. \ltr{MySQL} نظام؛ و\py{shop} قاعدة بيانات.
+\end{intabih}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (a) at (0,14) {\w{الموقع}};\node[ent] (b) at (0,0) {\w{التطبيق}};\node[ent] (c) at (0,-14) {\w{المستودع}};
+\node[draw=rose,fill=blush,rounded corners=2mm,minimum width=34mm,minimum height=30mm,font=\bfseries,align=center] (s) at (55,0) {\w{\ltr{DBMS}}\\[1mm]\small MySQL};
+\node[cylinder,shape border rotate=90,draw=menthe,fill=brume,minimum width=30mm,minimum height=26mm,aspect=.3,font=\bfseries,align=center] (d) at (110,0) {\w{القاعدة}\\\small shop};
+\foreach \q in {a,b,c} \draw[{Stealth}-{Stealth},gris,thick] (\q.east)--(s);
+\draw[{Stealth}-{Stealth},prune,very thick] (s)--(d);
+\end{tikzpicture}\end{dessin}
+لا أحد يلمس البيانات مباشرة: كلّ شيء يمرّ عبر النظام.
+
+\far{ماذا يفعل النظام}
+\cartes{prune/\faTable/{وصف}/{إنشاء الجداول وأعمدتها}, rose/\faSearch/{استعلام}/{الإجابة عن سؤال}, menthe/\faCheckDouble/{تحقّق}/{رفض سعر سالب: هذه هي \textbf{السلامة}}, soleil/\faUsers/{مشاركة}/{ألف زبون في نفس الوقت}, corail/\faLock/{حماية}/{لكلّ مستخدم صلاحياته}, gris/\faHistory/{استرجاع}/{استرجاع البيانات بعد عطل}}
+
+\far{ثلاثة مستويات من أجل الاستقلالية}
+\escalier{gris/{داخلي}/{\textbf{كيف} تُخزَّن: ملفّات، قرص، فهرس. النظام يتكفّل بها.}, prune/{مفاهيمي}/{\textbf{ماذا}: كلّ الجداول وروابطها. هذا عملنا.}, menthe/{خارجي}/{\textbf{لمن}: عامل التوصيل يرى العنوان، لا الراتب.}}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{38mm}|L{52mm}|L{60mm}|}\hline
+\ras{الاستقلالية} & \ras{أغيّر...} & \ras{والبرامج؟}\\\hline
+\textbf{الفيزيائية} & القرص أو الفهرس & تعمل دون أيّ تغيير\\\hline
+\textbf{المنطقية} & أضيف عمود البريد الإلكتروني & التي لا تقرأ البريد تبقى تعمل\\\hline
+\end{tabular}\end{center}
+
+\toi{تذكّر \ltr{\texttt{fscanf}} ذات الحقول الثلاثة. مع نظام \ltr{DBMS}، ماذا يحدث إذا أضفنا البريد؟}{لا شيء يتعطّل: البرنامج يطلب الأعمدة \textbf{بأسمائها} (الرقم، الاسم، المدينة) لا بأماكنها. هذه هي الاستقلالية المنطقية.}
+
+\far{أنظمة تستعملها من قبل}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{34mm}|L{118mm}|}\hline
+\ras{\ltr{DBMS}} & \ras{أين؟}\\\hline
+\ltr{MySQL} & مواقع كثيرة، منها المصنوعة بـ \ltr{WordPress}. وهو النظام المستعمل في هذا الدرس.\\\hline
+\ltr{MariaDB} & قريب \ltr{MySQL} الحرّ، موجود في \ltr{XAMPP}\\\hline
+\ltr{SQLite} & في هاتفك: قاعدة بيانات في ملفّ واحد\\\hline
+\ltr{PostgreSQL} & مواقع، خرائط، بيانات الذكاء الاصطناعي\\\hline
+\ltr{Oracle, SQL Server} & الشركات الكبيرة والبنوك\\\hline
+\end{tabular}\end{center}
+
+\qism{أنواع نماذج البيانات}
+
+\begin{simple}
+\kalima{نموذج البيانات} هو طريقة \textbf{لرسم} الواقع قبل تخزينه. مثل المخطّط قبل بناء البيت.
+\end{simple}
+
+\cartearbo{النماذج}{prune/{للتفكير}/{{الدلالي: الأشياء ومعناها},{الكيان والعلاقة: رسم}},menthe/{للتخزين}/{{الهرمي: شجرة},{الشبكي: مخطّط روابط},{العلائقي: جداول}}}
+
+\far{النموذج الدلالي}
+يصف \textbf{المعنى}: «الزبون \textbf{يقوم بـ} طلبية»، «السمّاعة \textbf{هي} منتج». نكتب جملًا: شيء، رابط، شيء.
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{زبون}};\node[ent] (o) at (50,0) {\w{طلبية}};\node[ent] (p) at (100,0) {\w{منتج}};\node[ent] (h) at (100,-17) {\w{سمّاعة}};
+\draw[-{Stealth},thick,rose] (c)--(o) node[midway,above,font=\small,lawn=encre]{\w{يقوم بـ}};\draw[-{Stealth},thick,rose] (o)--(p) node[midway,above,font=\small,lawn=encre]{\w{تحتوي على}};\draw[-{Stealth},thick,menthe] (h)--(p) node[midway,right,font=\small,lawn=encre]{\w{هي}};
+\end{tikzpicture}\end{dessin}
+
+\far{نموذج الكيان والعلاقة}
+\etapes{prune/{كيان}/{شيء: زبون، طلبية}, menthe/{خاصّية}/{ما نعرفه عنه: الاسم، السعر}, rose/{علاقة}/{الرابط: يقوم بـ}, soleil/{العدد}/{كم: على الأقلّ، على الأكثر}}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ent] (c) at (0,0) {\w{زبون}};\node[asso] (a) at (42,0) {\w{يقوم بـ}};\node[ent] (o) at (84,0) {\w{طلبية}};\node[asso] (b) at (84,-23) {\w{تحتوي}};\node[ent] (p) at (30,-23) {\w{منتج}};
+\draw[lien] (c)--(a) node[near start,above,text=corail,font=\small]{0,n};\draw[lien] (a)--(o) node[near end,above,text=corail,font=\small]{1,1};\draw[lien] (o)--(b) node[near start,right,text=corail,font=\small]{1,n};\draw[lien] (b)--(p) node[near end,above,text=corail,font=\small]{0,n};
+\node[att] (n) at (-14,14) {\underline{\w{الرقم}}};\node[att] (m) at (8,16) {\w{الاسم}};\node[att] (d) at (96,15) {\w{التاريخ}};\node[att] (l) at (0,-23) {\w{السعر}};\node[att] (q) at (122,-23) {\w{الكمّية}};
+\draw[lien] (n)--(c) (m)--(c) (d)--(o) (l)--(p) (q)--(b);
+\end{tikzpicture}\end{dessin}
+
+\begin{deroule}[: قراءة الأعداد]
+\pas{\ltr{0,n} بجانب الزبون.} الزبون يقوم بـ 0 طلبية على الأقلّ (عمر لم يشترِ شيئًا)، و\ltr{n} على الأكثر (عدّة طلبيات).
+\pas{\ltr{1,1} بجانب الطلبية.} الطلبية يقوم بها زبون واحد على الأقلّ وزبون واحد على الأكثر: واحد بالضبط.
+\pas{\ltr{1,n} و \ltr{0,n}.} الطلبية تحتوي على منتج واحد على الأقلّ. والمنتج قد لا يكون في أيّ طلبية (البطّارية).
+\end{deroule}
+
+\Needspace*{13\baselineskip}
+\far{الهرمي والشبكي والعلائقي}
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm,ent/.append style={minimum width=15mm,font=\footnotesize\bfseries,minimum height=7mm}]
+\node[font=\bfseries\small,text=prune] at (18,10) {\w{شجرة}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (d) at (7,-28) {\w{سمّاعة}};\node[ent] (e) at (29,-28) {\w{شاحن}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e);
+\begin{scope}[xshift=55mm]\node[font=\bfseries\small,text=rose] at (18,10) {\w{روابط}};
+\node[ent] (a) at (18,0) {Amine};\node[ent] (b) at (7,-14) {101};\node[ent] (c) at (29,-14) {103};\node[ent] (f) at (47,-14) {105};\node[ent] (d) at (16,-28) {\w{سمّاعة}};\node[ent] (e) at (38,-28) {\w{شاحن}};
+\draw[lien] (a)--(b)--(d) (a)--(c)--(e) (f)--(d) (f)--(e);\end{scope}
+\begin{scope}[xshift=122mm]\node[font=\bfseries\small,text=menthe] at (15,10) {\w{جداول}};
+\foreach \y in {0,-14,-28}{\fill[prune] (0,\y+3) rectangle ++(30,-3);\draw[prune] (0,\y+3) rectangle ++(30,-9) (10,\y+3)--++(0,-9) (20,\y+3)--++(0,-9) (0,\y-3)--++(30,0);}\end{scope}
+\end{tikzpicture}\end{dessin}
+
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{26mm}|L{42mm}|L{42mm}|L{42mm}|}\hline
+\ras{} & \ras{هرمي} & \ras{شبكي} & \ras{علائقي}\\\hline
+\textbf{الشكل} & شجرة: أب واحد فقط & روابط: عدّة آباء & جداول\\\hline
+\textbf{البحث} & النزول من الجذر & تتبّع الروابط واحدًا واحدًا & نقول ما نريد بلغة \ltr{SQL}\\\hline
+\textbf{العيب} & سمّاعة في طلبيتين تُكتب مرّتين & برامج معقّدة & يجب ربط الجداول\\\hline
+\textbf{الفترة} & ستّينيات القرن 20 & الستّينيات والسبعينيات & منذ 1970، وفي كلّ مكان اليوم\\\hline
+\end{tabular}\end{center}
+
+\begin{nasiha}[ثلاثة تواريخ]
+1970: إدغار كود (\ltr{IBM}) يقترح النموذج العلائقي. 1974: ميلاد اللغة التي ستصبح \ltr{SQL}. 1976: بيتر تشن يقترح نموذج الكيان والعلاقة.
+\end{nasiha}
+
+\toi{أيّ نموذج؟ أ) مجلّد ومجلّداته الفرعية وملفّاتها. ب) جدول للزبائن وجدول للطلبيات. ج) معيّن «يوصّل» بين مستطيلين.}{أ) هرمي (أب واحد فقط)؛ ب) علائقي؛ ج) الكيان والعلاقة.}
+
+\qism{اختبر فهمك}
+\begin{quiz}
+\q{معلومة مكتوبة في ثلاثة ملفّات. ما اسم هذا العيب؟}{التكرار}
+\q{هل \ltr{MySQL} قاعدة بيانات؟}{لا، هو نظام إدارة (برنامج)}
+\q{نغيّر قرص الخادم والبرامج ما زالت تعمل. أيّ استقلالية؟}{الفيزيائية}
+\q{ماذا تعني \ltr{1,1} بجانب الطلبية؟}{للطلبية زبون واحد بالضبط}
+\q{أيّ نموذج يستعمل الجداول؟}{النموذج العلائقي}
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+\item الملفّات: بسيطة، لكن فيها تكرار وعدم اتّساق وتبعية.
+\item قاعدة البيانات: بيانات منظّمة، مترابطة، مشتركة، دون تكرار لا فائدة منه.
+\item النظام \ltr{DBMS}: البرنامج الذي ينشئ ويتحقّق ويشارك ويحمي.
+\item اليوم نفكّر بنموذج الكيان والعلاقة، ونخزّن بالنموذج العلائقي.
+\end{itemize}
+\end{khulasa}

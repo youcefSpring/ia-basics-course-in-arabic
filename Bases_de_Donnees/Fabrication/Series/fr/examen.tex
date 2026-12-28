@@ -1,0 +1,133 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{fr}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\renewcommand{\Tserie}{Examen type}
+\serie{}{Examen de Bases de données}{Durée~: 1 h 30. Documents non autorisés. Sur 20 points}
+\renewcommand{\numchap}{E}
+\begin{tamrin}[Questions de cours (4 points)]
+\begin{enumerate}
+\item Quelle est la différence entre une base de données et un SGBD~? \hfill (1)
+\item Donnez deux limites des fichiers, avec un exemple pour chacune. \hfill (1)
+\item Qu'est-ce que l'indépendance logique~? \hfill (1)
+\item Quelle est la différence entre \py{WHERE} et \py{HAVING}~? \hfill (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Normalisation (6 points)]
+Une boutique garde les avis de ses clients~:
+\begin{formule}$\mathit{avis}(\mathit{num\_client},\ \mathit{num\_produit},\ \mathit{nom},\ \mathit{libelle},\ \mathit{categorie},\ \mathit{chef},\ \mathit{note})$\end{formule}
+$\mathit{num\_client} \rightarrow  \mathit{nom}$ \quad $\mathit{num\_produit} \rightarrow  \mathit{libelle},\ \mathit{categorie}$ \quad $\mathit{categorie} \rightarrow  \mathit{chef}$\par $\mathit{num\_client},\ \mathit{num\_produit} \rightarrow  \mathit{note}$
+
+(\py{chef}~: la personne responsable de la catégorie.)
+\begin{enumerate}
+\item Montrez avec la fermeture que $\{ \mathit{num\_client},\ \mathit{num\_produit}\} $ est une clé. \hfill (1,5)
+\item Donnez la forme normale de la table. Justifiez. \hfill (1)
+\item Donnez un exemple d'anomalie de suppression. \hfill (1)
+\item Découpez en 2FN, puis en 3FN, avec les clés. \hfill (2,5)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Créer une table (3 points)]
+Dans la base de la boutique, on ajoute les paiements. Un paiement concerne une commande.
+\begin{formule}$\mathit{paiement}(\underline{\mathit{num\_paiement}},\ \#\mathit{num\_commande},\ \mathit{montant},\ \mathit{mode})$\end{formule}
+\begin{enumerate}
+\item Écrivez \py{CREATE~TABLE}. Le montant est positif~; \py{mode} vaut 'carte' ou 'especes'. \hfill (2)
+\item Ajoutez~: la commande 102 est payée 3200 DA par carte (paiement 1). \hfill (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[Requêtes (7 points)]
+$\mathit{client}(\underline{\mathit{num\_client}},\ \mathit{nom},\ \mathit{ville})$, $\mathit{commande}(\underline{\mathit{num\_commande}},\ \mathit{date\_commande},\ \#\mathit{num\_client})$,\par $\mathit{ligne}(\underline{\#\mathit{num\_commande}},\  \underline{\#\mathit{num\_produit}},\ \mathit{quantite})$, $\mathit{produit}(\underline{\mathit{num\_produit}},\ \mathit{libelle},\ \mathit{categorie},\ \mathit{prix},\ \mathit{stock})$
+\begin{enumerate}
+\item (Algèbre et SQL) Le libellé des produits à moins de 2000 DA. \hfill (1)
+\item (Algèbre et SQL) Le nom des clients qui ont commandé des écouteurs. \hfill (2)
+\item (Algèbre) Les numéros des clients qui ont acheté \textbf{tous} les produits de moins de 2000 DA. Donnez aussi le résultat. \hfill (2)
+\item (SQL) Pour chaque catégorie, la quantité vendue, si elle dépasse 3. \hfill (2)
+\end{enumerate}
+(Les données sont celles de la série 4.)
+\end{tamrin}
+
+\corriges
+\sol{1}{Questions de cours}
+\begin{hall}
+\begin{enumerate}
+\item La base~: les données. Le SGBD~: le logiciel qui les gère (MySQL).
+\item Redondance~: la ville d'Amine écrite dans chaque commande. Dépendance~: un champ de plus dans le fichier et il faut corriger tous les programmes.
+\item On peut ajouter une colonne ou une table sans changer les programmes qui ne l'utilisent pas.
+\item \py{WHERE} choisit des lignes avant les paquets~; \py{HAVING} choisit des paquets après \py{GROUP~BY}.
+\end{enumerate}
+\end{hall}
+\sol{2}{Normalisation}
+\begin{hall}
+\begin{deroule}
+\pas{Fermeture (0,75).} Je pars des deux numéros~; j'ajoute $\mathit{nom}$, puis $\mathit{libelle},\ \mathit{categorie}$, puis $\mathit{chef}$, puis $\mathit{note}$. Les 7 colonnes y sont.
+\pas{Rien en trop (0,75).}\par $\{ \mathit{num\_client}\} ^{+}  = \{ \mathit{num\_client},\ \mathit{nom}\} $,\par $\{ \mathit{num\_produit}\} ^{+}  = \{ \mathit{num\_produit},\ \mathit{libelle},\ \mathit{categorie},\ \mathit{chef}\} $~: aucun ne suffit seul.
+\pas{Forme (1).} \textbf{1FN} seulement~: \py{nom} dépend de \py{num\_client}, une partie de la clé.
+\pas{Anomalie (1).} Bilal a donné un seul avis. Si on l'efface, on perd aussi son nom.
+\pas{\ltr{2FN} (1,5) :} $\mathit{client}(\underline{\mathit{num\_client}},\ \mathit{nom})$,\par $\mathit{produit}(\underline{\mathit{num\_produit}},\ \mathit{libelle},\ \mathit{categorie},\ \mathit{chef})$,\par $\mathit{avis}(\underline{\#\mathit{num\_client}},\  \underline{\#\mathit{num\_produit}},\ \mathit{note})$.
+\pas{\ltr{3FN} (1) :} $\mathit{categorie} \rightarrow  \mathit{chef}$ est une flèche hors clé dans \py{produit}~:\par $\mathit{categorie}(\underline{\mathit{categorie}},\ \mathit{chef})$, $\mathit{produit}(\underline{\mathit{num\_produit}},\ \mathit{libelle},\ \#\mathit{categorie})$. Les deux autres ne changent pas.
+\end{deroule}
+\end{hall}
+\sol{3}{Créer une table}
+\begin{hall}
+\begin{sqlc}
+CREATE TABLE paiement (
+  -- 0,5 point
+  num_paiement INT PRIMARY KEY,
+  -- un paiement a une commande
+  num_commande INT NOT NULL,
+  -- 0,5 point
+  montant INT NOT NULL CHECK (montant > 0),
+  -- 0,5 point
+  mode VARCHAR(10) CHECK (mode IN ('carte', 'especes')),
+  -- 0,5 point
+  FOREIGN KEY (num_commande) REFERENCES commande(num_commande)
+);
+-- 1 point
+INSERT INTO paiement VALUES (1, 102, 3200, 'carte');
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 1 row affected
+\end{sortie}
+
+\end{hall}
+\sol{4}{Requêtes}
+\begin{hall}
+1) $\pi _{ \mathit{libelle}} (\sigma _{ \mathit{prix} < 2000} (\mathit{produit}))$
+\begin{sqlc}
+SELECT libelle FROM produit WHERE prix < 2000;   -- 0,5 + 0,5 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries libelle}\\\hline Souris\\\hline Chargeur\\\hline \end{tabular}}}\end{center}
+
+2) $\pi _{ \mathit{nom}} (\sigma _{ \mathit{libelle} = \text{'Écouteurs'}} (\mathit{client} \bowtie  \mathit{commande} \bowtie  \mathit{ligne} \bowtie  \mathit{produit}))$ (1 point)
+\begin{sqlc}
+SELECT DISTINCT c.nom            -- Amine, Bilal et Yacine
+FROM client c
+JOIN commande o ON c.num_client = o.num_client
+JOIN ligne l    ON o.num_commande = l.num_commande
+JOIN produit p  ON l.num_produit = p.num_produit
+WHERE p.libelle = 'Écouteurs';   -- 1 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries nom}\\\hline Amine\\\hline Bilal\\\hline Yacine\\\hline \end{tabular}}}\end{center}
+
+3) $\pi _{ \mathit{num\_client},\ \mathit{num\_produit}} (\mathit{commande} \bowtie  \mathit{ligne}) \div  \pi _{ \mathit{num\_produit}} (\sigma _{ \mathit{prix} < 2000} (\mathit{produit}))$ (1,5 point)
+
+Les produits à moins de 2000 DA~: $\{13,14\}$. Client 1~: $\{10,11,13,14\}$ \vrai. Client 2~: $\{11\}$ \faux. Client 3~: $\{12,13\}$ \faux. Client 4~: $\{10,11,14\}$ \faux. Résultat~: $\{1\}$, Amine (0,5 point).
+
+4)
+\begin{sqlc}
+-- la somme : 0,5 point
+SELECT p.categorie, SUM(l.quantite) AS total
+-- la jointure : 0,5 point
+FROM ligne l JOIN produit p ON l.num_produit = p.num_produit
+-- un paquet par catégorie : 0,5 point
+GROUP BY p.categorie
+-- le seuil : 0,5 point
+HAVING SUM(l.quantite) > 3;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries categorie} & \cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline Audio & 6\\\hline Informatique & 4\\\hline Téléphonie & 4\\\hline \end{tabular}}}\end{center}
+
+\end{hall}
+
+\end{document}

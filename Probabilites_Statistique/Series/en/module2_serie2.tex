@@ -1,0 +1,122 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style2}
+\begin{document}
+\emergencystretch=2em
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\serie{2}{Limits, Gaussian vectors, simulation}{Chapters 5 to 7}
+\begin{tamrin}[{The response time}]
+The server answers in 200 ms on average, with a standard deviation of 20 ms.
+\begin{enumerate}
+\item Bound $P(|X-200|\ge50)$ without knowing the distribution.
+\item Compute this probability if the distribution is normal. Compare.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{How many visitors?}]
+We do not know the purchase rate $p$ at all. We want to estimate it within $0.05$, with a risk of $5\,\%$.
+\begin{enumerate}
+\item Show that $p(1-p)\le\frac14$.
+\item Find $n$ with Chebyshev, then with the CLT.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{The truck}]
+A parcel weighs 2 kg on average, with a standard deviation of $0.8$ kg. A truck takes 100 parcels.
+\begin{enumerate}
+\item What is, approximately, the distribution of the total weight?
+\item The limit is 216 kg. Probability of passing it?
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{The campaign}]
+We send 1\,000 e-mails. Each one gives a click with probability $0.1$. Compute $P(X\ge120)$ with the normal distribution and the continuity correction.
+\end{tamrin}
+\begin{tamrin}[{Price and sales}]
+The price $X$ (hundreds of DA) and the sales $Y$ (units per day) form a Gaussian vector, with $\mu=\begin{pmatrix}10\\20\end{pmatrix}$, $\Sigma=\begin{pmatrix}4&-3\\-3&9\end{pmatrix}$.
+\begin{enumerate}
+\item Compute $\rho$. Are $X$ and $Y$ independent?
+\item Distributions of $X+Y$ and of $X-Y$?
+\item Compute $P(Y>23)$, then $P(Y>23\mid X=12)$.
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[{Simulate by hand, then in C}]
+\begin{enumerate}
+\item With the distribution of the returns (sheet 1: $0.5$, $0.25$, $0.15$, $0.1$), which values do $U=0.10$, $0.62$, $0.80$, $0.93$ give?
+\item Find $F^{-1}$ for the density $f(x)=2x$ on $[0,1]$. What does $U=0.49$ give?
+\item An order goes through 3 steps, each with a uniform time on $[0,10]$ minutes. Write a program that estimates the probability that the total is more than 20 minutes.
+\end{enumerate}
+\end{tamrin}
+\corriges
+\sol{1}{The response time}
+\begin{hall}
+\begin{enumerate}
+\item Chebyshev: $P(|X-200|\ge50)\le\dfrac{20^2}{50^2}=\dfrac{400}{2500}=0.16$.
+\item $z=\dfrac{50}{20}=2.5$ ; on both sides: $2(1-\Phi(2.5))=2(1-0.9938)=0.0124$. It is much smaller than $0.16$: the bound is true for all distributions, so it is careful.
+\end{enumerate}
+\end{hall}
+\sol{2}{How many visitors?}
+\begin{hall}
+\begin{enumerate}
+\item $\dfrac14-p(1-p)=p^2-p+\dfrac14=\Big(p-\dfrac12\Big)^2\ge0$. A square is always positive.
+\item Chebyshev: $\dfrac{1/4}{n\times0.05^2}\le0.05$, so $n\ge\dfrac{0.25}{0.0025\times0.05}=2000$.\par
+CLT: the margin is $1.96\sqrt{\dfrac{1/4}{n}}\le0.05$, so $n\ge\Big(\dfrac{1.96}{0.05}\Big)^2\times\dfrac14=39.2^2\times0.25=384.16$ : 385 visitors.
+\end{enumerate}
+\end{hall}
+\sol{3}{The truck}
+\begin{hall}
+\begin{enumerate}
+\item CLT, $n=100$: mean $100\times2=200$, standard deviation $\sqrt{100}\times0.8=8$. So $S\approx\N(200,8^2)$.
+\item $z=\dfrac{216-200}{8}=2$ ; so $P(S>216)\approx1-0.9772=0.0228$ : about one truck in 44.
+\end{enumerate}
+\end{hall}
+\sol{4}{The campaign}
+\begin{hall}
+$X\sim\mathcal{B}(1000,0.1)$ : $np=100\ge5$ and $n(1-p)=900\ge5$, the normal distribution is suitable. $\sigma=\sqrt{1000\times0.1\times0.9}=\sqrt{90}\approx9.487$.
+
+The bar 120 starts at $119.5$: $z=\dfrac{119.5-100}{9.487}\approx2.06$ ; so $P(X\ge120)\approx1-0.9803=0.0197$. (Exact value: $0.022$.)
+\end{hall}
+\sol{5}{Price and sales}
+\begin{hall}
+\begin{enumerate}
+\item $\rho=\dfrac{-3}{\sqrt4\,\sqrt9}=\dfrac{-3}{6}=-0.5$. The covariance is not zero: they are not independent. Higher price, lower sales.
+\item Linear combinations, so normal.\par
+$X+Y$ : mean $30$, variance $4+9+2\times(-3)=7$ : $\N(30,7)$.\par
+$X-Y$ : mean $-10$, variance $4+9-2\times(-3)=19$ : $\N(-10,19)$.
+\item $z=\dfrac{23-20}{3}=1$, $P(Y>23)=0.1587$.\par
+Given $X=12$: mean $20+(-0.5)\times\dfrac32\times(12-10)=18.5$ ; variance $9(1-0.25)=6.75$.\par
+$z=\dfrac{23-18.5}{\sqrt{6.75}}\approx1.73$, $P(Y>23\mid X=12)\approx1-0.9582=0.0418$.
+\end{enumerate}
+\end{hall}
+\sol{6}{Simulate by hand, then in C}
+\begin{hall}
+\begin{enumerate}
+\item Cumulative limits: $0.5$, $0.75$, $0.90$, $1$. So $0.10\to0$, $0.62\to1$, $0.80\to2$, $0.93\to3$.
+\item $F(x)=\int_0^x2t\dd t=x^2$. We solve $x^2=u$ with $x\ge0$: $F^{-1}(u)=\sqrt u$ ; $U=0.49$ gives $X=0.7$.
+\item We repeat, we count, we divide. The exact value is $\frac16\approx0.1667$.
+\end{enumerate}
+\end{hall}
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 1000000   // number of simulated orders
+
+double uniform(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+
+int main(void)
+{
+    int k = 0;   // orders of more than 20 minutes
+    srand(1);
+    for (int i = 0; i < N; i++) {
+        double t = 10 * uniform() + 10 * uniform() + 10 * uniform();
+        if (t > 20) k++;
+    }
+    double p = (double)k / N;
+    printf("p = %.4f  +/- %.4f\n", p, 1.96 * sqrt(p * (1 - p) / N));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+p = 0.1661  +/- 0.0007
+\end{sortie}
+
+
+\end{document}

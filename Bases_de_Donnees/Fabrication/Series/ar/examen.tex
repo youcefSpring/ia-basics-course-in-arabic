@@ -1,0 +1,133 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{ar}
+\input{../../Courses/style}
+\begin{document}
+\relpenalty=10000\binoppenalty=10000\emergencystretch=2em
+% Fichier produit par outils/gen.py : modifier sources/
+\renewcommand{\Tserie}{امتحان نموذجي}
+\serie{}{امتحان قواعد البيانات}{المدّة: ساعة ونصف. دون وثائق. على 20 نقطة}
+\renewcommand{\numchap}{E}
+\begin{tamrin}[أسئلة الدرس (4 نقاط)]
+\begin{enumerate}
+\item ما الفرق بين قاعدة البيانات ونظام إدارتها؟ (1)
+\item أعطِ حدّين من حدود الملفّات مع مثال لكلّ واحد. (1)
+\item ما هي الاستقلالية المنطقية؟ (1)
+\item ما الفرق بين \py{WHERE} و\py{HAVING}؟ (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[التطبيع (6 نقاط)]
+متجر يحفظ آراء زبائنه:
+\begin{formule}$\mathit{review}(\mathit{customer\_id},\ \mathit{product\_id},\ \mathit{name},\ \mathit{label},\ \mathit{category},\ \mathit{manager},\ \mathit{rating})$\end{formule}
+\LR{$\mathit{customer\_id} \rightarrow  \mathit{name}$} \quad \LR{$\mathit{product\_id} \rightarrow  \mathit{label},\ \mathit{category}$} \quad \LR{$\mathit{category} \rightarrow  \mathit{manager}$}\par \LR{$\mathit{customer\_id},\ \mathit{product\_id} \rightarrow  \mathit{rating}$}
+
+(\py{manager}: الشخص المسؤول عن الصنف.)
+\begin{enumerate}
+\item بيّن بالإغلاق أنّ \LR{$\{ \mathit{customer\_id},\ \mathit{product\_id}\} $} مفتاح. (\ltr{1.5})
+\item أعطِ الشكل الطبيعي للجدول. علّل. (1)
+\item أعطِ مثالًا عن شذوذ الحذف. (1)
+\item قسّم إلى \ltr{2NF} ثم \ltr{3NF} مع المفاتيح. (\ltr{2.5})
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[إنشاء جدول (3 نقاط)]
+في قاعدة المتجر نضيف عمليات الدفع. كلّ دفع يخصّ طلبية واحدة.
+\begin{formule}$\mathit{payment}(\underline{\mathit{payment\_id}},\ \#\mathit{order\_id},\ \mathit{amount},\ \mathit{method})$\end{formule}
+\begin{enumerate}
+\item اكتب \py{CREATE~TABLE}. المبلغ موجب؛ و\py{method} يساوي \ltr{'card'} أو \ltr{'cash'}. (2)
+\item أضف: الطلبية 102 مدفوعة بـ 3200 دج بالبطاقة (الدفع 1). (1)
+\end{enumerate}
+\end{tamrin}
+\begin{tamrin}[الاستعلامات (7 نقاط)]
+\LR{$\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name},\ \mathit{city})$}، \LR{$\mathit{orders}(\underline{\mathit{order\_id}},\ \mathit{order\_date},\ \#\mathit{customer\_id})$}،\par \LR{$\mathit{order\_line}(\underline{\#\mathit{order\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{quantity})$}، \LR{$\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \mathit{category},\ \mathit{price},\ \mathit{stock})$}
+\begin{enumerate}
+\item (الجبر و\ltr{SQL}) أسماء المنتجات تحت 2000 دج. (1)
+\item (الجبر و\ltr{SQL}) أسماء الزبائن الذين طلبوا السمّاعات الصغيرة. (2)
+\item (الجبر) أرقام الزبائن الذين اشتروا \textbf{كلّ} المنتجات تحت 2000 دج. أعطِ النتيجة أيضًا. (2)
+\item (\ltr{SQL}) لكلّ صنف: الكمّية المباعة إذا تجاوزت 3. (2)
+\end{enumerate}
+(البيانات هي نفسها في السلسلة 4.)
+\end{tamrin}
+
+\corriges
+\sol{1}{أسئلة الدرس}
+\begin{hall}
+\begin{enumerate}
+\item القاعدة: البيانات. النظام: البرنامج الذي يسيّرها (\ltr{MySQL}).
+\item التكرار: مدينة أمين مكتوبة في كلّ طلبية. التبعية: حقل إضافي في الملفّ يجبرنا على تصحيح كلّ البرامج.
+\item يمكن إضافة عمود أو جدول دون تغيير البرامج التي لا تستعمله.
+\item \py{WHERE} يختار الأسطر قبل التجميع؛ و\py{HAVING} يختار المجموعات بعد \py{GROUP~BY}.
+\end{enumerate}
+\end{hall}
+\sol{2}{التطبيع}
+\begin{hall}
+\begin{deroule}
+\pas{الإغلاق (\ltr{0.75}).} أبدأ من الرقمين؛ أضيف \LR{$\mathit{name}$}، ثم \LR{$\mathit{label},\ \mathit{category}$}، ثم \LR{$\mathit{manager}$}، ثم \LR{$\mathit{rating}$}. الأعمدة السبعة موجودة.
+\pas{دون زيادة (\ltr{0.75}).}\par \LR{$\{ \mathit{customer\_id}\} ^{+}  = \{ \mathit{customer\_id},\ \mathit{name}\} $}،\par \LR{$\{ \mathit{product\_id}\} ^{+}  = \{ \mathit{product\_id},\ \mathit{label},\ \mathit{category},\ \mathit{manager}\} $} : لا يكفي أيّ منهما وحده.
+\pas{الشكل (1).} \textbf{\ltr{1NF}} فقط: \py{name} يتبع \py{customer\_id} وهو جزء من المفتاح.
+\pas{الشذوذ (1).} بلال أعطى رأيًا واحدًا. إذا حذفناه فقدنا اسمه أيضًا.
+\pas{\ltr{2NF} (\ltr{1.5}):} \LR{$\mathit{customer}(\underline{\mathit{customer\_id}},\ \mathit{name})$}،\par \LR{$\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \mathit{category},\ \mathit{manager})$}،\par \LR{$\mathit{review}(\underline{\#\mathit{customer\_id}},\ \underline{\#\mathit{product\_id}},\ \mathit{rating})$}.
+\pas{\ltr{3NF} (1):} \LR{$\mathit{category} \rightarrow  \mathit{manager}$} سهم خارج المفتاح في \py{product}:\par \LR{$\mathit{category}(\underline{\mathit{category}},\ \mathit{manager})$}، \LR{$\mathit{product}(\underline{\mathit{product\_id}},\ \mathit{label},\ \#\mathit{category})$}. الجدولان الآخران لا يتغيّران.
+\end{deroule}
+\end{hall}
+\sol{3}{إنشاء جدول}
+\begin{hall}
+\begin{sqlc}
+CREATE TABLE payment (
+  -- 0.5 point
+  payment_id INT PRIMARY KEY,
+  -- a payment has an order
+  order_id INT NOT NULL,
+  -- 0.5 point
+  amount INT NOT NULL CHECK (amount > 0),
+  -- 0.5 point
+  method VARCHAR(10) CHECK (method IN ('card', 'cash')),
+  -- 0.5 point
+  FOREIGN KEY (order_id) REFERENCES orders(order_id)
+);
+-- 1 point
+INSERT INTO payment VALUES (1, 102, 3200, 'card');
+\end{sqlc}
+\begin{sortie}
+Query OK, 0 rows affected
+Query OK, 1 row affected
+\end{sortie}
+
+\end{hall}
+\sol{4}{الاستعلامات}
+\begin{hall}
+1) \LR{$\pi _{ \mathit{label}} (\sigma _{ \mathit{price} < 2000} (\mathit{product}))$}
+\begin{sqlc}
+SELECT label FROM product WHERE price < 2000;   -- 0.5 + 0.5 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label}\\\hline Mouse\\\hline Charger\\\hline \end{tabular}}}}\end{center}
+
+2) \LR{$\pi _{ \mathit{name}} (\sigma _{ \mathit{label} = \text{'Earbuds'}} (\mathit{customer} \bowtie  \mathit{orders} \bowtie  \mathit{order\_line} \bowtie  \mathit{product}))$} (نقطة واحدة)
+\begin{sqlc}
+SELECT DISTINCT c.name       -- Amine, Bilal and Yacine
+FROM customer c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN order_line l    ON o.order_id = l.order_id
+JOIN product p  ON l.product_id = p.product_id
+WHERE p.label = 'Earbuds';   -- 1 point
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Bilal\\\hline Yacine\\\hline \end{tabular}}}}\end{center}
+
+3) \LR{$\pi _{ \mathit{customer\_id},\ \mathit{product\_id}} (\mathit{orders} \bowtie  \mathit{order\_line}) \div  \pi _{ \mathit{product\_id}} (\sigma _{ \mathit{price} < 2000} (\mathit{product}))$} (\ltr{1.5} نقطة)
+
+المنتجات تحت 2000 دج: $\{13,14\}$. الزبون 1: $\{10,11,13,14\}$ \vrai. الزبون 2: $\{11\}$ \faux. الزبون 3: $\{12,13\}$ \faux. الزبون 4: $\{10,11,14\}$ \faux. النتيجة: $\{1\}$ أي أمين (\ltr{0.5} نقطة).
+
+4)
+\begin{sqlc}
+-- the sum: 0.5 point
+SELECT p.category, SUM(l.quantity) AS total
+-- the join: 0.5 point
+FROM order_line l JOIN product p ON l.product_id = p.product_id
+-- one pack per category: 0.5 point
+GROUP BY p.category
+-- the limit: 0.5 point
+HAVING SUM(l.quantity) > 3;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline Audio & 6\\\hline Computing & 4\\\hline Phones & 4\\\hline \end{tabular}}}}\end{center}
+
+\end{hall}
+
+\end{document}

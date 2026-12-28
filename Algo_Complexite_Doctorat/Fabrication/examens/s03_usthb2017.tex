@@ -1,0 +1,129 @@
+\sujet{USTHB (Alger)}{29 octobre 2017}{Algorithmique avancée et complexité (RSI), 1 h 30}{Diviser pour régner sur un sous-tableau, et les opérations de l'arbre binaire de recherche (ABR).}
+
+\begin{enonce}[Exercice 1 (14 points) — le plus grand produit]
+Soit $T[1..n]$ un tableau de $n$ nombres réels non négatifs. On cherche les indices $i\leq j$ tels que le produit $T[i]\times T[i+1]\times\dots\times T[j]$ soit maximal. La solution est un triplet $(i,j,pmax)$.
+\begin{enumerate}
+\item[a.] Donner un algorithme naïf et sa complexité.
+\item[b.] Donner un algorithme «~diviser pour régner~». Donner l'équation de récurrence de son temps d'exécution et la résoudre. Est-il plus efficace que l'algorithme naïf~?
+\end{enumerate}
+\textbf{Aide du sujet}~: on coupe le tableau en deux. Le plus grand produit est à droite, ou à gauche, ou \textbf{à cheval}. À cheval, il est fait du plus grand produit de gauche qui finit au milieu, et du plus grand produit de droite qui commence juste après.
+\end{enonce}
+
+\begin{simple}
+Multiplier par un nombre plus petit que 1 fait \textbf{baisser} le produit. Exemple~: $T=[2\ |\ 0{,}5\ |\ 3\ |\ 4\ |\ 0{,}1\ |\ 6]$. Le meilleur morceau est $3\times4=12$. Ajouter $0{,}5$ ou $0{,}1$ ferait baisser.
+\end{simple}
+
+\rep{a}{L'algorithme naïf}
+On essaie tous les débuts $i$ et toutes les fins $j$. On ne recalcule pas le produit~: on multiplie par $T[j]$ quand $j$ avance.
+\code{prod_naif}
+\begin{deroule}[— tous les produits de l'exemple]
+Une ligne = un début $i$. On multiplie par la case suivante pour passer à la colonne suivante.
+\trace{|C{2.6cm}|*{6}{C{1.4cm}|}}{\ras{début $\backslash$ fin} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6}}{$i=1$ (2) & 2 & 1 & 3 & \textbf{12} & 1,2 & 7,2\\\hline $i=2$ (0,5) & & 0,5 & 1,5 & 6 & 0,6 & 3,6\\\hline $i=3$ (3) & & & 3 & \textbf{12} & 1,2 & 7,2\\\hline $i=4$ (4) & & & & 4 & 0,4 & 2,4\\\hline $i=5$ (0,1) & & & & & 0,1 & 0,6\\\hline $i=6$ (6) & & & & & & 6\\\hline}
+Il y a $6+5+4+3+2+1=21=\frac{6\times7}2$ produits. Le maximum est 12. Il est atteint deux fois, $(1,4)$ et $(3,4)$, car $2\times0{,}5=1$ ne change rien.
+\end{deroule}
+\begin{calcul}
+\text{multiplications}&=\sum_{i=1}^{n}(n-i+1) \why{$j$ va de $i$ à $n$}\\
+&=n+(n-1)+\dots+1=\frac{n(n+1)}2 \why{somme des $n$ premiers entiers}
+\end{calcul}
+\final{$\Theta(n^2)$. (Si on recalculait chaque produit avec une troisième boucle, ce serait $\Theta(n^3)$.)}
+
+\rep{b}{Diviser pour régner}
+\etapes{prune/{Diviser}/{couper au milieu $m$}, rose/{Régner}/{meilleur à gauche, meilleur à droite}, soleil/{À cheval}/{partir de $m$ vers la gauche, de $m+1$ vers la droite}, menthe/{Combiner}/{garder le plus grand des trois}}
+\code{prod_dpr}
+\textbf{Pourquoi le «~à cheval~» est-il juste~?} Le produit se coupe en deux facteurs positifs~: (partie qui finit en $m$) $\times$ (partie qui commence en $m+1$). Pour rendre le tout maximal, on rend chaque facteur maximal.
+
+\begin{mithal}[Dérouler la partie «~à cheval »]
+$T=[2\ |\ 0{,}5\ |\ 3\ |\ 4\ |\ 0{,}1\ |\ 6]$, milieu après le 3.
+\begin{itemize}
+\item Vers la gauche depuis 3~: $3$~; \ $3\times0{,}5=1{,}5$~; \ $1{,}5\times2=3$. Meilleur~: $3$.
+\item Vers la droite depuis 4~: $4$~; \ $4\times0{,}1=0{,}4$~; \ $0{,}4\times6=2{,}4$. Meilleur~: $4$.
+\item À cheval~: $3\times4=12$. À gauche seule~: $3$. À droite seule~: $6$. On garde \textbf{12}.
+\end{itemize}
+\end{mithal}
+
+\textbf{La récurrence.} Deux appels sur des moitiés, plus deux boucles qui lisent $n$ cases en tout~:
+\begin{calcul}
+T(1)&=1 \why{une case}\\
+T(n)&=2\,T\bigl(\tfrac n2\bigr)+n \why{2 moitiés + la partie à cheval}\\
+&=4\,T\bigl(\tfrac n4\bigr)+2n \why{on remplace $T(\frac n2)=2T(\frac n4)+\frac n2$}\\
+&=2^k\,T\bigl(\tfrac n{2^k}\bigr)+k\,n \why{après $k$ étapes}\\
+&=n+n\lo n \why{on s'arrête à $\frac n{2^k}=1$, donc $k=\lo n$}
+\end{calcul}
+\begin{deroule}[— les remplacements en détail]
+\pas{On écrit la règle pour $\frac n2$~:} $T(\frac n2)=2T(\frac n4)+\frac n2$.
+\pas{On la met dans $T(n)$~:} $T(n)=2\bigl(2T(\frac n4)+\frac n2\bigr)+n=4T(\frac n4)+n+n=4T(\frac n4)+2n$.
+\pas{Encore une fois, avec $T(\frac n4)=2T(\frac n8)+\frac n4$~:} $T(n)=4\bigl(2T(\frac n8)+\frac n4\bigr)+2n=8T(\frac n8)+3n$.
+\pas{On voit le motif~:} $2T(\frac n2)+1n$, puis $4T(\frac n4)+2n$, puis $8T(\frac n8)+3n$. Après $k$ étapes~: $2^kT(\frac n{2^k})+kn$.
+\pas{Quand s'arrêter~?} Quand il reste une case~: $\frac n{2^k}=1$, donc $n=2^k$, donc $k=\lo n$.
+\pas{On remplace $k$~:} $T(n)=n\cdot T(1)+\lo n\cdot n=n+n\lo n$. Le plus grand terme est $n\lo n$.
+\end{deroule}
+\final{$\Theta(n\log n)$~: plus efficace que $\Theta(n^2)$. Pour $n=1\,000\,000$~: environ $2\cdot10^7$ opérations au lieu de $5\cdot10^{11}$.}
+
+\begin{nasiha}[Pour aller plus loin~: on peut faire $\Theta(n)$]
+On garde seulement le meilleur produit qui \textbf{finit} en $j$. S'il vaut moins que 1, il vaut mieux recommencer à $T[j]$.
+\end{nasiha}
+\code{prod_lineaire}
+\begin{deroule}[— sur l'exemple]
+\trace{|C{1cm}|C{1.4cm}|L{6.4cm}|C{2.2cm}|C{2cm}|}{\ras{$j$} & \ras{$T[j]$} & \ras{Décision} & \ras{\cc{p}} & \ras{Meilleur}}{1 & 2 & départ & 2 & 2\\\hline 2 & 0,5 & $2\geq1$~: on garde, $2\times0{,}5$ & 1 & 2\\\hline 3 & 3 & $1\geq1$~: on garde, $1\times3$ & 3 & 3\\\hline 4 & 4 & $3\geq1$~: on garde, $3\times4$ & 12 & \textbf{12}\\\hline 5 & 0,1 & $12\geq1$~: on garde, $12\times0{,}1$ & 1,2 & 12\\\hline 6 & 6 & $1{,}2\geq1$~: on garde, $1{,}2\times6$ & 7,2 & 12\\\hline}
+\end{deroule}
+
+\begin{enonce}[Exercice 2 (6 points) — arbre binaire de recherche]
+\begin{center}\dessinarbre{\node{61} child{node{37} child{node{18} child{node{9}} child{node{29}}} child{node{53} child{node{42}} child{node{57}}}} child{node{77} child{node{72} child{node{68}} \vide} child{node{83}}}}\end{center}
+\begin{enumerate}
+\item Insérer 43 dans l'arbre.
+\item Écrire un algorithme d'insertion dans un arbre de recherche. Calculer sa complexité.
+\item Supprimer ensuite 19 de l'arbre.
+\item Écrire un algorithme de suppression. Calculer sa complexité.
+\item Proposer un algorithme de tri qui utilise un arbre de recherche. Calculer sa complexité.
+\end{enumerate}
+\end{enonce}
+
+\begin{simple}
+La règle de l'ABR~: \textbf{à gauche, tout est plus petit~; à droite, tout est plus grand}. Pour ranger ou chercher une valeur, on descend en comparant, et on ne prend qu'un seul chemin.
+\end{simple}
+
+\rep{1}{Insérer 43}
+$43<61$~: à gauche. $43>37$~: à droite. $43<53$~: à gauche. $43>42$~: à droite. La place est vide~: 43 devient le \textbf{fils droit de 42}.
+
+\rep{2}{Insertion}
+\code{abr_inserer}
+On descend d'un niveau à chaque appel. Le coût est la hauteur $h$ de l'arbre.
+\final{$O(h)$~: $\Theta(\log n)$ si l'arbre est équilibré, $\Theta(n)$ au pire, quand l'arbre est une simple chaîne (valeurs insérées déjà triées).}
+
+\rep{3}{Supprimer 19}
+On cherche~: $19<61$, $19<37$, $19>18$, $19<29$~: la place est vide. \textbf{19 n'est pas dans l'arbre}, donc l'arbre ne change pas.
+\begin{intabih}[Une faute probable de l'énoncé]
+Le sujet voulait sans doute dire \textbf{18}. Sur la copie, écrivez que 19 est absent, puis montrez ce qui se passe pour 18. 18 a deux fils, 9 et 29. On le remplace par le plus petit de sa droite, 29. On obtient~:
+\begin{center}\dessinarbre{\node{61} child{node{37} child{node[hl]{29} child{node{9}} \vide} child{node{53} child{node{42} \vide child{node[hl]{43}}} child{node{57}}}} child{node{77} child{node{72} child{node{68}} \vide} child{node{83}}}}\end{center}
+\end{intabih}
+
+\rep{4}{Suppression}
+\cartechemins{Le nœud a\dots}{prune/{0 fils}/{on l'enlève}, rose/{1 fils}/{le fils prend sa place}, menthe/{2 fils}/{on le remplace par le plus petit de sa droite}}
+\textbf{Pourquoi le plus petit de la droite~?} Il est plus grand que toute la partie gauche, et plus petit que tout le reste de la partie droite. La règle de l'ABR est donc respectée. De plus, il n'a pas de fils gauche~: il est facile à enlever.
+\code{abr_supprimer}
+\begin{deroule}[— les trois cas sur l'arbre de l'énoncé]
+\pas{0 fils~: supprimer 9.} $9<61$, $9<37$, $9<18$~: on arrive sur 9. C'est une feuille~: 18 n'a plus de fils gauche.
+\pas{1 fils~: supprimer 72.} $72>61$, $72<77$~: on arrive sur 72. Son seul fils est 68. 68 prend sa place~: il devient le fils gauche de 77.
+\pas{2 fils~: supprimer 37.} Ses fils sont 18 et 53.
+\begin{itemize}
+\item On va à droite (53), puis toujours à gauche~: 42. C'est le plus petit de la droite.
+\item On écrit 42 à la place de 37.
+\item On supprime l'ancien 42. S'il avait un fils droit (43, après la question 1), ce fils prend sa place.
+\end{itemize}
+\pas{On contrôle.} Parcours infixe après ce troisième cas, seul, sur l'arbre de départ~: $9\ 18\ 29\ \mathbf{42}\ 53\ 57\ 61\ 68\ 72\ 77\ 83$. Il est croissant~: c'est toujours un ABR.
+\end{deroule}
+\final{$O(h)$~: on descend jusqu'au nœud, puis jusqu'à son remplaçant. $\Theta(\log n)$ si l'arbre est équilibré, $\Theta(n)$ au pire.}
+
+\rep{5}{Trier avec un ABR}
+On insère tout, puis on fait un parcours \textbf{infixe} (gauche, racine, droite)~: les valeurs sortent dans l'ordre croissant.
+\code{abr_infixe}
+\begin{deroule}[— trier $5\ 2\ 8\ 1$]
+\pas{Insérer 5~:} racine. \pas{Insérer 2~:} $2<5$, à gauche de 5. \pas{Insérer 8~:} $8>5$, à droite de 5. \pas{Insérer 1~:} $1<5$, puis $1<2$~: à gauche de 2.
+\pas{Lire en infixe~:} toute la gauche de 5 ($1$, puis $2$), puis $5$, puis la droite ($8$)~: $1\ 2\ 5\ 8$.
+\pas{Pourquoi $n^2$ au pire~?} Avec $1\ 2\ 3\ 4$, chaque valeur va à droite de la précédente. La valeur numéro $i$ fait $i-1$ comparaisons~: $0+1+2+3=6=\frac{4\times3}2$.
+\end{deroule}
+\begin{calcul}
+\text{Insertions}&=O(n\,h) \why{$n$ insertions}\\
+\text{Parcours infixe}&=\Theta(n) \why{chaque nœud une fois}
+\end{calcul}
+\final{$\Theta(n\log n)$ en moyenne~; $\Theta(n^2)$ au pire (tableau déjà trié). Avec un arbre équilibré (AVL), $\Theta(n\log n)$ dans tous les cas. Attention~: notre insertion ignore les doublons.}

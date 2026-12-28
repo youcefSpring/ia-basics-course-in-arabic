@@ -1,0 +1,467 @@
+% Fichier produit par outils/gen.py : modifier sources/
+\unwan{3}{الجبر العلائقي}{نحسب بالجداول، ثم نكتب بلغة \ltr{SQL}}
+
+\begin{ahdaf}
+\begin{itemize}
+\item أن تحسب يدويًّا الانتقاء والإسقاط والربط والقسمة؛
+\item أن تكتب نفس الشيء بلغة \ltr{SQL} وتتحقّق من النتيجة؛
+\item أن تنجز إحصائيات بـ \py{GROUP~BY} و\py{HAVING}.
+\end{itemize}
+\end{ahdaf}
+
+\bd{ch3}
+
+كلّ الأسئلة عن هذه الجداول. احتفظ بهذه الصفحة أمامك.
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily customer}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{customer\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 1 & Amine & Algiers\\\hline 2 & Bilal & Oran\\\hline 3 & Karim & Algiers\\\hline 4 & Yacine & Setif\\\hline 5 & Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily orders}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{order\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline 101 & \textenglish{2027-01-05} & 1\\\hline 102 & \textenglish{2027-01-06} & 2\\\hline 103 & \textenglish{2027-01-08} & 1\\\hline 104 & \textenglish{2027-01-09} & 3\\\hline 105 & \textenglish{2027-01-12} & 4\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily subscriber}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{name}} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Yacine & Setif\\\hline Sami & Bejaia\\\hline Nabil & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily product}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{product\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries price} & \cellcolor{prune}\textcolor{white}{\bfseries stock}\\\hline 10 & Headset & Audio & 4500 & 12\\\hline 11 & Earbuds & Audio & 3200 & 30\\\hline 12 & Keyboard & Computing & 2800 & 15\\\hline 13 & Mouse & Computing & 1500 & 40\\\hline 14 & Charger & Phones & 1800 & 25\\\hline 15 & Powerbank & Phones & 3900 & 0\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily order\_line}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{order\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries \underline{product\_id}} & \cellcolor{prune}\textcolor{white}{\bfseries quantity}\\\hline 101 & 10 & 1\\\hline 101 & 13 & 2\\\hline 102 & 11 & 1\\\hline 103 & 11 & 2\\\hline 103 & 14 & 1\\\hline 104 & 12 & 1\\\hline 104 & 13 & 1\\\hline 105 & 10 & 1\\\hline 105 & 11 & 1\\\hline 105 & 14 & 3\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily price\_band}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries \underline{min\_price}} & \cellcolor{prune}\textcolor{white}{\bfseries max\_price} & \cellcolor{prune}\textcolor{white}{\bfseries discount}\\\hline 0 & 1999 & 0\\\hline 2000 & 3999 & 5\\\hline 4000 & 9999 & 10\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+
+\qism{التعريف}
+\begin{pont}
+في الحساب: $2+3$ يعطي عددًا يمكن ضربه من جديد: $(2+3)\times 4$. هنا نفس الشيء: العملية تأخذ \textbf{جداول} وتعطي \textbf{جدولًا} يمكن استعماله من جديد.
+\end{pont}
+\begin{taarif}
+\kalima{الجبر العلائقي} هو مجموعة \textbf{عمليات} على العلاقات. نتيجة كلّ عملية هي دائمًا علاقة.
+\end{taarif}
+\cartearbo{العمليات}{prune/{جدول واحد}/{{\LR{$\sigma $} الانتقاء: نحتفظ بأسطر},{\LR{$\pi $} الإسقاط: نحتفظ بأعمدة}},rose/{نفس الشكل}/{{\LR{$\cup $} الاتّحاد: في هذا أو ذاك},{\LR{$\cap $} التقاطع: في الاثنين},{\LR{$- $} الفرق: هنا وليس هناك}},menthe/{جدولان}/{{\LR{$\times $} الجداء: كلّ الأزواج},{\LR{$\bowtie $} الربط: الأزواج المناسبة},{\LR{$\div $} القسمة: كلمة «كلّ»}}}
+
+\qism{الانتقاء \LR{$\sigma $} و \ltr{WHERE}}
+\begin{pont}
+في \ltr{C}: حلقة على كلّ الأسطر، و\ltr{if} يختار ما نحتفظ به.
+\end{pont}
+\begin{ccode}
+for (int i = 0; i < n; i++)         // I read each product
+    if (products[i].price > 3000)   // the condition
+        show(products[i]);          // I keep the whole row
+\end{ccode}
+\begin{taarif}[الانتقاء]
+$\sigma_{condition}(R)$ يحتفظ بـ \textbf{أسطر} $R$ التي يتحقّق فيها الشرط. الأعمدة لا تتغيّر.
+\end{taarif}
+\begin{formule}$\sigma _{ \mathit{price} > 3000} (\mathit{product})$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily product}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline \cellcolor{menthe!25}10 & \cellcolor{menthe!25}Headset & \cellcolor{menthe!25}4500\\\hline \cellcolor{menthe!25}11 & \cellcolor{menthe!25}Earbuds & \cellcolor{menthe!25}3200\\\hline \textcolor{gris!55}{12} & \textcolor{gris!55}{Keyboard} & \textcolor{gris!55}{2800}\\\hline \textcolor{gris!55}{13} & \textcolor{gris!55}{Mouse} & \textcolor{gris!55}{1500}\\\hline \textcolor{gris!55}{14} & \textcolor{gris!55}{Charger} & \textcolor{gris!55}{1800}\\\hline \cellcolor{menthe!25}15 & \cellcolor{menthe!25}Powerbank & \cellcolor{menthe!25}3900\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily result}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline 10 & Headset & 4500\\\hline 11 & Earbuds & 3200\\\hline 15 & Powerbank & 3900\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{deroule}[: سطرًا بسطر]
+\pas{السمّاعة.} $4500>3000$ \vrai\ أحتفظ به.
+\pas{السمّاعات الصغيرة.} $3200>3000$ \vrai\ أحتفظ به.
+\pas{لوحة المفاتيح، الفأرة، الشاحن.} $2800$, $1500$, $1800$ : \faux\ لا أحتفظ بها.
+\pas{البطّارية.} $3900>3000$ \vrai\ أحتفظ به. المجموع: 3 أسطر.
+\end{deroule}
+في \ltr{SQL} نكتب الشرط بعد \py{WHERE}. النجمة \py{*} تعني «كلّ الأعمدة».
+\begin{sqlc}
+SELECT *              -- all the columns
+FROM product          -- in which table?
+WHERE price > 3000;   -- which rows?
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries price} & \cellcolor{prune}\textcolor{white}{\bfseries stock}\\\hline 10 & Headset & Audio & 4500 & 12\\\hline 11 & Earbuds & Audio & 3200 & 30\\\hline 15 & Powerbank & Phones & 3900 & 0\\\hline \end{tabular}}}}\end{center}
+
+
+\far{الشروط}
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{44mm}|L{50mm}|L{56mm}|}\hline
+\ras{في \ltr{C}} & \ras{في \ltr{SQL}} & \ras{المعنى}\\\hline
+\ltr{\texttt{a == b}}, \ltr{\texttt{a != b}} & \py{a~=~b}, \py{a~<>~b} & يساوي (علامة = واحدة)، يختلف\\\hline
+\ltr{\texttt{\&\&}}, \ltr{\texttt{||}}, \ltr{\texttt{!}} & \py{AND}, \py{OR}, \py{NOT} & و، أو، ليس: \LR{$\wedge $}، \LR{$\vee $}، \LR{$\neg $}\\\hline
+\ltr{\texttt{a >= 2 \&\& a <= 5}} & \py{a~BETWEEN~2~AND~5} & بين 2 و5 مع الطرفين\\\hline
+\ltr{\texttt{a == 1 || a == 3}} & \py{a~IN~(1,~3)} & داخل القائمة\\\hline
+\ltr{strstr} تقريبًا & \py{name~LIKE~\textquotesingle{}A\%\textquotesingle{}} & يبدأ بـ \ltr{A} (\% تعني أيّ شيء)\\\hline
+\ltr{\texttt{p == NULL}} & \py{city~IS~NULL} & القيمة مجهولة\\\hline
+\end{tabular}\end{center}
+\begin{sqlc}
+SELECT name, city FROM customer
+-- lives in Algiers, or the name starts with B
+WHERE city = 'Algiers' OR name LIKE 'B%';
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline \end{tabular}}}}\end{center}
+
+\begin{intabih}[\ltr{NULL} لا يساوي شيئًا]
+\py{city~=~NULL} لا يكون صحيحًا \textbf{أبدًا}، حتّى مع عمر: «مجهول = مجهول؟» جوابه «لا أعرف». يجب أن نكتب \py{IS~NULL}.
+\end{intabih}
+\begin{sqlc}
+SELECT name FROM customer WHERE city = NULL;    -- the trap: no row
+SELECT name FROM customer WHERE city IS NULL;   -- the right way
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline \multicolumn{1}{|c|}{\textcolor{gris}{\itshape \RL{(لا يوجد أي سطر)}}}\\\hline\end{tabular}}}}\end{center}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Omar\\\hline \end{tabular}}}}\end{center}
+
+\toi{بالجبر ثم \ltr{SQL}: منتجات الهاتف التي ثمنها أقلّ من 2000 دج.}{\LR{$\sigma _{ \mathit{category} = \text{'Phones'} \wedge  \mathit{price} < 2000} (\mathit{product})$}. النتيجة: الشاحن (1800).\par \textenglish{\ttfamily\textcolor{prune}{SELECT * FROM product WHERE category = \textquotesingle{}Phones\textquotesingle{} AND price < 2000;}}}
+
+\qism{الإسقاط \LR{$\pi $} و \ltr{SELECT}}
+\begin{simple}
+الانتقاء يقطع الجدول \textbf{بالأسطر}. والإسقاط يقطعه \textbf{بالأعمدة}.
+\end{simple}
+\begin{taarif}[الإسقاط]
+$\pi_{A,B}(R)$ يحتفظ فقط بـ \textbf{العمودين} $A$ و$B$ من $R$، ثم يحذف الأسطر المكرّرة (العلاقة مجموعة).
+\end{taarif}
+\begin{formule}$\pi _{ \mathit{category}} (\mathit{product})$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily product}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries category}\\\hline 10 & Headset & \cellcolor{soleil!25}Audio\\\hline 11 & Earbuds & \cellcolor{soleil!25}Audio\\\hline 12 & Keyboard & \cellcolor{soleil!25}Computing\\\hline 13 & Mouse & \cellcolor{soleil!25}Computing\\\hline 14 & Charger & \cellcolor{soleil!25}Phones\\\hline 15 & Powerbank & \cellcolor{soleil!25}Phones\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily I copy}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category}\\\hline Audio\\\hline \textcolor{gris!55}{Audio}\\\hline Computing\\\hline \textcolor{gris!55}{Computing}\\\hline Phones\\\hline \textcolor{gris!55}{Phones}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily no duplicate}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category}\\\hline \cellcolor{menthe!25}Audio\\\hline \cellcolor{menthe!25}Computing\\\hline \cellcolor{menthe!25}Phones\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{intabih}[\ltr{SQL} تحتفظ بالمكرّر!]
+\py{SELECT~category~FROM~product} يعطي 6 أسطر. للحصول على الإسقاط الحقيقي: \py{SELECT~DISTINCT}.
+\end{intabih}
+\begin{sqlc}
+SELECT DISTINCT category FROM product;   -- DISTINCT removes duplicates
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category}\\\hline Audio\\\hline Computing\\\hline Phones\\\hline \end{tabular}}}}\end{center}
+
+
+\far{الجمع بينهما}
+السؤال: \textbf{أسماء زبائن الجزائر؟} نقرأ الصيغة \textbf{من الداخل إلى الخارج}.
+\begin{formule}$\pi _{ \mathit{name}} (\sigma _{ \mathit{city} = \text{'Algiers'}} (\mathit{customer}))$\end{formule}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily customer}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline \textcolor{gris!55}{2} & \textcolor{gris!55}{Bilal} & \textcolor{gris!55}{Oran}\\\hline \cellcolor{menthe!25}3 & \cellcolor{menthe!25}Karim & \cellcolor{menthe!25}Algiers\\\hline \textcolor{gris!55}{4} & \textcolor{gris!55}{Yacine} & \textcolor{gris!55}{Setif}\\\hline \textcolor{gris!55}{5} & \textcolor{gris!55}{Omar} & \textcolor{gris!55}{\textcolor{gris}{\itshape NULL}}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\sigma $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 1: rows}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 1 & \cellcolor{soleil!25}Amine & Algiers\\\hline 3 & \cellcolor{soleil!25}Karim & Algiers\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\pi $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily 2: column}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Karim\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{intabih}[الترتيب مهمّ]
+\LR{$\sigma _{ \mathit{city} = \text{'Algiers'}} (\pi _{ \mathit{name}} (\mathit{customer}))$} \textbf{مستحيل}: بعد الإسقاط لم يعد العمود \py{city} موجودًا.
+\end{intabih}
+\begin{sqlc}
+SELECT name               -- 2) the projection
+FROM customer
+WHERE city = 'Algiers';   -- 1) the selection
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Karim\\\hline \end{tabular}}}}\end{center}
+
+
+\far{الحساب وإعادة التسمية}
+يمكن لـ \py{SELECT} أن يحسب أيضًا. و\py{AS} يعطي اسمًا للعمود الجديد (في الجبر: إعادة التسمية \LR{$\rho $}).
+\begin{sqlc}
+SELECT label, price * stock AS stock_value   -- price x quantity in the warehouse
+FROM product
+WHERE stock > 0;                             -- without products out of stock
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries stock\_value}\\\hline Headset & 54000\\\hline Earbuds & 96000\\\hline Keyboard & 42000\\\hline Mouse & 60000\\\hline Charger & 45000\\\hline \end{tabular}}}}\end{center}
+
+
+\qism{الترتيب : \ltr{ORDER BY}}
+العلاقة ليس لها ترتيب، لذلك لا يوجد ترتيب في الجبر. هو فقط من أجل \textbf{العرض}. في \ltr{C} كان \py{qsort}.
+\begin{sqlc}
+SELECT label, category, price
+FROM product
+ORDER BY category ASC,   -- first by category, from A to Z
+         price DESC;     -- inside a category: the dearest first
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline Headset & Audio & 4500\\\hline Earbuds & Audio & 3200\\\hline Keyboard & Computing & 2800\\\hline Mouse & Computing & 1500\\\hline Powerbank & Phones & 3900\\\hline Charger & Phones & 1800\\\hline \end{tabular}}}}\end{center}
+
+\begin{sqlc}
+SELECT label, price FROM product
+ORDER BY price DESC
+LIMIT 2;   -- only the first 2 rows
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline Headset & 4500\\\hline Powerbank & 3900\\\hline \end{tabular}}}}\end{center}
+
+\etapes{prune/{FROM}/{آخذ الجدول}, rose/{WHERE}/{أحتفظ بأسطر}, menthe/{SELECT}/{أحتفظ بأعمدة}, soleil/{\ltr{ORDER BY}}/{أرتّب}, corail/{LIMIT}/{أقطع}}
+هذا ترتيب \textbf{الحساب}. نكتب \py{SELECT} أوّلًا لكنّه يُحسب بعد \py{WHERE}.
+
+\toi{اسم وسعر أرخص منتجين \textbf{متوفّرين في المخزون}.}{\textenglish{\ttfamily\textcolor{prune}{SELECT label, price FROM product WHERE stock > 0 ORDER BY price LIMIT 2;}}\par الفأرة (1500) والشاحن (1800).}
+
+\qism{الاتّحاد والتقاطع والفرق}
+\begin{taarif}[علاقتان متوافقتان]
+في هذه العمليات الثلاث يجب أن يكون للجدولين \textbf{نفس عدد الأعمدة} و\textbf{نفس المجالات} بنفس الترتيب.
+\end{taarif}
+لـ \py{customer} ثلاثة أعمدة ولـ \py{subscriber} عمودان: غير متوافقين. نُسقط أوّلًا: \par \LR{$\mathit{C} = \pi _{ \mathit{name},\ \mathit{city}} (\mathit{customer})$}\qquad \LR{$\mathit{A} = \mathit{subscriber}$}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline \cellcolor{menthe!25}Yacine & \cellcolor{menthe!25}Setif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}Algiers\\\hline \cellcolor{menthe!25}Yacine & \cellcolor{menthe!25}Setif\\\hline Sami & Bejaia\\\hline Nabil & Oran\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]
+\newcommand{\venn}[4]{\begin{scope}[xshift=#1mm]#2\draw[prune,thick] (-7,0) circle (11) (7,0) circle (11);\node[font=\bfseries\small] at (-12,0) {C};\node[font=\bfseries\small] at (12,0) {A};\node[font=\small\bfseries] at (0,16) {#3};\node[font=\footnotesize] at (0,-16) {#4};\end{scope}}
+\venn{0}{\fill[menthe!35] (-7,0) circle (11) (7,0) circle (11);}{$C\cup A$}{\w{زبون أو مشترك}}
+\venn{52}{\begin{scope}\clip (-7,0) circle (11);\fill[menthe!35] (7,0) circle (11);\end{scope}}{$C\cap A$}{\w{زبون ومشترك}}
+\venn{104}{\fill[menthe!35] (-7,0) circle (11);\fill[white] (7,0) circle (11);}{$C-A$}{\w{زبون وليس مشتركًا}}
+\end{tikzpicture}\end{dessin}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C ∪ A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline Yacine & Setif\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline Nabil & Oran\\\hline Sami & Bejaia\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C ∩ A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Yacine & Setif\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C − A}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Bilal & Oran\\\hline Karim & Algiers\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily A − C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Nabil & Oran\\\hline Sami & Bejaia\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{deroule}[: عدّ الأسطر]
+\pas{\LR{$\mathit{C} \cup  \mathit{A}$}.} $5+4=9$, لكن أمين وياسين في الجدولين: نكتبهما مرّة واحدة، $9-2=7$.
+\pas{\LR{$\mathit{C} -  \mathit{A}$}.} أنطلق من 5 زبائن وأحذف المشتركين: $5-2=3$.
+\pas{\LR{$\mathit{A} -  \mathit{C}$}.} هذا \textbf{شيء آخر}: $4-2=2$. الترتيب مهمّ، مثل $5-4\neq 4-5$.
+\end{deroule}
+في \ltr{SQL} نضع العملية \textbf{بين} أمري \py{SELECT} كاملين:
+\begin{sqlc}
+SELECT name, city FROM customer      -- the relation C
+INTERSECT                            -- or UNION, or EXCEPT (the difference)
+SELECT name, city FROM subscriber;   -- the relation A
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline Amine & Algiers\\\hline Yacine & Setif\\\hline \end{tabular}}}}\end{center}
+
+\begin{nasiha}[\ltr{UNION} أم \ltr{UNION ALL}؟]
+\py{UNION} يحذف المكرّر (7 أسطر)؛ و\py{UNION~ALL} يحتفظ بكلّ شيء (9 أسطر). \py{INTERSECT} و\py{EXCEPT} يحتاجان \ltr{MySQL 8.0.31} أو أحدث. في نسخة قديمة نكتب \py{WHERE~name~IN~(SELECT~...)} أو \py{NOT~IN}.
+\end{nasiha}
+\toi{أرقام المنتجات \textbf{التي لم تُطلب أبدًا} (بالجبر).}{\LR{$\pi _{ \mathit{product\_id}} (\mathit{product}) -  \pi _{ \mathit{product\_id}} (\mathit{order\_line})$} $=\{10,11,12,13,14,15\}-\{10,11,12,13,14\}=\{15\}$ : البطّارية.}
+
+\qism{الجداء الديكارتي \LR{$\times $}}
+\begin{pont}
+حلقتا \ltr{for} متداخلتان: كلّ سطر من الجدول الأوّل يلتقي بـ \textbf{كلّ} أسطر الجدول الثاني.
+\end{pont}
+لنأخذ زبونين وطلبيتين فقط:
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline 1 & Amine\\\hline 2 & Bilal\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\times $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily O}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline 101 & 1\\\hline 102 & 2\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily C × O}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}Amine & \cellcolor{menthe!25}101 & \cellcolor{menthe!25}1\\\hline \textcolor{gris!55}{1} & \textcolor{gris!55}{Amine} & \textcolor{gris!55}{102} & \textcolor{gris!55}{2}\\\hline \textcolor{gris!55}{2} & \textcolor{gris!55}{Bilal} & \textcolor{gris!55}{101} & \textcolor{gris!55}{1}\\\hline \cellcolor{menthe!25}2 & \cellcolor{menthe!25}Bilal & \cellcolor{menthe!25}102 & \cellcolor{menthe!25}2\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{formule}الأسطر: $m\times n$ \qquad الأعمدة: $p+q$\end{formule}
+هنا: $2\times 2=4$ أسطر و$2+2=4$ أعمدة. لكن الأسطر الرمادية \textbf{بلا معنى}: أمين بجانب طلبية بلال. الخضراء صحيحة: قيمتا \py{customer\_id} متساويتان.
+\begin{sqlc}
+SELECT COUNT(*) AS total           -- how many rows?
+FROM customer CROSS JOIN orders;   -- all the pairs: 5 x 5
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline 25\\\hline \end{tabular}}}}\end{center}
+
+\begin{intabih}
+\py{FROM~customer,~orders} دون شرط يفعل نفس الشيء. مع 10 آلاف زبون و50 ألف طلبية: 500 مليون سطر!
+\end{intabih}
+
+\qism{الربط \LR{$\bowtie $}}
+\begin{simple}
+الربط = جداء ديكارتي نحتفظ فيه \textbf{بالأزواج المناسبة فقط}.
+\end{simple}
+\begin{taarif}[الربط بشرط (ثيتا)]
+$R\bowtie_{condition} S=\sigma_{condition}(R\times S)$. إذا كان الشرط مساواة (=) فهو \kalima{ربط بالمساواة}.
+\end{taarif}
+
+\far{الربط بالمساواة}
+السؤال: \textbf{أيّ زبون قام بأيّ طلبية؟}
+\begin{formule}$\mathit{customer} \bowtie _{ \mathit{customer}.\mathit{customer\_id} = \mathit{orders}.\mathit{customer\_id}}  \mathit{orders}$\end{formule}
+\begin{deroule}[: البحث عن الأزواج المناسبة]
+\pas{الزبون 1، أمين.} أيّ طلبيات فيها \py{customer\_id} يساوي 1؟ 101 و103. \textbf{سطران}.
+\pas{الزبائن 2 و3 و4.} 102 و104 و105: سطر لكلّ واحد.
+\pas{الزبون 5، عمر.} لا توجد طلبية: عمر \textbf{يختفي} من النتيجة.
+\pas{المجموع.} $2+1+1+1+0=5$ أسطر.
+\end{deroule}
+\begin{sqlc}
+-- c. and o.: which table the column comes from
+SELECT c.name, o.order_id, o.order_date
+-- c is a short name for customer
+FROM customer c
+-- o is a short name for orders
+JOIN orders o
+  -- the join condition
+  ON c.customer_id = o.customer_id;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date}\\\hline Amine & 101 & \textenglish{2027-01-05}\\\hline Bilal & 102 & \textenglish{2027-01-06}\\\hline Amine & 103 & \textenglish{2027-01-08}\\\hline Karim & 104 & \textenglish{2027-01-09}\\\hline Yacine & 105 & \textenglish{2027-01-12}\\\hline \end{tabular}}}}\end{center}
+
+
+\far{الربط الطبيعي}
+$R\bowtie S$ دون شرط: مساواة على \textbf{كلّ الأعمدة التي لها نفس الاسم}، وكلّ عمود مشترك يُكتب \textbf{مرّة واحدة}.
+\begin{sqlc}
+SELECT * FROM customer NATURAL JOIN orders;   -- common column: customer_id
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|l|l|r|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries city} & \cellcolor{prune}\textcolor{white}{\bfseries order\_id} & \cellcolor{prune}\textcolor{white}{\bfseries order\_date}\\\hline 1 & Amine & Algiers & 101 & \textenglish{2027-01-05}\\\hline 2 & Bilal & Oran & 102 & \textenglish{2027-01-06}\\\hline 1 & Amine & Algiers & 103 & \textenglish{2027-01-08}\\\hline 3 & Karim & Algiers & 104 & \textenglish{2027-01-09}\\\hline 4 & Yacine & Setif & 105 & \textenglish{2027-01-12}\\\hline \end{tabular}}}}\end{center}
+
+\begin{intabih}
+في الواقع فضّل \py{JOIN~...~ON}: إذا أضفنا غدًا عمودًا اسمه \py{name} في الجدولين، يتغيّر معنى \py{NATURAL~JOIN} دون أن يخبرك.
+\end{intabih}
+
+\far{ربط بشرط فيه أقلّ أو يساوي}
+السؤال: \textbf{ما تخفيض كلّ منتج؟} لا يوجد مفتاح مشترك: نقارن السعر بالحدّين.
+\begin{formule}$\mathit{product} \bowtie _{ \mathit{min\_price} \leq  \mathit{price} \wedge  \mathit{price} \leq  \mathit{max\_price}}  \mathit{price\_band}$\end{formule}
+\begin{sqlc}
+SELECT p.label, p.price, t.discount
+FROM product p
+-- the right band
+JOIN price_band t ON p.price BETWEEN t.min_price AND t.max_price;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price} & \cellcolor{prune}\textcolor{white}{\bfseries discount}\\\hline Headset & 4500 & 10\\\hline Earbuds & 3200 & 5\\\hline Keyboard & 2800 & 5\\\hline Mouse & 1500 & 0\\\hline Charger & 1800 & 0\\\hline Powerbank & 3900 & 5\\\hline \end{tabular}}}}\end{center}
+
+لنتحقّق من لوحة المفاتيح: $0\leq 2800\leq 1999$ \faux؛ $2000\leq 2800\leq 3999$ \vrai، إذن 5 \%.
+
+\far{ثلاثة جداول وأكثر}
+السؤال: \textbf{من اشترى سمّاعة؟} الاسم في \py{customer} والسمّاعة في \py{product}. نتبع \textbf{طريق} المفاتيح الخارجية.
+\etapes{prune/{\ltr{product}}/{السمّاعة: 10}, rose/{\ltr{order\_line}}/{10 في 101 و105}, menthe/{\ltr{orders}}/{101: الزبون 1، 105: الزبون 4}, soleil/{\ltr{customer}}/{أمين وياسين}}
+\begin{formule}$\pi _{ \mathit{name}} (\sigma _{ \mathit{label} = \text{'Headset'}} (\mathit{customer} \bowtie  \mathit{orders} \bowtie  \mathit{order\_line} \bowtie  \mathit{product}))$\end{formule}
+\begin{sqlc}
+-- each name only once
+SELECT DISTINCT c.name
+FROM customer c
+-- from the customer to his orders
+JOIN orders o ON c.customer_id = o.customer_id
+-- from the order to its lines
+JOIN order_line l    ON o.order_id = l.order_id
+-- from the line to the product
+JOIN product p  ON l.product_id = p.product_id
+-- only the headset
+WHERE p.label = 'Headset';
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Yacine\\\hline \end{tabular}}}}\end{center}
+
+\begin{nasiha}[كم شرطًا؟]
+لربط $n$ جدولًا نحتاج إلى $n-1$ ربطًا. هنا: 4 جداول و3 \py{JOIN}.
+\end{nasiha}
+
+\far{الربط الخارجي}
+المدير يريد \textbf{كلّ} الزبائن حتّى عمر. \kalima{الربط الخارجي} يحتفظ بالأسطر التي ليس لها شريك ويضع أمامها \py{NULL}.
+\begin{sqlc}
+SELECT c.name, o.order_id
+FROM customer c LEFT JOIN orders o   -- LEFT: all the customers (the left table)
+  ON c.customer_id = o.customer_id;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries order\_id}\\\hline Amine & 101\\\hline Amine & 103\\\hline Bilal & 102\\\hline Karim & 104\\\hline Yacine & 105\\\hline Omar & \textcolor{gris}{\itshape NULL}\\\hline \end{tabular}}}}\end{center}
+
+\begin{center}\setstretch{1.2}\small\begin{tabular}{|L{32mm}|C{18mm}|L{50mm}|L{48mm}|}\hline
+\ras{الربط الخارجي} & \ras{الجبر} & \ras{SQL} & \ras{يحتفظ بكلّ...}\\\hline
+\textbf{يساري} & \LR{$\mathit{R} \jointg  \mathit{S}$} & \py{LEFT~JOIN} & الجدول الأيسر\\\hline
+\textbf{يميني} & \LR{$\mathit{R} \jointd  \mathit{S}$} & \py{RIGHT~JOIN} & الجدول الأيمن\\\hline
+\textbf{كامل} & \LR{$\mathit{R} \jointf  \mathit{S}$} & \py{LEFT~...~UNION~...~RIGHT} & الجدولين (ليس في \ltr{MySQL} أمر \py{FULL~JOIN})\\\hline
+\end{tabular}\end{center}
+استعمال مفيد: إيجاد \textbf{من لم يفعل شيئًا}.
+\begin{sqlc}
+SELECT c.name
+FROM customer c LEFT JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL;   -- no order next to him
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Omar\\\hline \end{tabular}}}}\end{center}
+
+
+\questions{{هل أريد فقط الأزواج المتوافقة؟}/{\py{JOIN~...~ON}}, {هل أريد أيضًا من ليس له شريك؟}/{\py{LEFT~JOIN}}, {هل أريد فقط من ليس له شريك؟}/{\py{LEFT~JOIN~+~IS~NULL}}}{كلّ الأزواج: \ltr{CROSS JOIN}}
+
+\toi{اسم وكمّية كلّ منتج في الطلبية 105.}{\LR{$\pi _{ \mathit{label},\ \mathit{quantity}} (\sigma _{ \mathit{order\_id} = 105} (\mathit{order\_line}) \bowtie  \mathit{product})$}\par \textenglish{\ttfamily\textcolor{prune}{SELECT p.label, l.quantity FROM order\_line l JOIN product p ON l.product\_id = p.product\_id WHERE l.order\_id = 105;}}\par السمّاعة 1، السمّاعات الصغيرة 1، الشاحن 3.}
+
+\qism{القسمة \LR{$\div $}}
+\begin{simple}
+الكلمة التي تدلّ على القسمة: \textbf{«كلّ»}. «أيّ زبائن اشتروا \textbf{كلّ} منتجات الصوت؟»
+\end{simple}
+\begin{taarif}[القسمة]
+لتكن $R(A,B)$ و$S(B)$. $R\div S$ يعطي القيم $a$ بحيث يكون الزوج $(a,b)$ في $R$ من أجل \textbf{كلّ} $b$ في $S$.
+\end{taarif}
+\LR{$\mathit{R} = \pi _{ \mathit{customer\_id},\ \mathit{product\_id}} (\mathit{orders} \bowtie  \mathit{order\_line})$}، \quad \LR{$\mathit{S} = \pi _{ \mathit{product\_id}} (\sigma _{ \mathit{category} = \text{'Audio'}} (\mathit{product}))$}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily R}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id} & \cellcolor{prune}\textcolor{white}{\bfseries product\_id}\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}10\\\hline \cellcolor{menthe!25}1 & \cellcolor{menthe!25}11\\\hline 1 & 13\\\hline 1 & 14\\\hline 2 & 11\\\hline 3 & 12\\\hline 3 & 13\\\hline \cellcolor{menthe!25}4 & \cellcolor{menthe!25}10\\\hline \cellcolor{menthe!25}4 & \cellcolor{menthe!25}11\\\hline 4 & 14\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\div $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily S}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_id}\\\hline 10\\\hline 11\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily R ÷ S}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_id}\\\hline \cellcolor{menthe!25}1\\\hline \cellcolor{menthe!25}4\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{deroule}[: زبونًا بزبون]
+\pas{المطلوب.} $S=\{10,11\}$.
+\pas{الزبون 1.} $\{10,11,13,14\}$ تحتوي على 10 و11 \vrai
+\pas{الزبون 2.} $\{11\}$ : ينقص 10 \faux
+\pas{الزبون 3.} $\{12,13\}$ : ينقص الاثنان \faux
+\pas{الزبون 4.} $\{10,11,14\}$ تحتوي على 10 و11 \vrai\ الجواب: 1 و4.
+\end{deroule}
+
+\far{القسمة بالعمليات الأخرى}
+\begin{formule}$R\div S=\pi_A(R)-\pi_A\big((\pi_A(R)\times S)-R\big)$\end{formule}
+\begin{deroule}[: قراءة الصيغة]
+\pas{$\pi_A(R)\times S$ :} كلّ ما \textbf{يجب} أن يكون: $4\times 2=8$ أزواج.
+\pas{$\dots-R$ :} ما \textbf{ينقص}: \ltr{(2,10)}، \ltr{(3,10)}، \ltr{(3,11)}.
+\pas{$\pi_A(\dots)$ :} الزبائن الذين ينقصهم شيء: $\{2,3\}$.
+\pas{$\pi_A(R)-\dots$ :} $\{1,2,3,4\}-\{2,3\}=\{1,4\}$. \vrai
+\end{deroule}
+
+\far{في \ltr{SQL}: نقول «كلّ» بطريقة أخرى}
+لا توجد كلمة \py{DIVIDE}. نقول: «\textbf{لا يوجد} منتج صوت \textbf{لم} يشتره هذا الزبون».
+\begin{sqlc}
+SELECT c.name FROM customer c
+WHERE NOT EXISTS (                           -- there is no...
+  SELECT * FROM product p
+  WHERE p.category = 'Audio'                 -- ... audio product...
+    AND NOT EXISTS (                         -- ... without a purchase...
+      SELECT * FROM orders o
+      JOIN order_line l ON o.order_id = l.order_id
+      WHERE o.customer_id = c.customer_id    -- ... by this customer...
+        AND l.product_id = p.product_id));   -- ... of this product
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name}\\\hline Amine\\\hline Yacine\\\hline \end{tabular}}}}\end{center}
+
+
+\qism{دوال التجميع}
+\begin{pont}
+في \ltr{C} من أجل المجموع: \ltr{s = 0} ثم حلقة ثم \ltr{s += x}. في \ltr{SQL} كلمة واحدة: \py{SUM}.
+\end{pont}
+\cartes{prune/\faHashtag/{COUNT}/{كم سطرًا؟}, rose/\faPlus/{SUM}/{المجموع}, menthe/\faBalanceScale/{AVG}/{المعدّل}, soleil/\faArrowDown/{MIN}/{الأصغر}, corail/\faArrowUp/{MAX}/{الأكبر}}
+\begin{sqlc}
+SELECT COUNT(*)  AS product_count,   -- number of rows: 6
+       MIN(price) AS cheapest,       -- the smallest price
+       MAX(price) AS dearest,        -- the largest price
+       AVG(price) AS average_price   -- (4500+3200+2800+1500+1800+3900) / 6
+FROM product;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries product\_count} & \cellcolor{prune}\textcolor{white}{\bfseries cheapest} & \cellcolor{prune}\textcolor{white}{\bfseries dearest} & \cellcolor{prune}\textcolor{white}{\bfseries average\_price}\\\hline 6 & 1500 & 4500 & \textenglish{2950.0000}\\\hline \end{tabular}}}}\end{center}
+
+تحقّق: $4500+3200+2800+1500+1800+3900=17\,700$ و$17\,700\div 6=2950$. \vrai
+\begin{sqlc}
+-- COUNT(column) does not count NULLs
+SELECT COUNT(*) AS customer_count, COUNT(city) AS city
+FROM customer;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries customer\_count} & \cellcolor{prune}\textcolor{white}{\bfseries city}\\\hline 5 & 4\\\hline \end{tabular}}}}\end{center}
+
+
+\qism{التجميع : \ltr{GROUP BY} و \ltr{HAVING}}
+\begin{simple}
+نصنع \textbf{مجموعات}: مجموعة لكلّ مدينة أو زبون أو صنف. ثم نحسب \textbf{نتيجة واحدة لكلّ مجموعة}.
+\end{simple}
+\par\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR \begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily the packs}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries label} & \cellcolor{prune}\textcolor{white}{\bfseries price}\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}Headset & \cellcolor{menthe!25}4500\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}Earbuds & \cellcolor{menthe!25}3200\\\hline \cellcolor{soleil!25}Computing & \cellcolor{soleil!25}Keyboard & \cellcolor{soleil!25}2800\\\hline \cellcolor{soleil!25}Computing & \cellcolor{soleil!25}Mouse & \cellcolor{soleil!25}1500\\\hline \cellcolor{rose!22}Phones & \cellcolor{rose!22}Charger & \cellcolor{rose!22}1800\\\hline \cellcolor{rose!22}Phones & \cellcolor{rose!22}Powerbank & \cellcolor{rose!22}3900\\\hline \end{tabular}}\end{tabular}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}{\Large$\Rightarrow $}\end{tabular}\hspace{3mm}\begin{tabular}{@{}c@{}}\begin{tabular}{@{}c@{}}\textbf{\color{prune}\small\ttfamily one result per pack}\\[1mm]{\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries product\_count} & \cellcolor{prune}\textcolor{white}{\bfseries average\_price}\\\hline \cellcolor{menthe!25}Audio & \cellcolor{menthe!25}2 & \cellcolor{menthe!25}\textenglish{3850.0000}\\\hline \cellcolor{soleil!25}Computing & \cellcolor{soleil!25}2 & \cellcolor{soleil!25}\textenglish{2150.0000}\\\hline \cellcolor{rose!22}Phones & \cellcolor{rose!22}2 & \cellcolor{rose!22}\textenglish{2850.0000}\\\hline \end{tabular}}\end{tabular}\end{tabular}}}\end{center}
+
+\begin{sqlc}
+SELECT category,
+       COUNT(*)  AS product_count,   -- how many in the pack
+       AVG(price) AS average_price   -- audio: (4500 + 3200) / 2 = 3850
+FROM product
+GROUP BY category;                   -- one pack per category
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries category} & \cellcolor{prune}\textcolor{white}{\bfseries product\_count} & \cellcolor{prune}\textcolor{white}{\bfseries average\_price}\\\hline Audio & 2 & \textenglish{3850.0000}\\\hline Computing & 2 & \textenglish{2150.0000}\\\hline Phones & 2 & \textenglish{2850.0000}\\\hline \end{tabular}}}}\end{center}
+
+\begin{intabih}[القاعدة الذهبية]
+في \py{SELECT} نضع فقط: أعمدة \py{GROUP~BY} ودوال التجميع. وإلا فأيّ قيمة نختار من المجموعة؟ يرفض \ltr{MySQL}:
+\end{intabih}
+\begin{sqlc}
+-- which label? there are two
+SELECT category, label FROM product GROUP BY category;
+\end{sqlc}
+\begin{sortie}
+ERROR 1055 (42000): Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'shop.product.label' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by
+\end{sortie}
+
+
+\far{\ltr{HAVING}: اختيار المجموعات}
+\cartebulles{WHERE}{HAVING}{{يصفّي \textbf{الأسطر}},{قبل التجميع},{دون \ltr{SUM, COUNT}}}{{شرط},{يحذف ما لا يتحقّق}}{{يصفّي \textbf{المجموعات}},{بعد التجميع},{مع \ltr{SUM, COUNT}}}
+السؤال: \textbf{كم أنفق كلّ زبون؟ فقط من أنفق أكثر من 4000 دج.}
+\begin{sqlc}
+-- quantity x price, then the sum of the pack
+SELECT c.name, SUM(l.quantity * p.price) AS total
+FROM customer c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN order_line l    ON o.order_id = l.order_id
+JOIN product p  ON l.product_id = p.product_id
+-- one pack per customer
+GROUP BY c.customer_id, c.name
+-- keep the big packs
+HAVING total > 4000
+-- the best customer first
+ORDER BY total DESC;
+\end{sqlc}
+\begin{center}\setstretch{1}\adjustbox{max width=\linewidth}{\LR{\setLTR {\renewcommand{\arraystretch}{1.25}\regle\small\begin{tabular}{|l|r|}\hline\cellcolor{prune}\textcolor{white}{\bfseries name} & \cellcolor{prune}\textcolor{white}{\bfseries total}\\\hline Amine & 15700\\\hline Yacine & 13100\\\hline Karim & 4300\\\hline \end{tabular}}}}\end{center}
+
+\begin{deroule}[: التحقّق من أمين يدويًّا]
+\pas{الطلبية 101.} $1\times 4500+2\times 1500=4500+3000=7500$.
+\pas{الطلبية 103.} $2\times 3200+1\times 1800=6400+1800=8200$.
+\pas{المجموع.} $7500+8200=15\,700$. \vrai\ وبلال: $1\times 3200=3200$ ليس أكثر من 4000، إذن يحذفه \py{HAVING}.
+\end{deroule}
+كلّ الزبائن الذين اشتروا، في صورة (المجموع بالدينار):
+\begin{dessin}\begin{tikzpicture}[x=1mm,y=1mm]\node[anchor=east,font=\small] at (-2,0) {Amine};\fill[prune!65,rounded corners=1mm] (0,-2.6) rectangle (85.0,2.6);\node[anchor=west,font=\small\bfseries] at (86.0,0) {15700};\node[anchor=east,font=\small] at (-2,-8) {Yacine};\fill[rose!65,rounded corners=1mm] (0,-10.6) rectangle (70.9,-5.4);\node[anchor=west,font=\small\bfseries] at (71.9,-8) {13100};\node[anchor=east,font=\small] at (-2,-16) {Karim};\fill[menthe!65,rounded corners=1mm] (0,-18.6) rectangle (23.3,-13.4);\node[anchor=west,font=\small\bfseries] at (24.3,-16) {4300};\node[anchor=east,font=\small] at (-2,-24) {Bilal};\fill[soleil!65,rounded corners=1mm] (0,-26.6) rectangle (17.3,-21.4);\node[anchor=west,font=\small\bfseries] at (18.3,-24) {3200};\end{tikzpicture}\end{dessin}
+
+
+\far{الترتيب الكامل}
+\cartepoisson{النتيجة}{prune/{\ltr{1. FROM, JOIN}}/{ربط الجداول}, rose/{\ltr{2. WHERE}}/{الاحتفاظ بأسطر}, menthe/{\ltr{3. GROUP BY}}/{صنع المجموعات}, soleil/{\ltr{4. HAVING}}/{الاحتفاظ بمجموعات}, corail/{\ltr{5. SELECT}}/{حساب الأعمدة}, gris/{\ltr{6. ORDER BY}}/{الترتيب ثم \ltr{LIMIT}}}
+
+\toi{عدد الزبائن في كلّ مدينة، فقط المدن التي فيها زبونان على الأقلّ.}{\textenglish{\ttfamily\textcolor{prune}{SELECT city, COUNT(*) AS customer\_count FROM customer GROUP BY city HAVING COUNT(*) >= 2;}}\par سطر واحد: الجزائر، 2.}
+
+\qism{من السؤال إلى الاستعلام}
+\begin{center}\setstretch{1.25}\small\begin{tabular}{|L{40mm}|L{44mm}|L{64mm}|}\hline
+\ras{العملية} & \ras{الجبر} & \ras{SQL}\\\hline
+الانتقاء & $\sigma_{c}(R)$ & \py{SELECT~*~FROM~R~WHERE~c}\\\hline
+الإسقاط & $\pi_{A,B}(R)$ & \py{SELECT~DISTINCT~A,~B~FROM~R}\\\hline
+الاتّحاد & $R\cup S$ & \py{R~UNION~S} (أمرا \ltr{SELECT})\\\hline
+التقاطع & $R\cap S$ & \py{R~INTERSECT~S}\\\hline
+الفرق & $R-S$ & \py{R~EXCEPT~S}\\\hline
+الجداء & $R\times S$ & \py{FROM~R~CROSS~JOIN~S}\\\hline
+الربط & $R\bowtie_{c}S$ & \py{FROM~R~JOIN~S~ON~c}\\\hline
+القسمة & $R\div S$ & \py{NOT~EXISTS~(...~NOT~EXISTS~(...))}\\\hline
+\end{tabular}\end{center}
+\etapes{prune/{ماذا؟}/{الأعمدة المطلوبة: \ltr{SELECT}}, rose/{أين؟}/{الجداول وطريقها: \ltr{FROM, JOIN}}, menthe/{أيّها؟}/{الشروط: \ltr{WHERE}}, soleil/{«لكلّ»؟}/{مجموعة: \ltr{GROUP BY}}}
+
+\qism{اختبر فهمك}
+\begin{quiz}
+\q{\LR{$\pi _{ \mathit{city}} (\mathit{customer})$} : كم سطرًا؟}{4: \ltr{Algiers, Oran, Setif, NULL}}
+\q{\LR{$\mathit{customer} \times  \mathit{product}$} : كم سطرًا وكم عمودًا؟}{$5\times 6=30$ ; $3+5=8$}
+\q{أيّ كلمة في \ltr{SQL} تحذف المكرّر؟}{\py{DISTINCT}}
+\q{«كلّ الزبائن حتّى دون طلبية»؟}{\py{LEFT~JOIN}}
+\q{«الأصناف التي فيها أكثر من 3 منتجات»: \ltr{WHERE} أم \ltr{HAVING}؟}{\py{HAVING}: نعدّ داخل مجموعة}
+\end{quiz}
+\begin{khulasa}
+\begin{itemize}
+\item \LR{$\sigma $} يحتفظ بأسطر (\py{WHERE}), \LR{$\pi $} يحتفظ بأعمدة (\py{SELECT~DISTINCT}).
+\item \LR{$\cup $}، \LR{$\cap $}، \LR{$- $}: نفس عدد الأعمدة ونفس المجالات.
+\item الربط = جداء مع شرط. الخارجي: نحتفظ أيضًا بمن ليس له شريك، مع \py{NULL}.
+\item «كلّ»: قسمة. «لكلّ»: \py{GROUP~BY}. شرط على مجموعة: \py{HAVING}.
+\end{itemize}
+\end{khulasa}

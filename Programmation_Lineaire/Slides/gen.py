@@ -1,0 +1,904 @@
+#!/usr/bin/env python3
+"""Programmation linéaire : un diaporama par chapitre.
+Moteur repris de Lambda_Calcul/Slides. Contenu : content_ch1.py ... content_ch4.py ; les tableaux viennent de ../outils.
+Une diapo a au plus 3 lignes d'explication (vérifié ici). Usage : voir build.sh."""
+import importlib
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "outils"))
+from harakat import voyelles, nu  # noqa: E402
+from langue import LANG, tr  # noqa: E402
+tex = lambda s: s          # <...> dans un texte = des maths
+LANGS = ["fr", "en", "ar"]
+
+
+# ------------------------------------------------------------------
+# Constructeurs utilisés par les fichiers de contenu
+# ------------------------------------------------------------------
+def T(fr, en=None, ar=None):
+    return {"fr": fr, "en": en or fr, "ar": ar or fr}
+
+
+def text(title, lines, icon=None, pic=None, guide=None):
+    """guide : une petite ligne grise « ? » qui dit quoi regarder d'abord dans l'image."""
+    return dict(k="text", title=title, lines=lines, icon=icon, pic=pic, guide=guide)
+
+
+def code(title, lines, src, out="", badge="8086"):
+    """badge : 8086, x86-64, IA-32 ou C (choisit aussi la coloration)."""
+    return dict(k="code", title=title, lines=lines, src=src, out=out, badge=badge)
+
+
+def run(title, src, steps, intro=None, badge="8086"):
+    """steps : liste de (ligne, {registre: valeur ou None}, sortie ajoutée, note).
+    Le panneau de droite montre les registres (ou cases mémoire, indicateurs)."""
+    return dict(k="run", title=title, src=src, steps=steps, intro=intro, badge=badge)
+
+
+def comp(title, head, rows, lines=None, widths=None):
+    """Tableau comparatif : head = en-têtes (T), rows = lignes de T (3 au plus).
+    La première colonne (le critère) est en gras."""
+    return dict(k="comp", title=title, head=head, rows=rows, lines=lines or [], widths=widths)
+
+
+def mindmap(title, center, branches, lines=None, note=None, logo=None, layout="radial", guide=None):
+    """Carte mentale animée. center : T ; branches : (titre T, détail T, couleur[, logo]) (2 à 6) ;
+    lines : 0 ou 1 phrase au-dessus ; note : « à retenir », montrée à la fin. Chaque clic
+    ajoute une branche (la nouvelle est mise en valeur).
+    La carte prend toute la largeur de la diapo (144 mm)."""
+    return dict(k="mind", title=title, center=center, branches=branches, lines=lines or [], note=note, logo=logo, layout=layout, guide=guide)
+
+
+def steps(title, items, note=None):
+    """Chaîne d'étapes animée : items = (couleur, titre T, détail T) (2 à 5) ; un clic par étape."""
+    return dict(k="steps", title=title, items=items, note=note)
+
+
+def cards(title, items, note=None):
+    """Grille de cartes : items = (couleur, "\\\\faIcone", titre T, texte T) (2 à 6) ; un clic par carte."""
+    return dict(k="cards", title=title, items=items, note=note)
+
+
+def intro(title, defs, idea, before="map"):
+    """Diapo « Avant la carte » (before="story" : « Avant l'histoire ») :
+    1 à 3 mots (mot T, sens T) + l'idée générale (T sans préfixe)."""
+    pre = {"map": T("Avant la carte : ", "Before the map: ", "قبل الخريطة: "),
+           "story": T("Avant l'histoire : ", "Before the story: ", "قبل القصة: ")}[before]
+    t = {L: pre[L] + title[L] for L in LANGS}
+    i = {"fr": "**L'idée** : " + idea["fr"], "en": "**The idea**: " + idea["en"], "ar": "**الفكرة**: " + idea["ar"]}
+    return comp(t, [T("Mot", "Word", "الكلمة"), T("Ça veut dire")], [list(d) for d in defs], lines=[i])
+
+
+def quiz(title, lines, answer):
+    return dict(k="quiz", title=title, lines=lines, answer=answer)
+
+
+def _join(*parts):
+    """Assemble des morceaux (str ou T) en un T."""
+    return {L: "".join(tx(p, L) for p in parts) for L in LANGS}
+
+
+EXO = T("Exercice", "Exercise", "تمرين")
+STEP_NAMES = [T("Énoncé", "Problem", "نص المسألة"),
+              T("Analyse", "Analysis", "التحليل"),
+              T("Solution pas à pas", "Step-by-step solution", "الحل خطوة بخطوة"),
+              T("Exécution", "Execution", "التنفيذ")]
+
+
+def exercise(n, title, problem, inp, out, idea, steps, src, run_steps, intro=None, badge="8086"):
+    """Un exercice complet en 4 diapos : énoncé, analyse, solution, exécution.
+    problem : 1 à 3 lignes ; inp / out / idea : une ligne chacune ;
+    steps : 1 à 3 lignes (l'algorithme en mots) ; run_steps : comme run()."""
+    def head(k, with_title=False):
+        num = T(f" {n} : ", f" {n}: ", f" {n}: ")
+        return _join(EXO, num, STEP_NAMES[k], T(" — ", " — ", " - ") if with_title else "", title if with_title else "")
+    lab = lambda fr, en, ar: T(f"**{fr}** : ", f"**{en}**: ", f"**{ar}**: ")
+    return [
+        text(head(0, True), problem),
+        text(head(1), [_join(lab("Entrée", "Input", "المدخلات"), inp),
+                       _join(lab("Sortie", "Output", "المخرجات"), out),
+                       _join(lab("Idée", "Idea", "الفكرة"), idea)]),
+        text(head(2), steps),
+        run(head(3), src, run_steps, intro=intro, badge=badge),
+    ]
+
+
+DEV = T("Devoir", "Homework", "واجب منزلي")
+
+
+def homework(n, title, lines):
+    """Un devoir : 1 diapo, 3 lignes au plus (tâche + indice)."""
+    return text(_join(DEV, T(f" {n} : ", f" {n}: ", f" {n}: "), title), lines)
+
+
+def banner(title, sub):
+    return dict(k="banner", title=title, sub=sub)
+
+
+def chain(items, colors=None):
+    """Suite d'étapes reliées par des flèches (sens de lecture de la langue)."""
+    def f(L):
+        its = [md(tx(i, L), L) for i in items]
+        cols = colors or ["prune", "rose", "menthe", "soleil", "prune"]
+        n = len(its)
+        g = 8 if n < 5 else 6
+        w = min(42, (144 - (n - 1) * g) / n)
+        ft = "\\normalsize" if n < 5 else "\\small"
+        order = list(range(n))
+        s = ["\\vspace{5mm}\\begin{center}" + AIR + "\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]"]
+        for p in range(n):
+            i = order[p] if L != "ar" else order[n - 1 - p]
+            x = p * (w + g)
+            s.append(f"\\node[khatwa={cols[i % len(cols)]}, minimum height=19mm, inner sep=1mm, font=\\bfseries{ft}, text width={w-2.4:.1f}mm] (n{i}) at ({x+w/2},0) {{\\RTLt{{{its[i]}}}}};")
+        for i in range(n - 1):
+            s.append(f"\\draw[sahm] (n{i}) -- (n{i+1});")
+        s.append("\\end{tikzpicture}}}\\end{center}")
+        return "\n".join(s)
+    return f
+
+
+def raw(latex):
+    return lambda L: latex
+
+
+# ------------------------------------------------------------------
+# Outils texte
+# ------------------------------------------------------------------
+def tx(v, L):
+    return v[L] if isinstance(v, dict) else v
+
+
+ESC = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$", "&": r"\&",
+       "#": r"\#", "^": r"\^{}", "_": r"\_", "%": r"\%", "~": r"\textasciitilde{}",
+       " ": "~", "'": r"\textquotesingle{}", '"': r"\textquotedbl{}", "-": "-{}",
+       "<": r"\textless{}", ">": r"\textgreater{}"}
+
+
+def esc(s):
+    return "".join(ESC.get(c, c) for c in str(s))
+
+
+BRAND, LOGO, MOT_LOGO, VU, BRAND_ON = {}, {}, set(), {}, [True]     # pas de logos de logiciels dans ce module
+
+
+def marque(n, texte):
+    k = BRAND[n]
+    nom = f"\\sw{{{k}}}{{{n}}}"
+    if VU.setdefault(k, texte) != texte:
+        return nom
+    if k in MOT_LOGO:
+        return f"\\lgm{{{k}}}"
+    return f"\\mbox{{\\lgo{{{LOGO[k]}}}\\hspace{{0.25em}}{nom}}}" if k in LOGO else nom
+
+
+def _gras(s):
+    """Un gras écrit sur deux lignes devient deux gras."""
+    return re.sub(r"\*\*([^*]+)\*\*", lambda m: "**" + m.group(1).replace("\n", "**\n**") + "**", s)
+
+
+def md(s, L):
+    """`code` -> \\py{}, **gras** -> \\kalima{}, [[logo]] -> \\lgo{logo},
+    nom de logiciel -> sa couleur officielle (\\sw)."""
+    out = []
+    if L == "ar":   # « RDI = `1000h` » : tout dans la même boîte de code
+        s = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*`([^`]*)`", r"`\1 = \2`", s)
+    s = "".join(p if p[:1] == "`" else re.sub(r"<([^<>]+)>", lambda m: "$" + tex(m[1]) + "$", p) for p in re.split(r"(`[^`]*`)", s))
+    for part in re.split(r"(`[^`]*`|\$[^$]+\$)", s):
+        if part[:1] == "`":
+            out.append("\\py{" + esc(part[1:-1]) + "}")
+        elif part[:1] == "$":                       # formule : toujours de gauche à droite
+            out.append("\\LTRv{" + part + "}" if L == "ar" else part)
+        else:
+            if L == "ar":
+                part = voyelles(part)
+            if L == "fr":   # IPv6 : pas d'espace français devant « : »
+                part = re.sub(r"(?<![\\\w:])(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}(?:/\d+)?(?!\w)", lambda m: "{\\XeTeXinterchartokenstate=0 " + m.group(0) + "}", part)
+            part = re.sub(r"\*\*(.+?)\*\*", r"\\kalima{\1}", part)
+            keep = []
+
+            def _keep(tex):   # morceau protégé : remis tel quel à la fin (pas de \\LR ajouté)
+                keep.append(tex)
+                return "\ue000" + chr(0xE100 + len(keep) - 1)
+            # logo collé à son nom : le logo et le nom forment un seul bloc insécable
+            part = re.sub(r"\[\[([a-z]+)\]\] ?", lambda m: _keep(f"\\lgo{{{m.group(1)}}}~"), part)
+            if L == "ar":
+                part = part.replace(", ", "، ")   # virgule arabe
+                # IPv6, « /24 = 255.255.255.0 », « /26 », « 10.0.0.0 - 10.255.255.255 » : un seul bloc latin
+                part = re.sub(r"(?<![\\A-Za-z0-9.:/])(?:Wi-Fi \d[A-Z]?|\d+(?:\.\d+)? (?:GHz|Gbit/s)|[A-Z][A-Za-z]*\d* \([A-Za-z]+\)|(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}(?:/\d+)?|/\d+ = \d+(?:\.\d+){3}|/\d+|\d+(?:\.\d+){3} - \d+(?:\.\d+){3})(?![A-Za-z0-9])", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
+                # « v2.0 », « 802.1Q », « Network+ » : un seul bloc latin
+                part = re.sub(r"(?<![\\A-Za-z0-9.\-/])(?:[A-Za-z][A-Za-z0-9-]* )*(?:[A-Za-z]+\d+(?:\.\d+)+|\d+(?:\.\d+)+[A-Za-z]+|[A-Za-z]+\+(?![\w ]))(?![A-Za-z0-9])", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
+                part = part.replace("←", _keep("\\ensuremath{\\leftarrow}"))   # flèche absente de la police arabe
+                part = re.sub(r"(?<![\\A-Za-z0-9.\-])\d+[A-Za-z]+(?![A-Za-z0-9])", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)   # « 2FA »
+                part = re.sub(r"(?<![\\A-Za-z])Apache \d+\.\d+", lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
+                # « 18-07 », « 21/12/2026 », « 13,125 » : un seul bloc (sinon « 07-18 »)
+                part = re.sub(r"(?<![\\A-Za-z0-9.\-])\d+(?:[-/.,:]\d+)+(?![A-Za-z0-9])",
+                              lambda m: _keep("\\LTRv{" + m.group(0) + "}"), part)
+                # une suite de mots latins (« GNU/Linux », « GPL v3 », « MIT / BSD ») : UNE seule boîte LTR,
+                # sinon l'arabe inverse l'ordre des morceaux
+                def _run(m):
+                    t = m.group(0)
+                    if BRAND_ON[0] and BRAND:
+                        al = "|".join(re.escape(n) for n in sorted(BRAND, key=len, reverse=True))
+                        t = re.sub(r"(?<![A-Za-z])(" + al + r")(?![A-Za-z])", lambda q: marque(q.group(1), s), t)
+                    return _keep("\\LTRv{" + t + "}")
+                tok = r"[A-Za-z0-9]+(?:[.\-][A-Za-z0-9]+)*"
+                part = re.sub(r"(?<![\\A-Za-z0-9.\-])" + tok + r"(?:(?: *[/+=] *| +)" + tok + r")+(?![A-Za-z0-9])", _run, part)
+            if BRAND_ON[0] and BRAND:
+                alt = "|".join(re.escape(n) for n in sorted(BRAND, key=len, reverse=True))
+                sw = lambda n: _keep(marque(n, s))
+                part = re.sub(r"\\kalima\{(" + alt + r")\}", lambda m: sw(m.group(1)), part)
+                part = re.sub(r"(?<![\\A-Za-z{/.\-])(" + alt + r")(?![A-Za-zéèà\-}])", lambda m: sw(m.group(1)), part)
+            if L == "ar":
+                # 1) une formule entière (« 300 - 256 = 44 ») va dans UNE seule boîte LTR,
+                #    sinon ses morceaux s'affichent dans l'ordre inverse
+                part = re.sub(r"\\(?:LR|textenglish)\{([^{}]*)\}", r"\1", part)
+                def _f(m):
+                    t, tail = m.group(0), ""
+                    while t and t[-1] in ".:":      # le point final reste dans la phrase
+                        t, tail = t[:-1], t[-1] + tail
+                    head = ""
+                    # une parenthèse ouvrante/fermante sans sa paire reste dans la phrase arabe :
+                    # « (Wi-Fi الإقامة) » ne doit pas donner une boîte latine « (Wi-Fi »
+                    while t.startswith("(") and t.count("(") > t.count(")"):
+                        t, head = t[1:], head + "("
+                    while t.endswith(")") and t.count(")") > t.count("("):
+                        t, tail = t[:-1], ")" + tail
+                    keep.append("\\LTRv{" + t.replace("%", "\\%").replace("&", "\\&").replace("#", "\\#") + "}")
+                    return head + "\ue000" + chr(0xE100 + len(keep) - 1) + tail
+                part = re.sub(r"[A-Za-z0-9_.()\[\]^]+(?:\s*[=+\-×*/<>≈:]\s*[A-Za-z0-9_.()\[\]^]+)*\s*[=+\-×*/<>≈]\s*[A-Za-z0-9_.()\[\]^]+(?:\s*[=+\-×*/<>≈]\s*[A-Za-z0-9_.()\[\]^]+)*(?:\s[A-Za-zµ]{1,3}\b)?", _f, part)
+                part = re.sub(r"(?<![A-Za-z0-9\ue000-\ue1ff])[x×÷]\s?\d+(?:\.\d+)?", _f, part)   # « x 10 », « ÷ 2 »
+                # en arabe, un mot latin ou un nombre doit être dans une boîte LTR,
+                # sinon la ponctuation qui le suit se place du mauvais côté
+                part = re.sub(r"(?<![\\A-Za-z0-9_.{])(\d+\.\d+)(?![\w}])", r"\\textenglish{\1}", part)
+                part = re.sub(r"(?<![\\A-Za-z0-9_.{/-])(\d+(?:/\d+)?)(?![\w}/]|\.\d)", r"\\LR{\1}", part)
+                part = re.sub(r"(?<![\\A-Za-z])([A-Za-z][A-Za-z0-9-]*)", lambda m: m.group(1) if m.group(1) in ("LR", "RL") else "\\LR{" + m.group(1) + "}", part)
+            part = part.replace("%", "\\%").replace("&", "\\&").replace("#", "\\#")
+            part = re.sub("\ue000(.)", lambda m: keep[ord(m.group(1)) - 0xE100], part)
+            out.append(part)
+    r = "".join(out)
+    if "**" in r:
+        raise SystemExit(f"gras mal fermé (pas de formule dans un gras) : {s}")
+    return r
+
+
+# Coloration : assembleur x86 (syntaxe Intel) et C
+ASM_KW = {"mov", "movzx", "movsx", "lea", "xchg", "push", "pop", "pushf", "popf", "add", "adc",
+          "sub", "sbb", "inc", "dec", "neg", "mul", "imul", "div", "idiv", "cmp", "and", "or",
+          "xor", "not", "test", "shl", "shr", "sal", "sar", "rol", "ror", "jmp", "je", "jne",
+          "jz", "jnz", "jg", "jge", "jl", "jle", "ja", "jae", "jb", "jbe", "jc", "jnc", "loop",
+          "call", "ret", "int", "iret", "in", "out", "nop", "hlt", "cli", "sti", "cld", "std",
+          "rep", "movsb", "stosb", "lodsb", "cbw", "cwd", "cqo", "movups", "movaps", "addps",
+          "mulps", "vmovups", "vaddps", "vzeroupper", "syscall", "movabs"}
+ASM_DIR = {"proc", "endp", "end", "db", "dw", "dd", "dq", "offset", "ptr", "byte", "word",
+           "dword", "qword", "model", "stack", "data", "code", "small", "globl", "intel_syntax",
+           "noprefix", "equ", "org"}
+REGS = {r for b in ("a", "b", "c", "d") for r in (b + "x", b + "h", b + "l", "e" + b + "x", "r" + b + "x")}
+REGS |= {"si", "di", "sp", "bp", "ip", "esi", "edi", "esp", "ebp", "eip", "rsi", "rdi", "rsp",
+         "rbp", "rip", "cs", "ds", "ss", "es", "fs", "gs", "flags", "eflags", "rflags"}
+REGS |= {f"r{i}{s}" for i in range(8, 16) for s in ("", "d", "w", "b")}
+REGS |= {f"xmm{i}" for i in range(16)} | {f"ymm{i}" for i in range(16)}
+C_KW = {"int", "long", "char", "float", "double", "void", "return", "if", "else", "for",
+        "while", "static", "const", "unsigned", "struct", "sizeof", "include", "define"}
+C_BUILTIN = {"printf", "main", "NULL", "pthread_create", "pthread_join", "pthread_t", "clock",
+             "clock_t", "CLOCKS_PER_SEC", "stdio", "h", "pthread", "time"}
+TOKEN_ASM = re.compile(r"""(?P<com>[;#].*)|(?P<str>('[^']*'|"[^"]*"))|(?P<num>\b(0x[0-9A-Fa-f]+|[0-9][0-9A-Fa-f]*h|\d+)\b)|(?P<id>\.?[A-Za-z_@]\w*)|(?P<sp>\s+)|(?P<op>.)""")
+TOKEN_C = re.compile(r"""(?P<com>//.*|/\*.*?\*/)|(?P<str>("[^"]*"|'[^']*'))|(?P<num>\b\d+(\.\d+)?[fL]?\b)|(?P<id>[A-Za-z_]\w*)|(?P<pre>\#\w+)|(?P<sp>\s+)|(?P<op>.)""")
+
+
+SH_CMD = {"sudo", "apt", "ls", "cd", "pwd", "mkdir", "cp", "mv", "rm", "cat", "man", "git", "soffice",
+          "ip", "ping", "ss", "dig", "nmcli", "tracepath", "traceroute", "tcpdump", "ssh", "scp", "sftp", "systemctl", "journalctl", "docker", "ansible", "ipconfig", "nslookup", "tracert", "netsh", "chmod", "whoami", "uname", "df", "free", "nano", "echo", "touch", "flatpak", "snap"}
+SQL_KW = {"CREATE", "TABLE", "INT", "PRIMARY", "KEY", "VARCHAR", "DECIMAL", "INSERT", "INTO", "VALUES",
+          "SELECT", "FROM", "WHERE", "AND", "OR", "ORDER", "BY", "UPDATE", "SET", "DELETE"}
+TOKEN_SH = re.compile(r"""(?P<com>\#.*)|(?P<str>("[^"]*"|'[^']*'))|(?P<opt>(?<!\S)--?[A-Za-z][\w-]*)|(?P<id>[A-Za-z_][\w.]*)|(?P<sp>\s+)|(?P<op>.)""")
+TOKEN_SQL = re.compile(r"""(?P<com>--.*)|(?P<str>'[^']*')|(?P<num>\b\d+(\.\d+)?\b)|(?P<id>[A-Za-z_]\w*)|(?P<sp>\s+)|(?P<op>.)""")
+
+
+def hl_sh(line, sql=False):
+    out = []
+    for m in (TOKEN_SQL if sql else TOKEN_SH).finditer(line):
+        t, g = m.group(0), m.groupdict()
+        if g.get("com"):
+            out.append("{\\color{gris}\\itshape " + esc(t) + "}")
+        elif g.get("str"):
+            out.append("{\\color{menthe!80!black}" + esc(t) + "}")
+        elif g.get("opt") or g.get("num"):
+            out.append("{\\color{rose!85!black}" + esc(t) + "}")
+        elif g.get("id") and ((t.upper() in SQL_KW) if sql else (t in SH_CMD)):
+            out.append("{\\color{prune}\\bfseries " + esc(t) + "}")
+        else:
+            out.append(esc(t))
+    return "".join(out) or "~"
+
+
+PY_KW = {"import", "from", "for", "in", "if", "else", "def", "return", "with", "as", "print", "open", "not", "and", "while"}
+TOKEN_PY = re.compile(r"""(?P<com>\#.*)|(?P<str>f?("[^"]*"|'[^']*'))|(?P<id>[A-Za-z_]\w*)|(?P<sp>\s+)|(?P<op>.)""")
+c_ = lambda col, t: "{\\color{" + col + "}" + esc(t) + "}"
+
+
+def hl_net(line, mode):
+    """Cisco IOS : invite grise, 1er mot en gras, « ! » = commentaire. Python, YAML : simple."""
+    if mode == "ios":
+        if line.lstrip().startswith("!"):
+            return c_("gris", line)
+        m = re.match(r"(\S*[#>]\s?)?(\s*)(\S*)(.*)", line)
+        com = m.group(4).split("  ! ")
+        return (c_("gris", m.group(1) or "") + esc(m.group(2)) + "{\\color{prune}\\bfseries " + esc(m.group(3)) + "}" + esc(com[0])
+                + (c_("gris", "  ! " + com[1]) if len(com) > 1 else ""))
+    if mode == "yaml":
+        m = re.match(r"(\s*(?:- )?)([\w.]+:)?(.*)", line)
+        return esc(m.group(1)) + (("{\\color{prune}\\bfseries " + esc(m.group(2)) + "}") if m.group(2) else "") + c_("menthe!80!black" if m.group(2) else "encre", m.group(3))
+    out = []
+    for m in TOKEN_PY.finditer(line):
+        t, g = m.group(0), m.groupdict()
+        out.append(c_("gris", t) if g["com"] else c_("menthe!80!black", t) if g["str"] else
+                   "{\\color{prune}\\bfseries " + esc(t) + "}" if g["id"] and t in PY_KW else esc(t))
+    return "".join(out)
+
+
+def hl(line, mode="asm"):
+    if mode in ("ios", "py", "yaml"):
+        return hl_net(line, mode) or "~"
+    if mode in ("sh", "sql"):
+        return hl_sh(line, mode == "sql")
+    out = []
+    tok = TOKEN_C if mode == "c" else TOKEN_ASM
+    for m in tok.finditer(line):
+        t = m.group(0)
+        g = m.groupdict()
+        if g.get("com"):
+            out.append("{\\color{gris}\\itshape " + esc(t) + "}")
+        elif g.get("str"):
+            out.append("{\\color{menthe!80!black}" + esc(t) + "}")
+        elif g.get("num"):
+            out.append("{\\color{soleil!70!black}" + esc(t) + "}")
+        elif g.get("pre"):
+            out.append("{\\color{rose!70!black}" + esc(t) + "}")
+        elif g.get("id"):
+            low = t.lower().lstrip(".")
+            if mode == "c":
+                if t in C_KW:
+                    out.append("{\\color{prune}\\bfseries " + esc(t) + "}")
+                elif t in C_BUILTIN:
+                    out.append("{\\color{rose!85!black}" + esc(t) + "}")
+                else:
+                    out.append(esc(t))
+            elif low in ASM_KW:
+                out.append("{\\color{prune}\\bfseries " + esc(t) + "}")
+            elif low in REGS:
+                out.append("{\\color{rose!85!black}\\bfseries " + esc(t) + "}")
+            elif low in ASM_DIR:
+                out.append("{\\color{menthe!70!black}" + esc(t) + "}")
+            else:
+                out.append(esc(t))
+        else:
+            out.append(esc(t))
+    return "".join(out) or "~"
+
+
+# ------------------------------------------------------------------
+# Dessins : code / mémoire / écran
+# ------------------------------------------------------------------
+def code_pic(lines, x, y, w, cur=None, done=(), badge="8086"):
+    """Panneau de code. (x, y) = coin haut gauche, en mm."""
+    n = len(lines)
+    longest = max(len(l) for l in lines)
+    avail = w - 10
+    size = ("\\small" if longest * 1.9 <= avail else
+            "\\footnotesize" if longest * 1.6 <= avail else "\\scriptsize")
+    if longest * .2117 * 8 > w - 10:      # très longue ligne : la police rétrécit pour rester dans le cadre
+        size = f"\\fontsize{{{(w - 10) / (longest * .2117):.2f}}}{{9}}\\selectfont"
+    lh = 5.4 if n <= 6 else (4.6 if n <= 8 else (4.0 if n <= 10 else 3.6))
+    h = n * lh + (9 if n <= 10 else 7)
+    s = [f"\\fill[lavande, rounded corners=4pt] ({x},{y}) rectangle ({x+w},{y-h});",
+         f"\\node[anchor=north east, fill=prune!15, text=prune, rounded corners=2pt, inner sep=1.6pt, font=\\tiny\\latinsf\\bfseries] at ({x+w-1.5},{y-1.2}) {{{BADGE.get(badge, badge)}}};"]
+    for i, l in enumerate(lines, 1):
+        yy = y - 5.5 - (i - 0.5) * lh
+        if cur == i:
+            s.append(f"\\fill[rose!25, rounded corners=2pt] ({x+1.5},{yy-lh/2+0.3}) rectangle ({x+w-1.2},{yy+lh/2-0.3});")
+            s.append(f"\\node[text=rose, font=\\large] at ({x-2.8},{yy}) {{\\faArrowRight}};")
+        col = "gris!70" if cur != i else "rose"
+        s.append(f"\\node[anchor=base east, font=\\tiny\\ttfamily, text={col}] at ({x+6},{yy-1.3}) {{\\LTRv{{{i}}}}};")
+        s.append(f"\\node[anchor=base west, font={size}\\ttfamily, text=encre, inner sep=0pt] at ({x+7.5},{yy-1.3}) {{\\LTRv{{\\strut {hl(l, {'C': 'c', 'Terminal': 'sh', 'PowerShell': 'sh', 'Cisco IOS': 'ios', 'Python': 'py', 'YAML': 'yaml'}.get(badge, 'asm'))}}}}};")
+    return "\n".join(s), h
+
+
+BADGE = {k: "\\RTLt{\\normalfont\\bfseries\\tiny\\Tcalc}" for k in ("calc", "CALC")}  # badges traduits
+
+ROWH = 12  # hauteur d'une rangée de boîtes (mm)
+
+
+def box_w(name, val):
+    return max(11, len(str(val)) * 2.05 + 4, len(name) * 1.85 + 4)
+
+
+def mem_layout(mem, x, w):
+    """Positions (cx, rangée) des boîtes : on passe à la ligne si ça déborde."""
+    pos, cx, row = [], x + 3, 0
+    for name, val in mem:
+        bw = box_w(name, val)
+        if cx + bw > x + w - 2 and cx > x + 3:
+            cx, row = x + 3, row + 1
+        pos.append((cx, row, bw))
+        cx += bw + 3
+    return pos
+
+
+def mem_rows(mem, x, w):
+    pos = mem_layout(mem, x, w)
+    return (pos[-1][1] + 1) if pos else 1
+
+
+def mem_pic(mem, changed, x, y, w, standalone=False):
+    """Boîtes-variables. mem : liste (nom, valeur)."""
+    s = []
+    if standalone:
+        s.append("\\LTRt{\\begin{tikzpicture}[x=1mm,y=1mm]")
+    top = y - (3 if standalone else 8)
+    cols = ["prune", "rose", "menthe", "soleil"]
+    for j, ((name, val), (cx, row, bw)) in enumerate(zip(mem, mem_layout(mem, x, w))):
+        cy = top - row * ROWH
+        c = cols[j % 4]
+        fill = "rose!22" if name in changed else "white"
+        lw = "very thick" if name in changed else "thick"
+        s.append(f"\\fill[{fill}, draw={c}, {lw}, rounded corners=3pt] ({cx},{cy}) rectangle ++({bw},-7.5);")
+        s.append(f"\\node[font=\\ttfamily\\small] at ({cx+bw/2},{cy-3.9}) {{\\LTRv{{{esc(val)}}}}};")
+        s.append(f"\\node[fill={c}!30, text=encre, rounded corners=2pt, inner sep=1.4pt, font=\\ttfamily\\scriptsize\\bfseries] at ({cx+bw/2},{cy}) {{\\LTRv{{{esc(name)}}}}};")
+    if standalone:
+        s.append("\\end{tikzpicture}}")
+    return "\n".join(s)
+
+
+CHW = 1.9  # largeur d'un caractère \\small\\ttfamily (mm)
+
+
+def screen_pic(out, x, y, w, h):
+    """Écran façon terminal Linux : barre de titre avec 3 pastilles, fond prune doux,
+    texte crème et curseur menthe. Pas de nom d'utilisateur ni de $."""
+    bar = 5.5
+    s = [f"\\begin{{scope}}\\clip[rounded corners=4pt] ({x},{y}) rectangle ({x+w},{y-h});",
+         f"\\fill[termfond] ({x},{y}) rectangle ({x+w},{y-h});",
+         f"\\fill[termbarre] ({x},{y}) rectangle ({x+w},{y-bar});",
+         "\\end{scope}",
+         f"\\draw[prune!35, rounded corners=4pt] ({x},{y}) rectangle ({x+w},{y-h});"]
+    for k, c in enumerate(["corail!75", "soleil", "menthe!80"]):
+        s.append(f"\\fill[{c}] ({x+3+k*3.6},{y-bar/2}) circle (1.1);")
+    s.append(f"\\node[text=prune!80, font=\\scriptsize\\bfseries] at ({x+w/2+4},{y-bar/2}) {{\\RTLt{{\\Tecran}}}};")
+    maxl = max(1, int((h - bar - 2.5) // 3.9))
+    shown = out[-maxl:]
+    y0 = y - bar - 4.3
+    for i, l in enumerate(shown):
+        s.append(f"\\node[anchor=base west, text=creme, font=\\small\\ttfamily, inner sep=0pt] at ({x+3},{y0-i*3.9}) {{\\LTRv{{\\strut {esc(l)}}}}};")
+    if len(shown) < maxl:          # curseur sur la ligne suivante
+        cx, cy = x + 3, y0 - len(shown) * 3.9
+    else:                          # plus de place : curseur au bout de la dernière ligne
+        cx, cy = x + 3 + len(shown[-1]) * CHW + 0.8, y0 - (len(shown) - 1) * 3.9
+    s.append(f"\\fill[menthe!70] ({cx},{cy-0.6}) rectangle ++(1.7,3.2);")
+    return "\n".join(s)
+
+
+def run_frame_pics(sl, L):
+    lines = tx(sl["src"], L).strip("\n").split("\n")
+    mem, out, pics = {}, [], []
+    steps = tx(sl["steps"], L)
+    # même taille de panneau pour toutes les étapes : toutes les variables visibles
+    cw, W, x0 = 80, 144, 4
+    rx = x0 + cw + 4
+    sim, rows = {}, 1
+    for _, upd, _, _ in steps:
+        for v, b in (upd or {}).items():
+            if b is None:
+                sim.pop(v, None)
+            else:
+                sim[v] = b
+        rows = max(rows, mem_rows(list(sim.items()), rx, W - rx))
+    mh = 9 + rows * ROWH
+    if rows > 2:
+        WARN.append(f"[{L}] trop de variables (plus de 2 rangées) : {tx(sl['title'], L)}")
+    if len(lines) > 12 or max(len(l) for l in lines) > 43:
+        WARN.append(f"[{L}] code trop long (max 12 lignes de 43 caractères) : {tx(sl['title'], L)}")
+    nout = sum(len(o) if isinstance(o, list) else 1 for _, _, o, _ in steps if o)
+    for k, (ln, upd, o, note) in enumerate(steps, 1):
+        changed = set()
+        for a, b in (upd or {}).items():
+            if b is None:
+                mem.pop(a, None)
+            else:
+                mem[a] = b
+                changed.add(a)
+        if o:
+            out.extend(o if isinstance(o, list) else [o])
+        cp, ch = code_pic(lines, x0, 0, cw, cur=ln, badge=sl.get("badge", "8086"))
+        tot = max(ch, 47, mh + 3 + 13 + 3.9 * min(nout, 2))
+        if vis(tx(note, L)) > 80:
+            WARN.append(f"[{L}] note trop longue : {tx(note, L)}")
+        ny = -tot - 1
+        # place disponible (mm) : on réduit l'image si elle ne tient pas
+        nintro = 1 if sl.get("intro") else 0
+        longnote = max(vis(tx(st[3], L)) for st in steps) > 58
+        budget = 51 - 6.5 * nintro - (4.5 if longnote else 0)
+        k_scale = min(1.0, budget / (tot + 2))
+        s = [f"\\scalebox{{{k_scale:.3f}}}{{\\LTRt{{\\begin{{tikzpicture}}[x=1mm,y=1mm]",
+             f"\\useasboundingbox (0,1) rectangle ({W},{ny});",
+             cp,
+             f"\\fill[peche, rounded corners=4pt] ({rx},0) rectangle ({W},{-mh});",
+             f"\\node[anchor=north west, text=soleil!70!black, font=\\scriptsize\\bfseries] at ({rx+1},-0.8) {{\\RTLt{{\\Tmemoire}}}};",
+             mem_pic(list(mem.items()), changed, rx, 0, W - rx),
+             screen_pic(out, rx, -mh - 3, W - rx, tot - mh - 3),
+             "\\end{tikzpicture}}}"]
+        pics.append(("\n".join(s), md(tx(note, L), L)))
+    return pics
+
+
+# ------------------------------------------------------------------
+# Rendu des diapos
+# ------------------------------------------------------------------
+def check(lines, where):
+    if lines and len(lines) > 3:
+        raise SystemExit(f"Plus de 3 lignes : {where}")
+
+
+def vis(s):
+    s = nu(s).replace("<", "").replace(">", "")
+    s = re.sub(r"\\[A-Za-z]+\{([^}]*)\}", r"\1", s)
+    s = re.sub(r"\\[A-Za-z]+", "", s)
+    return len(s.replace("*", "").replace("`", ""))
+
+
+WARN = []
+
+
+def kid(lines, L, cap=80):
+    """Choisit la taille pour que chaque ligne tienne sur une seule ligne."""
+    if not lines:
+        return ""
+    texts = [tx(l, L) for l in lines]
+    longest = max(vis(t) for t in texts)
+    size = "\\normalsize" if longest <= cap * 0.86 else "\\small"
+    if longest > cap:
+        WARN.append(f"[{L}] trop long ({longest}>{cap}) : {max(texts, key=vis)}")
+    return ("\\begin{kid}" + size + "\n" + "\n".join("\\kl{" + md(t, L) + "}" for t in texts)
+            + "\n\\end{kid}\n")
+
+
+MIND_POS = {2: [(-42, 0), (42, 0)],
+            3: [(-42, 11), (42, 11), (0, -19.5)],
+            4: [(-42, 12), (42, 12), (42, -12), (-42, -12)],
+            5: [(-42, 14.5), (42, 14.5), (42, -9.5), (0, -18), (-42, -9.5)],
+            6: [(-42, 17), (42, 17), (42, 0), (42, -17), (-42, -17), (-42, 0)]}
+MIND_FULL = {2: [(-49, 0), (49, 0)], 3: [(-49, 12.5), (49, 12.5), (0, -14.5)],
+             4: [(-49, 14.5), (49, 14.5), (49, -14.5), (-49, -14.5)]}
+MIND_CENTER = {3: 12.5, 5: 6}     # carte avec une branche en bas : le centre monte
+PTREE_Y = {2: [13, -13], 3: [18, 0, -18], 4: [21.6, 7.2, -7.2, -21.6]}
+RETENIR = T("À retenir", "Remember", "تذكّر")
+# Grille des cartes (mm, centre de la carte = 0) : mêmes places et mêmes tailles partout
+MAP_Y = 42.75                   # centre de la carte, depuis le haut de la page
+
+
+def retenir(note, L, k):
+    """Bandeau « À retenir » : même taille et même place sur toutes les diapos."""
+    if vis(tx(note, L)) > 82:
+        WARN.append(f"[{L}] à retenir trop long ({vis(tx(note, L))}) : {tx(note, L)}")
+    return f"\\only<{k}->{{\\retenir{{{md(tx(RETENIR, L), L)}}}{{{md(tx(note, L), L)}}}}}"
+
+
+GUIDE = {"radial": T("Au centre : l'idée. Lis les branches 1, 2, 3…", "In the centre: the idea. Read the branches 1, 2, 3…",
+                     "في الوسط: الفكرة. اقرأ الفروع 1، 2، 3…"),
+         "tree": T("En haut : l'idée. En dessous : ses parties.", "At the top: the idea. Below: its parts.",
+                   "في الأعلى: الفكرة. في الأسفل: أجزاؤها."),
+         "ptree": T("À gauche : le départ. Sur chaque flèche : un choix. Au bout : le résultat.",
+                    "On the left: the start. On each arrow: a choice. At the end: the result.",
+                    "على اليمين: البداية. على كل سهم: اختيار. في النهاية: النتيجة.")}
+GUIDE_CHAIN = T("Suis les flèches, de gauche à droite.", "Follow the arrows, from left to right.", "اتبع الأسهم من اليمين إلى اليسار.")
+
+
+def guide(g, L):
+    return "\\guide{" + md(tx(g, L), L) + "}\n" if g else ""
+
+
+AIR = "{\\renewcommand{\\baselinestretch}{1.3}\\selectfont"   # lignes aérées dans les cartes (fermé par « } »)
+
+
+def _mt(v, L, pre=""):
+    """Texte d'un nœud : « \\n » = retour à la ligne ; chaque ligne garde le sens de la langue.
+    pre : réglages de police répétés sur chaque ligne (ex. \\small\\bfseries\\color{rose})."""
+    return "\\\\".join("{" + pre + "\\RTLt{" + md(x, L) + "}}" for x in _gras(tx(v, L)).split("\n"))
+
+
+def _br(b):
+    return b[0], b[1], b[2], (b[3] if len(b) > 3 else None)
+
+
+def _badge(i, k, name, L):
+    return (f"\\node[circle, fill=white, draw=gris!60, text=encre, font=\\tiny\\bfseries, inner sep=0.8pt, overlay, visible on=<{k}->] "
+            f"at ({name}.north {'east' if L == 'ar' else 'west'}) {{\\LTRt{{{i + 1}}}}};")
+
+
+def _centre(sl, L):
+    BRAND_ON[0] = False                             # texte blanc sur le violet : pas de couleur de marque
+    c = _mt(sl["center"], L)
+    BRAND_ON[0] = True
+    lg = f"\\includegraphics[height=4.5mm]{{{sl['logo']}}}\\\\[0.5mm]" if sl.get("logo") else ""
+    return lg + c
+
+
+ST = "\\strut "      # toutes les lignes ont la même hauteur
+
+
+def _mes(bodies, width, start, font):
+    """Hauteur commune des cases : la plus grande, au moins `start` mm."""
+    return [f"\\global\\caseh={start}mm"] + [f"\\mesure{{{width}mm}}{{{font}{b}}}" for b in bodies]
+
+
+def mind_radial(sl, L):
+    br = sl["branches"]
+    n = len(br)
+    sx = -1 if L == "ar" else 1                     # en arabe, la lecture commence à droite
+    cy = MIND_CENTER.get(n, 0)
+    full = n <= 4                                   # 5 ou 6 branches : texte plus petit
+    tw, fh, fd, gap = (45, "\\normalsize", "\\small", 0.5) if full else (41, "\\small", "\\footnotesize", 0)
+    cf, cs, ct = ("\\normalsize", 28, 24) if full else ("\\small", 21, 18)
+    bodies = []
+    for b in br:
+        head, det, col, lg = _br(b)
+        lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
+        bodies.append(lgo + _mt(head, L, f"{fh}\\bfseries\\color{{{col}}}{ST}") + (f"\\\\[{gap}mm]{_mt(det, L, fd + ST)}" if det else ""))
+    pre = _mes(bodies, tw, 16 if full else 0, fd + " ")
+    s = [f"\\node[circle, fill=prune, text=white, font={cf}\\bfseries, minimum size={cs}mm, text width={18 if sl.get('logo') else ct}mm, align=flush center, inner sep=0.5mm, "
+         f"drop shadow={{opacity=0.25}}] (c) at (0,{cy}) {{{_centre(sl, L)}}};"]
+    for i, b in enumerate(br):
+        col = b[2]
+        x, y = (MIND_FULL if full else MIND_POS)[n][i]
+        x = x if full else (x > 0) * 50 - (x < 0) * 50      # 5 ou 6 branches : toute la largeur aussi
+        k = i + 2
+        s.append(f"\\node[carte={col}, text width={tw}mm, font={fd}, minimum height=\\caseh+3mm, inner xsep=0.8mm, inner ysep=1mm, alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x * sx},{y}) {{{bodies[i]}}};")
+        s.append(f"\\draw[{col}, line width=1.5pt, line cap=round, visible on=<{k}->] (c) -- (b{i});")
+        s.append(_badge(i, k, f"b{i}", L))
+    return pre, s
+
+
+def mind_tree(sl, L):
+    br = sl["branches"]
+    n = len(br)
+    sx = -1 if L == "ar" else 1
+    w = min(56, (144 - 4 * (n - 1)) / n)
+    fh, fd = ("\\normalsize", "\\small") if n <= 3 else ("\\small", "\\footnotesize") if n == 4 else ("\\footnotesize", "\\scriptsize")
+    dets = [_mt(b[1], L, fd + ST) if b[1] else "" for b in br]
+    pre = _mes([d for d in dets if d], round(w - 6, 1), 11, fd + " ")
+    s = [f"\\node[fill=prune, text=white, font=\\normalsize\\bfseries, rounded corners=2.5mm, minimum width=60mm, minimum height=11mm, "
+         f"text width=54mm, align=flush center, drop shadow={{opacity=0.25}}] (c) at (0,20.5) {{{_centre(sl, L)}}};"]
+    for i, b in enumerate(br):
+        head, det, col, lg = _br(b)
+        x = (i - (n - 1) / 2) * (w + 4) * sx
+        k = i + 2
+        lgo = f"\\lgo{{{lg}}}\\ " if lg else ""
+        s.append(f"\\node[carte={col}, text width={w - 4:.1f}mm, minimum height=9mm, inner ysep=0.5mm, font={fh}\\bfseries, text={col}, "
+                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({x:.1f},4) {{{lgo}{_mt(head, L, ST)}}};")
+        s.append(f"\\draw[{col}, line width=1.3pt, visible on=<{k}->] (c.south) -- ++(0,-3) -| (b{i}.north);")
+        s.append(_badge(i, k, f"b{i}", L))
+        if det:
+            s.append(f"\\node[draw={col}!70, fill=white, line width=0.8pt, rounded corners=2mm, text width={w - 6:.1f}mm, align=flush center, minimum height=\\caseh+3mm, "
+                     f"inner xsep=1.8mm, inner ysep=1mm, font={fd}, text=encre, anchor=north, visible on=<{k}->] (d{i}) at ({x:.1f},-5.5) {{{dets[i]}}};")
+            s.append(f"\\draw[{col}, line width=1pt, visible on=<{k}->] (b{i}.south) -- (d{i}.north);")
+    return pre, s
+
+
+def mind_ptree(sl, L):
+    br = sl["branches"]
+    n = len(br)
+    ar = L == "ar"
+    sx = -1 if ar else 1
+    dets = [_mt(b[1], L, "\\small" + ST) for b in br]
+    heads = [(f"\\lgo{{{_br(b)[3]}}}\\ " if _br(b)[3] else "") + _mt(b[0], L, f"\\footnotesize\\bfseries\\color{{{b[2]}}}{ST}") for b in br]
+    pre = _mes(dets, 48, 10 if n < 4 else 0, "\\small ")
+    s = [f"\\node[fill=prune, text=white, font=\\normalsize\\bfseries, rounded corners=2.5mm, minimum height=16mm, text width=27mm, "
+         f"align=flush center, drop shadow={{opacity=0.25}}] (c) at ({-56.5 * sx},0) {{{_centre(sl, L)}}};"]
+    out, inn = ("west", "east") if ar else ("east", "west")
+    for i, b in enumerate(br):
+        col, y, k = b[2], PTREE_Y[n][i], i + 2
+        s.append(f"\\node[carte={col}, text width=48mm, font=\\small, minimum height=\\caseh+3mm, inner ysep=1mm, "
+                 f"alt=<{k}>{{cartenow={col}}}{{}}, visible on=<{k}->] (b{i}) at ({46 * sx},{y}) {{{dets[i]}}};")
+        s.append(f"\\node[fill=white, draw={col}, line width=0.8pt, rounded corners=1.5mm, text width=30mm, font=\\footnotesize, align=flush center, minimum height=12mm, inner xsep=1mm, inner ysep=0.5mm, "
+                 f"visible on=<{k}->] (h{i}) at ({-6 * sx},{y}) {{{heads[i]}}};")
+        s.append(f"\\draw[{col}, line width=1.5pt, line cap=round, visible on=<{k}->] (c.{out}) -- (h{i}.{inn}) (h{i}.{out}) -- (b{i}.{inn});")
+        s.append(_badge(i, k, f"b{i}", L))
+    return pre, s
+
+
+def mind_pic(sl, L):
+    lay = sl.get("layout", "radial")
+    pre, body = {"radial": mind_radial, "tree": mind_tree, "ptree": mind_ptree}[lay](sl, L)
+    return ("\\noindent" + AIR + "%\n" + "%\n".join(pre) + "%\n"
+            + f"\\LTRt{{\\begin{{tikzpicture}}[remember picture, overlay, x=1mm, y=1mm, shift={{([yshift=-{MAP_Y}mm]current page.north)}}]\n"
+            + "\n".join(body) + "\n\\end{tikzpicture}}}\n")
+
+
+def _overlay(pre, body):
+    """Dessin posé sur la grille commune (centre à MAP_Y du haut de la page)."""
+    return ("\\noindent" + AIR + "%\n" + "%\n".join(pre) + "%\n"
+            + f"\\LTRt{{\\begin{{tikzpicture}}[remember picture, overlay, x=1mm, y=1mm, shift={{([yshift=-{MAP_Y}mm]current page.north)}}]\n"
+            + "\n".join(body) + "\n\\end{tikzpicture}}}\n")
+
+
+def steps_pic(sl, L):
+    its, sx = sl["items"], -1 if L == "ar" else 1
+    n, gap = len(its), 6
+    w = (144 - (n - 1) * gap) / n
+    big = n <= 3
+    bodies = [_mt(h, L, f"{chr(92)}{'normalsize' if big else 'small'}\\bfseries\\color{{{c}}}") + f"\\\\[1.5mm]{_mt(d, L, chr(92) + ('small ' if big else 'footnotesize '))}"
+              for c, h, d in its]
+    pre = _mes(bodies, round(w - 4, 1), 26, "\\small ")
+    s = []
+    for i, (c, _, _) in enumerate(its):
+        x, k = ((i - (n - 1) / 2) * (w + gap)) * sx, i + 1
+        s.append(f"\\node[carte={c}, text width={w - 4:.1f}mm, minimum height=\\caseh+6mm, alt=<{k}>{{cartenow={c}}}{{}}, visible on=<{k}->] (e{i}) at ({x:.1f},0) {{{bodies[i]}}};")
+        s.append(f"\\node[circle, fill={c}, text=white, font=\\footnotesize\\bfseries, inner sep=1.2pt, minimum size=5mm, visible on=<{k}->] at (e{i}.north) {{\\LTRt{{{k}}}}};")
+        if i:
+            a, b = ("west", "east") if L == "ar" else ("east", "west")
+            s.append(f"\\draw[-{{Stealth[length=2.6mm]}}, line width=1.4pt, gris, visible on=<{k}->] (e{i - 1}.{a}) -- (e{i}.{b});")
+    return pre, s
+
+
+def cards_pic(sl, L):
+    its, sx = sl["items"], -1 if L == "ar" else 1
+    n = len(its)
+    per = 2 if n in (2, 4) else 3
+    rows, gap = (n + per - 1) // per, 5
+    w = (144 - (per - 1) * gap) / per
+    bodies = [f"{{\\color{{{c}}}\\{'Large' if rows > 1 else 'Huge'} {ic}}}\\\\[0.5mm]" + _mt(h, L, f"\\small\\bfseries\\color{{{c}}}")
+              + f"\\\\{_mt(d, L, chr(92) + ('footnotesize ' if rows > 1 else 'small '))}" for c, ic, h, d in its]
+    pre = _mes(bodies, round(w - 4, 1), 22 if rows > 1 else 32, "\\small ")
+    s = []
+    for i, (c, _, _, _) in enumerate(its):
+        r, q = divmod(i, per)
+        x = ((q - (min(per, n - r * per) - 1) / 2) * (w + gap)) * sx
+        y = 0 if rows == 1 else (14.2 if r == 0 else -14.2)
+        k = i + 1
+        s.append(f"\\node[carte={c}, text width={w - 4:.1f}mm, inner ysep=0.8mm, minimum height=\\caseh+2mm, alt=<{k}>{{cartenow={c}}}{{}}, visible on=<{k}->] at ({x:.1f},{y}) {{{bodies[i]}}};")
+    return pre, s
+
+
+def render(sl, L):
+    BRAND_ON[0] = False                       # titre : rouge, sans logo
+    title = md(tx(sl["title"], L), L)
+    BRAND_ON[0] = True
+    VU.clear()
+    k = sl["k"]
+    if k == "text":
+        check(sl["lines"], title)
+        body = kid(sl["lines"], L, 80)
+        if sl.get("pic"):
+            body += guide(sl.get("guide"), L)
+            one = len(sl["lines"]) == 1 and sl["pic"].__qualname__.split(".")[0] in ("chain", "logos")
+            gap = 11 if one else -1 if sl.get("pb") else 0 if sl["pic"].__qualname__.startswith("two_panels") else 3 if sl["lines"] else 1
+            body += f"\\vspace{{{gap}mm}}\n" + sl["pic"](L) + "\n"
+        return f"\\begin{{frame}}[t]{{{title}}}\n{body}\\end{{frame}}\n"
+    if k == "code":
+        check(sl["lines"], title)
+        lines = tx(sl["src"], L).strip("\n").split("\n")
+        out = [l for l in tx(sl["out"], L).split("\n")] if sl["out"] else []
+        sw = max(34, max((len(l) for l in out), default=0) * CHW + 12) if out else 0   # largeur de l'écran
+        fits = lambda w: max(map(len, lines)) * 1.42 <= w - 10
+        stack = bool(out) and not fits(140 - sw - 4)          # commande au-dessus, écran en dessous
+        cw = 140 if stack or not out else 140 - sw - 4
+        if out and max(map(len, out)) > 70:
+            WARN.append(f"[{L}] sortie trop large (70 caractères) : {title}")
+        if not fits(cw):
+            WARN.append(f"[{L}] ligne de code trop longue : {title}")
+        cp, ch = code_pic(lines, 4, 0, cw, badge=sl.get("badge", "8086"))
+        hs = 12 + 3.9 * (len(out) + 1)
+        h = ch + 3 + hs if stack else max(ch, hs) if out else ch
+        budget = 61 - 7 * len(sl["lines"])
+        k_scale = min(1.0, budget / (h + 2))
+        scr = "" if not out else screen_pic(out, 4, -ch - 3, 140, hs) if stack else screen_pic(out, 144 - sw, 0, sw, h)
+        pic = (f"\\scalebox{{{k_scale:.3f}}}{{\\LTRt{{\\begin{{tikzpicture}}[x=1mm,y=1mm]" + f"\\useasboundingbox (0,1) rectangle (144,{-h-1});" + cp
+               + scr + "\\end{tikzpicture}}}")
+        return f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}\\vspace{{1mm}}\n\\noindent{pic}\n\\end{{frame}}\n"
+    if k == "run":
+        intro = [sl["intro"]] if sl.get("intro") else []
+        check(intro + ["note"], title)
+        pics = run_frame_pics(sl, L)
+        n = len(pics)
+        parts = [f"\\begin{{frame}}[t]{{{title}}}", kid(intro, L)]
+        for i, (p, note) in enumerate(pics, 1):
+            parts.append(f"\\only<{i}>{{%\n\\noindent{p}\n\\stepnote{{{i}}}{{{n}}}{{{note}}}}}")
+        parts.append("\\end{frame}\n")
+        return "\n".join(parts)
+    if k in ("steps", "cards"):
+        n = len(sl["items"])
+        if not 2 <= n <= (5 if k == "steps" else 6):
+            raise SystemExit(f"2 à 5/6 éléments : {title}")
+        note = retenir(sl["note"], L, n + 1) if sl.get("note") else ""
+        return f"\\begin{{frame}}[t]{{{title}}}\n{_overlay(*(steps_pic if k == 'steps' else cards_pic)(sl, L))}{note}\n\\end{{frame}}\n"
+    if k == "mind":
+        check(sl["lines"], title)
+        if sl["lines"]:
+            raise SystemExit(f"carte : pas de phrase au-dessus (la mettre dans intro) : {title}")
+        n = len(sl["branches"])
+        if not 2 <= n <= (6 if sl.get("layout", "radial") == "radial" else 5 if sl["layout"] == "tree" else 4):
+            raise SystemExit(f"carte : 2 à 6 branches : {title}")
+        note = retenir(sl["note"], L, n + 2) if sl.get("note") else ""
+        return f"\\begin{{frame}}[t]{{{title}}}\n{mind_pic(sl, L)}{note}\n\\end{{frame}}\n"
+    if k == "comp":
+        check(sl["lines"], title)
+        check(sl["rows"][1:], title)          # 4 lignes au plus
+        n = len(sl["head"])
+        first = 0.26 if n == 3 else 0.22
+        rest = (0.94 - first) / (n - 1)
+        ws = sl.get("widths") or [first] + [rest] * (n - 1)
+        lim = 0.99 - 0.0297 * n   # marges des cellules comprises, le tableau tient dans la page
+        ws = [w * min(1, lim / sum(ws)) for w in ws]
+        spec = "|" + "|".join(f">{{\\raggedright\\arraybackslash}}m{{{w:.3f}\\textwidth}}"
+                              for w in ws) + "|"
+        BRAND_ON[0] = False
+        head = " & ".join("\\cellcolor{prune}\\textcolor{white}{\\bfseries " + md(tx(h, L), L) + "}"
+                          for h in sl["head"])
+        BRAND_ON[0] = True
+        body = []
+        for i, r in enumerate(sl["rows"]):
+            cells = ["\\textbf{" + md(tx(r[0], L), L) + "}"] + [md(tx(c, L), L) for c in r[1:]]
+            col = "\\rowcolor{lavande}" if i % 2 else ""
+            body.append(col + " & ".join(cells) + " \\\\ \\hline")
+        tab = ("\\begin{center}\\small\\renewcommand{\\arraystretch}{1.7}\\arrayrulecolor{prune!45}"
+               f"\\begin{{tabular}}{{{spec}}}\\hline\n{head} \\\\ \\hline\n" + "\n".join(body)
+               + "\n\\end{tabular}\\end{center}")
+        return f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}{tab}\n\\end{{frame}}\n"
+    if k == "banner":
+        return ("\\begin{frame}[c]{" + title + "}\n\\centering\n"
+                "\\tikz\\node[fill=blush, draw=rose!40, rounded corners=5mm, inner xsep=14mm, inner ysep=7mm, align=flush center]"
+                "{\\RTLt{{\\Large\\bfseries\\color{prune}\\Tmodule}}\\\\[2mm]\\RTLt{" + md(tx(sl["sub"], L), L) + "}};\n"
+                "\\end{frame}\n")
+    if k == "quiz":
+        check(sl["lines"], title)
+        return (f"\\begin{{frame}}[t]{{{title}}}\n{kid(sl['lines'], L)}"
+                f"\\vspace{{{12 if len(sl['lines']) == 1 else 4}mm}}\\pause\n\\reponse{{{md(tx(sl['answer'], L), L)}}}\n\\end{{frame}}\n")
+    import anime
+    if k in anime.RENDUS:                     # automates, dérivations, piles, rubans, calculs
+        return anime.rendre(sl, L, title)
+    raise ValueError(k)
+
+
+OBJ = T("À la fin de ce chapitre, tu sais :", "At the end of this chapter, you can:", "في نهاية هذا الفصل، تستطيع أن:")
+
+
+def perso(n):
+    import art
+    from stories import TEINTE, NOIR
+    p = art.person_sprite(["prune", "soleil", "menthe", "rose"][n % 4], "barbe", "joie", ("bas", "haut"), TEINTE[NOIR], False)
+    art.flush()
+    return p
+
+
+def couverture(n, badge, titre, sous):
+    ic = {1: "faShoppingCart", 2: "faDrawPolygon", 3: "faTable", 4: "faCoins"}[n]
+    return "\n".join([f"\\section{{{titre}}}", f"\\renewcommand{{\\couvicone}}{{\\{ic}}}", f"\\renewcommand{{\\couvperso}}{{{perso(n)}}}",
+                      f"\\couverture{{\\Tmodule}}{{{badge}}}{{{titre}}}{{{sous}}}"])
+
+
+def main():
+    """PL_LANG=fr|en|ar gen.py [chapitres] : écrit diapos_<langue>_chN.tex. Contenu : content_chN.py (fr), en/content_chN.py, ar/content_chN.py."""
+    L = LANG
+    if L != "fr":
+        sys.path.insert(0, str(HERE / "contenu" / L))      # passe avant le français
+    for n in sys.argv[1:] or ["1", "2", "3", "4"]:
+        c = importlib.import_module(f"content_ch{n}")
+        titre = md(tx(c.TITLE, L), L)
+        corps = [render(text(OBJ, c.GOALS), L)] + [render(sl, L) for sl in c.SLIDES]
+        out = [f"% Fichier généré par gen.py : modifier content_ch{n}.py puis relancer ./build.sh",
+               "\\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}", f"\\newcommand{{\\slang}}{{{L}}}", "\\input{slides_style}",
+               f"\\hypersetup{{pdftitle={{{tr('Programmation linéaire - chapitre', 'Linear Programming - chapter', 'البرمجة الخطية - الفصل')} {n} - {tx(c.TITLE, L)}}}, pdfauthor={{Dr. Benabderrezak Youcef}}, pdflang={{{L}}}}}", "\\begin{document}",
+               couverture(int(n), tr("Chapitre ", "Chapter ", "الفصل ") + f"\\LTRv{{{n}}}", titre, md(tx(c.SUB, L), L))] + corps + ["\\end{document}"]
+        (HERE / f"diapos_{L}_ch{n}.tex").write_text("\n".join(out), encoding="utf-8")
+        print(f"{L} chapitre {n} : {len(corps) + 1} diapositives")
+    for w in dict.fromkeys(WARN):
+        print("ATTENTION", w, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.modules["gen"] = sys.modules["__main__"]
+    main()

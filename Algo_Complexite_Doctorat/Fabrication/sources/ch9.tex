@@ -1,0 +1,153 @@
+\unwan{9}{P, NP et NP-complet}{Certains problèmes sont-ils vraiment difficiles, ou avons-nous mal cherché~?}
+\begin{ahdaf}
+À la fin de ce chapitre, vous saurez~:
+\begin{itemize}
+\item définir P, NP et NP-complet \textbf{sans confusion}~;
+\item montrer qu'un problème est dans NP, en trois étapes~;
+\item comprendre une réduction, et dire ce qu'on fait face à un problème NP-complet.
+\end{itemize}
+\end{ahdaf}
+
+\qism{Problème de décision}
+\begin{taarif}[Problème de décision]
+Un problème dont la réponse est \textbf{oui} ou \textbf{non}. On l'écrit toujours en deux lignes~: \emph{Instance} (les données) et \emph{Question}.
+\end{taarif}
+On transforme un problème d'optimisation avec une \textbf{borne $K$}~: «~Quelle est la tournée la plus courte~?~» devient «~Existe-t-il une tournée de longueur $\leq K$~?~».
+
+\qism{La classe P}
+\begin{taarif}[P]
+Les problèmes de décision qu'on sait \textbf{résoudre} en temps polynomial $O(n^k)$, avec $k$ fixe et $n$ la taille des données.
+\end{taarif}
+Exemples~: chercher, trier, plus court chemin, cycle eulérien, 2-SAT, être un nombre premier.
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2.6cm}|C{3.6cm}|C{3.6cm}|C{3.6cm}|}\hline
+\ras{$n$} & \ras{$n^3$ opérations} & \ras{$2^n$ opérations} & \ras{$n!$ opérations}\\\hline
+20 & 8 $\mu$s & 1 ms & 77 ans\\\hline
+50 & 125 $\mu$s & 13 jours & \dots\\\hline
+100 & 1 ms & $4\cdot10^{13}$ ans & \dots\\\hline
+\end{tabular}\end{center}
+{\small Avec un milliard d'opérations par seconde.} Un ordinateur 1000 fois plus rapide change peu de chose~: avec $2^n$, on gagne seulement 10 éléments.
+
+\begin{center}\begin{tikzpicture}\begin{semilogyaxis}[cours,width=12.5cm,height=6cm,xlabel={$n$},ylabel={secondes},xmin=0,xmax=100,ymin=1e-9,ymax=1e16,ytick={1e-6,1,1e6,1e12},legend pos=south east]
+\addplot[menthe,very thick,domain=1:100,samples=50]{x^3*1e-9};\addlegendentry{$n^3$}
+\addplot[corail,very thick,domain=1:76,samples=50]{2^x*1e-9};\addlegendentry{$2^n$}
+\addplot[gris,dashed,domain=0:100]{3.15e7};\node[font=\scriptsize,anchor=south west,text=gris] at (axis cs:2,3.15e7) {un an};
+\addplot[gris,dashed,domain=0:100]{3.15e13};\node[font=\scriptsize,anchor=south west,text=gris] at (axis cs:2,3.15e13) {un million d'années};\end{semilogyaxis}\end{tikzpicture}\end{center}
+Avec $n^3$, même $n=100$ reste sous une seconde. Avec $2^n$, on dépasse un an dès $n=55$.
+\qism{La classe NP}
+\begin{simple}
+Un sudoku est long à remplir. Mais si je vous donne la grille remplie, vous \textbf{vérifiez} vite. NP, c'est cela~: la réponse «~oui~» a une \textbf{preuve facile à vérifier}.
+\end{simple}
+\begin{taarif}[NP]
+Les problèmes de décision dont on peut \textbf{vérifier} une solution proposée (un \kalima{certificat}) en temps polynomial.
+\end{taarif}
+\begin{intabih}[L'erreur qui coûte le plus de points]
+NP ne veut \textbf{pas} dire «~non polynomial~». Cela veut dire \emph{Nondeterministic Polynomial}~: polynomial pour une machine qui devine la solution. Et \textbf{P $\subseteq$ NP}~: un problème qu'on sait résoudre vite, on sait aussi le vérifier vite.
+\end{intabih}
+\far{Montrer qu'un problème est dans NP}
+\etapes{prune/{Le certificat}/{que me donne-t-on~? taille polynomiale}, rose/{L'algorithme}/{qui vérifie}, menthe/{Le coût}/{le compter~: polynomial}}
+\begin{mithal}[Le voyageur de commerce est dans NP]
+\textbf{Instance}~: $n$ villes, distances $d$, borne $K$. \textbf{Question}~: existe-t-il une tournée passant une fois par chaque ville, de longueur $\leq K$~?
+\begin{enumerate}
+\item \textbf{Certificat}~: un ordre des villes $v_1,\dots,v_n$~: $n$ nombres.
+\item \textbf{Vérification}~: a) chaque ville apparaît une seule fois, avec un tableau de booléens~: $\Theta(n)$~; b) additionner $d(v_1,v_2)+\dots+d(v_n,v_1)$~: $\Theta(n)$~; c) comparer avec $K$~: $\Theta(1)$.
+\item \textbf{Coût}~: $\Theta(n)+\Theta(n)+\Theta(1)=\Theta(n)$~: polynomial. Donc le problème est dans NP.
+\end{enumerate}
+\end{mithal}
+\vu{USTHB 2012 (sujet 7~: SAT), USTHB 2013 (sujet 6), USTHB 2014, Laghouat 2018, Ghardaïa 2022}
+
+\qism{La réduction}
+\begin{taarif}[Réduction polynomiale $A\leq_pB$]
+Une transformation, en temps polynomial, de chaque instance de $A$ en une instance de $B$, \textbf{avec la même réponse} (oui $\Leftrightarrow$ oui).
+\end{taarif}
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={rounded corners=2mm,align=center,font=\small,inner sep=2.5mm},>=Stealth]
+\node[draw=prune,fill=lavande] (a) at (0,0) {instance\\de $A$};\node[draw=rose,fill=blush] (t) at (38,0) {transformation\\polynomiale};\node[draw=menthe,fill=brume] (b) at (82,0) {algorithme\\pour $B$};\node[draw=soleil,fill=soleil!10] (r) at (120,0) {oui / non};
+\draw[->,thick] (a)--(t);\draw[->,thick] (t)--(b);\draw[->,thick] (b)--(r);\end{tikzpicture}\end{center}
+\begin{simple}
+«~Si je sais résoudre $B$, alors je sais résoudre $A$.~» Donc $B$ est \textbf{au moins aussi difficile} que $A$.
+\end{simple}
+\begin{mithal}[Ensemble indépendant $\leq_p$ clique]
+\kalima{Clique} de taille $k$~: $k$ sommets tous reliés entre eux. \kalima{Ensemble indépendant}~: $k$ sommets sans aucune arête entre eux.
+
+\textbf{La transformation}~: on prend le graphe \textbf{complémentaire} (on met une arête là où il n'y en avait pas, et on enlève les autres). Coût $\Theta(n^2)$. Des sommets sans arête entre eux deviennent tous reliés, et inversement~: même réponse.
+\begin{center}\begin{tikzpicture}[x=11mm,y=11mm,every node/.style={noeudarbre}]\begin{scope}\node[hl] (1) at (0,1) {1};\node (2) at (1,1) {2};\node[hl] (3) at (1,0) {3};\node (4) at (0,0) {4};\draw[thick,prune] (1)--(2)--(3)--(4);\node[draw=none,fill=none] at (.5,-.8) {\{1,3\} indépendant};\end{scope}
+\begin{scope}[xshift=55mm]\node[hl] (1) at (0,1) {1};\node (2) at (1,1) {2};\node[hl] (3) at (1,0) {3};\node (4) at (0,0) {4};\draw[thick,prune] (1)--(4) (1)--(3) (2)--(4);\node[draw=none,fill=none] at (.5,-.8) {\{1,3\} clique};\end{scope}\end{tikzpicture}\end{center}
+\end{mithal}
+
+\qism{NP-complet et NP-difficile}
+\begin{taarif}[NP-difficile, NP-complet]
+$B$ est \kalima{NP-difficile} si \textbf{tout} problème de NP se réduit à $B$. $B$ est \kalima{NP-complet} s'il est NP-difficile \textbf{et} dans NP.
+\end{taarif}
+\begin{center}\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[prune,thick,fill=lavande] (0,0) ellipse (42 and 19);\node[text=prune,font=\bfseries] at (0,14) {NP};
+\draw[menthe,thick,fill=menthe!15] (-22,-2) ellipse (13 and 9);\node[text=menthe,align=center,font=\small] at (-22,-2) {\textbf{P}\\tri, Euler};
+\begin{scope}\clip (0,0) ellipse (42 and 19);\fill[corail!25] (44,0) ellipse (30 and 26);\end{scope}
+\draw[corail,thick] (44,0) ellipse (30 and 26);\node[text=corail,align=center,font=\small] at (27.5,-1) {\textbf{NP-complet}\\SAT, PVC};\node[text=corail,align=center,font=\small] at (58,2) {\textbf{NP-difficile}\\arrêt d'un\\programme};
+\end{tikzpicture}\end{center}
+{\small Dessin valable si P $\neq$ NP, ce que l'on croit, mais que personne n'a prouvé.}
+
+\begin{formule}[Prouver que $B$ est NP-complet]
+\begin{enumerate}
+\item Montrer que $B\in$ NP (certificat + vérification).
+\item Choisir un problème $A$ déjà connu NP-complet.
+\item Montrer $A\leq_pB$~: transformer $A$ \textbf{vers} $B$, en temps polynomial, avec la même réponse.
+\end{enumerate}
+\end{formule}
+\begin{intabih}[Le sens de la flèche]
+On part du problème \textbf{connu difficile}, et on arrive au \textbf{nouveau}. L'inverse ne prouve rien~: «~trier se réduit à SAT~» ne rend pas le tri difficile.
+\end{intabih}
+\begin{mithal}[Choisir des projets avec un budget est NP-complet (M'sila 2021)]
+\textbf{Instance}~: $n$ projets de coûts $c_i$ et de revenus $f_i$, un budget $B$, un objectif $R$. \textbf{Question}~: existe-t-il un choix de coût $\leq B$ et de revenu $\geq R$~?
+\begin{enumerate}
+\item \textbf{Dans NP}~: le certificat est la liste des projets choisis. Deux additions et deux comparaisons~: $\Theta(n)$.
+\item \textbf{Problème connu}~: la somme d'un sous-ensemble (ensemble $E$, cible $t$).
+\item \textbf{Transformation}~: à chaque $e_i\in E$, un projet avec $c_i=f_i=e_i$~; et $B=R=t$. Coût $\Theta(n)$.
+\end{enumerate}
+\textbf{Même réponse~?} Un choix convient $\iff$ $\sum e_i\leq t$ \textbf{et} $\sum e_i\geq t$ $\iff$ $\sum e_i=t$. Oui. Donc le problème est NP-complet.
+\end{mithal}
+
+\far{Les problèmes à connaître}
+\begin{center}\setstretch{1.1}\small\begin{tabular}{|L{6.8cm}|L{6.8cm}|}\hline
+\ras{Facile (dans P)} & \ras{Son voisin NP-complet}\\\hline
+2-SAT (2 littéraux par clause) & 3-SAT\\\hline
+2-coloration & 3-coloration\\\hline
+Cycle eulérien (chaque \textbf{arête} une fois) & Cycle hamiltonien (chaque \textbf{sommet} une fois)\\\hline
+Plus court chemin (poids positifs) & Plus long chemin simple\\\hline
+Sac à dos \textbf{fractionnaire} & Sac à dos 0/1\\\hline
+\end{tabular}\end{center}
+
+\qism{Que faire devant un problème NP-complet~?}
+\cartes{prune/\faBullseye/{Méthode exacte}/{retour arrière, séparation et évaluation~: si $n$ est petit}, rose/\faBolt/{Heuristique}/{glouton, recherche locale~: rapide, sans garantie}, menthe/\faDna/{Métaheuristique}/{recuit simulé, génétique, essaim~: explorer sans rester bloqué}, soleil/\faRuler/{Approximation}/{solution à une distance garantie de la meilleure}, corail/\faFilter/{Cas particulier}/{parfois, vos données sont plus simples}, encre/\faTable/{Pseudo-polynomial}/{prog. dynamique si les nombres sont petits}}
+
+\qism{Vrai, faux ou inconnu~?}
+Ces questions sont tombées à Sétif (2019) et à Blida (2019).
+\begin{quiz}
+1 & Tout problème de P est dans NP. & \textbf{Vrai.} Résoudre permet de vérifier.\\\hline
+2 & P = NP. & \textbf{Inconnu.} Personne ne l'a prouvé ni réfuté.\\\hline
+3 & Si un problème NP-complet est dans P, alors P = NP. & \textbf{Vrai.} Tous les problèmes de NP se réduisent à lui.\\\hline
+4 & Un problème NP-complet n'a pas d'algorithme. & \textbf{Faux.} Il en a, mais on n'en connaît que des lents.\\\hline
+5 & Si $A\leq_pB$ et $B\in$ P, alors $A\in$ P. & \textbf{Vrai.} On transforme, puis on résout $B$.\\\hline
+6 & Si $A\leq_pB$ et $A\in$ P, alors $B\in$ P. & \textbf{Faux.} $A$ facile ne dit rien sur $B$.\\\hline
+7 & Tout problème NP-difficile est dans NP. & \textbf{Faux.} Exemple~: l'arrêt d'un programme.\\\hline
+8 & 3-SAT est dans P. & \textbf{Inconnu.} Ce serait équivalent à P = NP.\\\hline
+\end{quiz}
+
+\far{Les six erreurs du chapitre}
+\cartepoisson{Points perdus}{corail/{«~Non polynomial~»}/{NP = vérifiable en temps polynomial}, prune/{Oublier P $\subseteq$ NP}/{le tri aussi est dans NP}, rose/{Flèche à l'envers}/{on réduit \textbf{depuis} le problème connu}, soleil/{Pas de certificat}/{dire ce que l'on reçoit, et sa taille}, menthe/{Pas de coût}/{vérifier, puis compter}, encre/{Affirmer P $\neq$ NP}/{personne ne l'a prouvé}}
+\entraine
+\begin{tamrin}[d'après USTHB 2014]
+Un robot est dans une matrice $n\times n$. Existe-t-il un chemin de sa case à celle d'un objet, de longueur $\leq k$~? Montrer que ce problème est dans NP. Est-il NP-complet~?
+\end{tamrin}
+\begin{hall}
+\textbf{Certificat}~: la suite des cases du chemin. On peut supposer sans boucle, donc au plus $n^2$ cases.
+
+\textbf{Vérification}~: la première case est celle du robot, la dernière celle de l'objet, deux cases successives sont voisines, et il y a au plus $k$ pas. Une boucle~: $O(n^2)$. Donc le problème est dans NP.
+
+\textbf{NP-complet~? Non} (sauf si P = NP). Un parcours en largeur trouve le plus court chemin en $\Theta(n^2)$~: le problème est dans \textbf{P}. Sans obstacle, c'est même immédiat~: la distance est $|p-r|+|q-s|$.
+\end{hall}
+\begin{khulasa}
+\begin{itemize}
+\item P~: résoudre vite. NP~: \textbf{vérifier} vite. NP-complet~: les plus difficiles de NP.
+\item Être dans NP n'est \textbf{pas} une mauvaise nouvelle~: le tri y est aussi.
+\item Preuve de NP-complétude~: dans NP + réduction \textbf{depuis} un problème connu.
+\end{itemize}
+\end{khulasa}

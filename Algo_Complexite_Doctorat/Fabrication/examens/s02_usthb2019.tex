@@ -1,0 +1,205 @@
+\sujet{USTHB (Alger)}{26 octobre 2019}{Algorithmique avancée et complexité, 1 h 30}{Définitions de Landau, vrai ou faux, trois versions du tri par insertion, et un vrai programme lent (Apache) à réparer.}
+
+\begin{nasiha}[Ce sujet a un corrigé officiel]
+L'USTHB a publié le corrigé. Nous l'avons suivi, mais il contient quelques \textbf{erreurs}. Elles sont signalées ici en rouge, avec la preuve. Ce sujet réunit les deux variantes du jour (IA/MFA/SIGL et RSI).
+\end{nasiha}
+
+\begin{enonce}[Exercice 1 (8 points) — notations de Landau]
+\textbf{a.} Donner les définitions des notations $\Omega$, $\Theta$ et $O$.
+
+\textbf{b.} Vrai ou faux~? Si l'affirmation est fausse, dire pourquoi et la corriger.
+\begin{enumerate}
+\item Si $f(n)\in O(g(n))$, alors $g(n)\in O(f(n))$.
+\item Soit $S\in O(f)$ et $T\in O(g)$. Si $f\in O(g)$, alors $S+T\in O(f)$.
+\item Si $f\in O(g)$, alors $f+g\in O(g)$.
+\item La meilleure borne asymptotique de $O(f(n))+O(g(n))$ est $O(f(n)+g(n))$.
+\item Si $g=O(f(n))$ et $h=O(g(n))$, alors $h=O(f(n))$.
+\item $5n+8n^2+100n^3\neq O(n^4)$.
+\item $100n+\log n=\Theta(n+(\log n)^2)$.
+\item $\sqrt n=O((\log n)^2)$. \qquad (variante RSI~: $n2^n=\Theta(3^n)$)
+\end{enumerate}
+\end{enonce}
+
+\rep{a}{Les trois définitions}
+\begin{itemize}
+\item $f\in O(g)$~: il existe $c>0$ et $n_0$ tels que $0\leq f(n)\leq c\,g(n)$ pour tout $n\geq n_0$. ($f$ ne dépasse pas $g$.)
+\item $f\in\Omega(g)$~: il existe $c>0$ et $n_0$ tels que $0\leq c\,g(n)\leq f(n)$ pour tout $n\geq n_0$. ($f$ fait au moins $g$.)
+\item $f\in\Theta(g)$~: il existe $c_1,c_2>0$ et $n_0$ tels que $0\leq c_1g(n)\leq f(n)\leq c_2g(n)$ pour tout $n\geq n_0$. (Les deux à la fois.)
+\end{itemize}
+
+\rep{b}{Vrai ou faux, avec la raison}
+\begin{nasiha}[Méthode]
+Pour dire \textbf{faux}, un seul contre-exemple suffit. Pour dire \textbf{vrai}, il faut une preuve avec $c$ et $n_0$, ou une limite.
+\end{nasiha}
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{6mm}|C{1.4cm}|L{12cm}|}\hline
+\ras{\#} & \ras{Réponse} & \ras{Pourquoi}\\\hline
+1 & Faux & Contre-exemple~: $f=n$, $g=n^2$. On a $n=O(n^2)$ mais $n^2\neq O(n)$. Correction~: $g\in\Omega(f)$.\\\hline
+2 & Faux & $f=1$, $g=n$, $S=1$, $T=n$~: $S+T=n+1\neq O(1)$. Correction~: $S+T\in O(g)$.\\\hline
+3 & Vrai & $f\leq c\,g$ donc $f+g\leq(c+1)g$.\\\hline
+4 & Voir plus bas & $O(f+g)$ et $O(\max(f,g))$ sont le \textbf{même} ensemble.\\\hline
+5 & Vrai & $g\leq c_1f$ et $h\leq c_2g$, donc $h\leq c_1c_2f$. C'est la transitivité.\\\hline
+6 & Faux & $5n+8n^2+100n^3\leq113n^3\leq113n^4$. Donc c'est bien $O(n^4)$ (et même $\Theta(n^3)$).\\\hline
+7 & Vrai & $(\log n)^2$ et $\log n$ sont négligeables devant $n$. Les deux côtés sont $\Theta(n)$.\\\hline
+8 & Faux & $\dfrac{\sqrt n}{(\log n)^2}\to\infty$~: une puissance de $n$ bat tout logarithme. Correction~: $\sqrt n=\Omega((\log n)^2)$.\\\hline
+\end{tabular}\end{center}
+
+\begin{deroule}[— les preuves du tableau, sans rien sauter]
+\pas{Affirmation 3~: $f\in O(g)\Rightarrow f+g\in O(g)$.}
+\begin{calcul}
+f(n)&\leq c\,g(n) \why{c'est l'hypothèse, pour $n\geq n_0$}\\
+f(n)+g(n)&\leq c\,g(n)+g(n) \why{on ajoute $g(n)$ des deux côtés}\\
+&=(c+1)\,g(n) \why{on met $g(n)$ en facteur~: la constante est $c+1$}
+\end{calcul}
+\pas{Affirmation 5~: la transitivité.}
+\begin{calcul}
+g(n)&\leq c_1f(n) \why{car $g=O(f)$, pour $n\geq n_1$}\\
+h(n)&\leq c_2g(n) \why{car $h=O(g)$, pour $n\geq n_2$}\\
+h(n)&\leq c_2\cdot c_1f(n) \why{on remplace $g(n)$~; vrai pour $n\geq\max(n_1,n_2)$}
+\end{calcul}
+\pas{Affirmation 6.} Pour $n\geq1$~: $n\leq n^3$ et $n^2\leq n^3$. Donc $5n+8n^2+100n^3\leq5n^3+8n^3+100n^3=113n^3$. Puis $n^3\leq n^4$.
+\pas{Affirmation 7~: on calcule le rapport.}
+\begin{calcul}
+\frac{100n+\log n}{n+(\log n)^2}&=\frac{100+\frac{\log n}n}{1+\frac{(\log n)^2}n} \why{on divise en haut et en bas par $n$}\\
+&\longrightarrow\frac{100+0}{1+0}=100 \why{$\log n$ et $(\log n)^2$ sont négligeables devant $n$}
+\end{calcul}
+La limite est finie et non nulle~: c'est donc bien un $\Theta$.
+\pas{Affirmation 8~: on essaie de grands nombres.}
+\trace{|C{2.4cm}|C{3cm}|C{3cm}|C{2.6cm}|}{\ras{$n$} & \ras{$\sqrt n$} & \ras{$(\lo n)^2$} & \ras{Rapport}}{$2^{16}$ & $2^8=256$ & $16^2=256$ & 1\\\hline $2^{20}$ & $2^{10}=1024$ & $20^2=400$ & 2,56\\\hline $2^{40}$ & $2^{20}=1\,048\,576$ & $40^2=1600$ & 655,36\\\hline}
+Le rapport grandit sans limite~: aucune constante $c$ ne peut le bloquer.
+\end{deroule}
+\begin{intabih}[Erreur du corrigé officiel~: affirmation 4]
+Le corrigé dit «~faux, il faut $O(\max(f,g))$~». Mais ces deux bornes sont égales, car
+$$\max(f,g)\ \leq\ f+g\ \leq\ 2\max(f,g).$$
+Exemple~: $f=n$, $g=n^2$. $O(n+n^2)$ et $O(n^2)$ désignent les mêmes fonctions. L'écriture avec $\max$ est seulement plus \textbf{simple}. L'affirmation est donc \textbf{vraie}~; sur la copie, écrivez cette double inégalité.
+\end{intabih}
+
+\begin{intabih}[Erreur du corrigé officiel~: $n2^n=\Theta(3^n)$]
+Le corrigé répond «~vrai~». C'est \textbf{faux}. On calcule le rapport~:
+$$\frac{n2^n}{3^n}=n\left(\frac23\right)^n\longrightarrow0 .$$
+Par exemple, pour $n=50$, il vaut déjà environ $8\cdot10^{-8}$. Donc $n2^n=O(3^n)$, mais pas $\Omega(3^n)$.
+\end{intabih}
+
+\begin{enonce}[Exercice 2, variante IA/MFA/SIGL (12 points) — tri par insertion]
+On insère chaque élément à sa place parmi les précédents, déjà triés~: \cc{T[1..i-1]} est trié, on range \cc{T[i]}.
+\begin{enumerate}
+\item Écrire \cc{Tri\_insertion1}. Donner sa complexité en nombre de comparaisons.
+\item La partie où l'on cherche la place est triée~: on propose la recherche dichotomique. a) Donner \cc{Tri\_insertion2}. b) Sa complexité en comparaisons~? c) La complexité du tri est-elle améliorée~?
+\item Soit l'algorithme récursif~:\par
+\cc{Tri\_insertion3(T, p)}~: si $p>0$ alors \cc{Tri\_insertion3(T, p-1)}~; $k\leftarrow p$~; tant que ($k>1$ et $T[k-1]>T[k]$) faire permuter($T[k-1],T[k]$)~; $k\leftarrow k-1$~; fait.\par
+a) Le dérouler avec $T=[6,3,7,4,2,8,1,5]$. b) Donner et résoudre l'équation de récurrence.
+\item Comparer les trois algorithmes.
+\end{enumerate}
+\end{enonce}
+Dans nos programmes C, les cases vont de 0 à $n-1$.
+
+\rep{1}{Tri\_insertion1}
+\code{tri_insertion}
+\begin{deroule}[— ranger 4 dans $3\ 6\ 7\ |\ 4$]
+\pas{On sort l'élément~:} \cc{x = 4}. Sa case (la case 3) devient libre.
+\pas{On compare avec 7~:} $7>4$, 7 glisse à droite~: $3\ 6\ \_\ 7$.
+\pas{On compare avec 6~:} $6>4$, 6 glisse à droite~: $3\ \_\ 6\ 7$.
+\pas{On compare avec 3~:} $3\leq4$, on s'arrête. On pose 4~: $3\ \mathbf4\ 6\ 7$. Total~: 3 comparaisons, 2 décalages.
+\end{deroule}
+\textbf{Pire cas}~: tableau trié à l'envers. Pour ranger l'élément numéro $i$ (à partir de 1), on le compare aux $i-1$ précédents.
+\begin{calcul}
+C(n)&=\sum_{i=2}^{n}(i-1) \why{une comparaison par élément déjà rangé}\\
+&=1+2+\dots+(n-1) \why{on écrit la somme}\\
+&=\frac{n(n-1)}2 \why{somme des $n-1$ premiers entiers}
+\end{calcul}
+\textbf{Meilleur cas}~: tableau déjà trié. Une seule comparaison par élément, donc $n-1$.
+\final{Pire cas $\Theta(n^2)$, meilleur cas $\Theta(n)$.}
+\begin{intabih}[Erreur du corrigé officiel]
+Il écrit \cc{tant que (j > 0 et T[j-1] > x)} avec un tableau qui commence à \textbf{1}. Quand $j=1$, on lit $T[0]$, qui n'existe pas. Il faut $j>1$. En C, où l'on commence à 0, \cc{j > 0} est correct.
+\end{intabih}
+
+\rep{2}{Tri\_insertion2~: chercher la place par dichotomie}
+\code{tri_insertion2}
+\begin{deroule}[— chercher la place de 4 dans $2\ 3\ 6\ 7$]
+\trace{|C{1.2cm}|C{1.2cm}|C{1.2cm}|C{1.6cm}|L{6.4cm}|}{\ras{\cc{d}} & \ras{\cc{f}} & \ras{\cc{m}} & \ras{\cc{T[m]}} & \ras{Décision}}{0 & 4 & 2 & 6 & $6>4$~: la place est en 2 ou avant, \cc{f = 2}\\\hline 0 & 2 & 1 & 3 & $3\leq4$~: la place est après 1, \cc{d = 2}\\\hline 2 & 2 & -- & -- & $d=f$~: on s'arrête, la place est \textbf{2}\\\hline}
+2 comparaisons au lieu de 3. Mais il faut toujours \textbf{décaler} 7 puis 6 pour libérer la case 2.
+\end{deroule}
+\textbf{b)} Chercher parmi $i-1$ cases coupées en deux à chaque fois demande au plus $\ent{\lo{(i-1)}}+1$ comparaisons. Au total, moins de $n(\lo n+1)$~: c'est $O(n\log n)$ \textbf{comparaisons}.
+
+\textbf{c)} Non. Trouver la place est plus rapide, mais il faut encore \textbf{décaler} les éléments. Au pire, on décale $i-1$ éléments à chaque tour~: encore $\frac{n(n-1)}2$ déplacements.
+\final{$O(n\log n)$ comparaisons, mais $\Theta(n^2)$ déplacements au pire. Le tri reste en $\Theta(n^2)$.}
+\begin{intabih}[Erreur du corrigé officiel]
+Sa fonction \cc{Dichotomie} finit par \cc{retourner m}. Or $m$ est seulement la dernière case visitée, pas la place d'insertion. Avec $[2,5]$ et $x=7$, elle rend la case de 5, et 7 est placé \textbf{avant} 5. Il faut rendre $d$. De plus, elle est appelée avec $i-1$~: elle cherche alors $T[i-1]$ et non $T[i]$.
+\end{intabih}
+
+\rep{3.a}{Dérouler Tri\_insertion3}
+Les appels descendent jusqu'à $p=0$, puis on range en \textbf{remontant}. Voici le tableau après chaque appel~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{1cm}|C{2.2cm}|C{5cm}|C{3cm}|}\hline
+\ras{$p$} & \ras{Élément} & \ras{Tableau après l'appel} & \ras{Permutations}\\\hline
+1 & 6 & 6 | 3 7 4 2 8 1 5 & 0\\\hline
+2 & 3 & 3 6 | 7 4 2 8 1 5 & 1\\\hline
+3 & 7 & 3 6 7 | 4 2 8 1 5 & 0\\\hline
+4 & 4 & 3 4 6 7 | 2 8 1 5 & 2\\\hline
+5 & 2 & 2 3 4 6 7 | 8 1 5 & 4\\\hline
+6 & 8 & 2 3 4 6 7 8 | 1 5 & 0\\\hline
+7 & 1 & 1 2 3 4 6 7 8 | 5 & 6\\\hline
+8 & 5 & 1 2 3 4 5 6 7 8 & 3\\\hline
+\end{tabular}\end{center}
+Total~: 16 permutations. C'est exactement le nombre d'\textbf{inversions} du tableau.
+
+\rep{3.b}{La récurrence}
+\begin{calcul}
+T(0)&=T(1)=0 \why{rien à comparer}\\
+T(n)&=T(n-1)+(n-1) \why{trier $n-1$ cases, puis au pire $n-1$ comparaisons}\\
+&=T(n-2)+(n-2)+(n-1) \why{on remplace $T(n-1)$}\\
+&=T(1)+1+2+\dots+(n-1) \why{on continue jusqu'à 1}\\
+&=\frac{n(n-1)}2 \why{la même somme que tout à l'heure}
+\end{calcul}
+\final{$T(n)=\frac{n(n-1)}2=\Theta(n^2)$ au pire.}
+
+\rep{4}{Comparaison}
+\begin{center}\setstretch{1}\small\begin{tabular}{|L{3.4cm}|C{3.2cm}|C{3.4cm}|C{3cm}|}\hline
+\ras{Au pire} & \ras{Comparaisons} & \ras{Déplacements} & \ras{Mémoire}\\\hline
+Tri\_insertion1 & $n^2/2$ & $n^2/2$ & $O(1)$\\\hline
+Tri\_insertion2 & $n\lo n$ & $n^2/2$ & $O(1)$\\\hline
+Tri\_insertion3 & $n^2/2$ & $n^2/2$ permutations & $O(n)$ (appels)\\\hline
+\end{tabular}\end{center}
+\final{Même ordre $\Theta(n^2)$ au pire. La version 2 fait moins de comparaisons~: elle est utile quand comparer coûte cher (longues chaînes).}
+
+\begin{enonce}[Exercice 2, variante RSI (12 points) — saturer un serveur Apache]
+En 1997, le serveur web Apache contenait cette procédure (attaque par déni de service, DoS)~:\par\smallskip
+\cc{Proc1(T, n)}~: $x\leftarrow2$~; tant que ($x\leq n$) faire\newline
+\ind si ($T[x-1]=$ '/') et ($T[x]=$ '/') alors \{ pour $y\leftarrow x+1$ à $n$ faire $T[y-1]\leftarrow T[y]$~; $n\leftarrow n-1$ \}\newline
+\ind sinon $x\leftarrow x+1$~; \quad fait.
+\begin{enumerate}
+\item[a.] Que fait cette fonction~? \quad b. Quelle est sa complexité dans le pire des cas~?
+\item[c.] Comment pouvait-on saturer un serveur Apache~?
+\item[d.] Le correctif lit avec $x$ et écrit avec $y$, en sautant les «~/~» qui se suivent. Quelle est sa complexité~? La faille est-elle corrigée~?
+\end{enumerate}
+\end{enonce}
+
+\rep{a}{Ce qu'elle fait}
+Elle remplace chaque suite de «~/~» par un seul~: \m{a///b//c} devient \m{a/b/c}. Pour effacer un caractère, elle \textbf{décale toute la fin} du texte.
+\code{no2slash1}
+\begin{deroule}[— sur \m{a///b}, $n=5$, cases 0 à 4]
+\trace{|C{1cm}|C{1cm}|C{2.6cm}|L{4.6cm}|C{2.6cm}|}{\ras{\cc{x}} & \ras{\cc{n}} & \ras{Cases $x-1$ et $x$} & \ras{Action} & \ras{Texte}}{1 & 5 & \m{a} et \m{/} & rien, on avance & \m{a///b}\\\hline 2 & 5 & \m{/} et \m{/} & on décale \m{/} et \m{b} & \m{a//b}\\\hline 2 & 4 & \m{/} et \m{/} & on décale \m{b} & \m{a/b}\\\hline 2 & 3 & \m{/} et \m{b} & rien, on avance & \m{a/b}\\\hline 3 & 3 & -- & $x=n$~: fin & \m{a/b}\\\hline}
+Chaque «~/~» en trop oblige à redéplacer \textbf{tout} ce qui suit~: c'est là que l'on perd du temps.
+\end{deroule}
+
+\rep{b}{Le pire cas}
+Le pire cas est un texte qui ne contient que des «~/~». Alors $x$ ne bouge pas (il reste à 2), et $n$ diminue de 1 à chaque tour. Quand il reste $m$ caractères, le décalage coûte $m-2$.
+\begin{calcul}
+C(n)&=(n-2)+(n-3)+\dots+1+0 \why{le texte raccourcit d'une case à chaque tour}\\
+&=\frac{(n-1)(n-2)}2 \why{somme des $n-2$ premiers entiers}
+\end{calcul}
+\final{$\Theta(n^2)$ dans le pire des cas.}
+
+\rep{c}{L'attaque}
+Il suffit d'envoyer beaucoup de requêtes dont l'adresse contient des milliers de «~/~». Une adresse de $10\,000$ caractères coûte environ $10\,000^2/2=50$ millions de décalages, alors qu'une adresse normale en coûte très peu.
+\final{Envoyer de longues suites de «~/~»~: chaque petite requête occupe longtemps le processeur.}
+
+\rep{d}{Le correctif}
+\code{no2slash2}
+\begin{deroule}[— le même texte \m{a///b}, version corrigée]
+\trace{|C{2.2cm}|C{2.2cm}|L{5.2cm}|C{2.6cm}|}{\ras{\cc{x} (lit)} & \ras{\cc{y} (écrit)} & \ras{Action} & \ras{Écrit}}{0 & 0 & on copie \m{a} & \m{a}\\\hline 1 & 1 & on copie \m{/}, puis \cc{x} saute jusqu'à 4 & \m{a/}\\\hline 4 & 2 & on copie \m{b} & \m{a/b}\\\hline 5 & 3 & $x=n$~: fin, longueur 3 & \m{a/b}\\\hline}
+\cc{x} passe une seule fois sur chacune des 5 cases. Rien n'est jamais déplacé deux fois.
+\end{deroule}
+Il y a deux \cc{while} imbriqués, mais ce n'est \textbf{pas} $n^2$. On compte les avancées de \cc{x}~: il part de 0, augmente à chaque passage, et ne recule jamais. Il avance donc $n$ fois en tout.
+\final{Complexité $\Theta(n)$. La faille est corrigée~: le temps devient proportionnel à la taille du texte reçu.}
+\begin{nasiha}[Sur le corrigé officiel]
+Il ajoute «~le problème reste posé quand $n\to\infty$~». En pratique, un serveur limite la longueur d'une adresse. Avec un coût linéaire, le pirate ne gagne plus rien~: lire la demande coûte déjà $\Theta(n)$.
+\end{nasiha}

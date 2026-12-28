@@ -1,0 +1,103 @@
+\sujet{USTHB (Alger)}{session 2015-2016}{Algorithmique avancée et complexité}{Exploiter un tableau trié, et l'idée la plus rentable du concours~: les \textbf{sommes cumulées}.}
+
+\begin{enonce}[Exercice 1 — écarts et sommes]
+Soit $T=\{t_1,\dots,t_n\}$ un tableau de $n\geq2$ entiers distincts.
+\begin{enumerate}
+\item[a.] Quelles sont les conditions pour que $|t_i-t_j|$ soit maximale~? Proposer un algorithme en $O(n)$ qui rend un tel couple.
+\item[b.] Écrire un algorithme en $O(n\log n)$ qui rend $(t_i,t_j)$, $t_i\neq t_j$, tel que $|t_i-t_j|$ soit \textbf{minimale}.
+\item[c.] Soit $m$ un entier. Écrire un algorithme en $O(n\log n)$ qui rend $(t_i,t_j)$ tel que $t_i+t_j=m$.
+\end{enumerate}
+\end{enonce}
+
+\rep{a}{Le plus grand écart}
+L'écart est le plus grand quand l'un est le \textbf{minimum} et l'autre le \textbf{maximum}. En effet, pour tous $u\geq v$ de $T$~: $u\leq\max$ et $v\geq\min$, donc $u-v\leq\max-\min$.
+\code{ecart_max}
+\begin{deroule}[— sur $12\ 3\ 20\ 7\ 15$]
+\trace{|C{1.8cm}|C{2.4cm}|C{2.4cm}|L{5cm}|}{\ras{On lit} & \ras{minimum} & \ras{maximum} & \ras{Pourquoi}}{12 & 12 & 12 & départ\\\hline 3 & \textbf{3} & 12 & $3<12$~: nouveau minimum\\\hline 20 & 3 & \textbf{20} & $20>12$~: nouveau maximum\\\hline 7 & 3 & 20 & ni l'un ni l'autre\\\hline 15 & 3 & 20 & ni l'un ni l'autre\\\hline}
+Le couple est $(3,20)$, et l'écart est $20-3=17$.
+\end{deroule}
+\final{Un seul passage, au plus $2(n-1)$ comparaisons~: $\Theta(n)$. Inutile de trier.}
+
+\rep{b}{Le plus petit écart}
+\begin{simple}
+Dans un tableau \textbf{trié}, les deux valeurs les plus proches sont forcément \textbf{voisines}. S'il y avait une valeur entre les deux, elle serait encore plus proche.
+\end{simple}
+\code{ecart_min}
+\begin{mithal}[$T=\{12,3,20,7,15\}$]
+Trié~: $3\ 7\ 12\ 15\ 20$. Écarts entre voisins~: $4,\ 5,\ \mathbf3,\ 5$. Le couple est $(12,15)$.
+\end{mithal}
+\final{Tri $\Theta(n\log n)$ + un passage $\Theta(n)$ = $\Theta(n\log n)$.}
+
+\rep{c}{Une somme égale à $m$}
+On trie puis on avance avec deux doigts. L'algorithme est corrigé en détail au sujet 4, exercice 2.
+\code{somme_paire}
+\begin{deroule}[— même tableau, $m=22$]
+\trace{|C{2.2cm}|C{2.2cm}|C{2.6cm}|L{5.4cm}|}{\ras{Doigt gauche} & \ras{Doigt droit} & \ras{Somme} & \ras{Décision}}{3 & 20 & 23 & $>22$~: le doigt droit recule\\\hline 3 & 15 & 18 & $<22$~: le doigt gauche avance\\\hline 7 & 15 & \textbf{22} & trouvé\\\hline}
+\end{deroule}
+\final{Tri $\Theta(n\log n)$ + deux doigts $O(n)$ = $\Theta(n\log n)$.}
+
+\begin{enonce}[Exercice 2 — plus grande sous-suite équilibrée]
+$S$ est une suite de $n$ lettres \m{a} ou \m{b}. Une sous-suite équilibrée est une suite de lettres \textbf{consécutives} qui a autant de \m{a} que de \m{b}. Dans $S=$ \m{aababba}, les plus longues sont \m{aababb} et \m{ababba} (longueur 6).
+
+$T[0..n-1]$ contient $S$, avec \m{a} $=-1$ et \m{b} $=1$. Complexités dans le pire cas.
+\begin{enumerate}
+\item Écrire une fonction qui prend $i<j$ et rend 1 si la sous-suite de $i$ à $j$ est équilibrée. Complexité~?
+\item Écrire une fonction qui prend $i$ et rend la longueur maximale d'une sous-suite équilibrée commençant en $i$. Complexité~?
+\item En déduire la longueur maximale dans tout $S$. Complexité~?
+\item Écrire une fonction qui rend le tableau $Aux$ avec $Aux[k]=\sum_{j=0}^{k}s_j$.
+\item Que doivent vérifier $Aux[i]$ et $Aux[j]$ pour que la sous-suite soit équilibrée~?
+\item $Aux[k]$ devient un couple (clé, donnée)~: clé $=\sum_{j=0}^ks_j$, donnée $=k$. Quelle est la valeur maximale (en valeur absolue) d'une clé~?
+\item Peut-on trier $Aux$ par clés croissantes \textbf{en temps linéaire}~? Si oui, expliquer l'algorithme qui exploite ce tri pour trouver la plus grande sous-suite équilibrée.
+\end{enumerate}
+\end{enonce}
+
+\rep{1 à 3}{La solution directe}
+Autant de \m{a} que de \m{b}, c'est autant de $-1$ que de $+1$~: la \textbf{somme vaut 0}.
+\code{equilibre1}
+\begin{deroule}[— question 2 avec $i=0$, puis $i=1$, sur \m{aababba}]
+\trace{|C{3.2cm}|*{7}{C{.95cm}|}}{\ras{$j$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6}}{Somme depuis $i=0$ & $-1$ & $-2$ & $-1$ & $-2$ & $-1$ & \textbf{0} & $-1$\\\hline Longueur si 0 & & & & & & \textbf{6} & \\\hline Somme depuis $i=1$ & & $-1$ & \textbf{0} & $-1$ & \textbf{0} & 1 & \textbf{0}\\\hline Longueur si 0 & & & 2 & & 4 & & \textbf{6}\\\hline}
+Depuis $i=0$~: \m{aababb}. Depuis $i=1$~: \m{ababba}. Ce sont les deux réponses de l'énoncé. Pour les autres $i$, il reste au plus 5 lettres~: on ne peut pas faire mieux.
+\end{deroule}
+\begin{calcul}
+\text{Question 1}&:\ \Theta(n) \why{au pire, on additionne tout}\\
+\text{Question 2}&:\ \Theta(n) \why{$j$ va de $i$ à $n-1$, la somme est gardée}\\
+\text{Question 3}&:\ \sum_{i=0}^{n-1}(n-i)=\frac{n(n+1)}2=\Theta(n^2) \why{on essaie tous les débuts}
+\end{calcul}
+
+\rep{4}{Les sommes cumulées}
+$Aux[0]=T[0]$, puis $Aux[k]=Aux[k-1]+T[k]$~: une addition par case, donc $\Theta(n)$. Sur l'exemple~:
+\begin{center}\setstretch{1}\small\begin{tabular}{|C{2cm}|*{8}{C{1cm}|}}\hline
+\ras{$k$} & \ras{$-1$} & \ras{0} & \ras{1} & \ras{2} & \ras{3} & \ras{4} & \ras{5} & \ras{6}\\\hline
+$S$ & & a & a & b & a & b & b & a\\\hline
+$T[k]$ & & $-1$ & $-1$ & $1$ & $-1$ & $1$ & $1$ & $-1$\\\hline
+$Aux[k]$ & \textbf{0} & $-1$ & $-2$ & $-1$ & $-2$ & $-1$ & \textbf{0} & $-1$\\\hline
+\end{tabular}\end{center}
+La colonne $-1$ est notre ajout~: la somme \textbf{avant} de commencer vaut 0.
+
+\rep{5}{La condition}
+\begin{calcul}
+s_i+\dots+s_j&=Aux[j]-Aux[i-1] \why{on enlève ce qui est avant $i$}\\
+Aux[j]-Aux[i-1]&=0 \why{équilibrée = somme nulle}\\
+Aux[j]&=Aux[i-1] \why{les deux sommes sont égales}
+\end{calcul}
+\final{Il faut $Aux[j]=Aux[i-1]$ (avec $Aux[-1]=0$). Si l'on veut seulement $Aux[i]$ et $Aux[j]$~: $Aux[j]=Aux[i]-s_i$.}
+\textbf{Sur l'exemple}~: la valeur 0 apparaît en $k=-1$ et en $k=5$. Longueur~: $5-(-1)=6$. C'est \m{aababb}.
+
+\rep{6}{La plus grande clé}
+Chaque pas ajoute ou enlève 1. Le maximum est atteint si toutes les lettres sont égales.
+\final{La valeur absolue d'une clé est au plus $n$. Les clés sont donc des entiers entre $-n$ et $n$.}
+
+\rep{7}{Trier en temps linéaire}
+\textbf{Oui.} Il n'y a que $2n+1$ clés possibles~: on utilise le \textbf{tri par comptage}, en $\Theta(n+2n+1)=\Theta(n)$. La borne $n\log n$ concerne seulement les tris par comparaisons.
+
+\etapes{prune/{Cumuler}/{calculer $Aux$, avec le couple $(0,-1)$}, rose/{Trier}/{par clé, comptage stable}, soleil/{Grouper}/{mêmes clés côte à côte}, menthe/{Mesurer}/{dernier indice $-$ premier indice}}
+Comme le tri est stable, dans chaque groupe les indices restent croissants. Sur l'exemple~: clé $-2$~: indices 1, 3 (longueur 2)~; clé $-1$~: 0, 2, 4, 6 (longueur 6)~; clé 0~: $-1$, 5 (longueur 6).
+\code{equilibre2}
+\begin{deroule}[— le tri par comptage de l'exemple]
+\pas{Les couples (clé, indice)~:} $(0,-1)\ (-1,0)\ (-2,1)\ (-1,2)\ (-2,3)\ (-1,4)\ (0,5)\ (-1,6)$.
+\pas{Compter chaque clé~:} $-2$~: 2 fois~; $-1$~: 4 fois~; $0$~: 2 fois.
+\pas{Trouver les places de départ~:} les $-2$ commencent en place 0~; les $-1$ en place $0+2=2$~; les 0 en place $2+4=6$.
+\pas{Ranger, en lisant de gauche à droite~:}\par $(-2,1)\ (-2,3)\ |\ (-1,0)\ (-1,2)\ (-1,4)\ (-1,6)\ |\ (0,-1)\ (0,5)$.
+\pas{Dernier indice moins premier, dans chaque groupe~:} $3-1=2$~; $6-0=6$~; $5-(-1)=6$. Le maximum est \textbf{6}.
+\end{deroule}
+\final{Oui, avec un tri par comptage. Chaque étape est en $\Theta(n)$, donc la solution complète est en $\Theta(n)$ au lieu de $\Theta(n^2)$.}

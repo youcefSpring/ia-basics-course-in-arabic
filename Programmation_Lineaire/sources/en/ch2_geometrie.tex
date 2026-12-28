@@ -1,0 +1,499 @@
+\unwan{2}{Geometry of linear programming}{Draw the problem to see the solution}
+
+\bd{ch2}
+
+\begin{ahdaf}
+At the end of this chapter, you will be able to:
+\begin{itemize}
+  \item calculate the rank of a matrix and solve a system of equations;
+  \item recognize a convex set, a hyperplane, a polyhedron, a simplex;
+  \item find the extreme points, and solve an LP with two variables \textbf{with a drawing}.
+\end{itemize}
+\end{ahdaf}
+
+This chapter has two parts. First a reminder of \textbf{calculation}, then some \textbf{geometry}. Here is what each idea is for:
+
+\carteetoile{Chapter 2}{prune/{Calculation}/{vectors, rank, systems: to \textbf{calculate} a corner}, menthe/{Shapes}/{half-plane, convex, polyhedron: to \textbf{see} the region}, soleil/{Drawing}/{pushing a line: to \textbf{find} the best corner}}
+
+
+\qism{Vectors}
+
+\begin{pont}
+In C, \cc{float u[2] = \{2, 1\};} stores two numbers in order. It is a \textbf{vector}: $u=(2,1)$.
+
+Adding two arrays cell by cell is the addition of two vectors.
+\end{pont}
+
+\begin{taarif}[Vector space]
+$\R^n$ is the set of vectors of $n$ numbers. We can do \textbf{two operations} in it: add two vectors, and multiply a vector by a number. The result stays in $\R^n$.
+
+A set with these two operations, and their usual calculation rules, is called a \kalima{vector space}.
+\end{taarif}
+
+\begin{taarif}[Linear combination]
+It is a sum of vectors, each one multiplied by a number: $\alpha_1u_1+\alpha_2u_2+\dots+\alpha_ku_k$.
+\end{taarif}
+
+\begin{mithal}[Calculate $3u+v$ with $u=(2,1)$ and $v=(1,2)$]
+\begin{calcul}
+3u&=(3\cdot 2,\ 3\cdot 1)=(6,3) \why{I multiply each cell by 3}\\
+3u+v&=(6+1,\ 3+2)=(7,5) \why{I add cell by cell}
+\end{calcul}
+\fig{combinaison}
+We move three steps $u$, then one step $v$. We arrive at $(7,5)$.
+\end{mithal}
+
+\toi{Calculate $2u-v$ with the same vectors.}{$2u=(4,2)$, then $(4-1,\ 2-2)=(3,0)$.}
+
+\qism{Independent vectors, basis}
+
+\begin{simple}
+Vectors are \textbf{independent} if none of them is useless: we cannot build any of them with the others.
+\end{simple}
+
+\begin{taarif}[Linearly independent]
+$u_1,\dots,u_k$ are \kalima{linearly independent} if the \textbf{only} way to have $\alpha_1u_1+\dots+\alpha_ku_k=0$ is $\alpha_1=\dots=\alpha_k=0$. If not, they are \kalima{dependent}.
+\end{taarif}
+
+\begin{mithal}[Independent or dependent?]
+\textbf{a)} $u=(2,1)$ and $v=(1,2)$. I look for $\alpha$ and $\beta$ such that $\alpha u+\beta v=(0,0)$.
+\begin{calcul}
+2\alpha+\beta&=0 \why{first cell}\\
+\alpha+2\beta&=0 \why{second cell}\\
+\beta&=-2\alpha \why{from the first row}\\
+\alpha+2(-2\alpha)&=0 \why{I replace in the second row}\\
+-3\alpha&=0\ \Rightarrow\ \alpha=0,\ \beta=0 \why{only one solution: \textbf{independent}}
+\end{calcul}
+\textbf{b)} $u=(2,1)$ and $w=(6,3)$. We see that $w=3u$, so $3u-w=0$: they are \textbf{dependent}.
+\end{mithal}
+
+\begin{taarif}[Basis]
+A \kalima{basis} of $\R^m$ is a group of $m$ independent vectors of $\R^m$. Then every vector can be written with them, in \textbf{only one} way.
+\end{taarif}
+
+\begin{nasiha}
+Remember this word: \textbf{basis}. The whole simplex is built on it. At each step, we change \textbf{only one} vector of the basis.
+\end{nasiha}
+
+\toi{Do $(1,0)$ and $(0,1)$ form a basis of $\R^2$?}{Yes: $\alpha(1,0)+\beta(0,1)=(\alpha,\beta)$ is $(0,0)$ only if $\alpha=\beta=0$. They are independent, and there are 2 of them.}
+
+\qism{The rank of a matrix}
+
+\begin{pont}
+In C, \cc{float A[3][3];} is a \textbf{matrix}: 3 rows and 3 columns. $a_{ij}$ is the cell in row $i$, column $j$.
+\end{pont}
+
+\begin{simple}
+The \textbf{rank} counts the rows that are really \textbf{useful}. A row built with the others brings nothing new.
+\end{simple}
+
+\begin{taarif}[Rank]
+The \kalima{rank} of a matrix $A$ is the biggest number of independent rows. It is also the biggest number of independent columns.
+\end{taarif}
+
+\far{Method: making zeros (Gauss method)}
+
+\etapes{prune/{I look}/{at the first number of row 1: the pivot}, rose/{I erase}/{I make 0 below it}, soleil/{I move on}/{row 2, I start again}, menthe/{I count}/{the nonzero rows: it is the rank}}
+
+\begin{mithal}[Rank of $A$, without skipping a step]
+\[A=\begin{pmatrix}1&1&2\\2&3&5\\1&2&3\end{pmatrix}\]
+\begin{pasapas}
+  \item I want a 0 under the first 1. Row 2 starts with 2: so I subtract \textbf{2 times} row 1. $2L_1=(2,2,4)$, and $L_2-2L_1=(2-2,\ 3-2,\ 5-4)=(0,1,1)$.
+  \item Row 3 starts with 1: I subtract \textbf{1 time} row 1. $L_3-L_1=(1-1,\ 2-1,\ 3-2)=(0,1,1)$.
+  \item I go to row 2, which is now $(0,1,1)$. I want a 0 under its 1. The new row 3 has 1 in this place: I subtract 1 time the new row 2. $L_3-L_2=(0-0,\ 1-1,\ 1-1)=(0,0,0)$.
+  \item I count the nonzero rows: $(1,1,2)$ and $(0,1,1)$. There are \textbf{2} of them, so the rank is 2.
+\end{pasapas}
+\[\begin{pmatrix}1&1&2\\2&3&5\\1&2&3\end{pmatrix}\ \to\ \begin{pmatrix}1&1&2\\0&1&1\\0&1&1\end{pmatrix}\ \to\ \begin{pmatrix}1&1&2\\0&1&1\\0&0&0\end{pmatrix}\qquad \operatorname{rank}(A)=2\]
+\end{mithal}
+
+\toi{What is the rank of $\begin{pmatrix}1&2\\3&6\end{pmatrix}$?}{$L_2-3L_1=(0,0)$. One row is left: the rank is 1.}
+
+\qism{Systems of linear equations}
+
+A shop delivered 6 parcels, for 12 kg in total. A small parcel weighs 1 kg, a big one weighs 3 kg. How many small ones ($x_1$) and big ones ($x_2$)?
+
+We write a system, $Ax=b$:
+\[\left\{\begin{array}{rcrcr}x_1&+&x_2&=&6\\x_1&+&3x_2&=&12\end{array}\right.\qquad\Longleftrightarrow\qquad \underbrace{\begin{pmatrix}1&1\\1&3\end{pmatrix}}_{A}\underbrace{\begin{pmatrix}x_1\\x_2\end{pmatrix}}_{x}=\underbrace{\begin{pmatrix}6\\12\end{pmatrix}}_{b}\]
+
+\etapes{prune/{I subtract}/{row minus row: one unknown disappears}, soleil/{I solve}/{only one unknown is left}, rose/{I replace}/{to find the other one}, menthe/{I check}/{in both rows}}
+
+\begin{mithal}[Solve this system]
+\begin{calcul}
+(x_1+3x_2)-(x_1+x_2)&=12-6 \why{row 2 minus row 1: $x_1$ disappears}\\
+2x_2&=6 \why{I calculate}\\
+x_2&=3 \why{I divide by 2}\\
+x_1&=6-3=3 \why{I replace in row 1}
+\end{calcul}
+I check in row 2: $3+3\cdot 3=12$. It is right: 3 small parcels and 3 big ones.
+\end{mithal}
+
+\far{How many solutions?}
+
+\begin{taarif}[Rank theorem]
+Let $n$ be the number of unknowns, and $(A\,|\,b)$ the matrix $A$ with the extra column $b$.
+\begin{center}\setstretch{1}\begin{tabular}{|L{6.4cm}|L{6.6cm}|}\hline
+\ras{If\dots} & \ras{then} \\ \hline
+$\operatorname{rank}(A)<\operatorname{rank}(A\,|\,b)$ & \textbf{no} solution \\ \hline
+$\operatorname{rank}(A)=\operatorname{rank}(A\,|\,b)=n$ & \textbf{only one} solution \\ \hline
+$\operatorname{rank}(A)=\operatorname{rank}(A\,|\,b)<n$ & \textbf{infinitely many} solutions \\ \hline
+\end{tabular}\end{center}
+\end{taarif}
+
+\begin{mithal}[The three cases with $x_1+x_2=6$]
+\begin{itemize}
+  \item I add $x_1+3x_2=12$: the two lines cross at \textbf{one point}.
+  \item I add $2x_1+2x_2=20$: half of it gives $x_1+x_2=10$. But $x_1+x_2=6$. \textbf{Impossible.}
+  \item I add $2x_1+2x_2=12$: half of it gives $x_1+x_2=6$. It is the same line: \textbf{infinitely many}.
+\end{itemize}
+\end{mithal}
+
+\far{More unknowns than equations: the simplex case}
+
+\begin{mithal}[Setting variables to zero]
+The system $\left\{\begin{array}{l}x_1+x_2+x_3=6\\x_1+3x_2+x_4=12\end{array}\right.$ has 4 unknowns and only 2 equations. It has infinitely many solutions.
+
+\textbf{The trick:} I choose 2 unknowns, and I set the 2 others to zero. An easy system is left.
+\begin{calcul}
+x_1=0,\ x_2=0&\ \Rightarrow\ x_3=6,\ x_4=12 \why{first choice}\\
+x_3=0,\ x_4=0&\ \Rightarrow\ x_1=3,\ x_2=3 \why{we solved it just before}
+\end{calcul}
+Such a solution is called a \kalima{basic solution}. Chapter 3 shows that, when it is feasible, it is a \textbf{corner} of the drawing.
+\end{mithal}
+
+\far{The inverse matrix, for a $2\times 2$ matrix}
+
+\begin{formule}[Inverse]
+$\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\dfrac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}\qquad\text{if } ad-bc\neq 0$
+\end{formule}
+
+If $A$ has an inverse, then $Ax=b$ gives $x=A^{-1}b$ right away.
+
+\begin{mithal}[The same system with the inverse]
+\textbf{Where are $a,b,c,d$?} In $A=\begin{pmatrix}1&1\\1&3\end{pmatrix}$: row 1, then row 2. I swap $a$ and $d$, and I change the sign of $b$ and $c$.
+\begin{calcul}
+ad-bc&=1\cdot 3-1\cdot 1=2 \why{with $a=1,\ b=1,\ c=1,\ d=3$}\\
+A^{-1}&=\tfrac12\begin{pmatrix}3&-1\\-1&1\end{pmatrix} \why{the formula}\\
+x&=\tfrac12\begin{pmatrix}3\cdot 6-1\cdot 12\\-1\cdot 6+1\cdot 12\end{pmatrix}=\tfrac12\begin{pmatrix}6\\6\end{pmatrix}=\begin{pmatrix}3\\3\end{pmatrix} \why{$x=A^{-1}b$: the same result}
+\end{calcul}
+\end{mithal}
+
+\begin{center}\setstretch{1}\begin{tabular}{|L{3.6cm}|L{6.2cm}|L{5.2cm}|}\hline
+\ras{Break: the word} & \ras{The idea} & \ras{What it is for} \\ \hline
+independent & no useless vector & choose a basis \\ \hline
+rank & number of useful rows & remove the repeated equations \\ \hline
+basic solution & the other variables are zero & find the corners \\ \hline
+\end{tabular}\end{center}
+
+\qism{Line, half-plane, hyperplane}
+
+We leave calculation: now we draw. Let us take the printing limit $2x_1+x_2\leq 18$.
+
+\begin{mithal}[Drawing a constraint]
+\begin{pasapas}
+  \item I replace $\leq$ by $=$: $2x_1+x_2=18$. It is a line. I need two points.
+  \item $x_1=0$ gives $x_2=18$: the point $(0,18)$. \quad $x_2=0$ gives $2x_1=18$, $x_1=9$: the point $(9,0)$.
+  \item I draw the line. It cuts the sheet into two sides.
+  \item Which side do I keep? I test $(0,0)$: $2\cdot 0+0=0\leq 18$, it is true. I keep the side of $(0,0)$.
+\end{pasapas}
+\fig{droite}
+\end{mithal}
+
+\begin{taarif}[Hyperplane, half-space]
+Let $a=(a_1,\dots,a_n)$ be a nonzero vector and $\beta$ a number.
+\begin{itemize}
+  \item \kalima{Hyperplane}: all the $x$ with $a_1x_1+\dots+a_nx_n=\beta$.
+  \item (Closed) \kalima{half-space}: all the $x$ with $a_1x_1+\dots+a_nx_n\leq\beta$. It is one side of the hyperplane.
+\end{itemize}
+\end{taarif}
+
+\begin{center}\setstretch{1}\begin{tabular}{|C{3cm}|L{5cm}|L{6.4cm}|}\hline
+\ras{Dimension} & \ras{A hyperplane is\dots} & \ras{Example} \\ \hline
+2 (a sheet) & a line & $2x_1+x_2=18$ \\ \hline
+3 (a room) & a plane, like a wall & $x_1+x_2+x_3=10$ \\ \hline
+$n$ & the same, but we cannot draw it anymore & $a_1x_1+\dots+a_nx_n=\beta$ \\ \hline
+\end{tabular}\end{center}
+
+\toi{Is the point $(4,5)$ in the half-plane $2x_1+3x_2\leq 20$?}{$2\cdot 4+3\cdot 5=23>20$: no.}
+
+\qism{The segment and the convex set}
+
+\begin{simple}
+Walk straight from $B$ to $A$. Each place on the walk is a \textbf{mix} of $A$ and $B$. Halfway, it is half and half.
+\end{simple}
+
+\begin{formule}[The segment between $B$ and $A$]
+$x=\lambda A+(1-\lambda)B\qquad\text{with } 0\leq\lambda\leq 1$
+\end{formule}
+
+\begin{mithal}[$A=(9,6)$ and $B=(1,2)$, with $\lambda=\frac14$]
+\begin{calcul}
+x&=\tfrac14(9,6)+\tfrac34(1,2) \why{$1-\lambda=\frac34$}\\
+&=\left(\tfrac{9+3}{4},\ \tfrac{6+6}{4}\right) \why{cell by cell}\\
+&=(3,3) \why{the point is at one quarter of the way}
+\end{calcul}
+\fig{segment}
+\end{mithal}
+
+\begin{taarif}[Convex set]
+A set $S$ is \kalima{convex} if, for any two points of $S$, \textbf{the whole segment} between them stays in $S$.
+\end{taarif}
+
+\fig{convexes}
+
+\begin{mithal}[Why a half-space is convex]
+I take two points $A$ and $B$ on the same side: $a\cdot A\leq\beta$ and $a\cdot B\leq\beta$. Let $x$ be a point of the segment.
+\begin{calcul}
+a\cdot x&=a\cdot(\lambda A+(1-\lambda)B) \why{the segment formula}\\
+&=\lambda\,(a\cdot A)+(1-\lambda)\,(a\cdot B) \why{I expand}\\
+&\leq\lambda\beta+(1-\lambda)\beta \why{$\lambda\geq 0$ and $1-\lambda\geq 0$}\\
+&=\beta \why{so $x$ is on the same side}
+\end{calcul}
+\end{mithal}
+
+\begin{taarif}[Property]
+The \textbf{intersection} (the common part) of convex sets is convex.
+
+\textbf{Proof.} If $A$ and $B$ are in all the sets, the segment is in each of them. So it is in the common part.
+\end{taarif}
+
+\toi{Is a ring convex? And a full ball?}{The ring: no, a segment can cross the hole. The full ball: yes.}
+
+\qism{Polyhedron and simplex}
+
+Each constraint keeps one side. With \textbf{all} the constraints, we keep the common part.
+
+\fig{bout_3}
+
+The green region contains all the possible plans of the shop. It is the \textbf{feasible region}.
+
+\begin{taarif}[Polyhedron]
+A \kalima{polyhedron} is the intersection of a \textbf{finite} number of half-spaces. If it is bounded (it does not go to infinity), we call it a \kalima{polytope}.
+\end{taarif}
+
+\textbf{So the feasible region of a linear program is a polyhedron, and it is always convex.}
+
+\begin{taarif}[Simplex]
+A \kalima{simplex} of dimension $n$ is the most \textbf{simple} polytope: it has only $n+1$ corners, which are not “flat”.
+
+More precisely, if $S_0,\dots,S_n$ are its corners, the vectors $S_1-S_0,\dots,S_n-S_0$ are independent.
+\end{taarif}
+
+\fig{simplexes}
+
+\begin{intabih}
+Do not mix them up: a \textbf{simplex} is a shape (point, segment, triangle, tetrahedron). The \textbf{simplex algorithm} is Dantzig's method.
+\end{intabih}
+
+\qism{The extreme point}
+
+\begin{simple}
+An extreme point is a \textbf{corner}. We cannot go “through” it in a straight line without leaving the set.
+\end{simple}
+
+\begin{taarif}[Extreme point (or vertex)]
+A point $x$ of a convex set $S$ is \kalima{extreme} if it is \textbf{never inside} a segment of $S$.
+
+We cannot write $x=\lambda A+(1-\lambda)B$ with $A\neq B$ in $S$ and $0<\lambda<1$.
+\end{taarif}
+
+\fig{extremes}
+
+\begin{mithal}[Calculating the five corners of the shop]
+A corner is where two lines cross. \textbf{Which ones?} I follow the edge of the green region on the drawing, and I look at which lines meet:
+\begin{center}\setstretch{1}\begin{tabular}{|C{1.6cm}|L{5.4cm}|L{6.4cm}|}\hline
+\ras{Corner} & \ras{It is the crossing of} & \ras{So two equalities} \\ \hline
+$A$ & the two axes & $x_1=0$ and $x_2=0$ \\ \hline
+$B$ & the bottom axis and ink & $x_2=0$ and $3x_1+x_2=24$ \\ \hline
+$C$ & ink and printing & $3x_1+x_2=24$ and $2x_1+x_2=18$ \\ \hline
+$D$ & printing and packing & $2x_1+x_2=18$ and $2x_1+3x_2=42$ \\ \hline
+$E$ & the left axis and packing & $x_1=0$ and $2x_1+3x_2=42$ \\ \hline
+\end{tabular}\end{center}
+I solve each system:
+\begin{calcul}
+A&=(0,0) \why{$x_1=0$ and $x_2=0$}\\
+B&: x_2=0,\ 3x_1=24\ \Rightarrow\ x_1=8 \why{ink crosses the axis: $B=(8,0)$}\\
+C&: (3x_1+x_2)-(2x_1+x_2)=24-18 \why{ink minus printing}\\
+&\ \Rightarrow\ x_1=6 \why{$x_2$ disappears}\\
+&\ \Rightarrow\ x_2=18-2\cdot 6=6 \why{in printing: $C=(6,6)$}\\
+D&: (2x_1+3x_2)-(2x_1+x_2)=42-18 \why{packing minus printing}\\
+&\ \Rightarrow\ 2x_2=24\ \Rightarrow\ x_2=12 \why{$x_1$ disappears}\\
+&\ \Rightarrow\ 2x_1=18-12=6\ \Rightarrow\ x_1=3 \why{in printing: $D=(3,12)$}\\
+E&: x_1=0,\ 3x_2=42\ \Rightarrow\ x_2=14 \why{packing crosses the axis: $E=(0,14)$}
+\end{calcul}
+\end{mithal}
+
+\begin{intabih}
+Not all crossings are corners. Ink and packing cross at $\left(\frac{30}{7},\frac{78}{7}\right)$. But $2\cdot\frac{30}{7}+\frac{78}{7}=\frac{138}{7}\approx 19.7>18$: this point is \textbf{outside}.
+\end{intabih}
+
+\qism{Solving with a drawing}
+
+\far{The plan of the method}
+
+\carteetoile{Solving with a drawing}{prune/{Draw}/{each constraint: one line, with 2 points}, rose/{Keep}/{the right side: I test $(0,0)$}, soleil/{Calculate}/{the corners: 2 lines, 2 equations}, menthe/{Compare}/{$Z$ at each corner: I keep the best}}
+
+\far{The idea: pushing a line}
+
+All the points with $3x_1+2x_2=12$ give the same gain: 12. They form a line, the \kalima{level line}.
+
+With a gain of 24, we get a \textbf{parallel} line, higher up. We push the line, as long as it touches the green region.
+
+\fig{bout_z}
+
+The last point touched is $D=(3,12)$: the gain is 33. \textbf{And this last point is a corner.}
+
+\begin{taarif}[Theorem]
+If a linear program has an optimal solution, and if its feasible region has a corner, then \textbf{at least one corner is optimal}.
+\end{taarif}
+
+The proof is in chapter 3. For now, let us use this result: we only need to try the corners!
+
+\begin{mithal}[Trying the five corners]
+\begin{center}\setstretch{1}\begin{tabular}{|C{2cm}|C{2.6cm}|L{6cm}|C{2.6cm}|}\hline
+\ras{Corner} & \ras{$(x_1,x_2)$} & \ras{$Z=3x_1+2x_2$} & \ras{Gain} \\ \hline
+$A$ & $(0,0)$ & $3\cdot 0+2\cdot 0$ & 0 \\ \hline
+$B$ & $(8,0)$ & $3\cdot 8+2\cdot 0$ & 24 \\ \hline
+$C$ & $(6,6)$ & $3\cdot 6+2\cdot 6$ & 30 \\ \hline
+\rowcolor{soleil!25}$D$ & $(3,12)$ & $3\cdot 3+2\cdot 12$ & \textbf{33} \\ \hline
+$E$ & $(0,14)$ & $3\cdot 0+2\cdot 14$ & 28 \\ \hline
+\end{tabular}\end{center}
+\textbf{Answer:} 3 batches of t-shirts and 12 batches of mugs, for a gain of 33 thousand DA.
+\end{mithal}
+
+\begin{algo}[Graphical method, for two variables]
+\kw{1.} Draw the line of each constraint.\\
+\kw{2.} Test $(0,0)$ to choose the right side.\\
+\kw{3.} Color the common part.\\
+\kw{4.} Calculate the corners: solve systems of two equations.\\
+\kw{5.} Calculate $Z$ at each corner, and keep the best.\\
+\kw{6.} If the region is not bounded, also push the level line.
+\end{algo}
+
+\far{A minimum: the servers}
+
+\begin{mithal}[$\min W=2x_1+3x_2$, $x_1+x_2\geq 4$, $x_1+3x_2\geq 6$]
+\fig{serv}
+“At least”: I test $(0,0)$. $0\geq 4$ is false, so I keep \textbf{the other} side, above. I calculate the corners:
+\begin{calcul}
+x_1=0&:\ x_2\geq 4\ \text{and}\ x_2\geq 2\ \Rightarrow\ x_2=4 \why{the two limits: the strongest is 4}\\
+x_2=0&:\ x_1\geq 4\ \text{and}\ x_1\geq 6\ \Rightarrow\ x_1=6 \why{the strongest is 6}\\
+(x_1+3x_2)-(x_1+x_2)&=6-4\ \Rightarrow\ x_2=1 \why{$2x_2=2$}\\
+x_1&=4-1=3 \why{the crossing: $(3,1)$}
+\end{calcul}
+I want the smallest price, so I push the line \textbf{down}. I calculate $W$ at each corner:
+\begin{calcul}
+(0,4)&: W=2\cdot 0+3\cdot 4=12\\
+(3,1)&: W=2\cdot 3+3\cdot 1=9 \why{the smallest}\\
+(6,0)&: W=2\cdot 6+3\cdot 0=12
+\end{calcul}
+The region is not bounded. But the prices are positive, so $W$ does not go down forever: 9 is really the minimum.
+\end{mithal}
+
+\qism{The four possible cases}
+
+\cartearbre{An LP can have…}{menthe/{One solution}/{only one corner wins}, prune/{Infinitely many}/{a whole edge wins}, soleil/{No limit}/{$Z$ grows forever}, corail/{Nothing}/{no point respects everything}}
+
+\far{Infinitely many solutions}
+
+\fig{plusieurs}
+
+Two products bring the same gain. The shelf has 6 places, and the stock of product 1 is 4.
+
+We write $\max Z=x_1+x_2$ with $x_1+x_2\leq 6$ and $x_1\leq 4$. The level line is \textbf{parallel} to an edge. The whole edge between $(0,6)$ and $(4,2)$ gives $Z=6$.
+
+\Needspace*{24\baselineskip}
+\far{No limit: the problem is unbounded}
+
+\fig{infini}
+
+A shop sells e-books and online courses. There is no stock and no delivery. Only the balance between the two is limited.
+
+We write $\max Z=x_1+x_2$ with $-x_1+x_2\leq 2$ and $x_1-2x_2\leq 2$.
+
+The region is open. We push the line and never stop.
+
+\begin{nasiha}
+In real life, an infinite gain does not exist. It means that we \textbf{forgot a constraint}.
+\end{nasiha}
+
+\Needspace*{20\baselineskip}
+\far{No feasible solution}
+
+\fig{vide}
+
+The truck carries at most 2 tons, but the order is at least 3 tons: $x_1+x_2\leq 2$ and $x_1+x_2\geq 3$. A number cannot be at most 2 and at least 3 at the same time.
+
+\qism{Exercises}
+
+\begin{tamrin}[rank of a sales table]
+A shop writes down its sales: one row per day, one column per product. $B=\begin{pmatrix}1&2&1\\2&5&3\\1&3&3\end{pmatrix}$. Calculate the rank of $B$. Can one day be calculated from the two others?
+\end{tamrin}
+\begin{hall}
+Row 2 starts with 2, so I subtract 2 times row 1. Row 3 starts with 1, so I subtract 1 time row 1.
+\begin{calcul}
+L_2-2L_1&=(2-2,\ 5-4,\ 3-2)=(0,1,1) \why{a zero under the first 1}\\
+L_3-L_1&=(1-1,\ 3-2,\ 3-1)=(0,1,2) \why{the same}\\
+(0,1,2)-(0,1,1)&=(0,0,1) \why{a zero under the second 1}
+\end{calcul}
+Three nonzero rows are left: $(1,2,1)$, $(0,1,1)$ and $(0,0,1)$. The rank is \textbf{3}: no day can be calculated from the two others.
+\end{hall}
+
+\begin{tamrin}[earphones and watches]
+A shop sells $x_1$ batches of earphones and $x_2$ batches of watches. It has 6 boxes (1 per batch) and 12 hours of work (1 h per batch of earphones, 3 h per batch of watches). The gains are 2 and 4 thousand DA.
+
+Solve with a drawing: $\max Z=2x_1+4x_2$ with $x_1+x_2\leq 6$, $x_1+3x_2\leq 12$, $x_1,x_2\geq 0$.
+\end{tamrin}
+\begin{hall}
+\fig{ex_graph}
+The point $(0,0)$ satisfies both constraints ($0\leq 6$ and $0\leq 12$): we keep the lower sides. The corners:
+\begin{calcul}
+x_2=0&:\ x_1\leq 6\ \text{and}\ x_1\leq 12\ \Rightarrow\ (6,0) \why{the smallest limit}\\
+x_1=0&:\ x_2\leq 6\ \text{and}\ x_2\leq 4\ \Rightarrow\ (0,4) \why{$12\div 3=4$}\\
+(x_1+3x_2)-(x_1+x_2)&=12-6\ \Rightarrow\ x_2=3 \why{$2x_2=6$}\\
+x_1&=6-3=3\ \Rightarrow\ (3,3) \why{the crossing}
+\end{calcul}
+I calculate $Z$ at each corner:
+\begin{calcul}
+(0,0)&: Z=0\\
+(6,0)&: Z=2\cdot 6+4\cdot 0=12\\
+(3,3)&: Z=2\cdot 3+4\cdot 3=18 \why{the biggest}\\
+(0,4)&: Z=2\cdot 0+4\cdot 4=16
+\end{calcul}
+The optimal solution is $(3,3)$: 3 batches of earphones and 3 batches of watches, for 18 thousand DA.
+\end{hall}
+
+\begin{tamrin}[sharing the parcels]
+A shop shares 6 tons of parcels between two carriers: $x_1+x_2=6$. Show that $S=\{(x_1,x_2) : x_1+x_2=6\}$ is convex.
+\end{tamrin}
+\begin{hall}
+Take two ways to share, $A=(a_1,a_2)$ and $B=(b_1,b_2)$, in $S$: $a_1+a_2=6$ and $b_1+b_2=6$. Let $x=\lambda A+(1-\lambda)B$.
+\begin{calcul}
+x_1+x_2&=\lambda a_1+(1-\lambda)b_1+\lambda a_2+(1-\lambda)b_2 \why{cell 1 plus cell 2}\\
+&=\lambda(a_1+a_2)+(1-\lambda)(b_1+b_2) \why{I group}\\
+&=6\lambda+6(1-\lambda)=6 \why{so $x$ is in $S$}
+\end{calcul}
+\end{hall}
+
+\begin{tamrin}[which case?]
+A shop sells $x_1$ e-books (no stock) and $x_2$ paper books (3 in stock). It wants to sell as many e-books as possible: $\max Z=x_1$ with $x_2\leq 3$ and $x_1,x_2\geq 0$. How many optimal solutions?
+\end{tamrin}
+\begin{hall}
+Nothing limits the e-books, $x_1$. The points $(10,0)$, $(100,0)$, $(1000,0)$ are all feasible, and $Z$ is 10, 100, 1000. $Z$ grows forever: \textbf{no optimal solution}, the problem is unbounded.
+\end{hall}
+
+\qism{\Tquiz}
+\begin{quiz}
+1 & Rank of $\begin{pmatrix}1&1\\2&2\end{pmatrix}$? & 1: row 2 is twice row 1. \\ \hline
+2 & In the plane, a hyperplane is\dots & a line. \\ \hline
+3 & Is the intersection of two convex sets convex? & Yes, always. \\ \hline
+4 & How many corners does a simplex of dimension 2 have? & 3: it is a triangle. \\ \hline
+5 & Where do we look for the optimal solution? & At the corners of the feasible region. \\ \hline
+\end{quiz}
+
+\begin{khulasa}
+\begin{itemize}
+  \item The feasible region of an LP is a \textbf{convex polyhedron}: a common part of half-spaces.
+  \item If an optimal solution exists, we can find one at a \textbf{corner}.
+  \item Four cases: one solution, infinitely many, unbounded, empty.
+\end{itemize}
+\end{khulasa}

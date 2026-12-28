@@ -1,0 +1,101 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\coursLang}{en}
+\input{../../Courses/style}
+\begin{document}
+\serie{3}{The simplex}{Tables, big-M method and two phases — chapter 3}
+
+\etapes{prune/{Who enters?}/{the most negative $E_j$}, rose/{Who leaves?}/{smallest $b\div$ positive cell}, soleil/{Pivot}/{1 on the pivot, 0 elsewhere}, menthe/{Finished?}/{all $E_j\geq 0$}}
+
+\begin{tamrin}[bags and belts]
+These are the bags and belts of sheet 2: $\max Z=5x_1+4x_2$ with $6x_1+4x_2\leq 24$ (sewing), $x_1+2x_2\leq 6$ (leather), $x_1,x_2\geq 0$. Compare with the drawing.
+\end{tamrin}
+
+\begin{tamrin}[three products]
+A shop sells batches of keyboards, mice and mouse pads. There are 8 places in the truck and 10 hours of work.
+
+$\max Z=5x_1+4x_2+3x_3$ with $x_1+x_2+x_3\leq 8$ (places), $2x_1+x_2\leq 10$ (hours), all $x_j\geq 0$.
+\end{tamrin}
+
+\begin{tamrin}[reading a table]
+A shop looks for its maximum gain for two products, $x_1$ and $x_2$. Its software shows this table, but two cells are hidden:
+\begin{center}\setstretch{1}\renewcommand{\arraystretch}{1.4}\begin{tabular}{|c|c|c|c|c|c|}\hline
+\ras{Basis} & \ras{$b$} & \ras{$x_1$} & \ras{$x_2$} & \ras{$x_3$} & \ras{$x_4$} \\ \hline
+$x_3$ & 4 & 0 & $-1$ & 1 & 2 \\ \hline
+$x_1$ & 5 & 1 & $\alpha$ & 0 & 1 \\ \hline
+$Z$ and $E_j$ & 10 & 0 & $\beta$ & 0 & 2 \\ \hline
+\end{tabular}\end{center}
+\textbf{a)} What is the basic solution? \textbf{b)} For which values of $\beta$ is it optimal? \textbf{c)} For which values of $\alpha$ and $\beta$ does the table show that $Z$ is unbounded?
+\end{tamrin}
+
+\begin{tamrin}[exactly 6 packs]
+A customer wants \textbf{exactly} 6 packs. The shop has at most 4 packs A. A pack A earns 3, a pack B earns 2.
+
+$\max Z=3x_1+2x_2$ with $x_1+x_2=6$, $x_1\leq 4$, $x_1,x_2\geq 0$. Use the big-M method.
+\end{tamrin}
+
+\begin{tamrin}[filling the stock]
+A shop fills its stock: at least 8 screens and 7 keyboards. One order from A gives 2 screens and 1 keyboard, for 3. One order from B gives 1 screen and 2 keyboards, for 2.
+
+$\min W=3x_1+2x_2$ with $2x_1+x_2\geq 8$, $x_1+2x_2\geq 7$, $x_1,x_2\geq 0$. Use two phases.
+\end{tamrin}
+
+\corriges
+
+\sol{1}{bags and belts}
+\begin{hall}
+Two $\leq$ constraints, so two slacks: $x_3$ = sewing hours left, $x_4$ = rolls left.
+
+Standard form: $6x_1+4x_2+x_3=24$ and $x_1+2x_2+x_4=6$.
+
+@TOUT s3a@
+
+Answer: 3 batches of bags, $\frac32$ batches of belts, $Z=21$. The path on the drawing: $(0,0)\to(4,0)\to(3,\frac32)$.
+\end{hall}
+
+\sol{2}{three products}
+\begin{hall}
+Two $\leq$ constraints, so two slacks: $x_4$ = places left, $x_5$ = hours left.
+
+Standard form: $x_1+x_2+x_3+x_4=8$ and $2x_1+x_2+x_5=10$.
+
+@TOUT s3b@
+
+Answer: 5 batches of keyboards, 0 of mice, 3 of mouse pads, $Z=25+9=34$.
+\end{hall}
+
+\sol{3}{reading a table}
+\begin{hall}
+\carteetoile{Reading a table}{prune/{Who, how many?}/{columns “Basis” and $b$}, menthe/{Optimal?}/{all $E_j\geq 0$}, corail/{Unbounded?}/{one $E_j<0$, with no positive cell above it}}
+\textbf{a)} I read the column “Basis” and the column $b$: $x_3=4$ and $x_1=5$. $x_2$ and $x_4$ are not in the basis: they are 0. So $x=(5,0,4,0)$. At the bottom of column $b$: $Z=10$.
+
+\textbf{b)} We need all $E_j\geq 0$. On the last row, I read $0$, $\beta$, $0$ and $2$. Three are already good. What is left is $\beta\geq 0$.
+
+\textbf{c)} We need a column with $E_j<0$ and no strictly positive cell. Only the column $x_2$ can have $E_j<0$: we need $\beta<0$. Its cells are $-1$ and $\alpha$. $-1$ is not positive, good. We also need $\alpha\leq 0$. Answer: $\beta<0$ and $\alpha\leq 0$.
+\end{hall}
+
+\sol{4}{exactly 6 packs}
+\begin{hall}
+The equality has no slack, so there is no obvious basis: I add an artificial variable, $x_1+x_2+x_4=6$. The $\leq$ constraint gets a slack, $x_1+x_3=4$.
+
+I put a fine $-M$ on the artificial variable: $\max Z=3x_1+2x_2-Mx_4$.
+
+@TOUT s3c@
+
+The artificial variable $x_4$ is 0. Answer: 4 packs A and 2 packs B, $Z=12+4=16$.
+\end{hall}
+
+\sol{5}{filling the stock}
+\begin{hall}
+Each $\geq$ loses a slack, and gets an artificial variable: $2x_1+x_2-x_3+x_5=8$ and $x_1+2x_2-x_4+x_6=7$.
+
+\textbf{Phase 1.} I chase the artificial variables away: $\max P=-x_5-x_6$. So $c_j=-1$ above $x_5$ and $x_6$, and 0 elsewhere.
+
+@TOUT s3d1@
+
+\textbf{Phase 2.} $P=0$: I can continue. I remove the columns $x_5$ and $x_6$. Since $\min W$ becomes $\max Z=-W$, I set $c_j=-3,-2,0,0$, and I compute the last row again.
+
+@TOUT s3d2@
+
+Answer: 3 orders from A, 2 from B, $W=9+4=13$.
+\end{hall}
+\end{document}

@@ -1,0 +1,177 @@
+\unwan{7}{⟦Simulation¦Simulation¦المحاكاة⟧}{⟦Fabriquer du hasard avec un programme C¦Making chance with a C program¦صنع الصدفة ببرنامج \ltr{C}⟧}
+
+\begin{ahdaf}
+\begin{itemize}
+\item ⟦fabriquer un nombre uniforme avec `rand()` ;¦make a uniform number with `rand()`;¦أن تصنع عددًا منتظمًا بـ `rand()`؛⟧
+\item ⟦en tirer n'importe quelle loi : discrète, exponentielle, normale ;¦get any distribution from it: discrete, exponential, normal;¦أن تستخرج منه أيّ قانون: متقطّع أو أسّي أو طبيعي؛⟧
+\item ⟦estimer une probabilité par la méthode de Monte-Carlo.¦estimate a probability with the Monte Carlo method.¦أن تقدّر احتمالًا بطريقة مونتي كارلو.⟧
+\end{itemize}
+\end{ahdaf}
+
+\qism{⟦Tout part de $U\sim\mathcal{U}]0,1[$¦Everything starts from $U\sim\mathcal{U}]0,1[$¦كلّ شيء يبدأ من $U\sim\mathcal{U}]0,1[$⟧}
+\begin{pont}
+⟦`rand()` donne un entier entre `0` et `RAND_MAX`. On divise pour obtenir un réel entre 0 et 1. On ajoute $1$ en haut et $2$ en bas pour ne jamais avoir exactement $0$ ni $1$.¦`rand()` gives an integer between `0` and `RAND_MAX`. We divide to get a real number between 0 and 1. We add $1$ on top and $2$ below so that we never get exactly $0$ or $1$.¦`rand()` يعطي عددًا صحيحًا بين `0` و`RAND_MAX`. نقسم لنحصل على عدد حقيقي بين 0 و1. نضيف $1$ في البسط و$2$ في المقام حتّى لا نحصل أبدًا على $0$ أو $1$ بالضبط.⟧
+\end{pont}
+\begin{ccode}
+double uniforme(void)                       // ⟦un nombre au hasard dans ]0,1[¦a random number in ]0,1[⟧
+{
+    return (rand() + 1.0) / (RAND_MAX + 2.0);   // ⟦1.0 : division réelle, pas entière¦1.0: real division, not integer⟧
+}
+\end{ccode}
+\etapes{prune/{⟦Graine¦Seed¦البذرة⟧}/{`srand(1)`}, rose/{`rand()`}/{⟦un entier¦an integer¦عدد صحيح⟧}, soleil/{$U$}/{⟦un réel de $]0,1[$¦a real in $]0,1[$¦عدد حقيقي من $]0,1[$⟧}, menthe/{$X$}/{⟦la loi voulue¦the wanted distribution¦القانون المطلوب⟧}}
+\begin{nasiha}[⟦La graine¦The seed¦البذرة⟧]
+⟦Même graine, mêmes nombres : pratique pour corriger un programme. Avec `srand(time(NULL))`, chaque exécution est différente. Sous Windows, `RAND_MAX` peut valoir seulement $32\,767$ et les nombres du cours seront différents : c'est normal.¦Same seed, same numbers: useful to debug a program. With `srand(time(NULL))`, each run is different. On Windows, `RAND_MAX` may be only $32\,767$ and the numbers of the course will be different: this is normal.¦نفس البذرة تعطي نفس الأعداد: مفيد لتصحيح البرنامج. مع `srand(time(NULL))` كلّ تنفيذ مختلف. في \ltr{Windows} قد يساوي `RAND_MAX` فقط $32\,767$ وستختلف الأعداد: هذا طبيعي.⟧
+\end{nasiha}
+
+\qism{⟦Simuler une loi discrète¦Simulating a discrete distribution¦محاكاة قانون متقطّع⟧}
+⟦On découpe $[0,1]$ en morceaux de longueurs $p_1,p_2,\dots$ Le nombre $U$ tombe dans un morceau avec une probabilité égale à sa longueur. Reprenons les délais du chapitre 2 :¦We cut $[0,1]$ into pieces of lengths $p_1,p_2,\dots$ The number $U$ falls in a piece with a probability equal to its length. Take again the delays of chapter 2:¦نقطّع $[0,1]$ إلى أجزاء أطوالها $p_1,p_2,\dots$ يقع العدد $U$ في جزء باحتمال يساوي طوله. لنأخذ مدد الفصل 2:⟧
+\begin{dessin}\begin{tikzpicture}[x=130mm,y=1mm]
+\foreach \a/\b/\c/\t in {0/.4/prune/1,.4/.7/rose/2,.7/.9/menthe/3,.9/1/soleil/5}{\fill[\c!30] (\a,0) rectangle (\b,9);\draw[\c,thick] (\a,0) rectangle (\b,9);\node[font=\bfseries\small] at ({(\a+\b)/2},4.5) {$X=\t$};}
+\node[below,font=\footnotesize] at (0,0) {$0$};\node[below,font=\footnotesize] at (.4,0) {\nb{0.4}};\node[below,font=\footnotesize] at (.7,0) {\nb{0.7}};\node[below,font=\footnotesize] at (.9,0) {\nb{0.9}};\node[below,font=\footnotesize] at (1,0) {$1$};
+\draw[-{Stealth},corail,very thick] (.55,17)--(.55,9.5);\node[above,font=\footnotesize\bfseries,text=corail] at (.55,17) {\nb{U = 0.55}};
+\end{tikzpicture}\end{dessin}
+\begin{ccode}
+int delai(void)                         // ⟦renvoie 1, 2, 3 ou 5 jours¦returns 1, 2, 3 or 5 days⟧
+{
+    double u = uniforme();
+    if (u < 0.4) return 1;              // ⟦longueur 0,4¦length 0.4⟧
+    if (u < 0.7) return 2;              // ⟦longueur 0,7 - 0,4 = 0,3¦length 0.7 - 0.4 = 0.3⟧
+    if (u < 0.9) return 3;              // ⟦longueur 0,2¦length 0.2⟧
+    return 5;                           // ⟦longueur 0,1¦length 0.1⟧
+}
+\end{ccode}
+\toi{⟦Quel délai donnent $U=0.12$, $U=0.70$ et $U=0.95$ ?¦Which delay do $U=0.12$, $U=0.70$ and $U=0.95$ give?¦ما المدّة التي تعطيها $U=0.12$ و$U=0.70$ و$U=0.95$؟⟧}{$1$ ⟦;¦;¦؛⟧ $3$ ⟦(car $0.70<0.7$ est faux, puis $0.70<0.9$ est vrai) ;¦(because $0.70<0.7$ is false, then $0.70<0.9$ is true);¦(لأنّ $0.70<0.7$ خاطئة ثم $0.70<0.9$ صحيحة)؛⟧ $5$.}
+
+\qism{⟦La méthode de l'inverse¦The inverse method¦طريقة الدالّة العكسية⟧}
+\begin{taarif}[⟦Théorème de l'inversion¦Inversion theorem¦نظرية القلب⟧]
+⟦Si $F$ est continue et strictement croissante, alors $X=F^{-1}(U)$ a pour fonction de répartition $F$.¦If $F$ is continuous and strictly increasing, then $X=F^{-1}(U)$ has distribution function $F$.¦إذا كانت $F$ مستمرّة ومتزايدة تمامًا فإنّ $X=F^{-1}(U)$ دالّة توزيعه هي $F$.⟧
+
+⟦Preuve :¦Proof:¦البرهان:⟧ $P(F^{-1}(U)\le x)=P(U\le F(x))=F(x)$, ⟦car $P(U\le u)=u$.¦because $P(U\le u)=u$.¦لأنّ $P(U\le u)=u$.⟧
+\end{taarif}
+⟦\textbf{Exemple : l'exponentielle.} On résout $F(x)=u$ avec $F(x)=1-\e^{-\lambda x}$.¦\textbf{Example: the exponential.} We solve $F(x)=u$ with $F(x)=1-\e^{-\lambda x}$.¦\textbf{مثال: الأسّي.} نحلّ $F(x)=u$ حيث $F(x)=1-\e^{-\lambda x}$.⟧
+\begin{calcul}
+1-\e^{-\lambda x}&=u\\
+\e^{-\lambda x}&=1-u\why{⟦j'isole l'exponentielle¦I isolate the exponential¦أعزل الأسّي⟧}\\
+-\lambda x&=\ln(1-u)\why{⟦je prends le logarithme¦I take the logarithm¦آخذ اللوغاريتم⟧}\\
+x&=-\frac{\ln(1-u)}{\lambda}\why{⟦je divise par $-\lambda$¦I divide by $-\lambda$¦أقسم على $-\lambda$⟧}
+\end{calcul}
+%= -log(1-0.5)*4 ~ 2.77 ; -log(0.1)*4 ~ 9.21
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cours,width=11cm,height=5cm,xmin=0,xmax=16,ymin=0,ymax=1.1,xlabel={$x$ \w{⟦(minutes)¦(minutes)¦(دقائق)⟧}},ylabel={$F(x)$},ytick={0,0.5,0.9,1},yticklabels={\nb{0},\nb{0.5},\nb{0.9},\nb{1}},xtick={0,2.77,9.21},xticklabels={\nb{0},\nb{2.77},\nb{9.21}}]
+\addplot[prune,line width=1.4pt,domain=0:16,samples=80] {1-exp(-.25*x)};
+\draw[rose,-{Stealth},thick] (axis cs:0,.5)--(axis cs:2.77,.5)--(axis cs:2.77,0);\draw[menthe,-{Stealth},thick] (axis cs:0,.9)--(axis cs:9.21,.9)--(axis cs:9.21,0);
+\end{axis}\end{tikzpicture}\end{dessin}
+⟦Avec $\lambda=0.25$ : $U=0.5$ donne $X=-4\ln(0.5)=2.77$ minutes ; $U=0.9$ donne $X=-4\ln(0.1)=9.21$ minutes.¦With $\lambda=0.25$: $U=0.5$ gives $X=-4\ln(0.5)=2.77$ minutes; $U=0.9$ gives $X=-4\ln(0.1)=9.21$ minutes.¦مع $\lambda=0.25$: $U=0.5$ يعطي $X=-4\ln(0.5)=2.77$ دقيقة، و$U=0.9$ يعطي $X=-4\ln(0.1)=9.21$ دقيقة.⟧
+
+\qism{⟦Simuler la loi normale¦Simulating the normal distribution¦محاكاة القانون الطبيعي⟧}
+⟦$\Phi^{-1}$ n'a pas de formule simple. Box et Muller utilisent deux uniformes à la fois :¦$\Phi^{-1}$ has no simple formula. Box and Muller use two uniforms at once:¦$\Phi^{-1}$ ليست لها صيغة بسيطة. يستعمل بوكس ومولر عددين منتظمين معًا:⟧
+\begin{formule}[\ltr{Box-Muller}]
+$Z=\sqrt{-2\ln U_1}\ \cos(2\pi U_2)\sim\N(0,1)\qquad\qquad X=\mu+\sigma Z\sim\N(\mu,\sigma^2)$
+\end{formule}
+⟦Le programme simule 100\,000 livraisons $\N(48,6^2)$, vérifie la moyenne et l'écart type, puis dessine l'histogramme.¦The program simulates 100\,000 deliveries $\N(48,6^2)$, checks the mean and the standard deviation, then draws the histogram.¦يحاكي البرنامج 100\,000 توصيلة $\N(48,6^2)$ ويتحقّق من المتوسّط والانحراف المعياري ثم يرسم المدرّج.⟧
+@@C ch7/⟦livraisons¦deliveries⟧
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N  100000
+#define PI 3.14159265358979
+
+double uniforme(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+
+double normale(double mu, double s)     // Box-Muller
+{
+    double z = sqrt(-2 * log(uniforme())) * cos(2 * PI * uniforme());
+    return mu + s * z;                  // ⟦on déplace, on étire¦shift and stretch⟧
+}
+
+int main(void)
+{
+    int classe[10] = {0};               // ⟦10 classes de 4 h, de 28 à 68¦10 classes of 4 h, from 28 to 68⟧
+    double som = 0, som2 = 0;
+    srand(1);
+    for (int i = 0; i < N; i++) {
+        double x = normale(48, 6);
+        som += x;                       // ⟦somme¦sum⟧
+        som2 += x * x;                  // ⟦somme des carrés¦sum of the squares⟧
+        if (x >= 28 && x < 68) classe[(int)((x - 28) / 4)]++;
+    }
+    double m = som / N;
+    printf("m = %.2f   s = %.2f\n", m, sqrt(som2 / N - m * m));
+    for (int c = 0; c < 10; c++) {      // ⟦une étoile = 1000 livraisons¦one star = 1000 deliveries⟧
+        printf("[%2d,%2d[ ", 28 + 4 * c, 32 + 4 * c);
+        for (int k = 0; k < classe[c] / 1000; k++) printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+@@
+\begin{nasiha}[⟦Un vecteur gaussien¦A Gaussian vector¦شعاع غاوسي⟧]
+%= sqrt(9-1.5**2) ~ 2.60 ; 2*1.5 ~ 3
+⟦Avec $Z_1,Z_2$ indépendantes $\N(0,1)$ et une matrice $L$ telle que $L\,\tr{L}=\Sigma$, le vecteur $\mu+LZ$ suit $\N(\mu,\Sigma)$. Pour l'exemple du chapitre 6 : $X=5+2Z_1$ et $Y=4+1.5Z_1+2.60Z_2$. Contrôle : $\V(Y)=1.5^2+2.60^2\approx9$ et $\cov(X,Y)=2\times1.5=3$.¦With independent $Z_1,Z_2$ $\N(0,1)$ and a matrix $L$ such that $L\,\tr{L}=\Sigma$, the vector $\mu+LZ$ follows $\N(\mu,\Sigma)$. For the example of chapter 6: $X=5+2Z_1$ and $Y=4+1.5Z_1+2.60Z_2$. Check: $\V(Y)=1.5^2+2.60^2\approx9$ and $\cov(X,Y)=2\times1.5=3$.¦مع $Z_1,Z_2$ مستقلّين $\N(0,1)$ ومصفوفة $L$ تحقّق $L\,\tr{L}=\Sigma$ فإنّ الشعاع $\mu+LZ$ يتبع $\N(\mu,\Sigma)$. في مثال الفصل 6: $X=5+2Z_1$ و$Y=4+1.5Z_1+2.60Z_2$. تحقّق: $\V(Y)=1.5^2+2.60^2\approx9$ و$\cov(X,Y)=2\times1.5=3$.⟧
+\end{nasiha}
+
+\qism{⟦La méthode du rejet¦The rejection method¦طريقة الرفض⟧}
+\begin{simple}
+⟦On jette des fléchettes au hasard dans un rectangle. On garde celles qui tombent \textbf{sous} la courbe $f$ : leurs abscisses suivent la densité $f$.¦We throw darts at random in a rectangle. We keep those that fall \textbf{under} the curve $f$: their abscissas follow the density $f$.¦نرمي سهامًا عشوائيًّا في مستطيل ونحتفظ بما يقع \textbf{تحت} المنحنى $f$: فواصلها تتبع الكثافة $f$.⟧
+\end{simple}
+\begin{minipage}{0.52\linewidth}
+⟦Exemple : $f(x)=6x(1-x)$ sur $[0,1]$. Son maximum est $f(0.5)=1.5$, donc le rectangle a une aire $1\times1.5$.¦Example: $f(x)=6x(1-x)$ on $[0,1]$. Its maximum is $f(0.5)=1.5$, so the rectangle has area $1\times1.5$.¦مثال: $f(x)=6x(1-x)$ على $[0,1]$. قيمتها العظمى $f(0.5)=1.5$ إذن مساحة المستطيل $1\times1.5$.⟧
+
+⟦L'aire sous $f$ vaut $1$ : on garde $\frac{1}{1.5}\approx67\,\%$ des fléchettes.¦The area under $f$ is $1$: we keep $\frac{1}{1.5}\approx67\,\%$ of the darts.¦المساحة تحت $f$ تساوي $1$: نحتفظ بـ $\frac{1}{1.5}\approx67\,\%$ من السهام.⟧
+\end{minipage}\hfill
+\begin{minipage}{0.45\linewidth}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[cours,width=7.4cm,height=4.8cm,xmin=0,xmax=1,ymin=0,ymax=1.6,xtick={0,0.5,1},xticklabels={\nb{0},\nb{0.5},\nb{1}},ytick={0,1.5},yticklabels={\nb{0},\nb{1.5}}]
+\addplot[only marks,mark=*,mark size=1pt,menthe] coordinates {⟪(lambda r: " ".join(f"({a:.3f},{b:.3f})" for a,b in zip(r.random(260),1.5*np.random.default_rng(8).random(260)) if b<=6*a*(1-a)))(np.random.default_rng(7))⟫};
+\addplot[only marks,mark=x,mark size=1.4pt,corail!70] coordinates {⟪(lambda r: " ".join(f"({a:.3f},{b:.3f})" for a,b in zip(r.random(260),1.5*np.random.default_rng(8).random(260)) if b>6*a*(1-a)))(np.random.default_rng(7))⟫};
+\addplot[prune,line width=1.5pt,domain=0:1,samples=60] {6*x*(1-x)};
+\end{axis}\end{tikzpicture}\end{dessin}
+\end{minipage}
+\begin{ccode}
+double rejet(void)                      // ⟦densité 6x(1-x) sur [0,1]¦density 6x(1-x) on [0,1]⟧
+{
+    double x, y;
+    do {
+        x = uniforme();                 // ⟦abscisse de la fléchette¦abscissa of the dart⟧
+        y = 1.5 * uniforme();           // ⟦hauteur, entre 0 et le maximum¦height, between 0 and the maximum⟧
+    } while (y > 6 * x * (1 - x));      // ⟦au-dessus de la courbe : on recommence¦above the curve: try again⟧
+    return x;
+}
+\end{ccode}
+
+\qism{⟦Monte-Carlo : estimer en répétant¦Monte Carlo: estimating by repeating¦مونتي كارلو: التقدير بالتكرار⟧}
+⟦Pour estimer $P(A)$ : on simule $n$ fois, et on calcule la fréquence $\hat{p}$ de $A$. La loi des grands nombres garantit $\hat{p}\to P(A)$. Le TCL donne l'erreur : environ $\pm1.96\sqrt{\hat{p}(1-\hat{p})/n}$ dans $95\,\%$ des cas.¦To estimate $P(A)$: we simulate $n$ times, and we compute the frequency $\hat{p}$ of $A$. The law of large numbers guarantees $\hat{p}\to P(A)$. The CLT gives the error: about $\pm1.96\sqrt{\hat{p}(1-\hat{p})/n}$ in $95\,\%$ of the cases.¦لتقدير $P(A)$: نحاكي $n$ مرّة ونحسب التكرار $\hat{p}$ للحدث $A$. قانون الأعداد الكبيرة يضمن $\hat{p}\to P(A)$. ونظرية النهاية المركزية تعطي الخطأ: حوالي $\pm1.96\sqrt{\hat{p}(1-\hat{p})/n}$ في $95\,\%$ من الحالات.⟧
+
+⟦\textbf{Exemple.} On vend en moyenne 3 casques par jour (loi de Poisson). Le stock est de 25 casques pour 7 jours. Risque de rupture ? On compte les arrivées avec des attentes exponentielles.¦\textbf{Example.} We sell 3 headsets per day on average (Poisson distribution). The stock is 25 headsets for 7 days. Risk of running out? We count the arrivals with exponential waits.¦\textbf{مثال.} نبيع 3 سمّاعات يوميًّا في المتوسّط (قانون بواسون). المخزون 25 سمّاعة لمدّة 7 أيّام. ما خطر نفاد المخزون؟ نعدّ الوصول بأزمنة انتظار أسّية.⟧
+%= st.poisson.sf(25,21) ~ 0.1623
+@@C ch7/⟦rupture_stock¦out_of_stock⟧
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#define N 200000                            // ⟦nombre de semaines simulées¦number of simulated weeks⟧
+
+double uniforme(void) { return (rand() + 1.0) / (RAND_MAX + 2.0); }
+
+int main(void)
+{
+    int ruptures = 0;
+    srand(1);
+    for (int i = 0; i < N; i++) {
+        double t = 0;                       // ⟦temps, en jours¦time, in days⟧
+        int ventes = -1;                    // ⟦le dernier client arrive trop tard¦the last customer comes too late⟧
+        while (t <= 7) {
+            t += -log(1 - uniforme()) / 3;  // ⟦attente exponentielle, 3 par jour¦exponential wait, 3 per day⟧
+            ventes++;
+        }
+        if (ventes > 25) ruptures++;        // ⟦plus de demandes que de casques¦more requests than headsets⟧
+    }
+    double p = (double)ruptures / N;
+    printf("p = %.4f  +/- %.4f\n", p, 1.96 * sqrt(p * (1 - p) / N));
+    return 0;
+}
+@@
+⟦La théorie donne $P(\mathcal{P}(21)>25)=0.1623$ : la simulation est bien dans la marge.¦Theory gives $P(\mathcal{P}(21)>25)=0.1623$: the simulation is well within the margin.¦النظرية تعطي $P(\mathcal{P}(21)>25)=0.1623$: المحاكاة داخل الهامش.⟧
+\begin{khulasa}
+\begin{itemize}
+\item ⟦Discret : couper $[0,1]$ en morceaux. Continu : $X=F^{-1}(U)$. Normale : Box–Muller. Densité bornée : rejet.¦Discrete: cut $[0,1]$ into pieces. Continuous: $X=F^{-1}(U)$. Normal: Box–Muller. Bounded density: rejection.¦المتقطّع: نقطّع $[0,1]$. المستمرّ: $X=F^{-1}(U)$. الطبيعي: بوكس–مولر. كثافة محدودة: الرفض.⟧
+\item ⟦Une simulation donne toujours une estimation \textbf{et} une erreur, qui diminue comme $1/\sqrt n$.¦A simulation always gives an estimate \textbf{and} an error, which decreases like $1/\sqrt n$.¦المحاكاة تعطي دائمًا تقديرًا \textbf{وخطأً} يتناقص مثل $1/\sqrt n$.⟧
+\end{itemize}
+\end{khulasa}

@@ -1,0 +1,172 @@
+% Fichier produit par module2/outils/gen.py : modifier module2/sources/
+\unwan{2}{Discrete random variables}{A number that depends on chance}
+
+\begin{ahdaf}
+\begin{itemize}
+\item write the distribution of a variable and its distribution function;
+\item compute an expectation, a variance, a covariance;
+\item recognise the Bernoulli, binomial, geometric and Poisson distributions.
+\end{itemize}
+\end{ahdaf}
+
+\qism{From the result to the number}
+\begin{pont}
+In C, a function \py{int~X(result~w)} takes a result and returns a number. A random variable is exactly that: chance chooses $\omega$, then $X$ computes a number.
+\end{pont}
+\begin{taarif}[{Discrete random variable}]
+A \kalima{random variable} (r.v.) $X$ gives a number to each result of $\Omega$. It is \kalima{discrete} if we can count its values: $x_1,x_2,\dots$ Its \kalima{distribution} is the list of the $p_i=P(X=x_i)$, with $p_i\ge0$ and $\sum p_i=1$.
+\end{taarif}
+\textbf{Example.} Three independent visitors buy ($1$) or not ($0$), each with probability $0.2$. $X$ = number of purchases.
+\begin{center}\small\begin{tabular}{|C{14mm}|C{42mm}|C{58mm}|C{28mm}|}\hline
+\ras{$X=k$} & \ras{Results $\omega$} & \ras{Calculation} & \ras{$P(X=k)$}\\\hline
+$0$ & $000$ & $0.8\times0.8\times0.8$ & $0.512$\\\hline
+$1$ & $100,\ 010,\ 001$ & $3\times(0.2\times0.8\times0.8)=3\times0.128$ & $0.384$\\\hline
+$2$ & $110,\ 101,\ 011$ & $3\times(0.2\times0.2\times0.8)=3\times0.032$ & $0.096$\\\hline
+$3$ & $111$ & $0.2\times0.2\times0.2$ & $0.008$\\\hline
+\end{tabular}\end{center}
+Check: $0.512+0.384+0.096+0.008=1$ \vrai
+
+\far{The distribution function}
+\begin{taarif}
+$F(x)=P(X\le x)$. It is the cumulative frequency of module 1, with probabilities. It goes up from $0$ to $1$ and never goes down.
+\end{taarif}
+\begin{dessin}\begin{tikzpicture}
+\begin{axis}[batons,width=7.6cm,height=4.8cm,ymax=.62,xlabel={$k$},title={\w{Distribution}},xtick={0,1,2,3},ytick={0,0.2,0.4},yticklabels={\ensuremath{0},\ensuremath{0.2},\ensuremath{0.4}}]
+\addplot[fill=prune!55,draw=prune] coordinates {(0,.512)(1,.384)(2,.096)(3,.008)};\end{axis}
+\begin{axis}[cours,at={(8.6cm,0)},width=7.6cm,height=4.8cm,xmin=-1,xmax=4.4,ymin=0,ymax=1.12,xlabel={$x$},title={\w{Distribution function $F$}},xtick={0,1,2,3},ytick={0,0.512,1},yticklabels={\ensuremath{0},\ensuremath{0.512},\ensuremath{1}}]
+\addplot[jump mark left,menthe,line width=1.4pt,mark=*,mark size=1.6pt] coordinates {(-1,0)(0,.512)(1,.896)(2,.992)(3,1)(4.3,1)};\end{axis}
+\end{tikzpicture}\end{dessin}
+\toi{Compute $P(1\le X\le 2)$ in two ways.}{Sum: $0.384+0.096=0.480$. With $F$: $F(2)-F(0)=0.992-0.512=0.480$.}
+
+\qism{Expectation and variance}
+\begin{pont}
+Module 1: mean $\bar{x}=\sum f_i\,x_i$ with the observed frequencies. Here we replace the frequency $f_i$ with the probability $p_i$: it is the \textbf{expected} mean.
+\end{pont}
+\begin{formule}[{Expectation, variance, standard deviation}]
+$\E(X)=\sum_i x_i\,p_i\qquad \V(X)=\E\big((X-\E(X))^2\big)=\E(X^2)-\E(X)^2\qquad \sigma=\sqrt{\V(X)}$
+\end{formule}
+\textbf{Example.} The delivery delay $X$ (in days) has this distribution:
+\begin{center}\small\begin{tabular}{|C{30mm}|C{20mm}|C{20mm}|C{20mm}|C{20mm}|C{24mm}|}\hline
+\ras{$x_i$} & $1$ & $2$ & $3$ & $5$ & \ras{Sum}\\\hline
+\ras{$p_i$} & $0.4$ & $0.3$ & $0.2$ & $0.1$ & $1$\\\hline
+\ras{$x_i\,p_i$} & $0.4$ & $0.6$ & $0.6$ & $0.5$ & $\mathbf{2.1}$\\\hline
+\ras{$x_i^2\,p_i$} & $0.4$ & $1.2$ & $1.8$ & $2.5$ & $\mathbf{5.9}$\\\hline
+\end{tabular}\end{center}
+\begin{deroule}
+\pas{Expectation.} I multiply each value by its probability and add: $\E(X)=2.1$ days.
+\pas{Mean of the squares.} $\E(X^2)=1^2\times0.4+2^2\times0.3+3^2\times0.2+5^2\times0.1=5.9$.
+\pas{Variance.} $\V(X)=5.9-2.1^2=5.9-4.41=1.49$.
+\pas{Standard deviation.} $\sigma=\sqrt{1.49}\approx1.22$ day.
+\end{deroule}
+\far{Changing the unit}
+\begin{formule}
+$\E(aX+b)=a\,\E(X)+b\qquad\qquad \V(aX+b)=a^2\,\V(X)$
+\end{formule}
+Adding $b$ shifts everything: the spread does not change. Multiplying by $a$ multiplies the deviations by $a$, so the squares by $a^2$.
+\toi{A delivery costs $C=50X+200$ DA. Compute $\E(C)$ and $\V(C)$.}{$\E(C)=50\times2.1+200=305$ DA ; $\V(C)=50^2\times1.49=3725$.}
+
+\far{The same calculation in C}
+\begin{ccode}
+#include <stdio.h>
+#include <math.h>
+
+int main(void)
+{
+    double x[] = {1, 2, 3, 5};           // the values (days)
+    double p[] = {0.4, 0.3, 0.2, 0.1};   // their probabilities
+    double e = 0, e2 = 0;                // E(X) and E(X^2)
+
+    for (int i = 0; i < 4; i++) {
+        e  += x[i] * p[i];          // sum of the x p
+        e2 += x[i] * x[i] * p[i];   // sum of the x^2 p
+    }
+    double v = e2 - e * e;   // variance
+    printf("E = %.2f  V = %.2f  s = %.2f\n", e, v, sqrt(v));
+    return 0;
+}
+\end{ccode}
+\begin{sortie}
+E = 2.10  V = 1.49  s = 1.22
+\end{sortie}
+
+
+\qism{The distributions to know}
+\far{Bernoulli and binomial}
+\begin{simple}
+Bernoulli: \textbf{one} trial, yes or no. Binomial: I repeat $n$ times and I \textbf{count} the yes.
+\end{simple}
+Where does the formula come from? We want $k$ yes among $n$ trials.
+\begin{deroule}
+\pas{One order only.} The $k$ yes first, then the $n-k$ no: $p^k(1-p)^{n-k}$.
+\pas{All the orders.} I choose the places of the $k$ yes: $C_n^k$ ways, all with the same probability.
+\pas{Total.} $P(X=k)=C_n^k\,p^k(1-p)^{n-k}$.
+\end{deroule}
+\textbf{Example.} 10 visitors, $p=0.2$: $X\sim\mathcal{B}(10,0.2)$.
+\begin{itemize}
+\item $P(X=2)=C_{10}^2\times0.2^2\times0.8^8=45\times0.04\times0.1678\approx0.302$ ;
+\item $P(X\ge1)=1-P(X=0)=1-0.8^{10}\approx1-0.107=0.893$ ;
+\item $\E(X)=np=10\times0.2=2$ and $\V(X)=np(1-p)=10\times0.2\times0.8=1.6$.
+\end{itemize}
+\begin{dessin}\begin{tikzpicture}\begin{axis}[batons,width=13cm,height=4.8cm,ymax=.35,xlabel={$k$},ylabel={$P(X=k)$},xtick={0,...,10},ytick={0,0.1,0.2,0.3},yticklabels={\ensuremath{0},\ensuremath{0.1},\ensuremath{0.2},\ensuremath{0.3}}]
+\addplot[fill=prune!55,draw=prune] coordinates {(0,0.1074) (1,0.2684) (2,0.3020) (3,0.2013) (4,0.0881) (5,0.0264) (6,0.0055) (7,0.0008) (8,0.0001) (9,0.0000) (10,0.0000)};
+\end{axis}\end{tikzpicture}\end{dessin}
+
+\far{Geometric}
+Number of the \textbf{first} yes. It is the example of chapter 1: $P(X=k)=(1-p)^{k-1}p$. On average we need $\E(X)=1/p$ trials: $1/0.2=5$ visits.
+
+\far{Poisson}
+\begin{simple}
+We count rare events during a fixed time: messages per minute, failures per month. We only know the mean $\lambda$.
+\end{simple}
+\begin{formule}[{Poisson distribution $\mathcal{P}(\lambda)$}]
+$P(X=k)=\e^{-\lambda}\,\dfrac{\lambda^k}{k!}\quad(k=0,1,2,\dots)\qquad\E(X)=\V(X)=\lambda$
+\end{formule}
+\textbf{Example.} The AI agent of customer service receives 3 messages per minute on average. Probability of at most 2?
+\begin{deroule}
+\pas{$k=0$.} $\e^{-3}\times\dfrac{3^0}{0!}=\e^{-3}\approx0.0498$.
+\pas{$k=1$.} $\e^{-3}\times\dfrac{3^1}{1!}=3\,\e^{-3}\approx0.1494$.
+\pas{$k=2$.} $\e^{-3}\times\dfrac{3^2}{2!}=4.5\,\e^{-3}\approx0.2240$.
+\pas{Sum.} $P(X\le2)\approx0.0498+0.1494+0.2240\approx0.423$.
+\end{deroule}
+\begin{nasiha}[{Binomial $\rightarrow$ Poisson}]
+If $n$ is large and $p$ small, $\mathcal{B}(n,p)$ looks like $\mathcal{P}(np)$. With $n=1000$ and $p=0.003$: $P(X=2)=0.2242$ (binomial) and $0.2240$ (Poisson).
+\end{nasiha}
+\questions{{One trial only, yes or no?}/{Bernoulli $\mathcal{B}(p)$},{I count the yes among $n$ trials?}/{Binomial $\mathcal{B}(n,p)$},{I wait for the first yes?}/{Geometric $\mathcal{G}(p)$}}{I count events during a time: Poisson $\mathcal{P}(\lambda)$}
+\begin{center}\small\begin{tabular}{|L{34mm}|C{58mm}|C{24mm}|C{30mm}|}\hline
+\ras{Distribution} & \ras{$P(X=k)$} & \ras{$\E(X)$} & \ras{$\V(X)$}\\\hline
+Bernoulli $\mathcal{B}(p)$ & $P(1)=p,\ P(0)=1-p$ & $p$ & $p(1-p)$\\\hline
+Binomial $\mathcal{B}(n,p)$ & $C_n^k\,p^k(1-p)^{n-k}$ & $np$ & $np(1-p)$\\\hline
+Geometric $\mathcal{G}(p)$ & $(1-p)^{k-1}p,\ k\ge1$ & $1/p$ & $(1-p)/p^2$\\\hline
+Poisson $\mathcal{P}(\lambda)$ & $\e^{-\lambda}\lambda^k/k!$ & $\lambda$ & $\lambda$\\\hline
+\end{tabular}\end{center}
+
+\qism{Two variables together}
+Does a customer buy a headset ($X=1$)? A case ($Y=1$)? The table gives the \kalima{joint distribution}.
+\begin{center}\small\begin{tabular}{|C{30mm}|C{24mm}|C{24mm}|C{30mm}|}\hline
+\ras{} & \ras{$Y=0$} & \ras{$Y=1$} & \ras{Dist. of $X$}\\\hline
+\ras{$X=0$} & $0.5$ & $0.1$ & \bon{$0.6$}\\\hline
+\ras{$X=1$} & $0.1$ & $0.3$ & \bon{$0.4$}\\\hline
+\ras{Dist. of $Y$} & \moyen{$0.6$} & \moyen{$0.4$} & $1$\\\hline
+\end{tabular}\end{center}
+At the edge of the table, the sums give the \kalima{marginal distributions}.
+\begin{taarif}[{Independence and covariance}]
+$X$ and $Y$ are \kalima{independent} if, in \textbf{each} cell, $P(X=x,Y=y)=P(X=x)\,P(Y=y)$.\par
+$\cov(X,Y)=\E(XY)-\E(X)\,\E(Y)\qquad \rho=\dfrac{\cov(X,Y)}{\sigma_X\,\sigma_Y}\in[-1,1]$
+\end{taarif}
+\begin{deroule}
+\pas{Independent?} Cell $(1,1)$: $0.3$, but $0.4\times0.4=0.16$. Different, so \textbf{no}.
+\pas{$\E(XY)$.} $XY$ is $1$ only if both are $1$: $\E(XY)=1\times0.3=0.3$.
+\pas{Covariance.} $\cov(X,Y)=0.3-0.4\times0.4=0.14>0$ : they go in the same direction.
+\pas{Correlation.} $\V(X)=\V(Y)=0.4\times0.6=0.24$, so $\rho=\dfrac{0.14}{\sqrt{0.24}\sqrt{0.24}}=\dfrac{0.14}{0.24}\approx0.58$.
+\end{deroule}
+\begin{formule}[{Sum of two variables}]
+$\E(X+Y)=\E(X)+\E(Y)\qquad \V(X+Y)=\V(X)+\V(Y)+2\,\cov(X,Y)$
+\end{formule}
+If $X$ and $Y$ are independent, the covariance is zero and the variances add up. Here: $\V(X+Y)=0.24+0.24+0.28=0.76$.
+\begin{khulasa}
+\begin{itemize}
+\item Distribution = values + probabilities, with sum 1.
+\item $\V(X)=\E(X^2)-\E(X)^2$ : mean of the squares minus square of the mean.
+\item Independent $\Rightarrow$ zero covariance. The converse is false in general.
+\end{itemize}
+\end{khulasa}
